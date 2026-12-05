@@ -118,20 +118,20 @@ gate and budget meter to exist before the first scan.
 
 ### Tests
 
-- [ ] T039 [P] [US1] Write `packages/engine/tests/amounts.test.ts`: Western and Arabic-Indic digits, Arabic and Latin separators, and the markers `SAR`, `SR`, `ر.س`, `ريال`, `﷼`, U+20C1, U+E900
-- [ ] T040 [P] [US1] Write `packages/engine/tests/vat.test.ts` with one case per row of the table in `research.md` R10, including `vatRegistered`
-- [ ] T041 [P] [US1] Write `packages/engine/tests/report-html.test.ts`: single file, Arabic `dir="rtl"` by default, English toggle without script, inline images, content security policy, store text escaped, pack name and version, usage, cost, duration, not-legal-advice line, and plain wording for "decided by code" and "judged by AI" (FR-025, FR-027, FR-049)
+- [X] T039 [P] [US1] Write `packages/engine/tests/amounts.test.ts`: Western and Arabic-Indic digits, Arabic and Latin separators, and the markers `SAR`, `SR`, `ر.س`, `ريال`, `﷼`, U+20C1, U+E900
+- [X] T040 [P] [US1] Write `packages/engine/tests/vat.test.ts` with one case per row of the table in `research.md` R10, including `vatRegistered`
+- [X] T041 [P] [US1] Write `packages/engine/tests/report-html.test.ts`: single file, Arabic `dir="rtl"` by default, English toggle without script, inline images, content security policy, store text escaped, pack name and version, usage, cost, duration, not-legal-advice line, and plain wording for "decided by code" and "judged by AI" (FR-025, FR-027, FR-049)
 - [ ] T042 [P] [US1] Write `tests/e2e/us1-vat.test.ts`: clean store → `checkout.vat` passes with evidence; `wrong-vat` → fails with shown and expected amounts, screenshot and fix in both languages; unreachable address → `RunError`; store without products → `no_products`; missing prerequisite → named with its fix and the store receives no request
 
 ### Implementation
 
 - [ ] T043 [US1] Add the `wrong-vat` bug to `fixtures/demo-store/src/pages/checkout.ts` and the scripted shopping steps (open product, add to cart, go to checkout, report amounts) in `tests/e2e/scripts/shop.ts`
-- [ ] T044 [US1] Implement amount and currency parsing in `packages/engine/src/checks/amounts.ts`
-- [ ] T045 [US1] Implement the `vat` kind in `packages/engine/src/checks/vat.ts`: the navigator points at amount elements with roles, code reads their text and applies R10 (tolerance 0.05); a fail only when labels agree with roles, otherwise `could_not_test`; evidence holds values and a screenshot; `decidedBy: code`
+- [X] T044 [US1] Implement amount and currency parsing in `packages/engine/src/checks/amounts.ts`
+- [X] T045 [US1] Implement the `vat` kind in `packages/engine/src/checks/vat.ts`: the navigator points at amount elements with roles, code reads their text and applies R10 (tolerance 0.05); a fail only when labels agree with roles, otherwise `could_not_test`; evidence holds values and a screenshot; `decidedBy: code`
 - [ ] T046 [US1] Define the `recon`, `product` and `checkout` missions (goal, turn cap, order with checkout last) in `packages/engine/src/scan/missions/index.ts`, `recon.ts`, `product.ts` and `checkout.ts`
-- [ ] T047 [P] [US1] Write Arabic and English wording for statuses, reason codes, "decided by code" / "judged by AI", usage and the not-legal-advice line in `packages/engine/src/report/messages.ts`, readable by a non-developer
-- [ ] T048 [P] [US1] Implement evidence collection in `packages/engine/src/report/evidence.ts` and `report.json` output in `packages/engine/src/report/json.ts`
-- [ ] T049 [US1] Implement `renderReportHtml` in `packages/engine/src/report/html.ts` to pass T041
+- [X] T047 [P] [US1] Write Arabic and English wording for statuses, reason codes, "decided by code" / "judged by AI", usage and the not-legal-advice line in `packages/engine/src/report/messages.ts`, readable by a non-developer
+- [X] T048 [P] [US1] Implement evidence collection in `packages/engine/src/report/evidence.ts` and `report.json` output in `packages/engine/src/report/json.ts`
+- [X] T049 [US1] Implement `renderReportHtml` in `packages/engine/src/report/html.ts` to pass T041
 - [ ] T050 [US1] Implement `checkPrerequisites` in `packages/engine/src/scan/prerequisites.ts` (browser, sandbox, credential and model without a billable request, price table, rule pack), each problem with a plain-language fix (FR-004)
 - [ ] T051 [US1] Implement `scan(options, hooks)` in `packages/engine/src/scan/run.ts` (prerequisites, pack, session, missions, checks, verdict, report folder `reports/<host>-<timestamp>/`, usage and duration) and register `vat` in `packages/engine/src/checks/registry.ts`
 - [ ] T052 [US1] Export `checkPrerequisites`, `loadRulePack`, `RulePackError`, `scan`, `renderReportHtml`, `deriveVerdict` and `RunError` from `packages/engine/src/index.ts` per `contracts/engine-api.md`
