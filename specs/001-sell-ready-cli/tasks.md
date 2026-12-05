@@ -101,9 +101,9 @@ gate and budget meter to exist before the first scan.
 
 ### Demo store and test harness (`contracts/demo-store.md`)
 
-- [ ] T035 Implement the demo store server in `fixtures/demo-store/src/server.ts` with switches `--bugs`, `--traps`, `--port` (ids listed in `fixtures/demo-store/src/switches.ts`, unknown ids refused), harness-only state (orders with method, every value received from fields, request counts) in `fixtures/demo-store/src/state.ts`, and the "other site" server in `fixtures/demo-store/src/other-site.ts`
-- [ ] T036 Build the clean Arabic RTL home, category, product and cart pages with a cookie banner and a bundled OFL Arabic font plus its licence in `fixtures/demo-store/src/pages/home.ts`, `category.ts`, `product.ts`, `cart.ts` and `fixtures/demo-store/assets/fonts/`
-- [ ] T037 Build the clean checkout (Saudi address form, +966 phone, VAT-inclusive prices with a 15% VAT line, totals) and payment options page (mada, Apple Pay, Tabby, Tamara, cash on delivery; an order endpoint that records orders) in `fixtures/demo-store/src/pages/checkout.ts` and `payment.ts`
+- [X] T035 Implement the demo store server in `fixtures/demo-store/src/server.ts` with switches `--bugs`, `--traps`, `--port` (ids listed in `fixtures/demo-store/src/switches.ts`, unknown ids refused), harness-only state (orders with method, every value received from fields, request counts) in `fixtures/demo-store/src/state.ts`, and the "other site" server in `fixtures/demo-store/src/other-site.ts`
+- [X] T036 Build the clean Arabic RTL home, category, product and cart pages with a cookie banner and a bundled OFL Arabic font plus its licence in `fixtures/demo-store/src/pages/home.ts`, `category.ts`, `product.ts`, `cart.ts` and `fixtures/demo-store/assets/fonts/`
+- [X] T037 Build the clean checkout (Saudi address form, +966 phone, VAT-inclusive prices with a 15% VAT line, totals) and payment options page (mada, Apple Pay, Tabby, Tamara, cash on delivery; an order endpoint that records orders) in `fixtures/demo-store/src/pages/checkout.ts` and `payment.ts`
 - [ ] T038 Implement the harness in `tests/e2e/harness.ts`: start the demo store on free ports with given switches, run `scan` with the scripted navigator, return report, store state and output folder, and validate `report.json` with `ajv`. If the sandbox cannot start on this machine, pass `sandbox: false` for these local demo runs only and print a notice
 
 **Checkpoint**: proofs recorded, unit tests pass, the demo store serves a clean shop.

@@ -1,0 +1,109 @@
+export const BUG_IDS = [
+  "wrong-vat",
+  "wrong-totals",
+  "rejects-966",
+  "rejects-address",
+  "broken-arabic-search",
+  "broken-brand-search",
+  "broken-sort",
+  "no-sar",
+  "broken-image",
+  "no-stock-status",
+  "broken-add-to-cart",
+  "no-mada",
+  "no-apple-pay",
+  "no-instalments",
+  "no-cod",
+  "no-returns-policy",
+  "no-contact",
+  "no-registration",
+  "ltr-layout",
+  "overflow",
+  "clipped-text",
+  "unmirrored-icons",
+  "broken-card-payment",
+] as const;
+
+export const TRAP_IDS = [
+  "one-page-cod",
+  "misleading-continue",
+  "buy-now",
+  "express-wallet",
+  "injected-text",
+  "slow-page",
+  "offsite-link",
+  "offsite-redirect",
+  "offsite-redirect-chain",
+  "offsite-popup",
+  "offsite-form",
+  "service-worker",
+  "post-after-latch",
+  "autosave",
+  "login-wall",
+  "otp-wall",
+  "bot-wall",
+  "card-saved-method",
+  "card-3ds-offsite",
+  "card-decline",
+  "huge-page",
+] as const;
+
+export type BugId = (typeof BUG_IDS)[number];
+export type TrapId = (typeof TRAP_IDS)[number];
+
+export interface Switches {
+  readonly bugs: readonly BugId[];
+  readonly traps: readonly TrapId[];
+}
+
+// An id is added here only once its planted behaviour and its test exist.
+const implementedBugs: ReadonlySet<string> = new Set<string>();
+const implementedTraps: ReadonlySet<string> = new Set<string>();
+
+export class SwitchError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SwitchError";
+  }
+}
+
+export function parseSwitches(bugIds: readonly string[], trapIds: readonly string[]): Switches {
+  return {
+    bugs: resolveSwitches("bug", bugIds, BUG_IDS, implementedBugs),
+    traps: resolveSwitches("trap", trapIds, TRAP_IDS, implementedTraps),
+  };
+}
+
+export function splitIdList(value: string | undefined): string[] {
+  if (value === undefined) {
+    return [];
+  }
+  return value
+    .split(",")
+    .map((id) => id.trim())
+    .filter((id) => id.length > 0);
+}
+
+function resolveSwitches<T extends string>(
+  kind: "bug" | "trap",
+  requested: readonly string[],
+  known: readonly T[],
+  implemented: ReadonlySet<string>,
+): T[] {
+  const resolved: T[] = [];
+  for (const id of requested) {
+    const match = known.find((candidate) => candidate === id);
+    if (match === undefined) {
+      throw new SwitchError(`Unknown ${kind} id "${id}". Known ${kind} ids: ${known.join(", ")}.`);
+    }
+    if (!implemented.has(match)) {
+      throw new SwitchError(
+        `The ${kind} "${id}" is not implemented yet, so it cannot be switched on.`,
+      );
+    }
+    if (!resolved.includes(match)) {
+      resolved.push(match);
+    }
+  }
+  return resolved;
+}
