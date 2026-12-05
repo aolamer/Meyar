@@ -23,6 +23,7 @@ Proof results, exceptions, walk results and review notes. Newest notes at the bo
 | 2a | T008 | done (orchestrator) | see git log "sandbox" |
 | 2b | T007, T009 | done, reviewed | `5e28277` |
 | 3 | T010–T017 | done, reviewed, 3 fixes by the orchestrator | see git log "core types" |
+| 4 | T018, T019, T020 | done, reviewed, fixes by the orchestrator | see git log "safety scope" |
 
 ## Review notes
 
@@ -44,6 +45,21 @@ Proof results, exceptions, walk results and review notes. Newest notes at the bo
   report); a pack with no enabled rule loaded, and a scan would have said Ready having checked
   nothing; YAML aliases were not resolved. Left open: a warning event's `code` is free text, and a
   check module that throws is not caught by the registry (the scan runner, T051, must handle it).
+- **Batch 4, first try** (T018–T024 in one brief): the model used its whole 32,000-token output
+  limit on reasoning and changed nothing, while reporting success. Re-sent in three smaller briefs
+  with the limit raised to 96,000.
+- **Batch 4 (T018–T020)**: tests written first. Review choices kept: a word-initial و/ف is a phrase
+  boundary; the bare salla.sa host allows only the home page; zid stores get no `www` form. Fixed by
+  the orchestrator, each with a failing test first: common order wording was not refused («تأكيد
+  طلبك», «أكمل الطلب», "place my order" and others); «لتأكيد الطلب», "Place-Order" and some invisible
+  characters slipped past; «متابعة الشراء» was accepted as a checkout step button; any holder of the
+  phase controller could take the paying capability; an extra checkout host given with port 80
+  allowed every port. Not covered by word lists: pronoun suffixes («ادفعها») and look-alike letters
+  from other alphabets; the payment latch and request filter are the layers behind them.
+- **Second implementer** (owner, 2026-12-05): Claude Haiku 5.5 runs in parallel through the Claude
+  Code command line, each run in a throwaway copy of the committed tree, with file tools only and no
+  shell (this server lacks the sandbox packages the delegate relay needs). The orchestrator runs the
+  checks and brings changes over.
 
 ## Proof results
 
