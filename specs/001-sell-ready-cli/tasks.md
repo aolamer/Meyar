@@ -61,9 +61,9 @@ gate and budget meter to exist before the first scan.
 
 ### Early proofs
 
-- [ ] T007 Re-prove E1–E6 of `research.md` with the installed Chromium in `tests/e2e/proofs/browser-assumptions.test.ts`, using two local `node:http` servers and inline Playwright code (E1 shows `context.route` alone being bypassed by a redirect; E2–E3 a CDP `Fetch` guard on document responses; E4 `ariaSnapshot({mode:'ai'})` refs inside a cross-origin frame; E5 refusal of non-GET requests; E6 popup refusal), add a probe that `context.routeWebSocket` can close a WebSocket, and record revision and results in `research.md`
+- [X] T007 Re-prove E1–E6 of `research.md` with the installed Chromium in `tests/e2e/proofs/browser-assumptions.test.ts`, using two local `node:http` servers and inline Playwright code (E1 shows `context.route` alone being bypassed by a redirect; E2–E3 a CDP `Fetch` guard on document responses; E4 `ariaSnapshot({mode:'ai'})` refs inside a cross-origin frame; E5 refusal of non-GET requests; E6 popup refusal), add a probe that `context.routeWebSocket` can close a WebSocket, and record revision and results in `research.md`
 - [X] T008 [P] Prove the browser sandbox in `tests/e2e/proofs/sandbox.test.ts` on the host, then inside `mcr.microsoft.com/playwright:v1.65.2-noble` as `pwuser` with `--init --ipc=host` and Playwright's seccomp profile saved as `docker/seccomp_profile.json`; record both in `research.md` (R8). The host launch is known to fail on the development server. If the container fails too, write the options and their risks in `ledger.md` and ask the owner; never switch the sandbox off by default
-- [ ] T009 [P] Prove in `packages/engine/tests/zod-helper.test.ts`, without sending a request, that `zodOutputFormat` from `@anthropic-ai/sdk/helpers/zod` accepts a Zod 4 schema; if not, use `z.toJSONSchema` and note it in `research.md` (R3)
+- [X] T009 [P] Prove in `packages/engine/tests/zod-helper.test.ts`, without sending a request, that `zodOutputFormat` from `@anthropic-ai/sdk/helpers/zod` accepts a Zod 4 schema; if not, use `z.toJSONSchema` and note it in `research.md` (R3)
 
 ### Core types and rules
 

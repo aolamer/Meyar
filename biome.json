@@ -10,7 +10,8 @@
       "!**/.claude",
       "!**/.remember",
       "!**/reports",
-      "!**/coverage"
+      "!**/coverage",
+      "!**/seccomp_profile.json"
     ]
   },
   "formatter": {

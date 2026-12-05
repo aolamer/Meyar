@@ -20,7 +20,28 @@ the first safety task. No files were written; both probes used local servers onl
 An earlier variant of E2 (`route.fetch` with `maxRedirects: 0`) also blocked redirects but sends
 pages through Node's network stack, which bot protection may treat as a bot. Rejected for E2.
 
-Not yet probed: WebSockets, the Chromium sandbox, Windows behaviour.
+### Re-proven 2026-12-05 (`tests/e2e/proofs/browser-assumptions.test.ts`)
+
+Re-proven on Linux with Playwright 1.65.2 driving **Chromium 159.0.8154.6, headless shell revision
+1255** (the matching revision is now installed), against two `node:http` servers on 127.0.0.1; a
+different port counts as the other site. Every experiment asserts what the servers actually received.
+
+| # | Result |
+|---|---|
+| E1 | Confirmed: the other site received the request. `context.route` is not called for redirect targets, so the filter cannot refuse it |
+| E2 | Confirmed: with the CDP `Fetch` guard the other site received nothing, for a single redirect, a two-hop chain and a 307 answering a form POST |
+| E3 | Confirmed: in-site redirects keep the URL and cookies; a 307 keeps the POST method and body |
+| E4 | Confirmed: `ariaSnapshot({ mode: 'ai' })` gives refs (`e…` on the page, `f…` inside frames) and `getByRef` fills and submits fields inside a cross-origin iframe |
+| E5 | Confirmed: a form POST, a keepalive `fetch` and `navigator.sendBeacon` were all refused and never reached the server |
+| E6 | Confirmed: the `window.open` request was seen by `context.route` and refused; the other site received nothing |
+| WS | New proof: `context.routeWebSocket` refuses a WebSocket so the server never sees the upgrade, and closing the server-side route sends a real close frame (opcode 8) to the server |
+
+Notes for the safety layers: the `routeWebSocket` predicate receives the `ws://` origin, so scope
+checks must compare WebSocket origins, not `http://` ones; a document navigation aborted by the
+request filter destroys the page's execution context, so code must reload before running script
+again; the WebSocket close handshake needs a server reply to the close frame before the socket ends.
+
+Not yet probed: Windows behaviour. The Chromium sandbox is proven in R8.
 
 ## R1. How the agent runs
 
