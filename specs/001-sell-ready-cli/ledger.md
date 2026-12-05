@@ -19,8 +19,14 @@ Proof results, exceptions, walk results and review notes. Newest notes at the bo
 | Batch | Tasks | State | Commit |
 |---|---|---|---|
 | 0 | T001 | done (orchestrator) | `8d35cfc` |
+| 1 | T002–T006 | done, reviewed | see git log "build: workspace" |
 
 ## Review notes
+
+- **Batch 1**: every file read; typecheck, lint and test re-run on the host (Node 22.22) after
+  `npm ci`. Lockfile resolves only from registry.npmjs.org. Non-MIT-family licences: `lightningcss`
+  (MPL-2.0, development only, through vitest) and `fast-sha256` (Unlicense). The orchestrator added
+  `license` and `engines` fields to the packages. TypeScript 7 needs `"types": ["node"]`.
 
 ## Needs the owner's eyes
 

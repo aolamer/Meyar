@@ -190,6 +190,7 @@ Sources: [strict tools](https://platform.claude.com/docs/en/agents-and-tools/too
 | `tsx` | 4.23.15 | MIT | run in development |
 | `vitest` | 5.1.2 | MIT | tests |
 | `@biomejs/biome` | 2.6.10 | MIT or Apache-2.0 | lint and format |
+| `ajv` | 8.20.0 | MIT | validates report.json against the report schema in tests |
 
 Argument parsing uses `node:util`; the demo store uses `node:http`.
 

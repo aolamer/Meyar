@@ -1,0 +1,28 @@
+{
+  "name": "@meyar/engine",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Browser engine that tests whether an online store is ready to sell in Saudi Arabia",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "data",
+    "packs"
+  ],
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.17.0",
+    "playwright": "1.65.2",
+    "tldts": "7.6.4",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

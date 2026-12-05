@@ -1,0 +1,30 @@
+{
+  "name": "meyar",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "fixtures/demo-store"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsc -p packages/engine/tsconfig.build.json && tsc -p packages/cli/tsconfig.build.json",
+    "typecheck": "tsc -p packages/engine && tsc -p packages/cli && tsc -p fixtures/demo-store && tsc -p .",
+    "lint": "biome check .",
+    "test": "npm run build && vitest run",
+    "demo": "tsx fixtures/demo-store/src/server.ts",
+    "verify": "tsx tests/e2e/verify.ts",
+    "verify:ai": "tsx tests/e2e/verify-ai.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "24.19.4",
+    "ajv": "8.20.0",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
