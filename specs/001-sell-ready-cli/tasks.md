@@ -44,7 +44,7 @@ together.
 
 **Purpose**: an empty workspace that type-checks, lints and tests.
 
-- [ ] T001 Commit `.gitignore`, `.specify/`, `.claude/skills/` and `specs/` as the first commit on `main` (confirm `git status` stages nothing from `.remember/` or any `.env`), then create and switch to branch `001-sell-ready-cli` in the repository root
+- [X] T001 Commit `.gitignore`, `.specify/`, `.claude/skills/` and `specs/` as the first commit on `main` (confirm `git status` stages nothing from `.remember/` or any `.env`), then create and switch to branch `001-sell-ready-cli` in the repository root
 - [ ] T002 Create the workspace root: `package.json` (private, `"type": "module"`, workspaces `packages/*` and `fixtures/demo-store`, `engines.node` `>=22.12`, scripts `build`, `typecheck`, `lint`, `test` for the free suite, `demo`, `verify`, `verify:ai`), `.nvmrc` (24), `tsconfig.base.json` (strict, `nodenext`), `biome.json`, `vitest.config.ts`, `.gitattributes` (`* text=auto eol=lf`), `LICENSE` (MIT, holder "Meyar contributors")
 - [ ] T003 [P] Create `packages/engine/package.json` (`@meyar/engine`; exports `dist/index.js`; `files` holds `dist`, `data`, `packs`; dependencies `@anthropic-ai/sdk` 1.17.0, `playwright` 1.65.2, `zod` 4.6.7, `yaml` 2.9.1, `tldts` 7.6.4), `packages/engine/tsconfig.json`, empty `packages/engine/src/index.ts`
 - [ ] T004 [P] Create `packages/cli/package.json` (name `sell-ready`; `bin` pointing at `dist/main.js`; `files` holds `dist`, `skill`; depends on `@meyar/engine` at the same version), `packages/cli/tsconfig.json`, stub `packages/cli/src/main.ts`
