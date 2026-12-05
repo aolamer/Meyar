@@ -25,6 +25,13 @@ Proof results, exceptions, walk results and review notes. Newest notes at the bo
 | 3 | T010–T017 | done, reviewed, 3 fixes by the orchestrator | see git log "core types" |
 | 4 | T018, T019, T020 | done, reviewed, fixes by the orchestrator | see git log "safety scope" |
 | H4 | T053 (Haiku) | done, reviewed, 1 test corrected | see git log "command line parsing" |
+| 4b | T021–T023 | done, reviewed, fixes by the orchestrator | see git log "request filter" |
+| H7 | T024 (Haiku) | done, reviewed, fixes by the orchestrator | see git log "action gate" |
+| H1 | T035–T037 (Haiku) | done, reviewed, format and image titles fixed | see git log "demo store" |
+| H3 | T029–T031, T033 (Haiku) | done, reviewed, 1 type error and 1 test fixed | see git log "model prices" |
+| H2 | T039–T041, T044, T045, T047–T049 (Haiku) | done, reviewed, fixes by the orchestrator | see git log "VAT check" |
+| H5 | T034 (Haiku) | done, reviewed, 1 fix | see git log "model navigator" |
+| H6 | T043, T046 (Haiku) | done, reviewed | see git log "wrong-vat" |
 
 ## Review notes
 
@@ -61,6 +68,34 @@ Proof results, exceptions, walk results and review notes. Newest notes at the bo
   Code command line, each run in a throwaway copy of the committed tree, with file tools only and no
   shell (this server lacks the sandbox packages the delegate relay needs). The orchestrator runs the
   checks and brings changes over.
+
+- **Batch 4b (T021–T023)**: read and re-run on the host. Fixed by the orchestrator, tests first: the
+  first request after the latch was judged before the latch had closed, so a form sent at that moment
+  reached the store; a redirect from a frame the guard could not place was let through (now only
+  frames seen attached below the main one are exempt); buttons that only go on to payment, express
+  wallet buttons on product pages, gift cards, one-time codes and passwords latched the phase; shipping
+  headings, single city fields and pages about payment methods counted as the checkout. The
+  implementer also made a lint-only change to the CLI help text (output identical).
+- **H7 (T024)**: moved from the third GLM brief to Haiku. Fixed by the orchestrator, tests first:
+  contact placeholders could be typed outside the checkout (a newsletter box); card and password
+  fields accepted typing; a checkout form with a password field could be submitted. Kept: in checkout,
+  links and non-continue buttons are refused.
+- **H3**: the price table was checked against the pricing page by the orchestrator before the brief.
+  The scan options do not restrict the model name; the budget meter refuses an unknown one.
+- **H2**: fixed by the orchestrator, tests first: invisible characters written literally in source,
+  "إجمالي" without the article was not read as a total, "VAT included" lines were not believed, and a
+  total pointed at as the VAT line could fail a store. The VAT number is searched only in observed
+  elements (revisit with T099); report fonts are not bundled.
+- **H5**: a reply with no content would have put an empty turn into the history. A reply cut at
+  `max_tokens` ends the mission as `outcome_unclear`, not `exhausted` (the interface has no such
+  answer). Library error text is dropped until `debug.log` exists (T079).
+- **H6**: wrong-VAT shows on checkout and payment pages, not the cart. Mission turn caps (12, 8, 12)
+  are the implementer's choice.
+- **Real stores, before any scan of one** (constitution: not before the Phase 4 traps): gateway frame
+  matching latches on any frame of a listed gateway, including hidden or promotional ones (Stripe,
+  Tabby, Tamara), and the gateway domain list is unverified for regional domains.
+- **Flaky**: browser proof E6 failed once with `net::ERR_NETWORK_CHANGED` while a delegate container
+  was starting; it passed on re-run.
 
 ## Proof results
 
