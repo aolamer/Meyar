@@ -20,6 +20,7 @@ Proof results, exceptions, walk results and review notes. Newest notes at the bo
 |---|---|---|---|
 | 0 | T001 | done (orchestrator) | `8d35cfc` |
 | 1 | T002–T006 | done, reviewed | see git log "build: workspace" |
+| 2a | T008 | done (orchestrator) | see git log "sandbox" |
 
 ## Review notes
 
@@ -27,6 +28,9 @@ Proof results, exceptions, walk results and review notes. Newest notes at the bo
   `npm ci`. Lockfile resolves only from registry.npmjs.org. Non-MIT-family licences: `lightningcss`
   (MPL-2.0, development only, through vitest) and `fast-sha256` (Unlicense). The orchestrator added
   `license` and `engines` fields to the packages. TypeScript 7 needs `"types": ["node"]`.
+- **T008 sandbox**: on this server the browser sandbox works only in the container, as `pwuser` with
+  `docker/seccomp_profile.json`; it fails on the bare host and with Docker's default seccomp. No
+  owner decision needed: run real scans on this server through the container.
 
 ## Needs the owner's eyes
 

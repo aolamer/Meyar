@@ -127,7 +127,13 @@ Sources: [strict tools](https://platform.claude.com/docs/en/agents-and-tools/too
 - **Observed** on the Linux development server (Ubuntu 24.04,
   `kernel.apparmor_restrict_unprivileged_userns=1`), headless shell revision 1223, outside a
   container: `chromiumSandbox: true` failed to launch, `false` launched. Experiments E1–E6 therefore
-  ran without the sandbox (Playwright's default). Not yet tried inside the container.
+  ran without the sandbox (Playwright's default).
+- **Proven** 2026-12-05 with Playwright 1.65.2 (`tests/e2e/proofs/sandbox.test.ts` with
+  `MEYAR_REQUIRE_SANDBOX=1`), same server: fails on the host; fails in
+  `mcr.microsoft.com/playwright:v1.65.2-noble` as `pwuser` with Docker's default seccomp; **passes**
+  there with `--security-opt seccomp=docker/seccomp_profile.json --init --ipc=host`. The profile is
+  Playwright's `utils/docker/seccomp_profile.json` at tag v1.65.2 (Docker's default plus `clone`,
+  `setns` and `unshare` for user namespaces).
 - Linux image: `mcr.microsoft.com/playwright:v1.65.2-noble` (tag confirmed to exist), run as `pwuser`
   with `--init --ipc=host` and Playwright's seccomp profile, plus Noto Arabic fonts.
 - Node 24 LTS for development; `engines` allows ≥ 22.12. Windows 11 is Playwright's listed minimum.
