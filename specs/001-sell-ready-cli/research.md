@@ -61,12 +61,19 @@ Not yet probed: Windows behaviour. The Chromium sandbox is proven in R8.
 - **Alternatives**: Sonnet 5.5 and Haiku 5.5 are compared on the demo store before release; the owner
   picks the default from measurements.
 
-| Model | Input | Output | 5-min cache write | Cache read | USD per MTok |
+Re-checked on 2026-12-05 against the pricing page: the 1-hour cache write column and the three
+models that only appear after a service fallback were added. The other prices are unchanged.
+
+| Model | Input | Output | 5-min cache write | 1-hour cache write | Cache read |
 |---|---|---|---|---|---|
-| `claude-opus-5-5` | 4 | 20 | 5 | 0.20 | |
-| `claude-sonnet-5-5` | 2 | 10 | 2.50 | 0.10 | |
-| `claude-haiku-5-5` (prompt ≤ 100K) | 0.10 | 0.50 | 0.125 | 0.01 | |
-| `claude-haiku-5-5` (prompt > 100K) | 0.50 | 2.50 | 0.625 | 0.05 | |
+| `claude-opus-5-5` | 4 | 20 | 5 | 8 | 0.20 |
+| `claude-sonnet-5-5` | 2 | 10 | 2.50 | 4 | 0.10 |
+| `claude-haiku-5-5` (prompt ≤ 100K) | 0.10 | 0.50 | 0.125 | 0.20 | 0.01 |
+| `claude-haiku-5-5` (prompt > 100K) | 0.50 | 2.50 | 0.625 | 1 | 0.05 |
+| `claude-opus-5`, `claude-opus-4-8` (fallback only) | 5 | 25 | 6.25 | 10 | 0.50 |
+| `claude-sonnet-5` (fallback only) | 2 | 10 | 2.50 | 4 | 0.20 |
+
+USD per million tokens. Any other model name is priced at the highest rate of every column.
 
 Sources: [models](https://platform.claude.com/docs/en/about-claude/models/overview.md),
 [pricing](https://platform.claude.com/docs/en/about-claude/pricing.md),
