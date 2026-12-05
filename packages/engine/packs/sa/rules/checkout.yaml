@@ -1,0 +1,14 @@
+- id: checkout.vat
+  group: checkout
+  kind: vat
+  severity: blocker
+  legal: true
+  source: https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Guideline-For-Retail-Sector-under-VAT-Provisions.pdf
+  title:
+    ar: ضريبة القيمة المضافة (15%)
+    en: Value added tax (15%)
+  fix:
+    ar: اعرض سطر ضريبة القيمة المضافة بنسبة 15% في صفحة الدفع، ويجب أن يساوي الإجمالي × 15 ÷ 115.
+    en: Show a 15% VAT line at checkout; its amount must equal the total × 15 ÷ 115.
+  params:
+    rate: 0.15

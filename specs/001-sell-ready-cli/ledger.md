@@ -22,6 +22,7 @@ Proof results, exceptions, walk results and review notes. Newest notes at the bo
 | 1 | T002–T006 | done, reviewed | see git log "build: workspace" |
 | 2a | T008 | done (orchestrator) | see git log "sandbox" |
 | 2b | T007, T009 | done, reviewed | `5e28277` |
+| 3 | T010–T017 | done, reviewed, 3 fixes by the orchestrator | see git log "core types" |
 
 ## Review notes
 
@@ -37,6 +38,12 @@ Proof results, exceptions, walk results and review notes. Newest notes at the bo
   upstream bytes and excluded the file from lint instead. The T008 commit had not been linted.
 - **Order change**: T038 (harness) calls `scan`, which T051 builds, so it moves to the last batch
   with T042 and T050–T054.
+- **Batch 3**: options, report model, rule schema, loader, verdict, errors, events, pack and registry
+  read; checks re-run on the host (66 tests pass). Fixed by the orchestrator, each with a failing
+  test first: a store address with a user name or password was accepted (it would have reached the
+  report); a pack with no enabled rule loaded, and a scan would have said Ready having checked
+  nothing; YAML aliases were not resolved. Left open: a warning event's `code` is free text, and a
+  check module that throws is not caught by the registry (the scan runner, T051, must handle it).
 
 ## Proof results
 
