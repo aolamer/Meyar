@@ -95,6 +95,10 @@ Sources: [models](https://platform.claude.com/docs/en/about-claude/models/overvi
   Haiku 5.5.
 - **Stop reasons**: `refusal` and `max_tokens` are checked before any tool runs.
 - **SDK**: TypeScript ≥ 5, default 2 retries, `signal` carries the time cap.
+- **Checked 2026-12-05** against the vendor documentation and the types of `@anthropic-ai/sdk` 1.17.0: the
+  beta create endpoint, `betas` (sent as the `anthropic-beta` header, which the SDK also fills with
+  `structured-outputs-2025-12-15`), `fallbacks: "default"`, the `fallback` content block,
+  `output_config.effort`, top-level `cache_control`, and the error classes (static members of `Anthropic`).
 - **To confirm in the first slice**: that the Zod helper accepts Zod 4. The documented limits on strict
   tools were not read verbatim; the design stays well under any plausible limit (≤ 8 tools).
 
