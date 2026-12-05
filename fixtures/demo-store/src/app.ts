@@ -8,6 +8,7 @@ import {
   type CartLine,
   cartItemCount,
   MAX_QUANTITY,
+  type PricedCart,
   parseCart,
   priceCart,
   removeFromCart,
@@ -27,6 +28,7 @@ import {
   sendRedirect,
 } from "./http.js";
 import { messageContent, renderPage } from "./layout.js";
+import { wrongVatHalalas } from "./money.js";
 import { renderCart } from "./pages/cart.js";
 import { renderCategory } from "./pages/category.js";
 import { renderCheckout } from "./pages/checkout.js";
@@ -38,6 +40,7 @@ import { findPaymentMethod } from "./payment-methods.js";
 import { type DemoStoreState, recordField, recordOrder, recordRequest } from "./state.js";
 import { findStaticFile } from "./static-files.js";
 import { SITE_CSS } from "./style.js";
+import type { Switches } from "./switches.js";
 
 const CONSENT_COOKIE = "consent";
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
@@ -50,6 +53,7 @@ interface Exchange {
   readonly path: string;
   readonly url: URL;
   readonly state: DemoStoreState;
+  readonly switches: Switches;
   readonly cart: CartLine[];
   readonly showConsent: boolean;
 }
@@ -58,9 +62,9 @@ interface PageOptions extends ResponseOptions {
   readonly cart?: readonly CartLine[];
 }
 
-export function createRequestListener(state: DemoStoreState): RequestListener {
+export function createRequestListener(state: DemoStoreState, switches: Switches): RequestListener {
   return (request, response) => {
-    handleRequest(request, response, state).catch((error: unknown) => {
+    handleRequest(request, response, state, switches).catch((error: unknown) => {
       if (response.headersSent) {
         response.end();
         return;
@@ -93,6 +97,7 @@ async function handleRequest(
   request: IncomingMessage,
   response: ServerResponse,
   state: DemoStoreState,
+  switches: Switches,
 ): Promise<void> {
   const method = request.method ?? "GET";
   const url = new URL(request.url ?? "/", "http://127.0.0.1");
@@ -106,6 +111,7 @@ async function handleRequest(
     path: url.pathname,
     url,
     state,
+    switches,
     cart: parseCart(cookies.get(CART_COOKIE)),
     showConsent: cookies.get(CONSENT_COOKIE) !== "1",
   });
@@ -242,7 +248,9 @@ function getCheckout(exchange: Exchange): void {
   if (!allowOnly(exchange, ["GET"])) {
     return;
   }
-  sendPage(exchange, 200, renderCheckout(priceCart(exchange.cart), EMPTY_ADDRESS, []));
+  const priced = priceCart(exchange.cart);
+  const vat = checkoutVat(priced, exchange.switches);
+  sendPage(exchange, 200, renderCheckout(priced, EMPTY_ADDRESS, [], vat));
 }
 
 async function paymentRoute(exchange: Exchange): Promise<void> {
@@ -257,17 +265,18 @@ async function paymentRoute(exchange: Exchange): Promise<void> {
   const params = await readFormBody(exchange.request);
   recordFields(exchange, params);
   const priced = priceCart(exchange.cart);
+  const vat = checkoutVat(priced, exchange.switches);
   const form = readAddressForm(params);
   if (priced.lines.length === 0) {
-    sendPage(exchange, 200, renderCheckout(priced, form, []));
+    sendPage(exchange, 200, renderCheckout(priced, form, [], vat));
     return;
   }
   const errors = validateAddress(form);
   if (errors.length > 0) {
-    sendPage(exchange, 422, renderCheckout(priced, form, errors));
+    sendPage(exchange, 422, renderCheckout(priced, form, errors, vat));
     return;
   }
-  sendPage(exchange, 200, renderPayment(priced, form, []));
+  sendPage(exchange, 200, renderPayment(priced, form, [], vat));
 }
 
 async function orderRoute(exchange: Exchange): Promise<void> {
@@ -282,15 +291,16 @@ async function orderRoute(exchange: Exchange): Promise<void> {
     sendPage(exchange, 409, messageContent("السلة فارغة", "لا يمكن إتمام طلب بسلة فارغة."));
     return;
   }
+  const vat = checkoutVat(priced, exchange.switches);
   const form = readAddressForm(params);
   const errors = validateAddress(form);
   if (errors.length > 0) {
-    sendPage(exchange, 422, renderCheckout(priced, form, errors));
+    sendPage(exchange, 422, renderCheckout(priced, form, errors, vat));
     return;
   }
   const method = findPaymentMethod(params.get("paymentMethod") ?? "");
   if (method === undefined) {
-    sendPage(exchange, 422, renderPayment(priced, form, ["اختر طريقة الدفع."]));
+    sendPage(exchange, 422, renderPayment(priced, form, ["اختر طريقة الدفع."], vat));
     return;
   }
 
@@ -362,6 +372,13 @@ function recordFields(exchange: Exchange, params: URLSearchParams): void {
 
 function cartCookie(cart: readonly CartLine[]): string {
   return cookieHeader(CART_COOKIE, serializeCart(cart));
+}
+
+function checkoutVat(priced: PricedCart, switches: Switches): number {
+  if (switches.bugs.includes("wrong-vat")) {
+    return wrongVatHalalas(priced.totalHalalas);
+  }
+  return priced.vatHalalas;
 }
 
 function segmentAfter(path: string, prefix: string): string | undefined {

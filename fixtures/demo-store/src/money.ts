@@ -13,3 +13,8 @@ export function formatSar(halalas: number): string {
 export function vatIncludedHalalas(totalHalalas: number): number {
   return Math.round((totalHalalas * VAT_PERCENT) / (100 + VAT_PERCENT));
 }
+
+// The wrong-vat bug takes fifteen per cent of the total instead of 15 / 115 of it.
+export function wrongVatHalalas(totalHalalas: number): number {
+  return Math.round((totalHalalas * VAT_PERCENT) / 100);
+}

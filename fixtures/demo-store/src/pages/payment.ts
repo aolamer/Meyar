@@ -10,6 +10,7 @@ export function renderPayment(
   priced: PricedCart,
   form: AddressForm,
   errors: readonly string[],
+  vatHalalas: number,
 ): PageContent {
   const errorBox =
     errors.length === 0
@@ -30,7 +31,7 @@ export function renderPayment(
     body: [
       "<h1>طريقة الدفع</h1>",
       '<div class="checkout-layout">',
-      renderOrderSummary(priced),
+      renderOrderSummary(priced, vatHalalas),
       '<section class="payment-section">',
       errorBox,
       '<form method="post" action="/order" class="payment-form">',

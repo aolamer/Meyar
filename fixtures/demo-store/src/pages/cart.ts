@@ -45,7 +45,7 @@ export function renderCart(priced: PricedCart): PageContent {
     body: [
       "<h1>السلة</h1>",
       `<ul class="cart-lines">${lines.join("")}</ul>`,
-      renderOrderSummary(priced),
+      renderOrderSummary(priced, priced.vatHalalas),
       '<p><a class="button" href="/checkout">إتمام الشراء</a></p>',
     ].join(""),
   };

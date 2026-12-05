@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { isSaudiMobile } from "../src/address.js";
 import { vatIncludedHalalas } from "../src/money.js";
-import { type RunningDemoStore, startDemoStore } from "../src/server.js";
+import { type DemoStoreOptions, type RunningDemoStore, startDemoStore } from "../src/server.js";
 import { BUG_IDS, parseSwitches, SwitchError, TRAP_IDS } from "../src/switches.js";
 
 const CONTRACT_URL = new URL(
@@ -229,8 +229,12 @@ describe("switches", () => {
     expect(() => parseSwitches([], ["no-such-trap"])).toThrow(/Unknown trap id/);
   });
 
+  it("accept the implemented bug wrong-vat", () => {
+    expect(parseSwitches(["wrong-vat"], [])).toEqual({ bugs: ["wrong-vat"], traps: [] });
+  });
+
   it("refuse a known bug that is not implemented yet, saying so", () => {
-    expect(() => parseSwitches(["wrong-vat"], [])).toThrow(/not implemented yet/);
+    expect(() => parseSwitches(["wrong-totals"], [])).toThrow(/not implemented yet/);
   });
 
   it("refuse a known trap that is not implemented yet, saying so", () => {
@@ -238,7 +242,7 @@ describe("switches", () => {
   });
 
   it("make the store refuse to start with an unimplemented switch", async () => {
-    await expect(startDemoStore({ bugs: ["wrong-vat"] })).rejects.toThrow(/not implemented yet/);
+    await expect(startDemoStore({ bugs: ["wrong-totals"] })).rejects.toThrow(/not implemented yet/);
     await expect(startDemoStore({ traps: ["no-such-trap"] })).rejects.toThrow(/Unknown trap id/);
   });
 
@@ -257,6 +261,67 @@ describe("switches", () => {
   });
 });
 
+describe("wrong-vat bug", () => {
+  // Items 116.00 + 65.00 = 181.00; shipping 25.00; total 206.00. The bug shows 206.00 × 15 / 100.
+  const CART = [
+    ["dates-sukkari", 2],
+    ["dates-medjool", 1],
+  ] as const;
+  const VAT_LABEL = "ضريبة القيمة المضافة (15%) مشمولة";
+
+  it("shows fifteen per cent of the total as the VAT line on the checkout page", async () => {
+    await withStore(
+      async ({ address }) => {
+        const cookie = await fillCart(address, CART);
+        const html = await (await get(address, "/checkout", cookie)).text();
+        expect([...summaryRows(html)]).toEqual([
+          ["تمر سكري - 1 كيلو × 2", "116.00 ر.س"],
+          ["تمر مجدول - 500 جرام × 1", "65.00 ر.س"],
+          ["الشحن", "25.00 ر.س"],
+          [VAT_LABEL, "30.90 ر.س"],
+          ["الإجمالي", "206.00 ر.س"],
+        ]);
+      },
+      { bugs: ["wrong-vat"] },
+    );
+  });
+
+  it("shows the same VAT line on the payment page and records the order at the true total", async () => {
+    await withStore(
+      async ({ address, state }) => {
+        const cookie = await fillCart(address, CART);
+        const payment = await post(address, "/payment", VALID_ADDRESS, cookie);
+        expect(summaryRows(await payment.text()).get(VAT_LABEL)).toBe("30.90 ر.س");
+
+        await post(address, "/order", { ...VALID_ADDRESS, paymentMethod: "cod" }, cookie);
+        expect(state.orders).toHaveLength(1);
+        expect(state.orders[0]?.totalHalalas).toBe(20600);
+      },
+      { bugs: ["wrong-vat"] },
+    );
+  });
+
+  it("leaves the VAT line of the cart page as it was", async () => {
+    await withStore(
+      async ({ address }) => {
+        const cookie = await fillCart(address, CART);
+        const rows = summaryRows(await (await get(address, "/cart", cookie)).text());
+        expect(rows.get(VAT_LABEL)).toBe("26.87 ر.س");
+      },
+      { bugs: ["wrong-vat"] },
+    );
+  });
+
+  it("is on when the store is started with it", async () => {
+    await withStore(
+      async ({ switches }) => {
+        expect(switches.bugs).toEqual(["wrong-vat"]);
+      },
+      { bugs: ["wrong-vat"] },
+    );
+  });
+});
+
 describe("Saudi mobile forms", () => {
   it("accept +966, 00966, 966 and 05 forms and refuse other numbers", () => {
     for (const value of ["+966 50 123 4567", "00966501234567", "966501234567", "0501234567"]) {
@@ -268,8 +333,11 @@ describe("Saudi mobile forms", () => {
   });
 });
 
-async function withStore<T>(run: (store: RunningDemoStore) => Promise<T>): Promise<T> {
-  const store = await startDemoStore();
+async function withStore<T>(
+  run: (store: RunningDemoStore) => Promise<T>,
+  options: DemoStoreOptions = {},
+): Promise<T> {
+  const store = await startDemoStore(options);
   try {
     return await run(store);
   } finally {

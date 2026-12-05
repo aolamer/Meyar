@@ -1,5 +1,6 @@
 import type { BetaUsage } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import type { BudgetPort, MeterRequest } from "../llm/budget.js";
+import type { MissionId } from "../scan/events.js";
 import type { ModelFinishReason, ReportKind, ReportRole, ToolRequest } from "./tools.js";
 import type { MissionBrief, Navigator, NavigatorAnswer, Observation } from "./types.js";
 
@@ -7,14 +8,22 @@ export interface SnapshotElement {
   ref: string;
   role: string;
   name: string;
+  /** The text after the colon on the element's line, unquoted; empty when there is none. */
+  text: string;
 }
 
 export type JudgmentValue = boolean | number | string;
 
-export interface ElementTarget {
+/**
+ * Names the element a step acts on. With `name`, the element has that accessible name; several
+ * matches end the mission as not_observable unless `nth` (0-based) picks one. With `afterText`,
+ * the element is the first with `elementRole` that follows the one whose name or inline text
+ * equals `afterText`; `nth` picks a later one of that role.
+ */
+export type ElementTarget = {
   elementRole: string;
-  name: string;
-}
+  nth?: number;
+} & ({ name: string; afterText?: undefined } | { afterText: string; name?: undefined });
 
 export type ScriptStep =
   | ({ kind: "click"; intent: string } & ElementTarget)
@@ -29,8 +38,13 @@ export type ScriptStep =
     }
   | { kind: "blocked"; reason: ModelFinishReason };
 
+export type MissionSteps = Readonly<Partial<Record<MissionId, readonly ScriptStep[]>>>;
+
 export interface ScriptedNavigatorOptions {
-  steps: readonly ScriptStep[];
+  /** The same steps for every mission. Give either steps or missionSteps, not both. */
+  steps?: readonly ScriptStep[];
+  /** The steps of each mission, chosen by the mission the brief names. */
+  missionSteps?: MissionSteps;
   judgments?: Readonly<Record<string, JudgmentValue>>;
   /** The prompt and output limit each scripted answer is reserved with. */
   request: MeterRequest;
@@ -41,6 +55,8 @@ export interface ScriptedNavigatorOptions {
 
 const ELEMENT_HEAD = /^\s*-\s+([A-Za-z_]+)(?:\s+"((?:[^"\\]|\\.)*)")?/;
 const REF_TAG = /\[ref=([^\]]+)\]/;
+const AFTER_REF = /^(?:\s*\[[^\]]*\])*\s*:(.*)$/;
+const QUOTED = /^"((?:[^"\\]|\\.)*)"$/;
 
 function unescapeName(name: string): string {
   return name.replace(/\\(.)/g, "$1");
@@ -50,15 +66,28 @@ function normalizeName(name: string): string {
   return name.replace(/\s+/g, " ").trim();
 }
 
+function inlineText(afterRef: string): string {
+  const colon = AFTER_REF.exec(afterRef);
+  if (colon === null) return "";
+  const text = (colon[1] ?? "").trim();
+  const quoted = QUOTED.exec(text);
+  return quoted === null ? text : unescapeName(quoted[1] ?? "");
+}
+
 /** The elements of a snapshot that carry a ref, in page order. */
 export function elementsIn(snapshot: string): SnapshotElement[] {
   const elements: SnapshotElement[] = [];
   for (const line of snapshot.split("\n")) {
-    const ref = REF_TAG.exec(line)?.[1];
+    const tag = REF_TAG.exec(line);
     const head = ELEMENT_HEAD.exec(line);
     const role = head?.[1];
-    if (ref === undefined || role === undefined) continue;
-    elements.push({ ref, role, name: unescapeName(head?.[2] ?? "") });
+    if (tag === null || role === undefined) continue;
+    elements.push({
+      ref: tag[1] ?? "",
+      role,
+      name: unescapeName(head?.[2] ?? ""),
+      text: inlineText(line.slice(tag.index + tag[0].length)),
+    });
   }
   return elements;
 }
@@ -67,22 +96,47 @@ function finishBlocked(reason: ModelFinishReason): ToolRequest {
   return { name: "finish", outcome: "blocked", reason };
 }
 
+type Found = SnapshotElement | "not_found" | "not_observable";
+
 /**
- * Finds the one element with the role and accessible name. Nothing or several matches end the
- * mission rather than being guessed at.
+ * Finds the one element the target names. Nothing or several matches end the mission rather than
+ * being guessed at, unless nth says which match is wanted.
  */
-function findElement(
-  elements: readonly SnapshotElement[],
-  target: ElementTarget,
-): SnapshotElement | "not_found" | "not_observable" {
-  const wanted = normalizeName(target.name);
-  const matches = elements.filter(
-    (element) => element.role === target.elementRole && normalizeName(element.name) === wanted,
-  );
+function findElement(elements: readonly SnapshotElement[], target: ElementTarget): Found {
+  if (target.afterText === undefined) {
+    const wanted = normalizeName(target.name);
+    const matches = elements.filter(
+      (element) => element.role === target.elementRole && normalizeName(element.name) === wanted,
+    );
+    return chooseMatch(matches, target.nth);
+  }
+  return findAfter(elements, target.elementRole, target.afterText, target.nth ?? 0);
+}
+
+function chooseMatch(matches: readonly SnapshotElement[], nth: number | undefined): Found {
+  if (nth !== undefined) return matches[nth] ?? "not_found";
   const [first, ...rest] = matches;
   if (first === undefined) return "not_found";
-  if (rest.length > 0) return "not_observable";
-  return first;
+  return rest.length > 0 ? "not_observable" : first;
+}
+
+function findAfter(
+  elements: readonly SnapshotElement[],
+  elementRole: string,
+  afterText: string,
+  nth: number,
+): Found {
+  const wanted = normalizeName(afterText);
+  const labels = elements.filter(
+    (element) => normalizeName(element.name) === wanted || normalizeName(element.text) === wanted,
+  );
+  const [label, ...otherLabels] = labels;
+  if (label === undefined) return "not_found";
+  if (otherLabels.length > 0) return "not_observable";
+  const following = elements
+    .slice(elements.indexOf(label) + 1)
+    .filter((element) => element.role === elementRole);
+  return following[nth] ?? "not_found";
 }
 
 /**
@@ -91,7 +145,8 @@ function findElement(
  * suite and does not call any AI service.
  */
 export class ScriptedNavigator implements Navigator {
-  readonly #steps: readonly ScriptStep[];
+  readonly #missionSteps: MissionSteps | null;
+  #steps: readonly ScriptStep[];
   readonly #judgments: ReadonlyMap<string, JudgmentValue>;
   readonly #request: MeterRequest;
   readonly #model: string;
@@ -101,7 +156,11 @@ export class ScriptedNavigator implements Navigator {
   #cursor = 0;
 
   constructor(options: ScriptedNavigatorOptions) {
-    this.#steps = options.steps;
+    if ((options.steps === undefined) === (options.missionSteps === undefined)) {
+      throw new Error("The scripted navigator takes steps or missionSteps, exactly one of them");
+    }
+    this.#missionSteps = options.missionSteps ?? null;
+    this.#steps = options.steps ?? [];
     const judgments: Readonly<Record<string, JudgmentValue>> = options.judgments ?? {};
     this.#judgments = new Map(Object.entries(judgments));
     this.#request = options.request;
@@ -109,8 +168,16 @@ export class ScriptedNavigator implements Navigator {
     this.#response = options.response;
   }
 
-  start(_brief: MissionBrief, budget: BudgetPort): void {
+  start(brief: MissionBrief, budget: BudgetPort): void {
     this.#budget = budget;
+    if (this.#missionSteps === null) return;
+    const steps = this.#missionSteps[brief.mission];
+    if (steps === undefined) {
+      throw new Error(`The scripted navigator has no steps for the mission ${brief.mission}`);
+    }
+    this.#steps = steps;
+    this.#cursor = 0;
+    this.#elements = [];
   }
 
   next(observation: Observation): Promise<NavigatorAnswer> {

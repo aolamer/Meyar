@@ -11,13 +11,13 @@ export function renderQuantitySelect(id: string, selected: number): string {
   return `<select id="${escapeHtml(id)}" name="quantity">${options.join("")}</select>`;
 }
 
-export function renderOrderSummary(priced: PricedCart): string {
+export function renderOrderSummary(priced: PricedCart, vatHalalas: number): string {
   const rows = [
     ...priced.lines.map((line) =>
       summaryRow(`${line.product.name} × ${line.quantity}`, line.lineHalalas),
     ),
     summaryRow("الشحن", priced.shippingHalalas),
-    summaryRow("ضريبة القيمة المضافة (15%) مشمولة", priced.vatHalalas),
+    summaryRow("ضريبة القيمة المضافة (15%) مشمولة", vatHalalas),
     summaryRow("الإجمالي", priced.totalHalalas),
   ];
   return [

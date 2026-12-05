@@ -33,6 +33,7 @@ export function renderCheckout(
   priced: PricedCart,
   form: AddressForm,
   errors: readonly string[],
+  vatHalalas: number,
 ): PageContent {
   if (priced.lines.length === 0) {
     return {
@@ -57,7 +58,7 @@ export function renderCheckout(
     body: [
       "<h1>إتمام الشراء</h1>",
       '<div class="checkout-layout">',
-      renderOrderSummary(priced),
+      renderOrderSummary(priced, vatHalalas),
       '<section class="address-section" aria-labelledby="address-heading">',
       '<h2 id="address-heading">عنوان التوصيل</h2>',
       errorBox,

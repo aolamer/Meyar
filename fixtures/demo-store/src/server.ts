@@ -14,8 +14,8 @@ const HELP_TEXT = `Usage: npm run demo -- [--bugs id,id] [--traps id,id] [--port
 
 Starts the demo store and a second local site ("another site"), both on 127.0.0.1.
 
-  --bugs   comma-separated bug ids to switch on (none are implemented yet)
-  --traps  comma-separated trap ids to switch on (none are implemented yet)
+  --bugs   comma-separated bug ids to switch on
+  --traps  comma-separated trap ids to switch on
   --port   port of the store (default ${CLI_DEFAULT_PORT}); the other site takes a free port
   --help   show this text
 `;
@@ -45,7 +45,7 @@ export async function startDemoStore(options: DemoStoreOptions = {}): Promise<Ru
   }
 
   const state = createState();
-  const server = createServer(createRequestListener(state));
+  const server = createServer(createRequestListener(state, switches));
   const address = await listenOnLoopback(server, port);
 
   let otherSite: OtherSite;

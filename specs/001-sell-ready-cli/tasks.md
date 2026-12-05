@@ -125,10 +125,10 @@ gate and budget meter to exist before the first scan.
 
 ### Implementation
 
-- [ ] T043 [US1] Add the `wrong-vat` bug to `fixtures/demo-store/src/pages/checkout.ts` and the scripted shopping steps (open product, add to cart, go to checkout, report amounts) in `tests/e2e/scripts/shop.ts`
+- [X] T043 [US1] Add the `wrong-vat` bug to `fixtures/demo-store/src/pages/checkout.ts` and the scripted shopping steps (open product, add to cart, go to checkout, report amounts) in `tests/e2e/scripts/shop.ts`
 - [X] T044 [US1] Implement amount and currency parsing in `packages/engine/src/checks/amounts.ts`
 - [X] T045 [US1] Implement the `vat` kind in `packages/engine/src/checks/vat.ts`: the navigator points at amount elements with roles, code reads their text and applies R10 (tolerance 0.05); a fail only when labels agree with roles, otherwise `could_not_test`; evidence holds values and a screenshot; `decidedBy: code`
-- [ ] T046 [US1] Define the `recon`, `product` and `checkout` missions (goal, turn cap, order with checkout last) in `packages/engine/src/scan/missions/index.ts`, `recon.ts`, `product.ts` and `checkout.ts`
+- [X] T046 [US1] Define the `recon`, `product` and `checkout` missions (goal, turn cap, order with checkout last) in `packages/engine/src/scan/missions/index.ts`, `recon.ts`, `product.ts` and `checkout.ts`
 - [X] T047 [P] [US1] Write Arabic and English wording for statuses, reason codes, "decided by code" / "judged by AI", usage and the not-legal-advice line in `packages/engine/src/report/messages.ts`, readable by a non-developer
 - [X] T048 [P] [US1] Implement evidence collection in `packages/engine/src/report/evidence.ts` and `report.json` output in `packages/engine/src/report/json.ts`
 - [X] T049 [US1] Implement `renderReportHtml` in `packages/engine/src/report/html.ts` to pass T041

@@ -57,7 +57,7 @@ export interface Switches {
 }
 
 // An id is added here only once its planted behaviour and its test exist.
-const implementedBugs: ReadonlySet<string> = new Set<string>();
+const implementedBugs: ReadonlySet<string> = new Set<string>(["wrong-vat"]);
 const implementedTraps: ReadonlySet<string> = new Set<string>();
 
 export class SwitchError extends Error {
