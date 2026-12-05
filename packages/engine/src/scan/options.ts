@@ -99,6 +99,7 @@ const scanOptionsSchema = z
     brands: z.array(brandSchema).default([]),
     testMode: testCardSchema.optional(),
     sandbox: z.boolean().default(true),
+    headed: z.boolean().default(false),
   })
   .superRefine((options, ctx) => {
     if (options.testMode === undefined) return;

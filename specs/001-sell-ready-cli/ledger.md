@@ -24,6 +24,7 @@ Proof results, exceptions, walk results and review notes. Newest notes at the bo
 | 2b | T007, T009 | done, reviewed | `5e28277` |
 | 3 | T010–T017 | done, reviewed, 3 fixes by the orchestrator | see git log "core types" |
 | 4 | T018, T019, T020 | done, reviewed, fixes by the orchestrator | see git log "safety scope" |
+| H4 | T053 (Haiku) | done, reviewed, 1 test corrected | see git log "command line parsing" |
 
 ## Review notes
 

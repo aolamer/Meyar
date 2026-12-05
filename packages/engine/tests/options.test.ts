@@ -9,7 +9,7 @@ import {
 
 const MINIMAL = {
   storeUrl: "http://127.0.0.1:8080",
-  productName: "sell-ready",
+  productName: "test-product",
 } as const;
 
 describe("ScanOptions", () => {
@@ -27,6 +27,12 @@ describe("ScanOptions", () => {
     expect(options.contact).toBeUndefined();
     expect(options.testMode).toBeUndefined();
     expect(options.extraCheckoutHost).toBeUndefined();
+  });
+
+  it("takes headed, which defaults to false", () => {
+    expect(parseScanOptions({ ...MINIMAL }).headed).toBe(false);
+    expect(parseScanOptions({ ...MINIMAL, headed: true }).headed).toBe(true);
+    expect(() => parseScanOptions({ ...MINIMAL, headed: "yes" })).toThrow(ZodError);
   });
 
   it("defaults packDir to the bundled sa pack", () => {

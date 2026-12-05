@@ -18,6 +18,7 @@ Everything lives in memory during a run and in files afterwards. No database.
 | `brands` | list of `{ en, ar }` |
 | `testMode` | optional `TestCard`; requires `contact.phone` and `contact.email`; the command also requires the typed confirmation |
 | `sandbox` | default true |
+| `headed` | default false; shows the browser window |
 
 Validation happens before any store visit (FR-004, FR-037, FR-042, FR-044).
 
