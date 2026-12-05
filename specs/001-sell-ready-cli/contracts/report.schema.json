@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Scan report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["formatVersion", "complete", "product", "store", "pack", "startedAt", "durationSeconds", "verdict", "usage", "results", "notLegalAdvice"],
+  "properties": {
+    "formatVersion": { "const": "1.0" },
+    "complete": { "type": "boolean" },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
+    },
+    "store": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "blockedNavigations"],
+      "properties": {
+        "url": { "type": "string" },
+        "blockedNavigations": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "pack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": { "id": { "type": "string" }, "version": { "type": "string" } }
+    },
+    "startedAt": { "type": "string", "format": "date-time" },
+    "durationSeconds": { "type": "number", "minimum": 0 },
+    "verdict": { "enum": ["ready", "not_ready", "incomplete"] },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "requests", "inputTokens", "cacheWriteTokens", "cacheReadTokens", "outputTokens", "estimatedCostUsd", "limitReached"],
+      "properties": {
+        "model": { "type": "string" },
+        "requests": { "type": "integer", "minimum": 0 },
+        "inputTokens": { "type": "integer", "minimum": 0 },
+        "cacheWriteTokens": { "type": "integer", "minimum": 0 },
+        "cacheReadTokens": { "type": "integer", "minimum": 0 },
+        "outputTokens": { "type": "integer", "minimum": 0 },
+        "estimatedCostUsd": { "type": "number", "minimum": 0 },
+        "limitReached": { "enum": [null, "cost", "tokens", "time"] }
+      }
+    },
+    "results": { "type": "array", "items": { "$ref": "#/$defs/result" } },
+    "paymentAttempt": { "$ref": "#/$defs/paymentAttempt" },
+    "notLegalAdvice": {
+      "$ref": "#/$defs/bilingual"
+    }
+  },
+  "$defs": {
+    "bilingual": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ar", "en"],
+      "properties": { "ar": { "type": "string", "minLength": 1 }, "en": { "type": "string", "minLength": 1 } }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "pageUrl", "label"],
+      "properties": {
+        "type": { "enum": ["screenshot", "value", "location"] },
+        "pageUrl": { "type": "string" },
+        "label": { "$ref": "#/$defs/bilingual" },
+        "file": { "type": "string" },
+        "value": { "type": "string" }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ruleId", "group", "severity", "status", "title", "summary", "fix", "evidence"],
+      "properties": {
+        "ruleId": { "type": "string" },
+        "group": { "enum": ["arabic", "search", "catalogue", "checkout", "payments", "trust", "testmode"] },
+        "severity": { "enum": ["blocker", "advice"] },
+        "status": { "enum": ["pass", "fail", "could_not_test"] },
+        "reason": { "type": "string" },
+        "decidedBy": { "enum": ["code", "model"] },
+        "title": { "$ref": "#/$defs/bilingual" },
+        "summary": { "$ref": "#/$defs/bilingual" },
+        "fix": { "$ref": "#/$defs/bilingual" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } },
+        "facts": { "type": "object" }
+      },
+      "if": { "properties": { "status": { "const": "could_not_test" } } },
+      "then": { "required": ["reason"], "not": { "required": ["decidedBy"] } },
+      "else": {
+        "required": ["decidedBy"],
+        "not": { "required": ["reason"] },
+        "properties": { "evidence": { "minItems": 1 } }
+      }
+    },
+    "paymentAttempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recordedAt", "outcome", "pageUrl"],
+      "properties": {
+        "recordedAt": { "type": "string", "format": "date-time" },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "outcome": { "enum": ["succeeded", "declined", "verification_required", "broken", "unclear", "interrupted"] },
+        "orderReference": { "type": "string" },
+        "pageUrl": { "type": "string" }
+      }
+    }
+  }
+}
