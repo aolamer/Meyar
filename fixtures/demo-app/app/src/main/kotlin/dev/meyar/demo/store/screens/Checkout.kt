@@ -3,6 +3,7 @@ package dev.meyar.demo.store.screens
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -44,6 +45,9 @@ fun CheckoutScreen(nav: Navigator, switches: Switches) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            // The soft keyboard takes the lower part of the screen: the page is resized for it, so the field being typed
+            // into is scrolled above it (the app targets API 36, which no longer resizes the window by itself).
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
     ) {

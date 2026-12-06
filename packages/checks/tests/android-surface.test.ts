@@ -231,6 +231,17 @@ describe("the field sequence on the checkout of the mini graph", () => {
     expectNoDisallowedCalls(device);
   });
 
+  it("does not tap a field that already has the focus, and replaces what it holds", async () => {
+    const { device, surface, field } = await atCheckout();
+    await surface.fill(field, "05");
+    const taps = () => device.calls.filter((call) => call.includes("tap")).length;
+    const before = taps();
+    await surface.fill(field, "12");
+    expect(taps()).toBe(before);
+    expect(device.typed("field_mobile")).toBe("12");
+    expectNoDisallowedCalls(device);
+  });
+
   it("shows the store's error after a number it refuses is left", async () => {
     const { device, surface, field } = await atCheckout();
     await surface.fill(field, "0123456789");

@@ -47,6 +47,8 @@ const FOCUS_LOOKS = 3;
 const FOCUS_WAIT_MS = 700;
 /** The pause before a dump that could not be read is taken again. */
 const READ_RETRY_MS = 500;
+/** The pause before a field that did not show the focus right after a tap is read once more. */
+const FOCUS_SETTLE_MS = 800;
 
 const NO_DETECTION: DetectionResult = { paymentControls: false, checkoutPage: false, findings: [] };
 
@@ -307,23 +309,32 @@ export class AndroidSurface implements Surface {
   async fill(handle: Handle, text: string): Promise<void> {
     const target = this.#fieldHandle(handle, true);
     await this.#requireInFront();
-    const at = centre(target.bounds);
-    await this.#adb.tap(at.x, at.y);
-    let field = await this.#freshField(target);
-    if (!field.focused) {
-      // The screen may have moved since the handle was read (the focus left the field above and the list scrolled): the
-      // field is tapped once more, where the fresh dump shows it, inside the display.
-      const display = displayOf(await this.#takeAgain());
-      const visible = display === null ? field.bounds : clip(field.bounds, display);
-      debugLog(
-        `fill: ${target.resourceId} did not take the focus; it was at ${JSON.stringify(target.bounds)}, now ${JSON.stringify(field.bounds)}, display ${JSON.stringify(display)}`,
-      );
+    // The screen can move between the reading of a field and the tap on it (a message appears above it, a keyboard slides
+    // in): the field is read again, and tapped where it is now, inside the display. A field that already has the focus
+    // (the one the last Tab went to) is not tapped. A focus that shows only on the next dump is waited for once.
+    let view = await this.#fieldView(target);
+    for (let attempt = 0; !view.field.focused && attempt < 2; attempt += 1) {
+      const visible =
+        view.display === null ? view.field.bounds : clip(view.field.bounds, view.display);
       if (!hasArea(visible)) throw new Error("the field is not on the display");
-      const now = centre(visible);
-      await this.#adb.tap(now.x, now.y);
-      field = await this.#freshField(target);
+      const at = centre(visible);
+      await this.#adb.tap(at.x, at.y);
+      view = await this.#fieldView(target);
+      if (!view.field.focused) {
+        await this.#wait(FOCUS_SETTLE_MS);
+        view = await this.#fieldView(target);
+      }
     }
-    if (!field.focused) throw new Error("the field did not take the focus");
+    const field = view.field;
+    if (!field.focused) {
+      debugLog(
+        `fill: ${target.resourceId} did not take the focus; it was at ${JSON.stringify(target.bounds)}, now ${JSON.stringify(field.bounds)}, display ${JSON.stringify(view.display)}; the nodes with the focus are ${view.snapshot.nodes
+          .filter((node) => node.focused)
+          .map((node) => node.resourceId || node.className)
+          .join(",")}`,
+      );
+      throw new Error("the field did not take the focus");
+    }
     if (field.text !== "") {
       await this.#adb.clearField(field.text.length);
       this.#input(true);
@@ -654,7 +665,15 @@ export class AndroidSurface implements Surface {
 
   /** The field a handle names, read from a fresh dump: refused when it is gone, not the app's, a password or not text. */
   async #freshField(target: NodeHandle): Promise<ScreenNode> {
-    return this.#fieldIn(await this.#takeAgain(), target);
+    return (await this.#fieldView(target)).field;
+  }
+
+  /** The field a handle names, the display and the dump they were read from. */
+  async #fieldView(
+    target: NodeHandle,
+  ): Promise<{ field: ScreenNode; display: Bounds | null; snapshot: Snapshot }> {
+    const snapshot = await this.#takeAgain();
+    return { field: this.#fieldIn(snapshot, target), display: displayOf(snapshot), snapshot };
   }
 
   /** One dump. A dump that could not be read is taken again, twice at most: a screen is often busy just after an input. */
