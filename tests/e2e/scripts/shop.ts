@@ -1,4 +1,4 @@
-import type { MissionSteps } from "../../../packages/engine/src/agent/scripted-navigator.js";
+import type { MissionSteps } from "../../../packages/checks/src/agent/scripted-navigator.js";
 
 const PRODUCT_NAME = "تمر سكري - 1 كيلو";
 const VAT_LABEL = "ضريبة القيمة المضافة (15%) مشمولة";

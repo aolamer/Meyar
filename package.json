@@ -1,5 +1,5 @@
 {
-  "name": "meyar",
+  "name": "meyar-workspace",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -11,8 +11,8 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "build": "tsc -p packages/engine/tsconfig.build.json && tsc -p packages/cli/tsconfig.build.json",
-    "typecheck": "tsc -p packages/engine && tsc -p packages/cli && tsc -p fixtures/demo-store && tsc -p .",
+    "build": "tsc -p packages/checks/tsconfig.build.json && tsc -p packages/cli/tsconfig.build.json",
+    "typecheck": "tsc -p packages/checks && tsc -p packages/cli && tsc -p fixtures/demo-store && tsc -p .",
     "lint": "biome check .",
     "test": "npm run build && vitest run",
     "demo": "tsx fixtures/demo-store/src/server.ts",

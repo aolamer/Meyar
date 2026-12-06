@@ -1,8 +1,8 @@
 {
-  "name": "@meyar/engine",
+  "name": "meyar",
   "version": "0.1.0",
   "license": "MIT",
-  "description": "Browser engine that tests whether an online store is ready to sell in Saudi Arabia",
+  "description": "Deterministic QA checks for web projects built with AI coding tools, starting with Saudi e-commerce",
   "type": "module",
   "exports": {
     ".": {

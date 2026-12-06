@@ -12,7 +12,7 @@
     "skill"
   ],
   "dependencies": {
-    "@meyar/engine": "0.1.0"
+    "meyar": "0.1.0"
   },
   "engines": {
     "node": ">=22.12"
