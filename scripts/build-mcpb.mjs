@@ -22,13 +22,20 @@ const out = path.resolve(
 const { zipFiles } = await import(
   pathToFileURL(path.join(root, "packages", "checks", "dist", "skills", "zip.js")).href
 );
-const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+// npm runs itself through node when this script is started by `npm run mcpb`, which avoids the Windows
+// shell (and its quoting of paths with spaces); started by hand, it falls back to the npm on the path.
+const npmCli = process.env.npm_execpath;
 const run = (args, cwd) =>
-  execFileSync(npm, args, {
-    cwd,
-    stdio: ["ignore", "pipe", "inherit"],
-    shell: process.platform === "win32",
-  });
+  npmCli && /npm-cli\.c?js$/u.test(npmCli)
+    ? execFileSync(process.execPath, [npmCli, ...args], {
+        cwd,
+        stdio: ["ignore", "pipe", "inherit"],
+      })
+    : execFileSync(process.platform === "win32" ? "npm.cmd" : "npm", args, {
+        cwd,
+        stdio: ["ignore", "pipe", "inherit"],
+        shell: process.platform === "win32",
+      });
 
 const stage = fs.mkdtempSync(path.join(os.tmpdir(), "meyar-mcpb-"));
 try {

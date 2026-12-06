@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { detectProject } from "../config/detect.js";
 import { type Answers, buildConfig, interview, type Preset, renderConfig } from "../config/init.js";
 import { FileError } from "../files.js";
@@ -219,7 +219,21 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
   }
 }
 
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/**
+ * True when this file is the program being run. npm starts a package's command through a link
+ * (node_modules/.bin/meyar), so the two paths are compared after following links.
+ */
+function isEntryPoint(): boolean {
+  const entry = process.argv[1];
+  if (entry === undefined) return false;
+  try {
+    return fs.realpathSync(entry) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isEntryPoint()) {
   // The question reader is made only when a command asks something: `meyar mcp` owns standard input.
   const reader: { lines: readline.Interface | null; closed: boolean } = {
     lines: null,

@@ -296,3 +296,30 @@ the web and ChatGPT. Every surface below is built; none has been walked by a per
   The manifest icon is 1024 square where 512 is recommended.
 - **Not built:** a remote (HTTPS) server for claude.ai connectors or ChatGPT; it needs an access design first
   (principle II), listed as a starter issue.
+
+## Step 11: README, CONTRIBUTING, rule guide, CI
+
+- **`README.md`:** what Meyar is and is not, the demo-store walkthrough (run end to end on 2026-12-06: the
+  planted `wrong-vat` gives `12.45 SAR, expected 10.83 SAR`, 13 passed, 1 failed, score 91), the three things a
+  project needs (profile, map, approved journeys), the four agent surfaces, the five results, the fifteen rules,
+  what Meyar will not do, and what is not built. It says plainly that 0.1.0 is not on npm yet.
+- **`CONTRIBUTING.md` and `CONTRIBUTING.ar.md`:** what to contribute (rules, scenarios and packs need no engine
+  change), setup, where things are, what a rule pull request holds (the rule, a planted bug, an end-to-end
+  case, titles in both languages), what a change must not do (from the constitution), and how to report a problem.
+- **`docs/rule-guide.md`:** the order to write a rule in, severity, legal rules, absence versus not found, a
+  country pack. The field-by-field format stays in one file, the `new-pack` skill's `pack-format.md`.
+- **CI (`.github/workflows/ci.yml`):** typecheck, lint and `npm test` on Ubuntu and Windows, and
+  `npm run mcpb` (pack, bundle, start over stdio) on both. It has not run: there is no remote. `.gitattributes`
+  keeps LF endings on Windows.
+- **Tests keep the documents honest** (`docs.test.ts`): every `meyar` command in a document parses and uses
+  only options the tool has; the README's rule list is the pack's rule list; its demo output matches the
+  rule's title; every relative link resolves; the two CONTRIBUTING files point at each other, name the same
+  commands and files and list the same number of prohibitions; the workflow runs both systems and the scripts
+  it names exist.
+- **Found by walking the README, fixed:** started through npm's `bin` link (`node_modules/.bin/meyar`, which is
+  what `npx meyar` uses on Linux and macOS), the command did nothing at all: it decided whether it was the
+  program being run by comparing a link's path with the real path. It now follows links, and a test runs the
+  built command through a link. The bundle script no longer goes through the Windows shell.
+- **For the owner:** the Arabic text in `README.md`, `CONTRIBUTING.ar.md`, the rule titles and the report needs
+  a native reader; enable private vulnerability reporting when the repository is public (CONTRIBUTING points
+  at it); the plugin install line in the README has a `<owner>` to fill in once it exists.

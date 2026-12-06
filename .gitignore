@@ -21,3 +21,6 @@ packages/checks/agents/
 
 # The Claude Desktop extension is built by scripts/build-mcpb.mjs
 *.mcpb
+
+# A folder to try Meyar in, as the README describes
+scratch/
