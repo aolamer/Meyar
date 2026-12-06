@@ -22,3 +22,4 @@ applies_to:
   countries: [SA]
   # Prices shown to consumers include VAT; a business-to-business store may show them without.
   customer_types: [b2c, both]
+  platforms: [web, android]

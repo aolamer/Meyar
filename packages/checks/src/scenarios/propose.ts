@@ -1,6 +1,6 @@
 import { stringify } from "yaml";
-import { appliesTo, type Profile } from "../profile.js";
-import { AVAILABLE_VERBS, type RawStep, stepToFile } from "../run/scenario.js";
+import { appliesTo, type Platform, type Profile } from "../profile.js";
+import { type RawStep, stepToFile, verbsOf } from "../run/scenario.js";
 import { fillTemplate, type ScenarioTemplate } from "./template.js";
 
 /** At most this many journeys are proposed at once, so the developer can read them all. */
@@ -10,6 +10,7 @@ export interface Proposal {
   readonly id: string;
   readonly title: string;
   readonly from: string;
+  readonly platform: Platform;
   readonly steps: readonly RawStep[];
 }
 
@@ -31,22 +32,33 @@ export interface Proposed {
 export function proposeScenarios(input: {
   readonly templates: readonly ScenarioTemplate[];
   readonly profile: Profile;
+  /** The platform the journeys are for; the web by default. */
+  readonly platform?: Platform;
   readonly slots: Readonly<Record<string, string>>;
-  /** Scenario ids already in the scenarios file: they are never proposed again. */
+  /** Scenario ids already in the scenarios file, on any platform: they are never proposed again. */
   readonly existing: ReadonlySet<string>;
+  /** The ids in the file that are journeys of the other platform. */
+  readonly existingOnOtherPlatform?: ReadonlySet<string>;
 }): Proposed {
   const proposals: Proposal[] = [];
   const skipped: Skipped[] = [];
-  const arabic = input.profile.languages[0] === "ar";
+  const platform: Platform = input.platform ?? "web";
+  const profile: Profile = { ...input.profile, platform };
+  const verbs = verbsOf(platform) as readonly string[];
+  const arabic = profile.languages[0] === "ar";
   for (const template of input.templates) {
-    if (!appliesTo(template.appliesTo, input.profile)) continue;
+    if (!appliesTo(template.appliesTo, profile)) continue;
     if (input.existing.has(template.id)) {
-      skipped.push({ id: template.id, why: "already in the scenarios file" });
+      const otherPlatform = input.existingOnOtherPlatform?.has(template.id) === true;
+      skipped.push({
+        id: template.id,
+        why: otherPlatform
+          ? "already in the scenarios file (a journey of another platform; use another file with --scenarios)"
+          : "already in the scenarios file",
+      });
       continue;
     }
-    const unavailable = template.steps.find(
-      (step) => !(AVAILABLE_VERBS as readonly string[]).includes(step.verb),
-    );
+    const unavailable = template.steps.find((step) => !verbs.includes(step.verb));
     if (unavailable !== undefined) {
       skipped.push({
         id: template.id,
@@ -72,6 +84,7 @@ export function proposeScenarios(input: {
       id: template.id,
       title: arabic ? template.title.ar : template.title.en,
       from: template.id,
+      platform,
       steps,
     });
   }
@@ -91,6 +104,7 @@ export function renderProposals(proposals: readonly Proposal[], date: string): s
     id: proposal.id,
     title: proposal.title,
     from: proposal.from,
+    ...(proposal.platform === "android" ? { platform: "android" } : {}),
     steps: proposal.steps.map(stepToFile),
   }));
   return `${HEADER(date)}${stringify({ version: 1, scenarios }, { lineWidth: 0 })}`;

@@ -16,3 +16,4 @@ source: https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Guideline-For-Re
 applies_to:
   countries: [SA]
   flags: [vat_registered]
+  platforms: [web, android]

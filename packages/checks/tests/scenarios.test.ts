@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { parseCommand } from "../src/cli/args.js";
 import { type Io, main } from "../src/cli/main.js";
 import { FileError } from "../src/files.js";
 import { loadPack } from "../src/pack/load.js";
@@ -16,7 +17,7 @@ import {
   verbsUnavailableOn,
 } from "../src/run/scenario.js";
 import { RunError } from "../src/scan/errors.js";
-import { MAX_PROPOSALS, proposeScenarios } from "../src/scenarios/propose.js";
+import { MAX_PROPOSALS, proposeScenarios, renderProposals } from "../src/scenarios/propose.js";
 import { fillTemplate, loadTemplates } from "../src/scenarios/template.js";
 
 const REAL_PACK = path.resolve(import.meta.dirname, "../../../packs/sa-commerce");
@@ -472,5 +473,225 @@ scenarios:
     ];
     expect(verbsUnavailableOn("android", steps)).toEqual(["search"]);
     expect(verbsUnavailableOn("web", steps)).toEqual([]);
+  });
+});
+
+describe("journeys for Android", () => {
+  const ANDROID_TEMPLATE_IDS = [
+    "arabic-pages",
+    "checkout-contact-forms",
+    "product-to-checkout",
+    "search-arabic-spelling",
+    "sort-by-price",
+    "two-products-to-checkout",
+  ];
+  const templatesForAndroid = loadPack(REAL_PACK).templates.filter((template) =>
+    ANDROID_TEMPLATE_IDS.includes(template.id),
+  );
+  const arabicProfile = normalizeProfile({ countries: ["SA"], languages: ["ar"] });
+  const androidSlots = {
+    product: "/product/a",
+    second_product: "/product/b",
+    category: "/category/dates",
+    arabic_home: "/ar",
+    search_page: "/search",
+    search_term: "dates",
+  };
+
+  it("proposes the templates that include android and whose android slots are filled", () => {
+    const { proposals, skipped } = proposeScenarios({
+      templates: templatesForAndroid,
+      profile: arabicProfile,
+      platform: "android",
+      slots: androidSlots,
+      existing: new Set(),
+    });
+    expect(proposals.map((proposal) => proposal.id).sort()).toEqual([
+      "arabic-pages",
+      "checkout-contact-forms",
+      "product-to-checkout",
+      "sort-by-price",
+    ]);
+    expect(proposals.every((proposal) => proposal.platform === "android")).toBe(true);
+    // The web-only templates do not apply to Android, so they are not listed at all.
+    expect(skipped).toEqual([]);
+  });
+
+  it("lists a template that fits Android but lacks an android slot, with the reason", () => {
+    const { proposals, skipped } = proposeScenarios({
+      templates: templatesForAndroid,
+      profile: arabicProfile,
+      platform: "android",
+      slots: { product: "/product/a", arabic_home: "/ar" },
+      existing: new Set(),
+    });
+    expect(proposals.map((proposal) => proposal.id)).toEqual(
+      expect.arrayContaining(["product-to-checkout", "arabic-pages"]),
+    );
+    expect(skipped).toContainEqual({
+      id: "sort-by-price",
+      why: "needs slots.category in the store map",
+    });
+  });
+
+  it("proposes at most eight Android journeys at once", () => {
+    const [first] = templatesForAndroid;
+    const many = Array.from({ length: 12 }, (_value, index) => ({
+      ...(first as NonNullable<typeof first>),
+      id: `app${index}`,
+      appliesTo: {
+        ...(first as NonNullable<typeof first>).appliesTo,
+        platforms: ["android" as const],
+      },
+      slots: [],
+      steps: [{ verb: "checkout" as const, target: null, page: null, variant: null }],
+    }));
+    const { proposals, skipped } = proposeScenarios({
+      templates: many,
+      profile: arabicProfile,
+      platform: "android",
+      slots: {},
+      existing: new Set(),
+    });
+    expect(proposals).toHaveLength(MAX_PROPOSALS);
+    expect(skipped).toHaveLength(4);
+  });
+
+  it("refuses to propose an id already in the file, and says so when it is another platform's", () => {
+    const { skipped } = proposeScenarios({
+      templates: templatesForAndroid,
+      profile: arabicProfile,
+      platform: "android",
+      slots: androidSlots,
+      existing: new Set(["product-to-checkout"]),
+      existingOnOtherPlatform: new Set(["product-to-checkout"]),
+    });
+    expect(skipped).toContainEqual({
+      id: "product-to-checkout",
+      why: "already in the scenarios file (a journey of another platform; use another file with --scenarios)",
+    });
+  });
+
+  it("writes platform android into an Android proposal and nothing new into a web one", () => {
+    const web = proposeScenarios({
+      templates: templatesForAndroid,
+      profile: arabicProfile,
+      slots: androidSlots,
+      existing: new Set(),
+    });
+    const webText = renderProposals(web.proposals, "2026-12-06");
+    expect(webText).not.toMatch(/platform/u);
+    const app = proposeScenarios({
+      templates: templatesForAndroid,
+      profile: arabicProfile,
+      platform: "android",
+      slots: androidSlots,
+      existing: new Set(),
+    });
+    expect(renderProposals(app.proposals, "2026-12-06")).toMatch(/platform: android/u);
+  });
+
+  it("the platform option takes web or android and nothing else, and only on scenarios", () => {
+    const status = parseCommand(["scenarios", "status", "--platform", "android"]);
+    expect(status).toMatchObject({ command: "scenarios", args: { platform: "android" } });
+    const web = parseCommand(["scenarios", "status"]);
+    expect(web).toMatchObject({ command: "scenarios", args: { platform: "web" } });
+    expect(parseCommand(["scenarios", "status", "--platform", "ios"])).toEqual({
+      command: "error",
+      message: "--platform is one of web, android.",
+    });
+    expect(parseCommand(["run", "https://x.test", "--platform", "android"])).toMatchObject({
+      command: "error",
+    });
+  });
+
+  const ANDROID_FILE = `version: 1
+scenarios:
+  - id: web-one
+    title: On the web
+    steps:
+      - open: /
+        page: home
+  - id: app-one
+    title: In the app
+    platform: android
+    steps:
+      - open: /product/a
+        page: product
+      - add_to_cart: true
+        page: cart
+  - id: app-two
+    title: In the app, not yet approved
+    platform: android
+    steps:
+      - open: /product/b
+        page: product
+`;
+
+  it("status for Android lists only Android journeys, and the web status only web ones", async () => {
+    const file = write(scratch(), "meyar.scenarios.yaml", ANDROID_FILE);
+    const app = await cli(["scenarios", "status", "--platform", "android", "--scenarios", file]);
+    expect(app.code).toBe(0);
+    expect(app.out).toMatch(/app-one/u);
+    expect(app.out).toMatch(/app-two/u);
+    expect(app.out).not.toMatch(/web-one/u);
+    const web = await cli(["scenarios", "status", "--scenarios", file]);
+    expect(web.out).toMatch(/web-one/u);
+    expect(web.out).not.toMatch(/app-one|app-two/u);
+  });
+
+  it("an approved Android journey that was edited shows CHANGED, an unapproved one NOT APPROVED", async () => {
+    const file = write(scratch(), "meyar.scenarios.yaml", ANDROID_FILE);
+    const approve = await cli([
+      "scenarios",
+      "approve",
+      "app-one",
+      "--platform",
+      "android",
+      "--scenarios",
+      file,
+    ]);
+    expect(approve.code).toBe(0);
+    expect(loadScenarios(file, "android").map(approvalStatus)).toEqual(["approved", "unapproved"]);
+    const status = await cli(["scenarios", "status", "--platform", "android", "--scenarios", file]);
+    expect(status.out).toMatch(/approved\s+app-one/u);
+    expect(status.out).toMatch(/NOT APPROVED\s+app-two/u);
+    fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("/product/a", "/product/EVIL"));
+    expect(loadScenarios(file, "android").map(approvalStatus)).toEqual(["changed", "unapproved"]);
+    const changed = await cli([
+      "scenarios",
+      "status",
+      "--platform",
+      "android",
+      "--scenarios",
+      file,
+    ]);
+    expect(changed.out).toMatch(/CHANGED\s+app-one/u);
+  });
+
+  it("refuses an Android journey that uses search, at load, naming the journey", () => {
+    const file = write(
+      scratch(),
+      "meyar.scenarios.yaml",
+      `version: 1\nscenarios:\n  - id: app-search\n    title: Search in the app\n    platform: android\n    steps:\n      - search: dates\n        page: search\n`,
+    );
+    expect(() => loadScenarios(file, "android")).toThrow(
+      /Journey app-search uses search, which is not available on Android\./u,
+    );
+    // The whole file is checked whatever platform is asked for.
+    expect(() => loadScenarios(file)).toThrow(FileError);
+  });
+
+  it("the web proposal file of the pack's journeys is unchanged by the Android option", () => {
+    const web = loadPack(REAL_PACK).templates.filter((template) =>
+      ["product-to-checkout", "two-products-to-checkout"].includes(template.id),
+    );
+    const { proposals } = proposeScenarios({
+      templates: web,
+      profile: normalizeProfile({ countries: ["SA"], languages: ["ar", "en"] }),
+      slots: { product: "/product/a", second_product: "/product/b" },
+      existing: new Set(),
+    });
+    expect(renderProposals(proposals, "2026-12-06")).not.toMatch(/platform/u);
   });
 });

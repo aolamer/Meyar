@@ -7,6 +7,7 @@ title:
   en: Type the phone and national address into the checkout form, without sending it
 applies_to:
   countries: [SA]
+  platforms: [web, android]
 slots: [product]
 steps:
   - open: "{product}"

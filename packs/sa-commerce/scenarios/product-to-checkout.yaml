@@ -6,6 +6,7 @@ title:
   en: Add a product to the cart and open the checkout
 applies_to:
   countries: [SA]
+  platforms: [web, android]
 slots: [product]
 steps:
   - open: "{product}"

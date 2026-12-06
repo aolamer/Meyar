@@ -18,3 +18,4 @@ legal: true
 source: https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Guideline-For-Retail-Sector-under-VAT-Provisions.pdf
 applies_to:
   countries: [SA]
+  platforms: [web, android]

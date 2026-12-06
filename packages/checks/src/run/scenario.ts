@@ -210,13 +210,25 @@ export function loadScenarios(file: string, platform: Platform = "web"): Scenari
       }
       return { ...step, verb: step.verb as Verb };
     });
+    const journeyPlatform = scenario.platform ?? "web";
+    if (journeyPlatform === "android") {
+      const unavailable = verbsUnavailableOn(journeyPlatform, steps);
+      if (unavailable.length > 0) {
+        const firstStep = steps.findIndex((step) => unavailable.includes(step.verb));
+        throw new FileError({
+          file,
+          line: parsed.lineOf(["scenarios", scenarioIndex, "steps", firstStep]),
+          message: `Journey ${scenario.id} uses ${unavailable.join(", ")}, which is not available on Android.`,
+        });
+      }
+    }
     return {
       id: scenario.id,
       title: scenario.title,
       from: scenario.from ?? null,
       steps,
       approval: scenario.approved ?? null,
-      platform: scenario.platform ?? "web",
+      platform: journeyPlatform,
     };
   });
   return loaded.filter((scenario) => scenario.platform === platform);

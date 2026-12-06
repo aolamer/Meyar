@@ -13,3 +13,4 @@ severity: blocker
 applies_to:
   countries: [SA]
   languages: [ar]
+  platforms: [web, android]

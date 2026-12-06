@@ -5,6 +5,8 @@ import {
   FLAG_NAME,
   MODES,
   type Mode,
+  PLATFORMS,
+  type Platform,
   STAGES,
   type Stage,
 } from "../profile.js";
@@ -56,6 +58,8 @@ export interface ScenariosArgs {
   readonly action: "propose" | "approve" | "status";
   /** The scenarios to approve, by id; with none, every one that is waiting. */
   readonly ids: readonly string[];
+  /** The platform the journeys are for; the web unless --platform says android. */
+  readonly platform: Platform;
   readonly config: string | null;
   readonly pack: string | null;
   readonly map: string;
@@ -140,6 +144,7 @@ const OPTIONS = {
   map: { type: "string" },
   scenarios: { type: "string" },
   scenario: { type: "string" },
+  platform: { type: "string" },
   steps: { type: "string" },
   out: { type: "string" },
   country: { type: "string", multiple: true },
@@ -173,6 +178,10 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   const command = isMapCheck ? "map-check" : first;
   const operands = isMapCheck ? rest.slice(1) : rest;
   if (first === "scenarios") return parseScenarios(values, rest);
+  // --platform is read by the scenarios command only; the other commands refuse it as an unknown option.
+  if (values.platform !== undefined) {
+    return fail("An option is not known or is missing its value. See meyar --help.");
+  }
   if (first === "pack") return parsePackCheck(values, rest);
   if (first === "skill") return parseSkill(values, rest);
   if (first === "mcp") {
@@ -325,6 +334,10 @@ function parseScenarios(values: ParsedValues, operands: readonly string[]): Pars
   if (action !== "approve" && ids.length > 0) {
     return fail(`meyar scenarios ${action} takes options only.`);
   }
+  const platform = values.platform ?? "web";
+  if (!(PLATFORMS as readonly string[]).includes(platform)) {
+    return fail(`--platform is one of ${PLATFORMS.join(", ")}.`);
+  }
   if (!ids.every((id) => /^[a-z][a-z0-9_-]*$/u.test(id))) {
     return fail("A scenario id is lower-case words joined by hyphens.");
   }
@@ -337,6 +350,7 @@ function parseScenarios(values: ParsedValues, operands: readonly string[]): Pars
     args: {
       action: action as ScenariosArgs["action"],
       ids,
+      platform: platform as Platform,
       config: values.config ?? null,
       pack: values.pack ?? null,
       map: values.map ?? "meyar.map.json",
@@ -431,6 +445,8 @@ Scenario options:
   --yes                 approve: approve every new or unapproved scenario without asking
                         (a scenario that changed after approval needs its id named)
   --out <file>          propose: where the proposal goes (default meyar.scenarios.proposed.yaml)
+  --platform <web|android>  the platform of the journeys (default web); android journeys
+                        are proposed, approved and listed apart from the web ones
   A run, meyar inspect --scenario and meyar map check refuse a scenario that is not approved.
 
 Init options (a given option is not asked about; --defaults asks nothing):

@@ -17,8 +17,26 @@ const STATUS_TEXT = {
   changed: "CHANGED",
 } as const;
 
+/** The approval command for a journey of this platform, as the developer types it. */
+function approveCommand(platform: ScenariosArgs["platform"]): string {
+  return platform === "android"
+    ? "meyar scenarios approve <id> --platform android"
+    : "meyar scenarios approve <id>";
+}
+
+/** The journeys of both platforms in a scenarios file: their ids, and the ids of the other platform's. */
+function idsInFile(file: string, platform: ScenariosArgs["platform"]) {
+  const other = platform === "android" ? "web" : "android";
+  const ours = fs.existsSync(file) ? loadScenarios(file, platform) : [];
+  const theirs = fs.existsSync(file) ? loadScenarios(file, other) : [];
+  return {
+    ours: new Set(ours.map((scenario) => scenario.id)),
+    theirs: new Set(theirs.map((scenario) => scenario.id)),
+  };
+}
+
 function status(args: ScenariosArgs, io: Io): number {
-  const scenarios = loadScenarios(path.resolve(args.scenarios));
+  const scenarios = loadScenarios(path.resolve(args.scenarios), args.platform);
   if (args.json) {
     io.out(
       `${JSON.stringify(
@@ -27,6 +45,7 @@ function status(args: ScenariosArgs, io: Io): number {
           status: approvalStatus(scenario),
           approvedOn: scenario.approval?.on ?? null,
           journey: journeyText(scenario.steps),
+          ...(args.platform === "android" ? { platform: "android" } : {}),
         })),
         null,
         2,
@@ -42,7 +61,7 @@ function status(args: ScenariosArgs, io: Io): number {
   const waiting = scenarios.filter((scenario) => approvalStatus(scenario) !== "approved");
   if (waiting.length > 0) {
     io.out(
-      `\n${waiting.length} scenario(s) will not run until approved: meyar scenarios approve <id>\n`,
+      `\n${waiting.length} scenario(s) will not run until approved: ${approveCommand(args.platform)}\n`,
     );
   }
   return 0;
@@ -58,12 +77,14 @@ function propose(args: ScenariosArgs, io: Io, today: string): number {
   });
   const map = loadMap(path.resolve(args.map));
   const scenariosFile = path.resolve(args.scenarios);
-  const existing = fs.existsSync(scenariosFile) ? loadScenarios(scenariosFile) : [];
+  const ids = idsInFile(scenariosFile, args.platform);
   const { proposals, skipped } = proposeScenarios({
     templates: pack.templates,
     profile,
-    slots: map.slots ?? {},
-    existing: new Set(existing.map((scenario) => scenario.id)),
+    platform: args.platform,
+    slots: (args.platform === "android" ? map.android?.slots : map.slots) ?? {},
+    existing: new Set([...ids.ours, ...ids.theirs]),
+    existingOnOtherPlatform: ids.theirs,
   });
   for (const entry of skipped) io.out(`skipped  ${entry.id}: ${entry.why}\n`);
   if (proposals.length === 0) {
@@ -74,16 +95,18 @@ function propose(args: ScenariosArgs, io: Io, today: string): number {
   fs.writeFileSync(path.resolve(out), renderProposals(proposals, today));
   for (const proposal of proposals)
     io.out(`proposed ${proposal.id}  ${journeyText(proposal.steps)}\n`);
+  const platformFlag = args.platform === "android" ? " --platform android" : "";
   io.out(
-    `\nWrote ${out}. Nothing runs yet: read it, change it if you want, then\n  meyar scenarios approve --from ${out}\n`,
+    `\nWrote ${out}. Nothing runs yet: read it, change it if you want, then\n  meyar scenarios approve --from ${out}${platformFlag}\n`,
   );
   return 0;
 }
 
 async function approve(args: ScenariosArgs, io: Io, today: string): Promise<number> {
   const scenariosFile = path.resolve(args.scenarios);
-  const existing = fs.existsSync(scenariosFile) ? loadScenarios(scenariosFile) : [];
-  const proposed = args.from === null ? null : loadScenarios(path.resolve(args.from));
+  const existing = fs.existsSync(scenariosFile) ? loadScenarios(scenariosFile, args.platform) : [];
+  const proposed =
+    args.from === null ? null : loadScenarios(path.resolve(args.from), args.platform);
   const candidates = candidatesFor(existing, proposed);
 
   for (const id of args.ids) {

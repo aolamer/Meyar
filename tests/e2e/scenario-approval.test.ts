@@ -138,3 +138,85 @@ describe("from a profile and a map to a run", () => {
     expect(report.steps.filter((step) => step.verb === "checkout")).toHaveLength(3);
   });
 });
+
+/** The text of one journey's entry in a scenarios file, from its `- id:` line to the next entry. */
+function entryText(text: string, id: string): string {
+  const lines = text.split("\n");
+  const start = lines.indexOf(`  - id: ${id}`);
+  const next = lines.slice(start + 1).findIndex((line) => line.startsWith("  - "));
+  const entry = lines.slice(start, next === -1 ? undefined : start + 1 + next);
+  while (entry.at(-1) === "") entry.pop();
+  return entry.join("\n");
+}
+
+const WEB_JOURNEY = `version: 1
+scenarios:
+  - id: web-one
+    title: On the web
+    steps:
+      - open: /
+        page: home
+`;
+const APP_PROPOSAL = `version: 1
+scenarios:
+  - id: app-one
+    title: In the app
+    platform: android
+    steps:
+      - open: /product/a
+        page: product
+      - add_to_cart: true
+        page: cart
+`;
+
+describe("Android journeys sit beside the web ones and leave them as they are", () => {
+  it("approving an Android journey leaves an approved web journey byte-identical", async () => {
+    const dir = project();
+    fs.writeFileSync(path.join(dir, "meyar.scenarios.yaml"), WEB_JOURNEY);
+    expect((await cli(dir, ["scenarios", "approve", "--yes"])).code).toBe(0);
+    const before = fs.readFileSync(path.join(dir, "meyar.scenarios.yaml"), "utf8");
+    const webBefore = entryText(before, "web-one");
+    fs.writeFileSync(path.join(dir, "app.proposed.yaml"), APP_PROPOSAL);
+    const approve = await cli(dir, [
+      "scenarios",
+      "approve",
+      "--from",
+      "app.proposed.yaml",
+      "--platform",
+      "android",
+      "--yes",
+    ]);
+    expect(approve.out).toMatch(/Approved: app-one/u);
+    const after = fs.readFileSync(path.join(dir, "meyar.scenarios.yaml"), "utf8");
+    expect(entryText(after, "web-one")).toBe(webBefore);
+    expect(after).toMatch(/platform: android/u);
+    // The web entry gets no platform line, and the Android one carries its own.
+    expect(entryText(after, "web-one")).not.toMatch(/platform/u);
+    expect(entryText(after, "app-one")).toMatch(/platform: android/u);
+  });
+
+  it("approving a web journey leaves an approved Android journey byte-identical", async () => {
+    const dir = project();
+    fs.writeFileSync(path.join(dir, "app.proposed.yaml"), APP_PROPOSAL);
+    await cli(dir, [
+      "scenarios",
+      "approve",
+      "--from",
+      "app.proposed.yaml",
+      "--platform",
+      "android",
+      "--yes",
+    ]);
+    const file = path.join(dir, "meyar.scenarios.yaml");
+    const appBefore = entryText(fs.readFileSync(file, "utf8"), "app-one");
+    // The web journey is written into the same file afterwards; the Android one must not move.
+    fs.writeFileSync(
+      file,
+      `${fs.readFileSync(file, "utf8")}  - id: web-one\n    title: On the web\n    steps:\n      - open: /\n        page: home\n`,
+    );
+    expect((await cli(dir, ["scenarios", "approve", "--yes"])).code).toBe(0);
+    const after = fs.readFileSync(file, "utf8");
+    expect(entryText(after, "app-one")).toBe(appBefore);
+    expect(entryText(after, "web-one")).not.toMatch(/platform/u);
+  });
+});

@@ -11,3 +11,4 @@ expect:
 severity: blocker
 applies_to:
   countries: [SA]
+  platforms: [web, android]

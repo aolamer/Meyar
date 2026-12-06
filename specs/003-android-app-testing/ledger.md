@@ -127,3 +127,16 @@ Open points:
   every report string are escaped or stripped of control characters on every output form.
 - The Android `environment` and `app` fields are filled by the Android run (T039); `versionName` and the package names that
   come from the device must be checked against a safe pattern there before they enter the report.
+
+## Journeys for Android and the pack YAML (2026-12-06)
+
+T049, T071, T072 and T077 built by a Haiku subagent and re-run by the orchestrator (whole suite 54 files, 794 tests green; biome and
+tsc clean). T070 is half done and stays open: the propose, status and approve cases and the byte-identical-other-platform
+approval cases are written and pass; the clause "an unapproved or edited approved journey makes the run exit 2 naming the
+journey before any adb call" is the Android run's (T039/T050) and is covered there by `cli-android.test.ts` (T042).
+
+Decisions: the eleven rules and four templates of `contracts/rules-and-templates.md` now say `platforms: [web, android]`; every other rule
+and template stays web only (a test lists both groups). A scenarios file holds journeys of both platforms; ids are unique in the whole file,
+so a developer who wants the same template for web and for Android uses another file for the second (`--scenarios`); the proposal says so
+in its skip reason. `loadScenarios` refuses an Android journey that uses a verb Android does not have (`search`) with the file line.
+`--platform` is read by the `scenarios` command only; T050 adds it to the others.

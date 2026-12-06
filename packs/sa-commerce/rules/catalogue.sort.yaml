@@ -13,3 +13,4 @@ expect:
 severity: advice
 applies_to:
   countries: [SA]
+  platforms: [web, android]

@@ -5,6 +5,7 @@ title:
   en: Sort a category from the lowest price
 applies_to:
   countries: [SA]
+  platforms: [web, android]
 slots: [category]
 steps:
   - open: "{category}"

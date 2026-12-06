@@ -66,6 +66,7 @@ function fileForm(
     id: scenario.id,
     title: scenario.title,
     ...(scenario.from === null ? {} : { from: scenario.from }),
+    ...(scenario.platform === "android" ? { platform: "android" } : {}),
     steps: scenario.steps.map(stepToFile),
     approved: approval,
   };
@@ -94,7 +95,10 @@ export function writeApprovals(file: string, chosen: readonly Candidate[], today
   const stamped: string[] = [];
   const replaced: string[] = [];
   for (const { kind, scenario } of chosen) {
-    const approval = { on: today, hash: scenarioHash(scenario.id, scenario.steps) };
+    const approval = {
+      on: today,
+      hash: scenarioHash(scenario.id, scenario.steps, scenario.platform),
+    };
     const index = list.items.findIndex((item) => isMap(item) && item.get("id") === scenario.id);
     if (kind === "new") {
       if (index !== -1)
