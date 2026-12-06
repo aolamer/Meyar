@@ -367,3 +367,16 @@ tested by the cases that were already there, and pass.
 approval was checked). `observeDevice` reads the package list and the app's version with `adb` directly, not through Meyar's sink, so the "nothing was changed" proof does not rest on Meyar. `first-result.test.ts`: the clean app passes `checkout.vat`; `wrong-vat` fails
 it with both amounts and a photo that exists; a serial that no emulator has stops the run with exit 2; every run leaves `{orders: 0, paymentAttempts: 0}`. Everything that needs no emulator in the helpers (the port in a link, the journeys the proof walks, the backend and its counters) is
 tested in the routine suite by `android-e2e-helpers.test.ts` (9 tests), so a mistake there fails here and not on CI. **The emulator result of `first-result.test.ts` is not known yet:** it runs when the branch is pushed (the `android` workflow, `quick`), and its result is noted here when it has.
+
+## The eleven rules on the fake device (T075) (2026-12-06)
+
+`android-rules.test.ts` (26 tests, `fixtures/android/rules/`, about 100 s): the clean screens pass the eleven rules with a value and a readable photo; each of the ten planted bugs ends its own rule as expected and every other
+Android rule keeps its clean status; the four web-only rules are `not_applicable` / `not_on_platform` in every run; no disallowed adb call and only digits and `+` typed; a rule file with no `platforms:` line is not applicable on Android; and
+the SC-005 test (a copy of the pack with one new rule file and `platforms: [web, android]` added to `arabic.overflow`, nothing under `src` changed). Orchestrator decisions on what the delegate reported:
+- **`vat-on-top` also fails `checkout.totals`** (the store moves the total to 95.45 away from its lines). The web proof says the same (`tests/e2e/checkout-totals.test.ts`); my brief was wrong, the test is right.
+- **`no-mada` and `no-vat-line` end `map_stale`, not `fail`.** On Android a rule fails for absence only when the developer confirmed the element absent (FR-011, `contracts/map-android.md` section 3); the committed map has a `find` entry for both, and a `find`
+  that misses is a stale map. This is the intended difference from the web, where the page check can call an element absent. The emulator `rules.test.ts` was corrected the same way.
+- **The demo app's config now declares `flags: [vat_registered]`** (`fixtures/demo-app/meyar.config.yaml`): the demo store is registered for VAT; without the flag `checkout.vat-shown` is `not_applicable` and a clean run could not pass all eleven.
+  The test reads the flag from the config, so it also guards it.
+- Finding, not changed: `fixtures/android/journey/checkout.xml` shows items 100.00 and total 115.00 with no shipping, which is not the store's arithmetic; the journey tests assert only `checkout.vat`, so they do not notice.
+Gate: `android-rules`, `pack-load`, `platforms`, `rule-engine` and the demo store's `api-bugs` pass, and the golden web test is green (SC-006). T080 stays open until the emulator proof `rules.test.ts` has run on the pushed branch.

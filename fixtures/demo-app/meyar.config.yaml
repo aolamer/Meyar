@@ -9,6 +9,8 @@ project:
 languages: [ar]
 stage: pre_launch
 scope: all
+# The demo store is registered for VAT: its checkout shows a VAT line, so the rule that asks for one applies.
+flags: [vat_registered]
 android:
   app: dev.meyar.demo.store
   # The emulator reaches the machine it runs on at 10.0.2.2. Port 4100 is the demo store's.
