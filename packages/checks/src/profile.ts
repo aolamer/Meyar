@@ -18,6 +18,10 @@ export type CustomerType = (typeof CUSTOMER_TYPES)[number];
 export const ENVIRONMENTS = ["local", "preview", "production"] as const;
 export type Environment = (typeof ENVIRONMENTS)[number];
 
+/** The platform a run tests. A rule, a journey or a run without one is for the web. */
+export const PLATFORMS = ["web", "android"] as const;
+export type Platform = (typeof PLATFORMS)[number];
+
 export const FLAG_NAME = /^[a-z][a-z0-9_]*$/u;
 export const LANGUAGE_CODE = /^[a-z]{2}$/u;
 export const PAYMENT_METHOD_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
@@ -44,6 +48,8 @@ export interface Profile {
   readonly environment: Environment | null;
   /** The rule groups to run (the first part of a rule id); null runs every rule. */
   readonly scope: readonly string[] | null;
+  /** The platform of the run. Omitted for the web, so a web profile is written exactly as before. */
+  readonly platform?: Platform;
 }
 
 /** What a caller of the library may give: only the countries are required. */
@@ -58,6 +64,7 @@ export interface ProfileInput {
   readonly paymentMethods?: readonly string[];
   readonly environment?: Environment | null;
   readonly scope?: readonly string[] | null;
+  readonly platform?: Platform | null;
 }
 
 export function normalizeProfile(input: ProfileInput): Profile {
@@ -72,6 +79,9 @@ export function normalizeProfile(input: ProfileInput): Profile {
     paymentMethods: [...new Set(input.paymentMethods ?? [])],
     environment: input.environment ?? null,
     scope: input.scope === undefined || input.scope === null ? null : [...new Set(input.scope)],
+    ...(input.platform === undefined || input.platform === null || input.platform === "web"
+      ? {}
+      : { platform: input.platform }),
   };
 }
 
@@ -84,6 +94,8 @@ export interface AppliesTo {
   readonly customerTypes: readonly CustomerType[] | null;
   readonly languages: readonly string[] | null;
   readonly paymentMethods: readonly string[] | null;
+  /** The platforms the rule applies to; a rule that lists none applies to the web only. */
+  readonly platforms: readonly Platform[];
 }
 
 export const ALWAYS: AppliesTo = {
@@ -94,6 +106,7 @@ export const ALWAYS: AppliesTo = {
   customerTypes: null,
   languages: null,
   paymentMethods: null,
+  platforms: ["web"],
 };
 
 function anyOf<T>(wanted: readonly T[] | null, have: readonly T[]): boolean {
@@ -104,11 +117,23 @@ function oneOf<T>(wanted: readonly T[] | null, have: T | null): boolean {
   return wanted === null || have === null || wanted.includes(have);
 }
 
+/** The platform of a run: the web unless the profile says otherwise. */
+export function platformOf(profile: Profile): Platform {
+  return profile.platform ?? "web";
+}
+
+/** Whether a rule or a journey is for the platform the run tests; checked before the other conditions. */
+export function appliesToPlatform(applies: AppliesTo, profile: Profile): boolean {
+  return applies.platforms.includes(platformOf(profile));
+}
+
 /**
- * Whether a rule applies to a project. A country the project did not list never matches; a stage,
- * business type, customer type, language or payment method the project did not state does.
+ * Whether a rule applies to a project. The platform comes first. A country the project did not
+ * list never matches; a stage, business type, customer type, language or payment method the
+ * project did not state does.
  */
 export function appliesTo(applies: AppliesTo, profile: Profile): boolean {
+  if (!appliesToPlatform(applies, profile)) return false;
   if (
     applies.countries !== null &&
     !applies.countries.some((country) => profile.countries.includes(country))

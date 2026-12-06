@@ -15,6 +15,7 @@ export type { Severity };
 /** Fixed codes only: a reason never carries text from a store, a map or a model. */
 export type Reason =
   | "not_in_profile"
+  | "not_on_platform"
   | "out_of_scope"
   | "not_mapped"
   | "page_not_reached"
@@ -31,7 +32,9 @@ export type Reason =
   | "not_found_unconfirmed"
   | "empty_shell"
   | "evaluation_error"
-  | "step_failed";
+  | "step_failed"
+  | "not_settled"
+  | "partial_list";
 
 export type StaleWhy =
   | "element_not_found"

@@ -52,6 +52,58 @@ export const ContactSchema = z
 
 export type Contact = z.infer<typeof ContactSchema>;
 
+/** An application id such as dev.meyar.demo.store: at least two dotted segments, each starting with a letter. */
+const AppId = z.string().regex(/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/u, {
+  message: "an application id such as dev.meyar.demo.store",
+});
+
+/** The test backend: an http or https URL, with no user name or password in it. */
+const BackendUrl = z
+  .string()
+  .max(300)
+  .refine(
+    (value) => {
+      try {
+        const url = new URL(value);
+        return (
+          (url.protocol === "http:" || url.protocol === "https:") &&
+          url.username === "" &&
+          url.password === ""
+        );
+      } catch {
+        return false;
+      }
+    },
+    {
+      message: "an http or https URL with no user name or password, such as http://10.0.2.2:4100",
+    },
+  );
+
+export const AndroidSchema = z
+  .object({
+    app: AppId,
+    backend: z
+      .object({
+        url: BackendUrl,
+        /** The developer confirms the backend is a test build, not production, on this date. */
+        confirmed_not_production: IsoDate,
+      })
+      .strict(),
+    /** The developer says the emulator was prepared with a signed-in test account; the report says so. */
+    signed_in: z.boolean().default(false),
+    /** Which emulator, when several run. Only emulators are used: a phone's serial is refused here. */
+    serial: z
+      .string()
+      .regex(/^emulator-\d+$/u, {
+        message:
+          "an emulator serial such as emulator-5554; only emulators are used, never a physical phone",
+      })
+      .optional(),
+  })
+  .strict();
+
+export type AndroidConfig = z.infer<typeof AndroidSchema>;
+
 export const ConfigFileSchema = z
   .object({
     version: z.literal(1),
@@ -91,6 +143,8 @@ export const ConfigFileSchema = z
      * invents one: a step that needs a value which is not here is not run.
      */
     contact: ContactSchema.optional(),
+    /** The Android app under test. A web run ignores this block; an Android run needs it. */
+    android: AndroidSchema.optional(),
     /** Audit mode: the developer confirmed they own the store or may test it, on this date. */
     permission: z.object({ confirmed: IsoDate }).strict().optional(),
   })

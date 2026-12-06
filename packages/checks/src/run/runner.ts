@@ -5,12 +5,13 @@ import type { LoadedPack } from "../pack/load.js";
 import { ActionGate } from "../safety/gate.js";
 import { type ClickIntent, intentAllows } from "../safety/intent.js";
 import { isAtLeast } from "../safety/phases.js";
+import type { Surface } from "../surface/surface.js";
+import { WebSurface } from "../surface/web.js";
 import type { Blocking } from "./evaluate.js";
-import { ADDRESS_PARTS, fieldRejects, saudiMobileForms, spellingVariant } from "./forms.js";
+import { ADDRESS_PARTS, saudiMobileForms, spellingVariant } from "./forms.js";
 import { type Resolved, resolveElement } from "./resolve.js";
 import type { Scenario, Step } from "./scenario.js";
 import type { Observation, StepRecord } from "./types.js";
-import { detectWall } from "./walls.js";
 
 export interface ScenarioOutcome {
   readonly steps: StepRecord[];
@@ -38,7 +39,6 @@ export interface RunnerInput {
   readonly afterPage?: (page: string) => Promise<void>;
 }
 
-const STEP_TIMEOUT_MS = 15_000;
 const TIME_CAP = Symbol("time cap");
 
 async function withinDeadline<T>(work: Promise<T>, deadline: number): Promise<T | typeof TIME_CAP> {
@@ -86,6 +86,7 @@ const VERB_PHASE = { add_to_cart: "cart", checkout: "checkout" } as const;
 
 async function observe(
   input: RunnerInput,
+  surface: Surface,
   page: string,
   observations: Map<string, Map<string, Observation>>,
 ): Promise<void> {
@@ -95,7 +96,7 @@ async function observe(
     const definition = input.pack.elements.get(id);
     // A field is read by the step that fills it, not by arriving on its page.
     if (definition?.type === "field") continue;
-    const resolved = await resolveElement(input.session.page, input.map.elements[id], definition);
+    const resolved = await resolveElement(surface, input.map.elements[id], definition);
     if (resolved.state === "ok") {
       seen.set(id, { state: "found", value: resolved.value, readings: resolved.readings });
     } else if (resolved.state === "stale") {
@@ -111,10 +112,11 @@ type Found = Extract<Resolved, { state: "ok" }>;
 /** Finds a mapped element the way every verb does, or says why the step cannot go on. */
 async function findMapped(
   input: RunnerInput,
+  surface: Surface,
   id: string,
 ): Promise<{ ok: true; resolved: Found } | { ok: false; failure: Failure }> {
   const resolved = await resolveElement(
-    input.session.page,
+    surface,
     input.map.elements[id],
     input.pack.elements.get(id),
   );
@@ -138,7 +140,7 @@ async function findMapped(
       },
     };
   }
-  if (resolved.state === "stale" || resolved.locator === null) {
+  if (resolved.state === "stale" || resolved.handle === null) {
     const why = resolved.state === "stale" ? resolved.why : "element_not_found";
     return {
       ok: false,
@@ -170,35 +172,29 @@ const notSupplied = (id: string | null): Failure => ({
   blocking: { kind: "not_supplied" },
 });
 
-async function settle(input: RunnerInput): Promise<void> {
-  await input.session.page
-    .waitForLoadState("load", { timeout: STEP_TIMEOUT_MS })
-    .catch(() => undefined);
-}
-
 async function clickMapped(
   input: RunnerInput,
+  surface: Surface,
   gate: ActionGate,
   id: string,
   intent: ClickIntent,
 ): Promise<StepResult> {
-  const { session } = input;
-  const found = await findMapped(input, id);
+  const found = await findMapped(input, surface, id);
   if (!found.ok) return found.failure;
   const { resolved } = found;
-  if (resolved.facts === null || resolved.locator === null) {
+  if (resolved.facts === null || resolved.handle === null) {
     return stale(id);
   }
   const decision = gate.check(
     id,
     { tool: "click", element: resolved.facts },
-    session.phaseController.current,
-    session.scope,
+    surface.phaseController.current,
+    surface.scope,
   );
   if (!decision.allowed || !intentAllows(intent, resolved.facts)) return refused(id);
   try {
-    await resolved.locator.click({ timeout: STEP_TIMEOUT_MS });
-    await settle(input);
+    await surface.press(resolved.handle);
+    await surface.settle();
   } catch {
     return failed(id);
   }
@@ -214,17 +210,21 @@ function stale(id: string): Failure {
 }
 
 /** Types the words into the store's search box and presses Enter. The box must be a search form that reads. */
-async function searchStep(input: RunnerInput, gate: ActionGate, step: Step): Promise<StepResult> {
-  const { session } = input;
+async function searchStep(
+  input: RunnerInput,
+  surface: Surface,
+  gate: ActionGate,
+  step: Step,
+): Promise<StepResult> {
   const id = "search.input";
-  const found = await findMapped(input, id);
+  const found = await findMapped(input, surface, id);
   if (!found.ok) return found.failure;
   const { resolved } = found;
-  if (resolved.facts === null || resolved.locator === null) return stale(id);
+  if (resolved.facts === null || resolved.handle === null) return stale(id);
   const words = step.variant === "spelling" ? spellingVariant(step.target ?? "") : step.target;
   // Searching the same words twice proves nothing: the project must supply words a shopper could misspell.
   if (words === null || words.trim() === "") return failed(id);
-  const phase = session.phaseController.current;
+  const phase = surface.phaseController.current;
   if (isAtLeast(phase, "checkout") || (resolved.facts.formMethod ?? "get") !== "get") {
     return refused(id);
   }
@@ -232,13 +232,13 @@ async function searchStep(input: RunnerInput, gate: ActionGate, step: Step): Pro
     id,
     { tool: "type", element: resolved.facts, typed: words },
     phase,
-    session.scope,
+    surface.scope,
   );
   if (!decision.allowed) return refused(id);
   try {
-    await resolved.locator.fill(words, { timeout: STEP_TIMEOUT_MS });
-    await resolved.locator.press("Enter", { timeout: STEP_TIMEOUT_MS });
-    await settle(input);
+    await surface.fill(resolved.handle, words);
+    await surface.enter(resolved.handle);
+    await surface.settle();
   } catch {
     return failed(id);
   }
@@ -246,7 +246,12 @@ async function searchStep(input: RunnerInput, gate: ActionGate, step: Step): Pro
 }
 
 /** Clicks the store's own sort control for one order: a link or a button, worded as a sort. */
-async function sortStep(input: RunnerInput, gate: ActionGate, step: Step): Promise<StepResult> {
+async function sortStep(
+  input: RunnerInput,
+  surface: Surface,
+  gate: ActionGate,
+  step: Step,
+): Promise<StepResult> {
   const id = `catalogue.sort_${step.target ?? ""}`;
   if (step.target === null || !input.map.elements[id]) {
     return {
@@ -255,7 +260,7 @@ async function sortStep(input: RunnerInput, gate: ActionGate, step: Step): Promi
       blocking: { kind: "not_mapped", element: id },
     };
   }
-  const clicked = await clickMapped(input, gate, id, "sort");
+  const clicked = await clickMapped(input, surface, gate, id, "sort");
   return clicked.ok ? { ok: true, page: step.page } : clicked;
 }
 
@@ -277,10 +282,10 @@ function addressValues(contact: Contact | null | undefined): ReadonlyMap<string,
  */
 async function fillContactStep(
   input: RunnerInput,
+  surface: Surface,
   gate: ActionGate,
   step: Step,
 ): Promise<StepResult> {
-  const { session } = input;
   const plan: Array<{ id: string; values: string[]; placeholder: string }> = [];
   if (step.target === "phone") {
     const forms = saudiMobileForms(input.contact?.phone ?? "");
@@ -308,25 +313,28 @@ async function fillContactStep(
 
   const readings: Array<readonly [string, number]> = [];
   for (const { id, values, placeholder } of plan) {
-    const found = await findMapped(input, id);
+    const found = await findMapped(input, surface, id);
     if (!found.ok) return found.failure;
     const { resolved } = found;
-    if (resolved.facts === null || resolved.locator === null) return stale(id);
+    if (resolved.facts === null || resolved.handle === null) return stale(id);
     const decision = gate.check(
       id,
       { tool: "type", element: resolved.facts, typed: placeholder },
-      session.phaseController.current,
-      session.scope,
+      surface.phaseController.current,
+      surface.scope,
     );
     if (!decision.allowed) return refused(id);
+    const { handle } = resolved;
     let rejected = 0;
     try {
       for (const value of values) {
-        await resolved.locator.fill(value, { timeout: STEP_TIMEOUT_MS });
-        await resolved.locator.blur({ timeout: STEP_TIMEOUT_MS });
-        if (await resolved.locator.evaluate(fieldRejects)) rejected += 1;
+        await surface.fill(handle, value);
+        await surface.leaveField(handle);
+        const verdict = await surface.rejects(handle, undefined);
+        if (verdict === null) return failed(id);
+        if (verdict) rejected += 1;
       }
-      await resolved.locator.fill("", { timeout: STEP_TIMEOUT_MS });
+      await surface.clear(handle);
     } catch {
       return failed(id);
     }
@@ -335,8 +343,12 @@ async function fillContactStep(
   return { ok: true, page: step.page, fieldReadings: readings };
 }
 
-async function runStep(input: RunnerInput, gate: ActionGate, step: Step): Promise<StepResult> {
-  const { session } = input;
+async function runStep(
+  input: RunnerInput,
+  surface: Surface,
+  gate: ActionGate,
+  step: Step,
+): Promise<StepResult> {
   if (step.verb === "open") {
     let url: URL;
     try {
@@ -344,28 +356,31 @@ async function runStep(input: RunnerInput, gate: ActionGate, step: Step): Promis
     } catch {
       return failed(null);
     }
-    if (!session.scope.allows(url)) {
+    const opened = await surface.open(url.href);
+    if (opened === "refused") {
       return {
         ok: false,
         record: { outcome: "refused", element: null, reason: "blocked_by_safety" },
         blocking: { kind: "safety" },
       };
     }
-    try {
-      await session.goto(url.href);
-    } catch {
-      return failed(null);
-    }
+    if (opened === "failed") return failed(null);
     return { ok: true, page: step.page };
   }
-  if (step.verb === "search") return searchStep(input, gate, step);
-  if (step.verb === "sort") return sortStep(input, gate, step);
-  if (step.verb === "fill_contact") return fillContactStep(input, gate, step);
+  if (step.verb === "search") return searchStep(input, surface, gate, step);
+  if (step.verb === "sort") return sortStep(input, surface, gate, step);
+  if (step.verb === "fill_contact") return fillContactStep(input, surface, gate, step);
   const id = VERB_ELEMENT[step.verb];
   if (id === undefined) return failed(null);
-  const clicked = await clickMapped(input, gate, id, VERB_INTENT[step.verb] as ClickIntent);
+  const clicked = await clickMapped(
+    input,
+    surface,
+    gate,
+    id,
+    VERB_INTENT[step.verb] as ClickIntent,
+  );
   if (!clicked.ok) return clicked;
-  session.phaseController.advanceTo(VERB_PHASE[step.verb as keyof typeof VERB_PHASE]);
+  surface.phaseController.advanceTo(VERB_PHASE[step.verb as keyof typeof VERB_PHASE]);
   return { ok: true, page: step.page ?? (step.verb === "checkout" ? "checkout" : null) };
 }
 
@@ -375,9 +390,10 @@ async function runStep(input: RunnerInput, gate: ActionGate, step: Step): Promis
  * pays or orders; the gate and the detectors enforce that whatever the map says.
  */
 export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> {
-  const { session, scenario } = input;
-  session.page.setDefaultTimeout(STEP_TIMEOUT_MS);
-  session.page.setDefaultNavigationTimeout(STEP_TIMEOUT_MS);
+  const { scenario } = input;
+  // The run's surface is the web one over the session the caller opened; nothing else acts.
+  const surface: Surface = new WebSurface(input.session);
+  await surface.begin();
   const gate = new ActionGate();
   const steps: StepRecord[] = [];
   const observations = new Map<string, Map<string, Observation>>();
@@ -396,10 +412,10 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
       continue;
     }
     const work = (async (): Promise<StepResult> => {
-      const result = await runStep(input, gate, step);
+      const result = await runStep(input, surface, gate, step);
       if (result.ok) {
-        await session.checkPayment();
-        if ((await detectWall(session.page)) !== null) {
+        const safety = await surface.checkSafety();
+        if (safety.wall !== null) {
           return {
             ok: false,
             record: { outcome: "wall", element: null, reason: "blocked_by_wall" },
@@ -414,7 +430,7 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
             }
             observations.set(result.page, seen);
           }
-          await observe(input, result.page, observations);
+          await observe(input, surface, result.page, observations);
           await input.afterPage?.(result.page);
         }
       }

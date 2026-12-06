@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { z } from "zod";
 import { FileError, parseStructured, validateFile } from "../files.js";
+import { PLATFORMS, type Platform } from "../profile.js";
 import { RunError } from "../scan/errors.js";
 
 /** The verbs a scenario may use. None of them pays or places an order, and none ever will. */
@@ -27,6 +28,14 @@ export const AVAILABLE_VERBS = [
   "checkout",
   "fill_contact",
 ] as const;
+
+/** The verbs an Android journey may use: every verb the engine runs except `search`, which needs a search box the app does not have yet. */
+export const ANDROID_VERBS: readonly Verb[] = AVAILABLE_VERBS.filter((verb) => verb !== "search");
+
+/** The verbs a platform runs. A journey that uses another one is refused before any run. */
+export function verbsOf(platform: Platform): readonly Verb[] {
+  return platform === "android" ? ANDROID_VERBS : AVAILABLE_VERBS;
+}
 
 /** Verbs that act on what they are told: words to search for, an order, a part of a form. */
 const VERBS_WITH_TARGET: ReadonlySet<string> = new Set(["search", "sort", "fill_contact"]);
@@ -85,6 +94,8 @@ const ScenarioFileSchema = z
             title: z.string().min(1).max(200),
             /** The template of the pack this scenario was proposed from. */
             from: z.string().regex(SCENARIO_ID).optional(),
+            /** The platform the journey runs on; absent means the web. */
+            platform: z.enum(PLATFORMS).optional(),
             steps: z.array(StepSchema).min(1).max(40),
             approved: ApprovalSchema.optional(),
           })
@@ -124,6 +135,7 @@ export interface Scenario {
   readonly from: string | null;
   readonly steps: readonly Step[];
   readonly approval: Approval | null;
+  readonly platform: Platform;
 }
 
 export function toStep(raw: z.infer<typeof StepSchema>): RawStep {
@@ -144,8 +156,24 @@ export function toStep(raw: z.infer<typeof StepSchema>): RawStep {
   };
 }
 
-/** Reads `meyar.scenarios.yaml`. A verb the engine does not run yet is refused with the ones it does. */
-export function loadScenarios(file: string): Scenario[] {
+/**
+ * The verbs a journey uses that its platform does not have, each once, in the order they first
+ * appear. Pure: the caller decides when to refuse, before any device or browser is touched.
+ */
+export function verbsUnavailableOn(platform: Platform, steps: readonly RawStep[]): AnyVerb[] {
+  const available = verbsOf(platform) as readonly string[];
+  const missing = new Set<AnyVerb>();
+  for (const step of steps) {
+    if (!available.includes(step.verb)) missing.add(step.verb);
+  }
+  return [...missing];
+}
+
+/**
+ * Reads `meyar.scenarios.yaml` and returns the journeys of one platform (the web by default). A
+ * verb the engine does not run yet is refused with the ones it does.
+ */
+export function loadScenarios(file: string, platform: Platform = "web"): Scenario[] {
   let text: string;
   try {
     text = fs.readFileSync(file, "utf8");
@@ -155,7 +183,7 @@ export function loadScenarios(file: string): Scenario[] {
   const parsed = parseStructured(file, text);
   const data = validateFile(file, parsed, ScenarioFileSchema);
   const seen = new Set<string>();
-  return data.scenarios.map((scenario, scenarioIndex) => {
+  const loaded = data.scenarios.map((scenario, scenarioIndex) => {
     if (seen.has(scenario.id)) {
       throw new FileError({
         file,
@@ -188,21 +216,24 @@ export function loadScenarios(file: string): Scenario[] {
       from: scenario.from ?? null,
       steps,
       approval: scenario.approved ?? null,
+      platform: scenario.platform ?? "web",
     };
   });
+  return loaded.filter((scenario) => scenario.platform === platform);
 }
 
 /** A fingerprint of what a scenario does: its id and its steps. A new title does not change it. */
-export function scenarioHash(id: string, steps: readonly RawStep[]): string {
-  // A step without a variant hashes as it always did, so earlier approvals stay valid.
-  const canonical = JSON.stringify([
-    id,
-    steps.map((step) =>
-      step.variant === null
-        ? [step.verb, step.target, step.page]
-        : [step.verb, step.target, step.page, step.variant],
-    ),
-  ]);
+export function scenarioHash(id: string, steps: readonly RawStep[], platform?: Platform): string {
+  // A step without a variant hashes as it always did, and so does a web journey: the platform is
+  // added only for Android, so every earlier approval stays valid.
+  const stepsCanonical = steps.map((step) =>
+    step.variant === null
+      ? [step.verb, step.target, step.page]
+      : [step.verb, step.target, step.page, step.variant],
+  );
+  const canonical = JSON.stringify(
+    platform === "android" ? [id, stepsCanonical, platform] : [id, stepsCanonical],
+  );
   return `sha256:${createHash("sha256").update(canonical).digest("hex")}`;
 }
 
@@ -210,7 +241,7 @@ export type ApprovalStatus = "approved" | "unapproved" | "changed";
 
 export function approvalStatus(scenario: Scenario): ApprovalStatus {
   if (scenario.approval === null) return "unapproved";
-  return scenario.approval.hash === scenarioHash(scenario.id, scenario.steps)
+  return scenario.approval.hash === scenarioHash(scenario.id, scenario.steps, scenario.platform)
     ? "approved"
     : "changed";
 }

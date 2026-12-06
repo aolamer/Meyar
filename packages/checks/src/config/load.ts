@@ -7,9 +7,14 @@ import {
   type Profile,
   type Stage,
 } from "../profile.js";
-import { type ConfigFile, ConfigFileSchema } from "./schema.js";
+import { type AndroidConfig, type ConfigFile, ConfigFileSchema } from "./schema.js";
 
 export const DEFAULT_CONFIG_FILE = "meyar.config.yaml";
+
+/** The `android` block, or null when the config has none. A web run never reads it. */
+export function androidOf(config: ConfigFile): AndroidConfig | null {
+  return config.android ?? null;
+}
 
 /** Reads `meyar.config.yaml`. A file that cannot be read or does not fit stops the run. */
 export function loadConfig(file: string): ConfigFile {
@@ -65,4 +70,4 @@ export function isModeAvailable(config: ConfigFile): boolean {
   return AVAILABLE_MODES.includes(config.mode);
 }
 
-export type { ConfigFile, Environment, Stage };
+export type { AndroidConfig, ConfigFile, Environment, Stage };

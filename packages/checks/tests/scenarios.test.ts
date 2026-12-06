@@ -7,11 +7,13 @@ import { FileError } from "../src/files.js";
 import { loadPack } from "../src/pack/load.js";
 import { normalizeProfile } from "../src/profile.js";
 import {
+  ANDROID_VERBS,
   approvalStatus,
   journeyText,
   loadApprovedScenarios,
   loadScenarios,
   scenarioHash,
+  verbsUnavailableOn,
 } from "../src/run/scenario.js";
 import { RunError } from "../src/scan/errors.js";
 import { MAX_PROPOSALS, proposeScenarios } from "../src/scenarios/propose.js";
@@ -382,5 +384,93 @@ describe("meyar scenarios propose", () => {
     );
     expect(result.out).toMatch(/Nothing to propose/u);
     expect(fs.existsSync(path.join(dir, "meyar.scenarios.proposed.yaml"))).toBe(false);
+  });
+});
+
+describe("the platform of a journey", () => {
+  const DEMO_SCENARIOS = path.resolve(
+    import.meta.dirname,
+    "../../../fixtures/demo-store/meyar.scenarios.yaml",
+  );
+  const ANDROID_JOURNEY = `version: 1
+scenarios:
+  - id: web-one
+    title: On the web
+    steps:
+      - open: /
+        page: home
+  - id: app-one
+    title: In the app
+    platform: android
+    steps:
+      - open: /product/a
+        page: product
+      - add_to_cart: true
+        page: cart
+`;
+
+  it("the committed web approvals of the demo store still verify", () => {
+    const scenarios = loadScenarios(DEMO_SCENARIOS);
+    expect(scenarios.length).toBeGreaterThan(0);
+    expect(scenarios.every((scenario) => scenario.platform === "web")).toBe(true);
+    expect(scenarios.map(approvalStatus)).toEqual(scenarios.map(() => "approved"));
+  });
+
+  it("the journeys of examples/ load as web journeys, unapproved as before", () => {
+    const file = path.resolve(import.meta.dirname, "../../../examples/journeys/full-checkout.yaml");
+    const scenarios = loadScenarios(file);
+    expect(scenarios.every((scenario) => scenario.platform === "web")).toBe(true);
+    expect(scenarios.map(approvalStatus)).toEqual(["unapproved"]);
+  });
+
+  it("a web journey's fingerprint is the one it always had", () => {
+    const steps = [{ verb: "checkout" as const, target: null, page: null, variant: null }];
+    expect(scenarioHash("a", steps, "web")).toBe(scenarioHash("a", steps));
+  });
+
+  it("an Android journey's fingerprint covers its platform", () => {
+    const steps = [{ verb: "checkout" as const, target: null, page: null, variant: null }];
+    expect(scenarioHash("a", steps, "android")).not.toBe(scenarioHash("a", steps));
+  });
+
+  it("loads only the journeys of the platform asked for, the web by default", () => {
+    const file = write(scratch(), "meyar.scenarios.yaml", ANDROID_JOURNEY);
+    expect(loadScenarios(file).map((scenario) => scenario.id)).toEqual(["web-one"]);
+    expect(loadScenarios(file, "web").map((scenario) => scenario.id)).toEqual(["web-one"]);
+    const app = loadScenarios(file, "android");
+    expect(app.map((scenario) => scenario.id)).toEqual(["app-one"]);
+    expect(app[0]?.platform).toBe("android");
+  });
+
+  it("an approved Android journey verifies only against its own platform in the fingerprint", () => {
+    const steps = loadScenarios(
+      write(scratch(), "meyar.scenarios.yaml", ANDROID_JOURNEY),
+      "android",
+    )[0]?.steps;
+    const approved = (hash: string) =>
+      ANDROID_JOURNEY.replace(
+        "    steps:\n      - open: /product/a",
+        `    approved:\n      on: 2026-12-06\n      hash: ${hash}\n    steps:\n      - open: /product/a`,
+      );
+    const right = write(
+      scratch(),
+      "right.yaml",
+      approved(scenarioHash("app-one", steps ?? [], "android")),
+    );
+    expect(loadScenarios(right, "android").map(approvalStatus)).toEqual(["approved"]);
+    const wrong = write(scratch(), "wrong.yaml", approved(scenarioHash("app-one", steps ?? [])));
+    expect(loadScenarios(wrong, "android").map(approvalStatus)).toEqual(["changed"]);
+  });
+
+  it("names the verbs a platform does not have, and Android has no search", () => {
+    expect(ANDROID_VERBS).not.toContain("search");
+    expect(ANDROID_VERBS).toContain("add_to_cart");
+    const steps = [
+      { verb: "open" as const, target: "/", page: "home", variant: null },
+      { verb: "search" as const, target: "dates", page: "search", variant: null },
+      { verb: "search" as const, target: "dates", page: "search", variant: null },
+    ];
+    expect(verbsUnavailableOn("android", steps)).toEqual(["search"]);
+    expect(verbsUnavailableOn("web", steps)).toEqual([]);
   });
 });

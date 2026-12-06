@@ -53,3 +53,29 @@ the web path. Differences from the plan, and why:
   They are exactly what T009 and T010 check.
 
 **Next for the owner: T009**: push the branch and run the `android` workflow in `record` mode.
+
+## Phase 2 Part A, second batch (2026-12-06)
+
+Built by three Haiku subagents on disjoint files, reviewed and re-run by the orchestrator: T012 to T016 (the
+`Surface` seam, `Scope` on the gate, `resolveElement` over a surface, `WebSurface`, the runner over a surface), T020 to
+T022 (platforms on rules, profile, evaluation order, three new reasons with their texts, journey platform with an
+Android-only hash term), T023 and T024 (the `android` config block and the Android part of the map, schemas only).
+
+Review findings and differences from the plan:
+
+- The web path is unchanged: the golden test is green (3 of 3), and the wide test sweep (49 files, 731 tests) passes
+  after one fix: the agent instructions (`plugins/meyar/skills/check/references/reading-a-report.md`) must explain every
+  reason code, so `not_on_platform`, `not_settled` and `partial_list` were added there.
+- **T016 is done with one deviation.** `runScenario` still receives a `BrowserSession` in `RunnerInput` and builds a
+  `WebSurface` from it, because `run/tools.ts` and one e2e test still pass a session. The runner has no Playwright import
+  (verified). Making `RunnerInput` carry a `Surface` is part of the next round (T017), together with the factory in
+  `run/run.ts`, `run/tools.ts` and moving the page outline reader out of `map/inspect.ts` (T018).
+- `Surface` has two methods that the contract did not list: `begin()` (the web's default timeouts) and `enter(handle)`
+  (the search step's Enter key). `contracts/surface-and-adb.md` is to be updated with them; `enter` must NOT exist on
+  the Android surface (Enter is never sent there).
+- `Departure` and `Environment` are minimal placeholder types in `surface/surface.ts`; the Android tasks give them
+  their real shape.
+- T022: `verbsUnavailableOn` is a pure function; the call that refuses an Android journey using `search` before a run
+  belongs to the Android run (T039). `scenarios/approve.ts` and `cli/scenarios.ts` still use the web default; T071
+  makes them platform-aware (an Android journey hash differs from a web one by design).
+- T024: a map with only an `android` part loads with an empty `elements` record so web consumers keep compiling.

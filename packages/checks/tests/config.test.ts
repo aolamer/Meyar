@@ -10,7 +10,7 @@ import {
   QUESTIONS,
   renderConfig,
 } from "../src/config/init.js";
-import { loadConfig, profileOf } from "../src/config/load.js";
+import { androidOf, loadConfig, profileOf } from "../src/config/load.js";
 import { FileError } from "../src/files.js";
 
 const created: string[] = [];
@@ -301,5 +301,96 @@ describe("the config init writes", () => {
       "2026-12-06",
     );
     expect(renderConfig(config, null)).toMatch(/research mode is coming soon/u);
+  });
+});
+
+describe("meyar.config.yaml: the android block", () => {
+  const ANDROID = `android:
+  app: dev.meyar.demo.store
+  backend:
+    url: http://10.0.2.2:4100
+    confirmed_not_production: 2026-12-06
+`;
+
+  it("reads the android block, with signed_in false by default", () => {
+    const file = write(scratch(), "meyar.config.yaml", `${BASE}${ANDROID}`);
+    const config = loadConfig(file);
+    expect(config.android).toEqual({
+      app: "dev.meyar.demo.store",
+      backend: { url: "http://10.0.2.2:4100", confirmed_not_production: "2026-12-06" },
+      signed_in: false,
+    });
+    expect(androidOf(config)).toEqual(config.android);
+  });
+
+  it("reads signed_in and an emulator serial when they are given", () => {
+    const file = write(
+      scratch(),
+      "meyar.config.yaml",
+      `${BASE}${ANDROID}  signed_in: true\n  serial: emulator-5554\n`,
+    );
+    const config = loadConfig(file);
+    expect(config.android).toMatchObject({ signed_in: true, serial: "emulator-5554" });
+  });
+
+  it("a config without android stays valid, and androidOf says so", () => {
+    const config = loadConfig(write(scratch(), "meyar.config.yaml", BASE));
+    expect(config.android).toBeUndefined();
+    expect(androidOf(config)).toBeNull();
+  });
+
+  it("a web run ignores the block: the profile is the same with or without it", () => {
+    const dir = scratch();
+    const plain = profileOf(loadConfig(write(dir, "a.yaml", BASE)));
+    const withBlock = profileOf(loadConfig(write(dir, "b.yaml", `${BASE}${ANDROID}`)));
+    expect(withBlock).toEqual(plain);
+  });
+
+  it("refuses a phone's serial, and says only emulators are used", () => {
+    const file = write(scratch(), "meyar.config.yaml", `${BASE}${ANDROID}  serial: R58M123ABC\n`);
+    expect(() => loadConfig(file)).toThrow(/only emulators are used/u);
+    try {
+      loadConfig(file);
+    } catch (error) {
+      expect(error).toBeInstanceOf(FileError);
+      expect((error as FileError).line).toBeGreaterThan(0);
+    }
+  });
+
+  it("names an unknown key inside the block, with its line", () => {
+    const file = write(scratch(), "meyar.config.yaml", `${BASE}${ANDROID}  sneaky: 1\n`);
+    try {
+      loadConfig(file);
+      throw new Error("loaded");
+    } catch (error) {
+      expect(error).toBeInstanceOf(FileError);
+      expect((error as FileError).message).toMatch(/sneaky/u);
+      expect((error as FileError).line).toBeGreaterThan(0);
+    }
+  });
+
+  it("refuses an application id that is not dotted, and a backend that is not http", () => {
+    const dir = scratch();
+    const app = write(
+      dir,
+      "a.yaml",
+      `${BASE}android:\n  app: demo\n  backend:\n    url: http://10.0.2.2:4100\n    confirmed_not_production: 2026-12-06\n`,
+    );
+    expect(() => loadConfig(app)).toThrow(/application id/u);
+    const scheme = write(
+      dir,
+      "b.yaml",
+      `${BASE}android:\n  app: dev.meyar.demo.store\n  backend:\n    url: ftp://10.0.2.2\n    confirmed_not_production: 2026-12-06\n`,
+    );
+    expect(() => loadConfig(scheme)).toThrow(/http or https/u);
+  });
+
+  it("requires the backend confirmation date when android is present", () => {
+    const file = write(
+      scratch(),
+      "meyar.config.yaml",
+      `${BASE}android:\n  app: dev.meyar.demo.store\n  backend:\n    url: http://10.0.2.2:4100\n`,
+    );
+    expect(() => loadConfig(file)).toThrow(FileError);
   });
 });

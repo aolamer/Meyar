@@ -2,6 +2,8 @@ import type { ScreenshotSaver } from "../browser/screenshot.js";
 import type { BrowserSession } from "../browser/session.js";
 import type { LoadedPack } from "../pack/load.js";
 import { resolveElement } from "../run/resolve.js";
+import type { Surface } from "../surface/surface.js";
+import { WebSurface } from "../surface/web.js";
 import type { MeyarMap } from "./schema.js";
 
 export interface ElementCheck {
@@ -27,10 +29,11 @@ export async function checkPageElements(
   pack: LoadedPack,
   saver: ScreenshotSaver,
 ): Promise<ElementCheck[]> {
+  const surface: Surface = new WebSurface(session);
   const checks: ElementCheck[] = [];
   for (const [element, mapped] of Object.entries(map.elements)) {
     if (mapped.page !== page) continue;
-    const resolved = await resolveElement(session.page, mapped, pack.elements.get(element));
+    const resolved = await resolveElement(surface, mapped, pack.elements.get(element));
     if (resolved.state === "absent") {
       checks.push({ element, page, status: "absent", why: null, value: null, screenshot: null });
     } else if (resolved.state === "stale" || resolved.state === "not_mapped") {
@@ -44,20 +47,7 @@ export async function checkPageElements(
       });
     } else {
       // A count that found nothing has no node to outline: the photo shows the page as it is.
-      const { locator } = resolved;
-      await locator?.evaluate((node) => {
-        const target = node as HTMLElement;
-        target.dataset.meyarOutline = target.style.outline;
-        target.style.outline = "4px solid #d6001c";
-        target.style.outlineOffset = "3px";
-        target.scrollIntoView({ block: "center" });
-      });
-      const screenshot = await saver.take(session.page);
-      await locator?.evaluate((node) => {
-        const target = node as HTMLElement;
-        target.style.outline = target.dataset.meyarOutline ?? "";
-        delete target.dataset.meyarOutline;
-      });
+      const screenshot = await surface.photo(resolved.handle, saver);
       checks.push({ element, page, status: "ok", why: null, value: resolved.value, screenshot });
     }
   }

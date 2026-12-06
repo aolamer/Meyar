@@ -8,6 +8,7 @@ import {
   FLAG_NAME,
   LANGUAGE_CODE,
   PAYMENT_METHOD_ID,
+  PLATFORMS,
   SeveritySchema,
   STAGES,
 } from "../profile.js";
@@ -131,11 +132,18 @@ export const AppliesToSchema = z
       .array(z.string().regex(FLAG_NAME, { message: "a lower-case name such as vat_registered" }))
       .min(1)
       .optional(),
+    platforms: z
+      .array(z.enum(PLATFORMS))
+      .min(1)
+      .refine((list) => new Set(list).size === list.length, {
+        message: "each platform once: web, android",
+      })
+      .optional(),
   })
   .strict()
   .refine((applies) => Object.keys(applies).length > 0, {
     message:
-      "give at least one of countries, stages, flags, business_types, customer_types, languages or payment_methods",
+      "give at least one of countries, stages, flags, business_types, customer_types, languages, payment_methods or platforms",
   });
 
 /**
@@ -181,5 +189,6 @@ export function toAppliesTo(raw: AppliesToFile | undefined): AppliesTo {
     customerTypes: raw?.customer_types ?? null,
     languages: raw?.languages ?? null,
     paymentMethods: raw?.payment_methods ?? null,
+    platforms: raw?.platforms ?? ["web"],
   };
 }

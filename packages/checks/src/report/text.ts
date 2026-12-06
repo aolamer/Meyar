@@ -26,6 +26,10 @@ export const SEVERITY_LABEL: Record<"blocker" | "advice", Bilingual> = {
 };
 
 export const REASON_TEXT: Record<Reason, Bilingual> = {
+  not_on_platform: {
+    ar: "لا ينطبق هذا الفحص على هذه المنصة",
+    en: "This check does not apply to this platform",
+  },
   out_of_scope: {
     ar: "القاعدة خارج النطاق الذي اختاره المشروع",
     en: "the rule is outside the scope the project chose",
@@ -89,6 +93,14 @@ export const REASON_TEXT: Record<Reason, Bilingual> = {
     en: "the expected value could not be computed",
   },
   step_failed: { ar: "فشلت خطوة في السيناريو", en: "a scenario step failed" },
+  not_settled: {
+    ar: "لم تستقر الشاشة في الوقت المحدد، فلم تُقَس القيمة",
+    en: "The screen did not settle in time, so the value was not measured",
+  },
+  partial_list: {
+    ar: "القائمة أطول من الشاشة، فلم تُقرأ كل بنودها",
+    en: "The list is longer than the screen, so not every line was read",
+  },
 };
 
 /** The rule groups the first packs use; any other group shows under its own id. */

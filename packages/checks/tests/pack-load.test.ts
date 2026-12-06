@@ -227,3 +227,25 @@ describe("numbers in expect", () => {
     expect(pack.rules.find((rule) => rule.id === "checkout.vat")?.expect.kind).toBe("at_least");
   });
 });
+
+describe("platforms on a rule", () => {
+  it("a rule listing both platforms loads, and one listing none is web only", () => {
+    const dir = packWith({
+      "rules/checkout.vat.yaml": RULE("applies_to:\n  platforms: [web, android]\n"),
+    });
+    const rule = loadPack(dir).rules.find((candidate) => candidate.id === "checkout.vat");
+    expect(rule?.appliesTo.platforms).toEqual(["web", "android"]);
+    const plain = loadPack(packWith({ "rules/checkout.vat.yaml": RULE("") })).rules.find(
+      (candidate) => candidate.id === "checkout.vat",
+    );
+    expect(plain?.appliesTo.platforms).toEqual(["web"]);
+  });
+
+  it("an unknown platform names the file, the rule and the line", () => {
+    const dir = packWith({ "rules/checkout.vat.yaml": RULE("applies_to:\n  platforms: [ios]\n") });
+    const error = failure(dir);
+    expect(error.file).toBe(path.join(dir, "rules", "checkout.vat.yaml"));
+    expect(error.line).toBeGreaterThan(0);
+    expect(error.message).toMatch(/platforms/u);
+  });
+});

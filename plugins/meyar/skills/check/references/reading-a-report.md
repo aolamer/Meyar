@@ -11,8 +11,9 @@
 | `could_not_test` | Meyar could not reach or read the thing                                                               | what is missing; not a store failure            |
 | `map_stale`      | the map no longer finds the right element                                                             | repair the map, run again                       |
 
-`reason` says why. For `not_applicable`: `not_in_profile` (the project's country, stage or flags do not fit the
-rule), `out_of_scope` (the project's `scope` leaves the rule out), `confirmed_absent` (the developer confirmed the
+`reason` says why. For `not_applicable`: `not_on_platform` (the rule is written for another platform: a web rule on an
+Android run, or the reverse; a rule that lists no platform is for the web only), `not_in_profile` (the project's
+country, stage or flags do not fit the rule), `out_of_scope` (the project's `scope` leaves the rule out), `confirmed_absent` (the developer confirmed the
 element absent and the rule says that excuses it) and `zero_value` (the element reads zero and the rule says
 that excuses it). `confirmed_absent` is also the reason of a `fail` when the rule needs the element. For the
 last two statuses: `not_mapped` (no map entry), `page_not_reached` (a step failed or
@@ -22,7 +23,8 @@ has not given in `contact`), `not_found_unconfirmed` (the page was read and no l
 there; if the store really has none, the developer confirms it absent in the map), `empty_shell` (the
 address serves an empty page that scripts fill in, so the static layer cannot read it),
 `element_not_found`, `element_ambiguous`, `guard_failed` (found, but not the right words),
-`unreadable_value`, `step_failed`, `evaluation_error`.
+`unreadable_value`, `step_failed`, `evaluation_error`, `not_settled` (an app screen kept changing, so the value
+was not measured) and `partial_list` (an app list is longer than the screen, so not every line was read).
 
 **Severity:** `blocker` weighs 3 in the score, `advice` weighs 1; a rule's severity can differ by the
 stage in the profile.

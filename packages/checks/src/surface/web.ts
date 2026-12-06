@@ -1,0 +1,239 @@
+import type { Locator, Page } from "playwright";
+import { locatorFacts } from "../browser/elements.js";
+import type { ScreenshotSaver } from "../browser/screenshot.js";
+import type { BrowserSession } from "../browser/session.js";
+import { type OutlineItem, outlinePage } from "../map/inspect.js";
+import type { MapElement } from "../map/schema.js";
+import { fieldRejects } from "../run/forms.js";
+import { MAX_CANDIDATES } from "../run/resolve.js";
+import { detectWall } from "../run/walls.js";
+import type { ElementFacts } from "../safety/gate.js";
+import type { PhaseController } from "../safety/phases.js";
+import type {
+  Candidate,
+  CandidatesResult,
+  Environment,
+  FoundMapElement,
+  Handle,
+  LayoutReading,
+  SafetyReading,
+  Scope,
+  Surface,
+} from "./surface.js";
+
+const STEP_TIMEOUT_MS = 15_000;
+
+/** Runs inside the page: must stay self-contained. */
+function readCandidates(elements: Element[]): Candidate[] {
+  const collapse = (text: string): string => text.replace(/\s+/gu, " ").trim();
+  return elements.map((element) => {
+    const style = getComputedStyle(element);
+    const visible =
+      element.getClientRects().length > 0 &&
+      style.visibility !== "hidden" &&
+      style.display !== "none";
+    // biome-ignore lint/performance/useDomNodeTextContent: innerText is the rendered text
+    const rendered = (element as HTMLElement).innerText;
+    const text = collapse(typeof rendered === "string" ? rendered : (element.textContent ?? ""));
+    const previous = element.previousElementSibling;
+    let label = "";
+    if (previous !== null && collapse(previous.textContent ?? "") !== "") {
+      label = collapse(previous.textContent ?? "");
+    } else if (element.parentElement !== null) {
+      label = collapse(
+        (element.parentElement.textContent ?? "").replace(element.textContent ?? "", ""),
+      );
+    }
+    return { visible, text, label };
+  });
+}
+
+/** Runs inside the page: must stay self-contained. Reads direction, overflow and clipped text under a node. */
+function readLayout(node: Element): { direction: 0 | 1; overflow: number; clipped: number } {
+  const root = node as HTMLElement;
+  const direction: 0 | 1 = getComputedStyle(root).direction === "rtl" ? 1 : 0;
+  const overflow = Math.max(0, root.scrollWidth - root.clientWidth);
+  let clipped = 0;
+  const all = Array.from(root.querySelectorAll("*")).slice(0, 4000);
+  for (const element of all) {
+    const box = element as HTMLElement;
+    if (box.clientWidth === 0 || box.clientHeight === 0) continue;
+    const hasOwnText = Array.from(box.childNodes).some(
+      (child) => child.nodeType === 3 && (child.textContent ?? "").trim() !== "",
+    );
+    if (!hasOwnText) continue;
+    const style = getComputedStyle(box);
+    if (style.visibility === "hidden" || style.display === "none") continue;
+    const cutAcross =
+      (style.overflowX === "hidden" || style.overflowX === "clip") &&
+      style.textOverflow !== "ellipsis" &&
+      box.scrollWidth > box.clientWidth + 1;
+    const clamp = (style as unknown as { webkitLineClamp?: string }).webkitLineClamp;
+    const cutDown =
+      (style.overflowY === "hidden" || style.overflowY === "clip") &&
+      (clamp === undefined || clamp === "none") &&
+      box.scrollHeight > box.clientHeight + 1;
+    if (cutAcross || cutDown) clipped += 1;
+  }
+  return { direction, overflow, clipped };
+}
+
+function candidatesOf(page: Page, element: Exclude<MapElement, { state: "absent" }>): Locator {
+  const { find } = element;
+  if (find.css !== undefined) return page.locator(find.css);
+  const role = find.role as Parameters<Page["getByRole"]>[0];
+  return page.getByRole(role, find.name === undefined ? {} : { name: find.name });
+}
+
+/**
+ * The web surface: a `Surface` over one `BrowserSession`. Every Playwright call the run logic
+ * needs is made here; the gate, the phase latch and the request filter stay where the session
+ * keeps them. It changes no behaviour of the web path.
+ */
+export class WebSurface implements Surface {
+  readonly platform = "web" as const;
+  readonly #session: BrowserSession;
+
+  constructor(session: BrowserSession) {
+    this.#session = session;
+  }
+
+  get phaseController(): PhaseController {
+    return this.#session.phaseController;
+  }
+
+  get scope(): Scope {
+    return this.#session.scope;
+  }
+
+  get #page(): Page {
+    return this.#session.page;
+  }
+
+  async begin(): Promise<void> {
+    this.#page.setDefaultTimeout(STEP_TIMEOUT_MS);
+    this.#page.setDefaultNavigationTimeout(STEP_TIMEOUT_MS);
+  }
+
+  /** Navigates to an absolute address; refused when the scope does not allow it. */
+  async open(target: string): Promise<"opened" | "refused" | "failed"> {
+    let url: URL;
+    try {
+      url = new URL(target);
+    } catch {
+      return "failed";
+    }
+    if (!this.#session.scope.allows(url)) return "refused";
+    try {
+      await this.#session.goto(url.href);
+    } catch {
+      return "failed";
+    }
+    return "opened";
+  }
+
+  async candidates(mapped: FoundMapElement): Promise<CandidatesResult> {
+    const candidates = candidatesOf(this.#page, mapped);
+    try {
+      const count = await candidates.count();
+      if (count > MAX_CANDIDATES) return { state: "too_many" };
+      const items = count === 0 ? [] : await candidates.evaluateAll(readCandidates);
+      return {
+        state: "ok",
+        items,
+        handleOf: (index: number): Handle => candidates.nth(index),
+      };
+    } catch {
+      return { state: "not_found" };
+    }
+  }
+
+  async facts(handle: Handle): Promise<ElementFacts | null> {
+    return locatorFacts(handle as Locator);
+  }
+
+  async readLayout(handle: Handle): Promise<LayoutReading | null> {
+    try {
+      return await (handle as Locator).evaluate(readLayout);
+    } catch {
+      return null;
+    }
+  }
+
+  async press(handle: Handle): Promise<void> {
+    await (handle as Locator).click({ timeout: STEP_TIMEOUT_MS });
+  }
+
+  async fill(handle: Handle, text: string): Promise<void> {
+    await (handle as Locator).fill(text, { timeout: STEP_TIMEOUT_MS });
+  }
+
+  async enter(handle: Handle): Promise<void> {
+    await (handle as Locator).press("Enter", { timeout: STEP_TIMEOUT_MS });
+  }
+
+  async clear(handle: Handle): Promise<void> {
+    await (handle as Locator).fill("", { timeout: STEP_TIMEOUT_MS });
+  }
+
+  async leaveField(handle: Handle): Promise<void> {
+    await (handle as Locator).blur({ timeout: STEP_TIMEOUT_MS });
+  }
+
+  /** Whether the store's own validation refused the value in the field; null when it cannot be read. */
+  async rejects(handle: Handle, _error: FoundMapElement | undefined): Promise<boolean | null> {
+    try {
+      return await (handle as Locator).evaluate(fieldRejects);
+    } catch {
+      return null;
+    }
+  }
+
+  async settle(): Promise<"settled" | "not_settled"> {
+    try {
+      await this.#page.waitForLoadState("load", { timeout: STEP_TIMEOUT_MS });
+      return "settled";
+    } catch {
+      return "not_settled";
+    }
+  }
+
+  /** Runs the payment detectors (and the latch) and then the wall check, in that order. */
+  async checkSafety(): Promise<SafetyReading> {
+    const payment = await this.#session.checkPayment();
+    const wall = await detectWall(this.#page);
+    return { payment, wall, departure: null };
+  }
+
+  /** A photo of the page; when a handle is given, the element is outlined for the photo and the outline removed after. */
+  async photo(handle: Handle | null, saver: ScreenshotSaver): Promise<string | null> {
+    if (handle === null) return saver.take(this.#page);
+    const locator = handle as Locator;
+    await locator.evaluate((node) => {
+      const target = node as HTMLElement;
+      target.dataset.meyarOutline = target.style.outline;
+      target.style.outline = "4px solid #d6001c";
+      target.style.outlineOffset = "3px";
+      target.scrollIntoView({ block: "center" });
+    });
+    const screenshot = await saver.take(this.#page);
+    await locator.evaluate((node) => {
+      const target = node as HTMLElement;
+      target.style.outline = target.dataset.meyarOutline ?? "";
+      delete target.dataset.meyarOutline;
+    });
+    return screenshot;
+  }
+
+  async outline(): Promise<OutlineItem[]> {
+    return outlinePage(this.#page);
+  }
+
+  async environment(): Promise<Environment | null> {
+    return null;
+  }
+
+  async close(): Promise<void> {
+    await this.#session.close();
+  }
+}

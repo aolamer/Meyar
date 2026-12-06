@@ -62,3 +62,22 @@ describe("the scope a project chose", () => {
     expect(inScope("payments.apple-pay", scoped)).toBe(false);
   });
 });
+
+describe("the platform of a run", () => {
+  it("is web when none is given, and the web profile carries no platform key", () => {
+    expect(profile()).not.toHaveProperty("platform");
+    expect(profile({ platform: "web" })).not.toHaveProperty("platform");
+    expect(JSON.stringify(profile())).not.toMatch(/platform/u);
+  });
+
+  it("is kept for an Android run", () => {
+    expect(profile({ platform: "android" }).platform).toBe("android");
+  });
+
+  it("a rule for the web does not apply on Android, and the first check is the platform", () => {
+    expect(appliesTo(ALWAYS, profile({ platform: "android" }))).toBe(false);
+    expect(appliesTo({ ...ALWAYS, platforms: ["android"] }, profile({ platform: "android" }))).toBe(
+      true,
+    );
+  });
+});

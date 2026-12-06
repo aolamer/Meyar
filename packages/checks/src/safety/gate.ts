@@ -1,5 +1,5 @@
+import type { Scope } from "../surface/surface.js";
 import type { SafetyPhaseName } from "./phases.js";
-import type { SiteScope } from "./scope.js";
 import { isContinueSubmit, normalizeLabel, refusedWording } from "./wordlists.js";
 
 export type GateTool = "click" | "type" | "select";
@@ -143,7 +143,7 @@ function parseWebUrl(value: string): URL | null {
 }
 
 /** Scheme is checked before scope: javascript:, mailto: and the like are not sites at all. */
-function targetReason(element: ElementFacts, kind: Kind, scope: SiteScope): GateReason | null {
+function targetReason(element: ElementFacts, kind: Kind, scope: Scope): GateReason | null {
   if (kind === "link" && element.linkTarget === null) return "unsafe_to_continue";
   for (const target of [element.linkTarget, element.formAction]) {
     if (target === null) continue;
@@ -202,7 +202,7 @@ function actionRefused(action: GateAction, kind: Kind, phase: SafetyPhaseName): 
 }
 
 /** Refusals are `off_site` for a target outside the site, `unsafe_to_continue` otherwise. */
-export function decide(action: GateAction, phase: SafetyPhaseName, scope: SiteScope): GateDecision {
+export function decide(action: GateAction, phase: SafetyPhaseName, scope: Scope): GateDecision {
   if (LATCHED.has(phase)) return refuse("unsafe_to_continue");
   const { element } = action;
   const kind = kindOf(element.role);
@@ -225,7 +225,7 @@ export function phaseAllowsTool(tool: NavigatorToolName, phase: SafetyPhaseName)
 export class ActionGate {
   readonly #refusals = new Map<string, GateReason>();
 
-  check(key: string, action: GateAction, phase: SafetyPhaseName, scope: SiteScope): GateDecision {
+  check(key: string, action: GateAction, phase: SafetyPhaseName, scope: Scope): GateDecision {
     const remembered = this.#refusals.get(key);
     if (remembered !== undefined) return refuse(remembered);
     const decision = decide(action, phase, scope);
