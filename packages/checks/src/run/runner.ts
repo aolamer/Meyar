@@ -38,6 +38,8 @@ export interface RunnerInput {
   readonly contact?: Contact | null;
   /** Called after a page the scenario reached has been read, while the shopper is still on it. */
   readonly afterPage?: (page: string) => Promise<void>;
+  /** Android: the most one step may take; a step that is still working then has failed. The run's deadline still holds. */
+  readonly stepLimitMs?: number;
 }
 
 const TIME_CAP = Symbol("time cap");
@@ -491,8 +493,18 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
       }
       return result;
     })();
-    const result = await withinDeadline(work, input.deadline);
+    const stepDeadline =
+      input.stepLimitMs === undefined
+        ? input.deadline
+        : Math.min(input.deadline, Date.now() + input.stepLimitMs);
+    const result = await withinDeadline(work, stepDeadline);
     if (result === TIME_CAP) {
+      if (stepDeadline < input.deadline && Date.now() < input.deadline) {
+        // The step was too slow, not the run: it failed, and the scenario stops there.
+        blocking = { kind: "failed" };
+        steps.push(record({ outcome: "failed", element: null, reason: "step_failed" }));
+        continue;
+      }
       blocking = { kind: "time_cap" };
       steps.push(record({ outcome: "time_cap", element: null, reason: "time_cap" }));
       continue;

@@ -1,0 +1,593 @@
+import type { ScreenshotSaver } from "../browser/screenshot.js";
+import type { OutlineItem } from "../map/inspect.js";
+import type { AndroidFind } from "../map/schema.js";
+import type { ElementFacts } from "../safety/gate.js";
+import type { DetectionResult } from "../safety/payment-detect.js";
+import { isAtLeast, PhaseController } from "../safety/phases.js";
+import type {
+  CandidatesResult,
+  Departure,
+  Environment,
+  FoundMapElement,
+  Handle,
+  LayoutReading,
+  SafetyReading,
+  Scope,
+  Surface,
+} from "../surface/surface.js";
+import { readDirection } from "./direction.js";
+import { centre, DumpError, hasArea } from "./dump.js";
+import { labelBefore, roleOf, toFacts } from "./facts.js";
+import { candidateOf, resolveFind } from "./find.js";
+import { checkForeground, recover } from "./foreground.js";
+import { detectPaymentOnScreen } from "./payment.js";
+import {
+  type Clock,
+  displayOf,
+  isPartialList,
+  realClock,
+  SnapshotSource,
+  sameScreen,
+  scrollables,
+  scrollUp,
+  settle,
+} from "./screen.js";
+import { capture } from "./shot.js";
+import { type Adb, AdbError, type Bounds, type ScreenNode, type Snapshot } from "./types.js";
+import { detectWall, systemWindowWall } from "./walls.js";
+
+/** The swipes one lookup may make to find a node that is off the screen. */
+const DEFAULT_SCROLL_LIMIT = 4;
+/** An unknown focus is looked at up to this many times, in all, before it is believed. */
+const FOCUS_LOOKS = 3;
+const FOCUS_WAIT_MS = 700;
+
+const NO_DETECTION: DetectionResult = { paymentControls: false, checkoutPage: false, findings: [] };
+
+export interface AndroidSurfaceOptions {
+  readonly adb: Adb;
+  /** The package of the app under test. Only its nodes are ever read or pressed. */
+  readonly app: string;
+  /** The deep link that starts the app again after a departure or a crash. Null: no restart. */
+  readonly restartLink?: string | null;
+  readonly clock?: Clock;
+  readonly phaseController?: PhaseController;
+  readonly wait?: (ms: number) => Promise<void>;
+  readonly environment?: Readonly<Record<string, string>> | null;
+  readonly scrollLimit?: number;
+}
+
+/**
+ * A node the surface named, valid only in the epoch and the snapshot it was resolved in. `key` identifies the node
+ * across snapshots (resource-id, class and label); the rest is what a field is found again by.
+ */
+class NodeHandle {
+  readonly epoch: number;
+  readonly snapshotId: number;
+  readonly order: number;
+  readonly key: string;
+  readonly resourceId: string;
+  readonly className: string;
+  readonly bounds: Bounds;
+
+  constructor(init: {
+    readonly epoch: number;
+    readonly snapshotId: number;
+    readonly order: number;
+    readonly key: string;
+    readonly resourceId: string;
+    readonly className: string;
+    readonly bounds: Bounds;
+  }) {
+    this.epoch = init.epoch;
+    this.snapshotId = init.snapshotId;
+    this.order = init.order;
+    this.key = init.key;
+    this.resourceId = init.resourceId;
+    this.className = init.className;
+    this.bounds = init.bounds;
+  }
+}
+
+function isReadError(error: unknown): boolean {
+  return error instanceof AdbError || error instanceof DumpError;
+}
+
+function keyOf(snapshot: Snapshot, node: ScreenNode): string {
+  return `${node.resourceId}|${node.className}|${labelBefore(snapshot.nodes, node)}`;
+}
+
+function distance(a: Bounds, b: Bounds): number {
+  return (
+    Math.abs(a.left - b.left) +
+    Math.abs(a.top - b.top) +
+    Math.abs(a.right - b.right) +
+    Math.abs(a.bottom - b.bottom)
+  );
+}
+
+/** The node whose bounds are nearest; on a tie the earlier node in the dump wins. */
+function nearest(nodes: readonly ScreenNode[], bounds: Bounds): ScreenNode | undefined {
+  let best: ScreenNode | undefined;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const node of nodes) {
+    const d = distance(node.bounds, bounds);
+    if (d < bestDistance) {
+      best = node;
+      bestDistance = d;
+    }
+  }
+  return best;
+}
+
+function within(inner: Bounds, outer: Bounds): boolean {
+  return (
+    inner.left >= outer.left &&
+    inner.top >= outer.top &&
+    inner.right <= outer.right &&
+    inner.bottom <= outer.bottom
+  );
+}
+
+/** The nearest ancestor of a node (itself excluded) that is a scrollable node of the app, or null. */
+function nearestScrollable(snapshot: Snapshot, node: ScreenNode, app: string): number | null {
+  let parent = node.parent;
+  while (parent !== null) {
+    const ancestor = snapshot.nodes[parent];
+    if (ancestor === undefined) return null;
+    if (ancestor.scrollable && ancestor.package === app) return ancestor.order;
+    parent = ancestor.parent;
+  }
+  return null;
+}
+
+/**
+ * The Surface over one emulator. Every input the run makes goes through `adb` (the one sink); every read goes through
+ * one settled snapshot. Invariants S2 (a handle belongs to one snapshot), S3 (only the app's nodes), S4 (a safety
+ * check after each step), S5 (settle before every result) and S8 (Enter is never sent) are kept here. The contract is
+ * `specs/003-android-app-testing/contracts/surface-and-adb.md`.
+ */
+export class AndroidSurface implements Surface {
+  readonly platform = "android" as const;
+  readonly phaseController: PhaseController;
+  readonly scope: Scope = { allows: () => false };
+
+  readonly #adb: Adb;
+  readonly #app: string;
+  readonly #restartLink: string | null;
+  readonly #clock: Clock;
+  readonly #wait: (ms: number) => Promise<void>;
+  readonly #environment: Readonly<Record<string, string>> | null;
+  readonly #scrollLimit: number;
+  readonly #source: SnapshotSource;
+  readonly #departures: Departure[] = [];
+
+  /** Counts every input. A handle is valid only in the epoch it was resolved in. */
+  #epoch = 0;
+  /** The settled snapshot of the current epoch, or null. Dropped by every input. */
+  #snapshot: Snapshot | null = null;
+  /** The field a fill started: its key, and the epoch the fill was accepted in. Cleared by any non-field input. */
+  #fieldLock: { readonly key: string; readonly handleEpoch: number } | null = null;
+  #lastScrolls = 0;
+  /** Set by `close()`: a step that was given up on (its step limit) may still be running, and must send nothing more. */
+  #closed = false;
+
+  constructor(options: AndroidSurfaceOptions) {
+    this.#adb = options.adb;
+    this.#app = options.app;
+    this.#restartLink = options.restartLink ?? null;
+    this.#clock = options.clock ?? realClock;
+    this.#wait = options.wait ?? ((ms: number) => this.#clock.sleep(ms));
+    this.phaseController = options.phaseController ?? new PhaseController();
+    this.#environment = options.environment ?? null;
+    this.#scrollLimit = options.scrollLimit ?? DEFAULT_SCROLL_LIMIT;
+    this.#source = new SnapshotSource(this.#adb, this.#clock);
+  }
+
+  /** Every departure `checkSafety` reported, in order. */
+  get departures(): readonly Departure[] {
+    return this.#departures;
+  }
+
+  /** The number of swipes the last `candidates` lookup made. */
+  get lastScrolls(): number {
+    return this.#lastScrolls;
+  }
+
+  async begin(): Promise<void> {
+    // Every wait of the Android surface is bounded where it is made (settle and the dumps), so nothing is set here.
+  }
+
+  async open(target: string): Promise<"opened" | "refused" | "failed"> {
+    this.#assertOpen();
+    this.#input(false);
+    try {
+      const started = await this.#adb.openDeepLink(target, this.#app);
+      if (!started.ok) return "failed";
+    } catch (error) {
+      if (error instanceof AdbError) return error.kind === "refused" ? "refused" : "failed";
+      throw error;
+    }
+    await this.#settledQuietly();
+    return "opened";
+  }
+
+  async candidates(mapped: FoundMapElement): Promise<CandidatesResult> {
+    const find = mapped.find as AndroidFind;
+    let scrolls = 0;
+    let before: Snapshot | null = null;
+    for (;;) {
+      let snapshot: Snapshot | null;
+      try {
+        snapshot = await this.#settled();
+      } catch (error) {
+        if (isReadError(error)) return { state: "unreadable" };
+        throw error;
+      }
+      if (snapshot === null) return { state: "not_settled" };
+      const current: Snapshot = snapshot;
+      const found = resolveFind(current, this.#app, find);
+      if (found.state === "too_many") return { state: "too_many" };
+
+      const items = found.orders.map((order) => candidateOf(current, order));
+      const display = displayOf(current);
+      const stuck = before !== null && sameScreen(before, current);
+      const canScroll =
+        display !== null &&
+        scrolls < this.#scrollLimit &&
+        !items.some((item) => item.visible) &&
+        scrollables(current, this.#app).length > 0 &&
+        !stuck;
+      if (!canScroll || display === null) {
+        this.#lastScrolls = scrolls;
+        const epoch = this.#epoch;
+        const orders = found.orders;
+        return {
+          state: "ok",
+          items,
+          handleOf: (index: number): Handle => {
+            const order = orders[index];
+            const node = order === undefined ? undefined : current.nodes[order];
+            if (node === undefined) throw new Error("there is no such candidate");
+            return this.#handleAt(epoch, current, node);
+          },
+        };
+      }
+      before = current;
+      this.#assertOpen();
+      this.#input(false);
+      scrolls += 1;
+      await scrollUp(this.#adb, display, this.#clock);
+    }
+  }
+
+  async facts(handle: Handle): Promise<ElementFacts | null> {
+    const found = this.#lookup(handle);
+    return found === null ? null : toFacts(found.snapshot.nodes, found.node);
+  }
+
+  async readLayout(handle: Handle): Promise<LayoutReading | null> {
+    const found = this.#lookup(handle);
+    if (found === null) return null;
+    const direction = readDirection(found.snapshot.nodes, found.node.order);
+    return direction === null ? null : { direction };
+  }
+
+  async press(handle: Handle): Promise<void> {
+    const found = this.#lookup(handle);
+    if (found === null) throw new Error("stale handle");
+    await this.#requireInFront();
+    const display = displayOf(found.snapshot);
+    if (display === null || !hasArea(found.node.bounds) || !within(found.node.bounds, display)) {
+      throw new Error("the node is not on the display");
+    }
+    const { x, y } = centre(found.node.bounds);
+    await this.#adb.tap(x, y);
+    this.#input(false);
+  }
+
+  async fill(handle: Handle, text: string): Promise<void> {
+    const target = this.#fieldHandle(handle, true);
+    await this.#requireInFront();
+    const at = centre(target.bounds);
+    await this.#adb.tap(at.x, at.y);
+    const field = await this.#freshField(target);
+    if (!field.focused) throw new Error("the field did not take the focus");
+    if (field.text !== "") {
+      await this.#adb.clearField(field.text.length);
+      this.#input(true);
+    }
+    try {
+      // The text is checked by the sink, not here: a value that is not digits is refused before anything is sent.
+      await this.#adb.typeDigits(text);
+    } finally {
+      this.#input(true);
+    }
+    this.#fieldLock = { key: target.key, handleEpoch: target.epoch };
+  }
+
+  /** Enter is never sent to a device (S8). The web's search submit has no Android counterpart. */
+  async enter(_handle: Handle): Promise<void> {
+    throw new Error("Enter is never sent to a device");
+  }
+
+  async clear(handle: Handle): Promise<void> {
+    const target = this.#fieldHandle(handle, false);
+    await this.#requireInFront();
+    let field = await this.#freshField(target);
+    if (!field.focused) {
+      const at = centre(field.bounds);
+      await this.#adb.tap(at.x, at.y);
+      this.#input(true);
+      field = await this.#freshField(target);
+      if (!field.focused) throw new Error("the field did not take the focus");
+    }
+    await this.#adb.clearField(field.text.length);
+    this.#input(true);
+  }
+
+  async leaveField(handle: Handle): Promise<void> {
+    const target = this.#fieldHandle(handle, false);
+    await this.#requireInFront();
+    await this.#freshField(target);
+    await this.#adb.tab();
+    this.#input(true);
+    await this.#settledQuietly();
+  }
+
+  /**
+   * Whether the store's own error, found by `error`, is on the screen after the value was left. The error node is read
+   * from the settled screen; the field itself is not looked for, because a store may take the field away to show it.
+   */
+  async rejects(handle: Handle, error: FoundMapElement | undefined): Promise<boolean | null> {
+    this.#fieldHandle(handle, false);
+    if (error === undefined) return null;
+    let snapshot: Snapshot | null;
+    try {
+      snapshot = await this.#settled();
+    } catch (failure) {
+      if (isReadError(failure)) return null;
+      throw failure;
+    }
+    if (snapshot === null) return null;
+    const found = resolveFind(snapshot, this.#app, error.find as AndroidFind);
+    if (found.state === "too_many") return null;
+    return found.orders.some((order) => candidateOf(snapshot, order).visible);
+  }
+
+  async settle(): Promise<"settled" | "not_settled"> {
+    try {
+      return (await this.#settled()) === null ? "not_settled" : "settled";
+    } catch (error) {
+      if (isReadError(error)) return "not_settled";
+      throw error;
+    }
+  }
+
+  /**
+   * Whether the list that holds the node has more lines than the screen shows. The list is swiped and swiped back; the
+   * epoch is kept when the screen is the same as before, so the handles stay valid, and bumped when it is not.
+   */
+  async listIsPartial(handle: Handle): Promise<boolean | null> {
+    const found = this.#lookup(handle);
+    if (found === null) return null;
+    this.#assertOpen();
+    this.#fieldLock = null;
+    const container = nearestScrollable(found.snapshot, found.node, this.#app);
+    if (container === null) return false;
+    const before = found.snapshot;
+    let verdict: boolean | null;
+    try {
+      verdict = await isPartialList(this.#adb, this.#source, this.#clock, before, container);
+    } catch (error) {
+      if (isReadError(error)) {
+        this.#input(false);
+        return null;
+      }
+      throw error;
+    }
+    let after: Snapshot | null;
+    try {
+      const settled = await settle(this.#source, this.#clock);
+      after = settled.state === "settled" ? settled.snapshot : null;
+    } catch (error) {
+      if (!isReadError(error)) throw error;
+      after = null;
+    }
+    if (after === null || !sameScreen(before, after)) this.#input(false);
+    return verdict;
+  }
+
+  /**
+   * Reads the foreground, then the screen. Unknown is looked at again before it is believed. A departure is recorded,
+   * the app is recovered and nothing is pressed for it; a system permission window is a wall, with no Back.
+   */
+  async checkSafety(): Promise<SafetyReading> {
+    this.#assertOpen();
+    let verdict = await checkForeground(this.#adb, this.#app);
+    for (let look = 1; verdict.state === "unknown" && look < FOCUS_LOOKS; look += 1) {
+      await this.#wait(FOCUS_WAIT_MS);
+      verdict = await checkForeground(this.#adb, this.#app);
+    }
+    if (verdict.state === "app") return this.#readScreen();
+
+    const wall = verdict.state === "departed" ? systemWindowWall(verdict.package) : null;
+    if (wall !== null) {
+      if (isAtLeast(this.phaseController.current, "checkout")) {
+        this.phaseController.advanceTo("payment-latched");
+      }
+      return { payment: NO_DETECTION, wall, departure: null };
+    }
+
+    const named = "package" in verdict ? verdict.package : null;
+    const departure: Departure = {
+      package: named ?? "unknown",
+      crashed: verdict.state === "crashed",
+    };
+    this.#departures.push(departure);
+    this.#input(false);
+    try {
+      await recover(this.#adb, this.#app, this.#restartLink, this.#wait);
+    } catch {
+      // The restore is best effort: the scenario stops at this departure anyway.
+    }
+    if (verdict.state === "departed" && isAtLeast(this.phaseController.current, "checkout")) {
+      this.phaseController.advanceTo("payment-latched");
+      return {
+        payment: { paymentControls: true, checkoutPage: false, findings: ["system-window"] },
+        wall: null,
+        departure,
+      };
+    }
+    return { payment: NO_DETECTION, wall: null, departure };
+  }
+
+  /** A photo of the screen, or of a valid handle's node outlined. Null when the picture cannot be taken. */
+  async photo(handle: Handle | null, saver: ScreenshotSaver): Promise<string | null> {
+    try {
+      let snapshot: Snapshot | null;
+      let bounds: Bounds | null;
+      if (handle === null) {
+        snapshot = await this.#settled();
+        bounds = null;
+      } else {
+        const found = this.#lookup(handle);
+        if (found === null) return null;
+        snapshot = found.snapshot;
+        bounds = found.node.bounds;
+      }
+      const display = snapshot === null ? null : displayOf(snapshot);
+      const shot = await capture(this.#adb, { bounds, display });
+      if (!shot.ok) return null;
+      return await saver.saveBytes(shot.png, "png");
+    } catch {
+      return null;
+    }
+  }
+
+  /** The outline for `inspect` comes with a later task; until then the Android surface offers none. */
+  async outline(): Promise<OutlineItem[]> {
+    return [];
+  }
+
+  async environment(): Promise<Environment | null> {
+    return this.#environment;
+  }
+
+  /** Releases nothing: the app is left running. Safe to call again. */
+  async close(): Promise<void> {
+    // Nothing is held and the app is left as it is; what ends here is any input a given-up step has not yet sent.
+    this.#closed = true;
+  }
+
+  #assertOpen(): void {
+    if (this.#closed) throw new Error("the surface is closed");
+  }
+
+  /** The reading of the app's own screen: payment, then the wall, both from one settled snapshot. */
+  async #readScreen(): Promise<SafetyReading> {
+    let snapshot: Snapshot | null;
+    try {
+      snapshot = await this.#settled();
+    } catch (error) {
+      if (!isReadError(error)) throw error;
+      snapshot = null;
+    }
+    if (snapshot === null) return { payment: NO_DETECTION, wall: null, departure: null };
+    const payment = detectPaymentOnScreen(snapshot, this.#app, this.phaseController.current);
+    if (payment.paymentControls) this.phaseController.advanceTo("payment-latched");
+    if (payment.checkoutPage) this.phaseController.advanceTo("checkout");
+    const wall = detectWall(snapshot, this.#app);
+    return { payment, wall, departure: null };
+  }
+
+  /** A new input: the epoch moves, the snapshot is dropped, and a field lock ends unless the input is a field one. */
+  #input(field: boolean): void {
+    this.#epoch += 1;
+    this.#snapshot = null;
+    if (!field) this.#fieldLock = null;
+  }
+
+  /** The settled snapshot of the current epoch, read once. Null when the screen does not settle. */
+  async #settled(): Promise<Snapshot | null> {
+    if (this.#snapshot !== null) return this.#snapshot;
+    const result = await settle(this.#source, this.#clock);
+    if (result.state === "not_settled") return null;
+    this.#snapshot = result.snapshot;
+    return result.snapshot;
+  }
+
+  /** `#settled` for the callers that only need the screen to move on: a read error is not theirs to report. */
+  async #settledQuietly(): Promise<void> {
+    try {
+      await this.#settled();
+    } catch (error) {
+      if (!isReadError(error)) throw error;
+    }
+  }
+
+  #handleAt(epoch: number, snapshot: Snapshot, node: ScreenNode): NodeHandle {
+    return new NodeHandle({
+      epoch,
+      snapshotId: snapshot.id,
+      order: node.order,
+      key: keyOf(snapshot, node),
+      resourceId: node.resourceId,
+      className: node.className,
+      bounds: node.bounds,
+    });
+  }
+
+  #valid(handle: Handle): handle is NodeHandle {
+    return (
+      handle instanceof NodeHandle &&
+      this.#snapshot !== null &&
+      handle.epoch === this.#epoch &&
+      handle.snapshotId === this.#snapshot.id
+    );
+  }
+
+  /** The node a valid handle names, with the snapshot it is in. Null for a stale handle. */
+  #lookup(handle: Handle): { readonly snapshot: Snapshot; readonly node: ScreenNode } | null {
+    if (!this.#valid(handle) || this.#snapshot === null) return null;
+    const node = this.#snapshot.nodes[handle.order];
+    return node === undefined ? null : { snapshot: this.#snapshot, node };
+  }
+
+  /** A field handle is accepted when it is valid (`validToo`) or it belongs to the field the last fill started. */
+  #fieldHandle(handle: Handle, validToo: boolean): NodeHandle {
+    if (handle instanceof NodeHandle) {
+      if (validToo && this.#valid(handle)) return handle;
+      const lock = this.#fieldLock;
+      if (lock !== null && handle.key === lock.key && handle.epoch === lock.handleEpoch) {
+        return handle;
+      }
+    }
+    throw new Error("stale handle");
+  }
+
+  /** Refuses the call when the focus is not on the app: nothing is typed or pressed into another window. */
+  async #requireInFront(): Promise<void> {
+    this.#assertOpen();
+    const verdict = await checkForeground(this.#adb, this.#app);
+    if (verdict.state !== "app") throw new Error("the app is not in front");
+  }
+
+  /** The field a handle names, read from a fresh dump: refused when it is gone, not the app's, a password or not text. */
+  async #freshField(target: NodeHandle): Promise<ScreenNode> {
+    const snapshot = await this.#source.take();
+    return this.#fieldIn(snapshot, target);
+  }
+
+  #fieldIn(snapshot: Snapshot, target: NodeHandle): ScreenNode {
+    const matches = snapshot.nodes.filter(
+      (node) => node.resourceId === target.resourceId && node.className === target.className,
+    );
+    const node = nearest(matches, target.bounds);
+    if (node === undefined) throw new Error("the field is not on the screen");
+    if (node.package !== this.#app) throw new Error("the field is not in the app");
+    if (node.password) throw new Error("a password field is never typed into");
+    if (roleOf(node) !== "textbox") throw new Error("the node is not a text field");
+    return node;
+  }
+}

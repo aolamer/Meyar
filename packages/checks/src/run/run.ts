@@ -1,3 +1,4 @@
+import type { AndroidSurface } from "../android/session.js";
 import { ScreenshotSaver } from "../browser/screenshot.js";
 import type { BlockedNavigation } from "../browser/session.js";
 import { createBrowserSession } from "../browser/session.js";
@@ -12,6 +13,14 @@ import { RunError } from "../scan/errors.js";
 import { readStaticElements } from "../static/read.js";
 import type { Platform, Surface } from "../surface/surface.js";
 import { WebSurface } from "../surface/web.js";
+import {
+  ANDROID_STEP_LIMIT_MS,
+  type AndroidRunOptions,
+  androidMapView,
+  DEFAULT_ANDROID_MAX_MINUTES,
+  openAndroidSurface,
+  preflightAndroid,
+} from "./android.js";
 import { type Blocking, evaluateRule } from "./evaluate.js";
 import { runScenario } from "./runner.js";
 import type { Scenario } from "./scenario.js";
@@ -19,6 +28,7 @@ import {
   type BlockedNavigationRecord,
   countResults,
   type EvidenceRecord,
+  type LeftAppRecord,
   type Observation,
   REPORT_VERSION,
   type RunReport,
@@ -28,9 +38,12 @@ import {
 } from "./types.js";
 
 export interface RunChecksOptions {
-  /** The platform the run drives. Only `web` runs today. */
+  /** The platform the run drives; the web when absent. */
   readonly platform?: Platform;
+  /** The web store's address; an Android run names its app in `android` instead and ignores this. */
   readonly storeUrl: string;
+  /** Android only: the app, the declared test backend, which emulator and the test seams. */
+  readonly android?: AndroidRunOptions;
   readonly pack: LoadedPack;
   readonly map: MeyarMap;
   readonly scenarios: readonly Scenario[];
@@ -49,6 +62,7 @@ export interface RunChecksOptions {
 }
 
 export const DEFAULT_MAX_MINUTES = 5;
+export { DEFAULT_ANDROID_MAX_MINUTES };
 
 /** A surface opened for one scenario, and what it refused while it was open. */
 export interface OpenedSurface {
@@ -58,8 +72,8 @@ export interface OpenedSurface {
 }
 
 /**
- * The one place a run opens its surfaces. The web surface is built over a fresh browser session;
- * Android is not built yet and refuses before anything starts.
+ * The one place a run opens its web surfaces: one over a fresh browser session. An Android surface is opened by
+ * `openAndroidSurface` from the preflight, which has the device; a web surface needs nothing of the kind.
  */
 export async function openSurface(
   platform: Platform,
@@ -72,7 +86,9 @@ export async function openSurface(
     readonly settleMs?: number;
   },
 ): Promise<OpenedSurface> {
-  if (platform === "android") throw new Error("Android runs are not available yet");
+  if (platform === "android") {
+    throw new Error("An Android surface is opened from the preflight, not from a browser session");
+  }
   const session = await createBrowserSession({
     scope: options.scope,
     startUrl: options.startUrl,
@@ -142,15 +158,32 @@ function staticNeeds(rules: LoadedPack["rules"]): string[] {
  * another country are not applicable and need no browser. Nothing here asks a model.
  */
 export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
-  const profile = normalizeProfile(options.profile);
-  const storeUrl = parseStoreUrl(options.storeUrl);
-  const maxMinutes = options.maxMinutes ?? DEFAULT_MAX_MINUTES;
+  const android = (options.platform ?? "web") === "android";
+  if (android && options.android === undefined) {
+    throw new RunError(
+      "invalid_options",
+      "An Android run needs the android settings of the project",
+    );
+  }
+  const profile = normalizeProfile(
+    android ? { ...options.profile, platform: "android" } : options.profile,
+  );
+  /** What the shared code reads: the map's `elements`, which for an Android run are its Android entries. */
+  const map = android ? androidMapView(options.map) : options.map;
+  // An Android run names its app, not an address: the preflight below is the first thing that touches the device.
+  const preflight =
+    android && options.android !== undefined ? await preflightAndroid(options.android) : null;
+  const storeUrl = android
+    ? new URL(`android-app://${options.android?.app ?? ""}`)
+    : parseStoreUrl(options.storeUrl);
+  const maxMinutes =
+    options.maxMinutes ?? (android ? DEFAULT_ANDROID_MAX_MINUTES : DEFAULT_MAX_MINUTES);
   if (!Number.isFinite(maxMinutes) || maxMinutes <= 0 || maxMinutes > 120) {
     throw new RunError("invalid_options", "The time cap must be between 0 and 120 minutes");
   }
   const generatedAt = new Date().toISOString();
   const deadline = Date.now() + maxMinutes * 60_000;
-  const scope = createSiteScope(storeUrl.origin);
+  const scope = android ? null : createSiteScope(storeUrl.origin);
   const observations = new Map<string, Map<string, Observation>>();
   /** The first scenario to read each element supplies its reading. */
   const observedIn = new Map<string, string>();
@@ -158,45 +191,42 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
   const saver = options.evidenceDir === undefined ? null : new ScreenshotSaver(options.evidenceDir);
   const steps: StepRecord[] = [];
   const blockedNavigations: BlockedNavigationRecord[] = [];
+  const leftApp: LeftAppRecord[] = [];
   let blocking: Blocking | null = null;
   let timedOut = false;
 
   const applicable = options.pack.rules.filter(
     (rule) => inScope(rule.id, profile) && appliesTo(rule.appliesTo, profile),
   );
-  const needs = needsByPage({ ...options.pack, rules: applicable }, options.map);
+  const needs = needsByPage({ ...options.pack, rules: applicable }, map);
 
   if (applicable.length > 0) {
     // The static layer first: it needs no browser, so it answers even when no scenario runs.
-    const staticRead = await readStaticElements({
-      storeUrl,
-      scope,
-      pack: options.pack,
-      ids: staticNeeds(applicable),
-      userAgent: `${PRODUCT_NAME}/${options.version}`,
-      deadline,
-    });
-    if (staticRead.size > 0) observations.set(STATIC_PAGE, staticRead);
-    for (const scenario of options.scenarios) {
-      const opened = await openSurface(options.platform ?? "web", {
+    if (scope !== null) {
+      const staticRead = await readStaticElements({
+        storeUrl,
         scope,
-        startUrl: storeUrl.href,
-        version: options.version,
-        sandbox: options.sandbox,
-        headed: options.headed,
-        settleMs: options.settleMs,
+        pack: options.pack,
+        ids: staticNeeds(applicable),
+        userAgent: `${PRODUCT_NAME}/${options.version}`,
+        deadline,
       });
+      if (staticRead.size > 0) observations.set(STATIC_PAGE, staticRead);
+    }
+    for (const scenario of options.scenarios) {
+      const opened = await openSurfaceFor(options, preflight, scope, storeUrl);
       const { surface } = opened;
       try {
         const outcome = await runScenario({
           surface,
           scenario,
           pack: options.pack,
-          map: options.map,
+          map: map,
           needsByPage: needs,
           storeUrl,
           contact: options.contact,
           deadline,
+          ...(android ? { stepLimitMs: ANDROID_STEP_LIMIT_MS } : {}),
           afterPage:
             saver === null
               ? undefined
@@ -206,7 +236,7 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
                     const wanted = (needs.get(page) ?? []).filter((id) => !evidence.has(id));
                     const elements = Object.fromEntries(
                       wanted.flatMap((id) => {
-                        const mapped = options.map.elements[id];
+                        const mapped = map.elements[id];
                         return mapped === undefined ? [] : [[id, mapped] as const];
                       }),
                     );
@@ -214,7 +244,7 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
                     const found = await checkPageElements(
                       surface,
                       page,
-                      { ...options.map, elements },
+                      { ...map, elements },
                       options.pack,
                       saver,
                     );
@@ -243,6 +273,7 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
           observations.set(page, merged);
         }
         blocking ??= outcome.blocking;
+        leftApp.push(...outcome.leftApp);
         if (outcome.blocking?.kind === "time_cap") timedOut = true;
         for (const blocked of opened.blockedNavigations()) {
           blockedNavigations.push({ url: blocked.url, via: blocked.via });
@@ -256,7 +287,7 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
 
   const results = options.pack.rules.map((rule) => {
     const result = evaluateRule(rule, {
-      map: options.map,
+      map: map,
       constants: options.pack.constants,
       profile,
       observations,
@@ -277,7 +308,7 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
       version: options.pack.version,
       currency: options.pack.currency,
     },
-    store: storeUrl.origin,
+    store: android ? (options.android?.app ?? "") : storeUrl.origin,
     profile,
     results,
     steps,
@@ -286,5 +317,42 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
     score: scoreOf(results),
     timedOut,
     evidence: [...evidence.values()],
+    ...(android && preflight !== null
+      ? {
+          platform: "android" as const,
+          app: preflight.app,
+          environment: preflight.environment,
+          backend: preflight.backend,
+          leftApp,
+        }
+      : {}),
   };
+}
+
+/** The surface for one journey: a browser session on the web, the emulator on Android. */
+async function openSurfaceFor(
+  options: RunChecksOptions,
+  preflight: Awaited<ReturnType<typeof preflightAndroid>> | null,
+  scope: SiteScope | null,
+  storeUrl: URL,
+): Promise<OpenedSurface> {
+  if (preflight !== null) {
+    const surface: AndroidSurface = await openAndroidSurface(preflight, {
+      restartLink: options.android?.restartLink ?? null,
+    });
+    return {
+      surface,
+      blockedNavigations: () => [],
+      close: () => surface.close(),
+    };
+  }
+  if (scope === null) throw new RunError("invalid_options", "The run has no scope");
+  return openSurface("web", {
+    scope,
+    startUrl: storeUrl.href,
+    version: options.version,
+    sandbox: options.sandbox,
+    headed: options.headed,
+    settleMs: options.settleMs,
+  });
 }

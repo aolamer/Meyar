@@ -8,7 +8,7 @@
     "product_added": { "xml": "product_added.xml" },
     "cart": { "xml": "cart.xml", "unstableDumps": 2 },
     "checkout": { "xml": "checkout.xml", "fields": ["field_mobile"] },
-    "checkout_phone_error": { "xml": "checkout_phone_error.xml" }
+    "checkout_phone_error": { "xml": "checkout_phone_error.xml", "fields": ["field_mobile"] }
   },
   "transitions": [
     { "from": "*", "on": { "link": "meyardemo://product/dates" }, "to": "product" },

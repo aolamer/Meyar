@@ -252,3 +252,23 @@ Shared code touched, all additive (web behaviour unchanged): `Wall` += `system`,
 candidates state and an Android find shape, `saveBytes` on the screenshot saver (PNG evidence), the report's evidence mime by extension.
 T038 (this commit): the resolver and runner learn the `blocked` outcome (`not_settled`, `partial_list`), a `leftApp` list for departures that are not
 crashes, a step `note` for a contact part that was not typed because it is not digits, and the map's `error` element for a field's rejection.
+
+## AndroidSurface and the Android branch of the run (T037, T039, T040) (2026-12-06)
+
+`android/session.ts` written by a Haiku subagent (33 tests on the fake device), then reviewed and changed by the orchestrator.
+Found by review:
+- The runner called `surface.rejects(handle, undefined)`, which Android answers `null` (a failed step), and the map's `error` is a bare find, not
+  an element. `run/android.ts` `androidMapView` now turns the Android entries into the shape the shared code reads (`screen` becomes `page`, `error`
+  becomes `{ page, find }`), and the runner passes the field's `error` element to `rejects`. Fixed before any run.
+- A step given up at its 30 s limit may still be running its adb calls. `AndroidSurface.close()` now makes every later input, scroll, foreground
+  recovery and safety check throw, and `runChecks` closes the surface as soon as a journey ends or stops.
+- `mini/checkout_phone_error.xml` had lost `field_mobile`; the real recording (`04-typing/dump-after-tab.txt`) keeps it. Fixed, so `clear` after an
+  invalid number works on the fake as it does on the device.
+- Real dumps hold nodes with inverted bounds (a scrolled-away row): they have no area, nothing is pressed at them. `android-recorded.test.ts`
+  parses every recorded dump and window text with the real parsers (T040).
+- `open` does not refuse `https://` links: the app package is always named in the intent, so a link the app does not handle fails to start and nothing else
+  opens. Only the schemes of `REFUSED_SCHEMES` are refused before a process starts.
+- A journey's restart link (after a departure or crash) is the map's `home` slot.
+Run: `runChecks({ platform: "android", android })` does the preflight (fixed messages of `config-and-cli.md` section 4), one surface per journey with the app
+stopped first, the 15 minute cap and the 30 s step limit, and fills `platform`, `app`, `environment`, `backend` and `leftApp` of the report. The web path is unchanged:
+golden, slice, verbs, safety-traps and checkout-totals e2e (52 tests) pass, and the package suite (1016 tests).
