@@ -1,6 +1,7 @@
 import type { AddressFieldName, AddressForm } from "../address.js";
 import type { PricedCart } from "../cart.js";
 import { escapeHtml, type PageContent } from "../html.js";
+import type { VariantId } from "../switches.js";
 import { renderOrderSummary } from "./components.js";
 
 interface AddressInput {
@@ -34,6 +35,7 @@ export function renderCheckout(
   form: AddressForm,
   errors: readonly string[],
   vatHalalas: number,
+  variants: readonly VariantId[] = [],
 ): PageContent {
   if (priced.lines.length === 0) {
     return {
@@ -58,7 +60,7 @@ export function renderCheckout(
     body: [
       "<h1>إتمام الشراء</h1>",
       '<div class="checkout-layout">',
-      renderOrderSummary(priced, vatHalalas),
+      renderOrderSummary(priced, vatHalalas, variants),
       '<section class="address-section" aria-labelledby="address-heading">',
       '<h2 id="address-heading">عنوان التوصيل</h2>',
       errorBox,

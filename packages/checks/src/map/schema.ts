@@ -20,14 +20,11 @@ export const FindSchema = z
   })
   .strict()
   .refine((find) => (find.css === undefined) !== (find.role === undefined), {
-    message: "give either css, or a role (with optional name and after)",
+    message: "give either css, or a role (with optional name); after works with both",
   })
-  .refine(
-    (find) => find.css === undefined || (find.name === undefined && find.after === undefined),
-    {
-      message: "name and after go with a role, not with css",
-    },
-  );
+  .refine((find) => find.css === undefined || find.name === undefined, {
+    message: "name goes with a role, not with css",
+  });
 
 const PageSchema = z.string().regex(PAGE_NAME, {
   message: "a page is one lower-case word, for example checkout",

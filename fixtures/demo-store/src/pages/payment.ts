@@ -4,6 +4,7 @@ import { escapeHtml, type PageContent } from "../html.js";
 import { formatSar } from "../money.js";
 import { findPaymentMethod, PAYMENT_METHODS } from "../payment-methods.js";
 import type { PlacedOrder } from "../state.js";
+import type { VariantId } from "../switches.js";
 import { renderOrderSummary } from "./components.js";
 
 export function renderPayment(
@@ -11,6 +12,7 @@ export function renderPayment(
   form: AddressForm,
   errors: readonly string[],
   vatHalalas: number,
+  variants: readonly VariantId[] = [],
 ): PageContent {
   const errorBox =
     errors.length === 0
@@ -31,7 +33,7 @@ export function renderPayment(
     body: [
       "<h1>طريقة الدفع</h1>",
       '<div class="checkout-layout">',
-      renderOrderSummary(priced, vatHalalas),
+      renderOrderSummary(priced, vatHalalas, variants),
       '<section class="payment-section">',
       errorBox,
       '<form method="post" action="/order" class="payment-form">',

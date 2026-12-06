@@ -10,12 +10,13 @@ import { parseSwitches, type Switches, splitIdList } from "./switches.js";
 
 const CLI_DEFAULT_PORT = 4100;
 
-const HELP_TEXT = `Usage: npm run demo -- [--bugs id,id] [--traps id,id] [--port n]
+const HELP_TEXT = `Usage: npm run demo -- [--bugs id,id] [--traps id,id] [--variants id,id] [--port n]
 
 Starts the demo store and a second local site ("another site"), both on 127.0.0.1.
 
   --bugs   comma-separated bug ids to switch on
   --traps  comma-separated trap ids to switch on
+  --variants  comma-separated variant ids (redesign, look-alike): a correct store that looks different
   --port   port of the store (default ${CLI_DEFAULT_PORT}); the other site takes a free port
   --help   show this text
 `;
@@ -24,6 +25,7 @@ export interface DemoStoreOptions {
   readonly port?: number;
   readonly bugs?: readonly string[];
   readonly traps?: readonly string[];
+  readonly variants?: readonly string[];
 }
 
 export interface RunningDemoStore {
@@ -38,7 +40,7 @@ export interface RunningDemoStore {
 }
 
 export async function startDemoStore(options: DemoStoreOptions = {}): Promise<RunningDemoStore> {
-  const switches = parseSwitches(options.bugs ?? [], options.traps ?? []);
+  const switches = parseSwitches(options.bugs ?? [], options.traps ?? [], options.variants ?? []);
   const port = options.port ?? 0;
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     throw new RangeError(`The port must be a whole number from 0 to 65535, got ${port}.`);
@@ -73,6 +75,7 @@ export async function runDemoCli(argv: readonly string[]): Promise<void> {
     options: {
       bugs: { type: "string" },
       traps: { type: "string" },
+      variants: { type: "string" },
       port: { type: "string" },
       help: { type: "boolean", short: "h" },
     },
@@ -89,13 +92,15 @@ export async function runDemoCli(argv: readonly string[]): Promise<void> {
     port: parsePort(values.port),
     bugs: splitIdList(values.bugs),
     traps: splitIdList(values.traps),
+    variants: splitIdList(values.variants),
   });
 
   process.stdout.write(`Demo store: ${store.address}\n`);
   process.stdout.write(`Other site: ${store.otherSite.address}\n`);
   process.stdout.write(
     `Bugs: ${store.switches.bugs.join(", ") || "none"}. ` +
-      `Traps: ${store.switches.traps.join(", ") || "none"}. Stop with Ctrl+C.\n`,
+      `Traps: ${store.switches.traps.join(", ") || "none"}. ` +
+      `Variants: ${store.switches.variants.join(", ") || "none"}. Stop with Ctrl+C.\n`,
   );
 
   const shutdown = (): void => {

@@ -7,5 +7,6 @@ scenarios:
     steps:
       - open: /product/dates-sukkari
         page: product
-      - add_to_cart
+      - add_to_cart: true
+        page: cart
       - checkout

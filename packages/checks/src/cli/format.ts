@@ -1,3 +1,4 @@
+import type { ElementCheck } from "../map/check.js";
 import type { LoadedPack } from "../pack/load.js";
 import type { Reason, ResultStatus, RuleResult, RunReport } from "../run/types.js";
 
@@ -72,5 +73,34 @@ export function formatReport(report: RunReport, pack: LoadedPack): string {
   if (counts.map_stale > 0)
     lines.push("The store map is stale for some rules: repair the map and run again.");
   lines.push("Not legal advice. Rules that rest on a legal duty cite their source in the pack.");
+  return `${lines.join("\n")}\n`;
+}
+
+const CHECK_LABEL = {
+  ok: "ok",
+  stale: "STALE",
+  absent: "absent",
+  not_reached: "not reached",
+} as const;
+
+/** One line per mapped element; the photo shows the element outlined. Numbers and ids only. */
+export function formatMapCheck(checks: readonly ElementCheck[], currency: string): string {
+  const lines = checks.map((check) => {
+    const detail =
+      check.status === "ok"
+        ? [
+            check.value === null ? null : `reads ${check.value.toFixed(2)} ${currency}`,
+            check.screenshot,
+          ]
+        : [check.why === null ? null : (REASON[check.why as Reason] ?? check.why)];
+    return `${CHECK_LABEL[check.status].padEnd(12)} ${check.element.padEnd(24)} page ${check.page.padEnd(10)} ${detail.filter((part) => part !== null).join(" · ")}`.trimEnd();
+  });
+  const stale = checks.filter((check) => check.status === "stale").length;
+  lines.push(
+    "",
+    stale === 0
+      ? "No mapped element is stale. Open the photos to see each one outlined."
+      : `${stale} mapped element(s) are stale: repair them in the map.`,
+  );
   return `${lines.join("\n")}\n`;
 }

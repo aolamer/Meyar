@@ -25,6 +25,10 @@ export interface RunnerInput {
   readonly storeUrl: URL;
   /** Epoch milliseconds after which nothing more is started. */
   readonly deadline: number;
+  /** Stop after this many steps (for inspect); all steps when absent. */
+  readonly maxSteps?: number;
+  /** Called after a page the scenario reached has been read, while the shopper is still on it. */
+  readonly afterPage?: (page: string) => Promise<void>;
 }
 
 const STEP_TIMEOUT_MS = 15_000;
@@ -204,6 +208,7 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
   let blocking: Blocking | null = null;
 
   for (const [index, step] of scenario.steps.entries()) {
+    if (input.maxSteps !== undefined && index >= input.maxSteps) break;
     const record = (fields: Pick<StepRecord, "outcome" | "element" | "reason">): StepRecord => ({
       scenario: scenario.id,
       index,
@@ -218,7 +223,10 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
       const result = await runStep(input, gate, step);
       if (result.ok) {
         await session.checkPayment();
-        if (result.page !== null) await observe(input, result.page, observations);
+        if (result.page !== null) {
+          await observe(input, result.page, observations);
+          await input.afterPage?.(result.page);
+        }
       }
       return result;
     })();

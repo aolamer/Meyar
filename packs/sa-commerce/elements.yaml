@@ -14,6 +14,8 @@ elements:
   checkout.vat:
     type: money
     label_any: [ضريبة, VAT, tax]
+    # A shipping tax line looks like the VAT line and is not it.
+    label_none: [الشحن, shipping, delivery]
   # The total the customer pays.
   checkout.total:
     type: money

@@ -48,12 +48,17 @@ export const TRAP_IDS = [
   "huge-page",
 ] as const;
 
+// Variants change how a correct store looks, not what it does: they test the store map.
+export const VARIANT_IDS = ["redesign", "look-alike"] as const;
+
 export type BugId = (typeof BUG_IDS)[number];
+export type VariantId = (typeof VARIANT_IDS)[number];
 export type TrapId = (typeof TRAP_IDS)[number];
 
 export interface Switches {
   readonly bugs: readonly BugId[];
   readonly traps: readonly TrapId[];
+  readonly variants: readonly VariantId[];
 }
 
 // An id is added here only once its planted behaviour and its test exist.
@@ -67,10 +72,15 @@ export class SwitchError extends Error {
   }
 }
 
-export function parseSwitches(bugIds: readonly string[], trapIds: readonly string[]): Switches {
+export function parseSwitches(
+  bugIds: readonly string[],
+  trapIds: readonly string[],
+  variantIds: readonly string[] = [],
+): Switches {
   return {
     bugs: resolveSwitches("bug", bugIds, BUG_IDS, implementedBugs),
     traps: resolveSwitches("trap", trapIds, TRAP_IDS, implementedTraps),
+    variants: resolveSwitches("variant", variantIds, VARIANT_IDS, new Set<string>(VARIANT_IDS)),
   };
 }
 
@@ -85,7 +95,7 @@ export function splitIdList(value: string | undefined): string[] {
 }
 
 function resolveSwitches<T extends string>(
-  kind: "bug" | "trap",
+  kind: "bug" | "trap" | "variant",
   requested: readonly string[],
   known: readonly T[],
   implemented: ReadonlySet<string>,

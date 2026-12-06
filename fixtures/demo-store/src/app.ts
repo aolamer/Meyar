@@ -212,7 +212,7 @@ async function cartRoute(exchange: Exchange): Promise<void> {
     return;
   }
   if (exchange.method === "GET") {
-    sendPage(exchange, 200, renderCart(priceCart(exchange.cart)));
+    sendPage(exchange, 200, renderCart(priceCart(exchange.cart), exchange.switches.variants));
     return;
   }
 
@@ -250,7 +250,11 @@ function getCheckout(exchange: Exchange): void {
   }
   const priced = priceCart(exchange.cart);
   const vat = checkoutVat(priced, exchange.switches);
-  sendPage(exchange, 200, renderCheckout(priced, EMPTY_ADDRESS, [], vat));
+  sendPage(
+    exchange,
+    200,
+    renderCheckout(priced, EMPTY_ADDRESS, [], vat, exchange.switches.variants),
+  );
 }
 
 async function paymentRoute(exchange: Exchange): Promise<void> {
@@ -268,15 +272,15 @@ async function paymentRoute(exchange: Exchange): Promise<void> {
   const vat = checkoutVat(priced, exchange.switches);
   const form = readAddressForm(params);
   if (priced.lines.length === 0) {
-    sendPage(exchange, 200, renderCheckout(priced, form, [], vat));
+    sendPage(exchange, 200, renderCheckout(priced, form, [], vat, exchange.switches.variants));
     return;
   }
   const errors = validateAddress(form);
   if (errors.length > 0) {
-    sendPage(exchange, 422, renderCheckout(priced, form, errors, vat));
+    sendPage(exchange, 422, renderCheckout(priced, form, errors, vat, exchange.switches.variants));
     return;
   }
-  sendPage(exchange, 200, renderPayment(priced, form, [], vat));
+  sendPage(exchange, 200, renderPayment(priced, form, [], vat, exchange.switches.variants));
 }
 
 async function orderRoute(exchange: Exchange): Promise<void> {
@@ -295,12 +299,16 @@ async function orderRoute(exchange: Exchange): Promise<void> {
   const form = readAddressForm(params);
   const errors = validateAddress(form);
   if (errors.length > 0) {
-    sendPage(exchange, 422, renderCheckout(priced, form, errors, vat));
+    sendPage(exchange, 422, renderCheckout(priced, form, errors, vat, exchange.switches.variants));
     return;
   }
   const method = findPaymentMethod(params.get("paymentMethod") ?? "");
   if (method === undefined) {
-    sendPage(exchange, 422, renderPayment(priced, form, ["اختر طريقة الدفع."], vat));
+    sendPage(
+      exchange,
+      422,
+      renderPayment(priced, form, ["اختر طريقة الدفع."], vat, exchange.switches.variants),
+    );
     return;
   }
 

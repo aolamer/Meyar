@@ -217,7 +217,7 @@ describe("request handling", () => {
 
 describe("switches", () => {
   it("accept no switch when none is given", () => {
-    expect(parseSwitches([], [])).toEqual({ bugs: [], traps: [] });
+    expect(parseSwitches([], [])).toEqual({ bugs: [], traps: [], variants: [] });
   });
 
   it("refuse an unknown bug id", () => {
@@ -230,7 +230,7 @@ describe("switches", () => {
   });
 
   it("accept the implemented bug wrong-vat", () => {
-    expect(parseSwitches(["wrong-vat"], [])).toEqual({ bugs: ["wrong-vat"], traps: [] });
+    expect(parseSwitches(["wrong-vat"], [])).toEqual({ bugs: ["wrong-vat"], traps: [], variants: [] });
   });
 
   it("refuse a known bug that is not implemented yet, saying so", () => {
