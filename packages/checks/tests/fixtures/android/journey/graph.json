@@ -1,0 +1,46 @@
+{
+  "app": "dev.meyar.demo.store",
+  "start": "home",
+  "display": {
+    "width": 300,
+    "height": 800
+  },
+  "screens": {
+    "home": {
+      "xml": "home.xml"
+    },
+    "product": {
+      "xml": "product.xml"
+    },
+    "cart": {
+      "xml": "cart.xml"
+    },
+    "checkout": {
+      "xml": "checkout.xml"
+    }
+  },
+  "transitions": [
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://product/dates-sukkari"
+      },
+      "to": "product"
+    },
+    {
+      "from": "product",
+      "on": {
+        "tapId": "add_to_cart"
+      },
+      "to": "cart"
+    },
+    {
+      "from": "cart",
+      "on": {
+        "tapId": "btn_checkout"
+      },
+      "to": "checkout"
+    }
+  ],
+  "processRunning": true
+}

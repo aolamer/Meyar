@@ -56,6 +56,23 @@ function isCardExcluded(folded: string): boolean {
   return matchesAny(folded, NOT_A_PAYMENT_CARD);
 }
 
+/**
+ * True when the leaf is the whole text of the nearest pressable node above it: a button's own label, which a Compose
+ * dump keeps in a child. It names something to press and is not a heading the shopper reads, so the cart's
+ * "Checkout" button does not turn the cart into the checkout page. A pressable that holds more than this one text
+ * (a card or a whole screen marked clickable) leaves the leaf a heading.
+ */
+function isLabelOfPressable(nodes: Snapshot["nodes"], node: Snapshot["nodes"][number]): boolean {
+  let current = node.parent === null ? undefined : nodes[node.parent];
+  while (current !== undefined) {
+    if (current.clickable || current.checkable) {
+      return visibleTextOf(nodes, current) === ownText(node);
+    }
+    current = current.parent === null ? undefined : nodes[current.parent];
+  }
+  return false;
+}
+
 export function detectPaymentOnScreen(
   snapshot: Snapshot,
   app: string,
@@ -93,7 +110,13 @@ export function detectPaymentOnScreen(
     }
 
     // A heading is text a shopper reads: a leaf that is neither pressed nor typed into.
-    if (node.children.length === 0 && !node.clickable && role !== "textbox" && role !== "button") {
+    if (
+      node.children.length === 0 &&
+      !node.clickable &&
+      role !== "textbox" &&
+      role !== "button" &&
+      !isLabelOfPressable(nodes, node)
+    ) {
       const text = normalizeLabel(ownText(node));
       if (text !== "" && (matchesAny(text, HEADING_PHRASES) || WHOLE_HEADINGS.includes(text))) {
         findings.add("checkout:heading");

@@ -289,3 +289,21 @@ the shortest `find` and its match count); `formatAndroidOutline` prints the sect
 leave its line. Words of nodes that are off the screen or of another package are blanked before labels are found, because a label falls back to sibling texts.
 Gap seen, not changed: `resolveElement` does not check that a `field` entry points at a text box; the action gate refuses to type into anything else, and the label guard
 usually fails first, but a button whose label has a field word would resolve as a field and be refused at typing, not marked stale.
+
+## The first journey on the fake device, and two driver gaps it exposed (T038, T039, T041, T051) (2026-12-06)
+
+`android-journey.test.ts` runs `product-to-checkout` (the committed, approved journey) through `runChecks` on the fake device: `checkout.vat` passes with 15.00 measured and expected
+and an outlined photo; fails on the planted 11.50; ends `map_stale` (`element_not_found`) when the VAT row is missing; the web-only rules are `not_applicable` / `not_on_platform`;
+no call outside the allowlist, the app is stopped first and started by its link. `android-runner.test.ts` covers `fill_contact` (digits only, a note for the part left untyped),
+the 30 s step limit, `not_settled`, a departure and a crash. Targeted gate for the story: android-journey, cli-android, android-surface, android-runner, `fixtures/demo-store/tests/api.test.ts`
+(77 passed), and the web golden, slice, verbs, safety-traps, checkout-totals and demo-app-files tests (57 passed).
+
+Both gaps below were found by these tests on faithful fixtures (shapes taken from the recorded dumps), not on hand-shaped nodes, and are fixed in the driver; the tests that failed without the fix are in `android-payment.test.ts` and `android-facts.test.ts`.
+
+- **A button's label read as a checkout heading** (`android/payment.ts`). A Compose button keeps its label in a non-clickable child. "إتمام الشراء" on the cart's button therefore read as the checkout heading, the phase moved
+  to `checkout` on the cart, and the press on that very button was refused. A leaf that is the whole text of the nearest clickable or checkable node above it is now a button's label, not a heading; a clickable container that
+  holds more than that one text still leaves its heading a heading. The payment words are unchanged, and a pay button is still refused by its wording.
+- **A text box with nothing of its own had no name** (`android/facts.ts`). The recorded `field_mobile` has no text, content description or hint, so `ElementFacts.name` was empty and the gate refuses an element with no label:
+  the contact form could never be typed into. A text box with none of text, description or child label is now named by the label drawn before it (the same label `fieldKindOf` already reads for its kind). This only
+  adds words to what the gate checks for refused wording, so it is stricter, never looser; a password is still never named. Known limit: a field named this way is found by a `name` find only while it is empty
+  (once typed, its own text is its name); a map should find a field by its id, which is what the outline offers first.

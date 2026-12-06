@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">
+<node index="0" text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="dev.meyar.demo.store" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][300,800]" drawing-order="0" hint="">
+<node index="0" text="تمر السكري" resource-id="product_title" class="android.widget.TextView" package="dev.meyar.demo.store" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[17,40][283,73]" drawing-order="0" hint="" />
+<node index="1" text="100.00 ر.س" resource-id="product_price" class="android.widget.TextView" package="dev.meyar.demo.store" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[17,80][283,110]" drawing-order="1" hint="" />
+<node index="2" text="" resource-id="add_to_cart" class="android.view.View" package="dev.meyar.demo.store" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[67,600][233,653]" drawing-order="2" hint="">
+<node index="0" text="أضف إلى السلة" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[100,613][200,640]" drawing-order="0" hint="" />
+</node>
+</node>
+</hierarchy>

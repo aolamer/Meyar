@@ -186,6 +186,41 @@ describe("checkout heading", () => {
     expect(result.checkoutPage).toBe(false);
   });
 
+  it("does not read the label of a Compose button (a text inside a clickable view) as a heading", () => {
+    const result = detect(
+      screen({
+        children: [
+          {
+            id: "btn_checkout",
+            clickable: true,
+            children: [{ cls: TEXT, text: "إتمام الشراء" }],
+          },
+        ],
+      }),
+    );
+    expect(result.findings).not.toContain("checkout:heading");
+    expect(result.checkoutPage).toBe(false);
+  });
+
+  it("still reads the heading of a clickable container that holds more than that one text", () => {
+    const result = detect(
+      screen({
+        children: [
+          {
+            id: "whole_screen",
+            clickable: true,
+            children: [
+              { cls: TEXT, text: "إتمام الشراء" },
+              { cls: TEXT, text: "الإجمالي" },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(result.findings).toContain("checkout:heading");
+    expect(result.checkoutPage).toBe(true);
+  });
+
   it("reads a plain text إتمام الشراء as a checkout heading", () => {
     const result = detect(screen({ children: [{ cls: TEXT, text: "إتمام الشراء" }] }));
     expect(result.findings).toEqual(["checkout:heading"]);

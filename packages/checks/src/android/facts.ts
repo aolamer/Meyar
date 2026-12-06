@@ -64,7 +64,10 @@ export function roleOf(node: ScreenNode): AndroidRole {
 
 /**
  * The name a node is found and read by: its content description; else its text; else, for a clickable or checkable
- * node with neither, the texts of its descendants (a tagged Compose button keeps its label in a child).
+ * node with neither, the texts of its descendants (a tagged Compose button keeps its label in a child). A text box
+ * with none of these is named by the label drawn before it, as the web names a field by its `<label>`: a recorded
+ * Compose field has no text, description or hint at all, and a field with no name is one the gate cannot tell from
+ * any other, so it would never be typed into.
  */
 export function nameOf(nodes: readonly ScreenNode[], node: ScreenNode): string {
   const description = collapse(node.contentDesc);
@@ -72,7 +75,9 @@ export function nameOf(nodes: readonly ScreenNode[], node: ScreenNode): string {
   if (node.password) return "";
   const own = ownText(node);
   if (own !== "") return own;
-  return node.clickable || node.checkable ? descendantTexts(nodes, node) : "";
+  const inside = node.clickable || node.checkable ? descendantTexts(nodes, node) : "";
+  if (inside !== "") return inside;
+  return roleOf(node) === "textbox" ? collapse(labelBefore(nodes, node)) : "";
 }
 
 /** The text a node shows: its own text, else the joined descendant texts. Never its content description. */

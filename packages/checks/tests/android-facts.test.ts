@@ -259,6 +259,59 @@ describe("a tagged Compose button", () => {
   });
 });
 
+describe("the name of a text box with no text, description or hint", () => {
+  // The recorded Compose field has nothing of its own: a label drawn before it is all that names it.
+  const form = (): ScreenNode[] =>
+    build({
+      cls: VIEW,
+      children: [
+        { cls: TEXT, text: "رقم الجوال" },
+        { cls: EDIT, id: "field_mobile", clickable: true },
+      ],
+    });
+
+  it("is the label drawn before it", () => {
+    const nodes = form();
+    expect(nameOf(nodes, byId(nodes, "field_mobile"))).toBe("رقم الجوال");
+  });
+
+  it("lets the gate type the phone placeholder into it, where an unnamed field was refused", () => {
+    const nodes = form();
+    const element = facts(nodes, byId(nodes, "field_mobile"));
+    expect(element.name).toBe("رقم الجوال");
+    expect(decide({ tool: "type", element, typed: "{{phone}}" }, "checkout", scope)).toEqual(
+      ALLOWED,
+    );
+  });
+
+  it("keeps a label inside the field (a Compose label) ahead of the one before it", () => {
+    const nodes = build({
+      cls: VIEW,
+      children: [
+        { cls: TEXT, text: "قسم" },
+        {
+          cls: EDIT,
+          id: "field_mobile",
+          clickable: true,
+          children: [{ cls: TEXT, text: "الجوال" }],
+        },
+      ],
+    });
+    expect(nameOf(nodes, byId(nodes, "field_mobile"))).toBe("الجوال");
+  });
+
+  it("is still empty for a password, whose label is never read", () => {
+    const nodes = build({
+      cls: VIEW,
+      children: [
+        { cls: TEXT, text: "كلمة المرور" },
+        { cls: EDIT, id: "field_pw", password: true },
+      ],
+    });
+    expect(nameOf(nodes, byId(nodes, "field_pw"))).toBe("");
+  });
+});
+
 describe("the gate on facts built from nodes", () => {
   const orderButton = build({
     cls: VIEW,
