@@ -59,7 +59,13 @@ touch "$REPORT_DIR/proof-started"
 
 if [[ "$MODE" == "record" ]]; then
   node fixtures/demo-app/scripts/record.mjs --serial "$SERIAL" --out fixtures/demo-app/recorded
-  exit 0
+  # The screens the journeys reach, with the graph between them (T093). The spike recording above is kept either way.
+  set +e
+  MEYAR_ANDROID=1 MEYAR_RECORD_SCREENS="fixtures/demo-app/recorded/screens" \
+    npx vitest run tests/e2e/android/record-screens.test.ts 2>&1 | tee "$REPORT_DIR/record-screens-output.txt"
+  SCREENS_STATUS=${PIPESTATUS[0]}
+  set -e
+  exit "$SCREENS_STATUS"
 fi
 
 # quick and full: the proof tests need the demo store running on the port they expect.
