@@ -35,6 +35,10 @@ export interface RunArgs extends Omit<CommonArgs, "url" | "pack"> {
   readonly reportDir: string | null;
   /** An earlier report.json to compare with; by default the one already in the report folder. */
   readonly previous: string | null;
+  /** The platform the run drives: the web by default; an Android run takes no address (`android.app` names the app). */
+  readonly platform: Platform;
+  /** Android only: which emulator, from `--serial`; null when the flag is absent. */
+  readonly serial: string | null;
 }
 
 export interface InitArgs {
@@ -145,6 +149,7 @@ const OPTIONS = {
   scenarios: { type: "string" },
   scenario: { type: "string" },
   platform: { type: "string" },
+  serial: { type: "string" },
   steps: { type: "string" },
   out: { type: "string" },
   country: { type: "string", multiple: true },
@@ -177,9 +182,13 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   const isMapCheck = first === "map" && rest[0] === "check";
   const command = isMapCheck ? "map-check" : first;
   const operands = isMapCheck ? rest.slice(1) : rest;
+  // --serial is read by an Android run only; every other command refuses it as an unknown option.
+  if (values.serial !== undefined && !(first === "run" && values.platform === "android")) {
+    return fail("An option is not known or is missing its value. See meyar --help.");
+  }
   if (first === "scenarios") return parseScenarios(values, rest);
-  // --platform is read by the scenarios command only; the other commands refuse it as an unknown option.
-  if (values.platform !== undefined) {
+  // --platform is read by the scenarios command and by run; the other commands refuse it as an unknown option.
+  if (values.platform !== undefined && first !== "run") {
     return fail("An option is not known or is missing its value. See meyar --help.");
   }
   if (first === "pack") return parsePackCheck(values, rest);
@@ -193,6 +202,24 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   if (command === "scenarios") return parseScenarios(values, operands);
   if (command !== "run" && command !== "inspect" && command !== "map-check") {
     return fail("The command is not known. See meyar --help.");
+  }
+  const platform = values.platform ?? "web";
+  if (command === "run") {
+    if (!(PLATFORMS as readonly string[]).includes(platform)) {
+      return fail(`--platform is one of ${PLATFORMS.join(", ")}.`);
+    }
+    if (platform === "android") {
+      if (operands.length > 0)
+        return fail("An Android run takes no address. The app is named by android.app.");
+      if (values["no-sandbox"] === true || values.headed === true) {
+        return fail("--no-sandbox and --headed have no meaning on Android.");
+      }
+      if (values.serial !== undefined && !/^emulator-\d+$/u.test(values.serial)) {
+        return fail(
+          "--serial takes an emulator serial such as emulator-5554; only emulators are used.",
+        );
+      }
+    }
   }
   const [url, ...extra] = operands;
   if (extra.length > 0 || (url === undefined && command !== "run")) {
@@ -255,6 +282,8 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
         countries: countries === null ? null : countries.map((country) => country.toUpperCase()),
         stage: stage as Stage | null,
         flags: [...new Set(flags)],
+        platform: platform as Platform,
+        serial: values.serial ?? null,
       },
     };
   }
@@ -439,6 +468,9 @@ Run options:
   --report-dir <folder> write report.html (offline, Arabic and English), report.json,
                         report.junit.xml and photos of the elements read; nothing is written without it
   --previous <file>     an earlier report.json to compare with (default: the one in the report folder)
+  --platform <web|android>  the platform the run drives (default web); an android run takes no
+                        address: the app is named by android.app in the config
+  --serial <emulator-NNNN>  android: which emulator runs when several do (overrides android.serial)
 
 Scenario options:
   --from <file>         approve: take scenarios from a proposal file

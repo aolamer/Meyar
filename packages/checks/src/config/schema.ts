@@ -81,14 +81,17 @@ const BackendUrl = z
 
 export const AndroidSchema = z
   .object({
-    app: AppId,
+    /** Optional in the file: a run that names no app stops with the message of config-and-cli.md section 4. */
+    app: AppId.optional(),
+    /** Optional in the file: a run without it stops with the backend message, not a schema error. */
     backend: z
       .object({
-        url: BackendUrl,
+        url: BackendUrl.optional(),
         /** The developer confirms the backend is a test build, not production, on this date. */
-        confirmed_not_production: IsoDate,
+        confirmed_not_production: IsoDate.optional(),
       })
-      .strict(),
+      .strict()
+      .optional(),
     /** The developer says the emulator was prepared with a signed-in test account; the report says so. */
     signed_in: z.boolean().default(false),
     /** Which emulator, when several run. Only emulators are used: a phone's serial is refused here. */

@@ -2,9 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { DEFAULT_CONFIG_FILE, loadConfig, profileOf } from "../config/load.js";
 import type { ConfigFile } from "../config/schema.js";
+import { loadMap } from "../map/load.js";
+import type { MeyarMap } from "../map/schema.js";
 import { bundledPackIds, bundledPacksDir, resolvePackReference } from "../pack/bundled.js";
 import { type LoadedPack, loadPack } from "../pack/load.js";
 import { AVAILABLE_MODES, normalizeProfile, type Profile, type Stage } from "../profile.js";
+import type { AndroidRunOptions } from "../run/android.js";
+import type { Scenario } from "../run/scenario.js";
 import { RunError } from "../scan/errors.js";
 import type { RunArgs, ScenariosArgs } from "./args.js";
 
@@ -141,6 +145,73 @@ export function resolveRun(args: RunArgs, cwd: string = process.cwd()): Resolved
     }
   }
   return { ...project, url };
+}
+
+/** What an Android run takes from the project: the pack, the profile, the config, the map and the run's settings. */
+export interface ResolvedAndroidRun extends ResolvedProject {
+  readonly map: MeyarMap;
+  readonly android: AndroidRunOptions;
+}
+
+/**
+ * The project of an Android run. It takes no address: the app is `android.app`, the backend is the declared one, and
+ * the deep link that restarts the app is the map's `home` slot. Nothing here touches the device.
+ */
+export function resolveAndroidRun(args: RunArgs, cwd: string = process.cwd()): ResolvedAndroidRun {
+  const project = resolveProject(args, cwd);
+  const map = loadMap(path.resolve(cwd, args.map));
+  const android = project.config?.android;
+  return {
+    ...project,
+    map,
+    android: {
+      app: android?.app ?? "",
+      backend: {
+        url: android?.backend?.url ?? "",
+        confirmedNotProduction: android?.backend?.confirmed_not_production ?? "",
+      },
+      signedIn: android?.signed_in === true,
+      serial: args.serial ?? android?.serial,
+      restartLink: map.android?.slots?.home ?? null,
+    },
+  };
+}
+
+const PLACEHOLDER = /\{([^{}]*)\}/gu;
+
+/**
+ * The Android journeys with the `{slot}` placeholders of their `open` steps filled from the map's Android slots. A
+ * placeholder the map does not define stops the run before the device is touched.
+ */
+export function fillAndroidSlots(scenarios: readonly Scenario[], map: MeyarMap): Scenario[] {
+  const slots = map.android?.slots ?? {};
+  return scenarios.map((scenario) => {
+    const missing: string[] = [];
+    const steps = scenario.steps.map((step) => {
+      if (step.verb !== "open" || step.target === null || !step.target.includes("{")) return step;
+      const target = step.target.replace(PLACEHOLDER, (_all, name: string) => {
+        const value = slots[name];
+        if (value === undefined) {
+          missing.push(name);
+          return "";
+        }
+        return value;
+      });
+      return { ...step, target };
+    });
+    if (missing.length > 0) {
+      throw new RunError(
+        "invalid_options",
+        missing
+          .map(
+            (name) =>
+              `Journey ${scenario.id} needs the slot ${name}, which the android part of the map does not define.`,
+          )
+          .join("\n"),
+      );
+    }
+    return { ...scenario, steps };
+  });
 }
 
 export type { ScenariosArgs };

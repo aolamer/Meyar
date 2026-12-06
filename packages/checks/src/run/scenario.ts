@@ -293,9 +293,28 @@ export function journeyText(steps: readonly RawStep[]): string {
 
 /**
  * Nothing runs unconfirmed: a scenario the developer has not approved, or that changed after they
- * did, stops the command before the store is opened, and the message says how to approve it.
+ * did, stops the command before the store is opened, and the message says how to approve it. An
+ * Android run names each problem on its own line, with the command that approves the journey.
  */
-export function requireApproved(scenarios: readonly Scenario[], file: string): void {
+export function requireApproved(
+  scenarios: readonly Scenario[],
+  file: string,
+  platform: Platform = "web",
+): void {
+  if (platform === "android") {
+    const lines = scenarios.flatMap((scenario) => {
+      const status = approvalStatus(scenario);
+      const approve = `Run: meyar scenarios approve ${scenario.id} --platform android`;
+      if (status === "approved") return [];
+      return [
+        status === "unapproved"
+          ? `Journey ${scenario.id} is not approved. ${approve}`
+          : `Journey ${scenario.id} was changed after it was approved. ${approve}`,
+      ];
+    });
+    if (lines.length === 0) return;
+    throw new RunError("invalid_options", lines.join("\n"));
+  }
   const problems = scenarios.flatMap((scenario) => {
     const status = approvalStatus(scenario);
     if (status === "approved") return [];
@@ -312,9 +331,9 @@ export function requireApproved(scenarios: readonly Scenario[], file: string): v
   );
 }
 
-/** Reads a scenarios file and refuses it unless every scenario in it is approved. */
-export function loadApprovedScenarios(file: string): Scenario[] {
-  const scenarios = loadScenarios(file);
-  requireApproved(scenarios, file);
+/** Reads a scenarios file and refuses it unless every journey of the platform is approved. The web by default. */
+export function loadApprovedScenarios(file: string, platform: Platform = "web"): Scenario[] {
+  const scenarios = loadScenarios(file, platform);
+  requireApproved(scenarios, file, platform);
   return scenarios;
 }

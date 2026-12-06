@@ -246,7 +246,7 @@ Decisions the task text did not make, found by review:
   reads `safety/payment-detect.ts` so the two cannot diverge unnoticed. `payment-words.ts` is a copy, not an import, because the web's lists are private.
 - The dump's depth limit counts nesting (200 allowed, 201 `too_deep`); the success line is cut at the last `</hierarchy>`.
 - `detectWall` never says `system` from a dump alone (a dump carries no focused package); `systemWindowWall(package)` from the foreground check does.
-- The `.` one-time-code wall is read from words around a field; a field whose only clue is its resource-id (`field_otp`) is not a code field. To be
+- The one-time-code wall is read from words around a field; a field whose only clue is its resource-id (`field_otp`) is not a code field. To be
   confirmed against the real checkout screen (T060, T107).
 Shared code touched, all additive (web behaviour unchanged): `Wall` += `system`, `Surface` gets `Departure`, `listIsPartial`, the `not_settled`
 candidates state and an Android find shape, `saveBytes` on the screenshot saver (PNG evidence), the report's evidence mime by extension.
@@ -272,3 +272,12 @@ Found by review:
 Run: `runChecks({ platform: "android", android })` does the preflight (fixed messages of `config-and-cli.md` section 4), one surface per journey with the app
 stopped first, the 15 minute cap and the 30 s step limit, and fills `platform`, `app`, `environment`, `backend` and `leftApp` of the report. The web path is unchanged:
 golden, slice, verbs, safety-traps and checkout-totals e2e (52 tests) pass, and the package suite (1016 tests).
+
+## The command line for an Android run (T042, T050) (2026-12-06)
+
+Written by a Haiku subagent, reviewed by the orchestrator; 19 tests in `cli-android.test.ts` (every fixed message of `config-and-cli.md` section 4, the argument
+refusals, the journey refusals). Decisions: `android.app` and `android.backend` are optional in the config schema, so a missing one gives the fixed message of the run
+(from `preflightAndroid`) and not a schema error; the one test that required the confirmation date now asserts the run names it. An `open` step's `{slot}` is
+filled from the map's Android slots in memory (the approved text is unchanged); an undefined slot stops the run before the device is touched. The terminal header
+keeps the order the report tests assert (`Platform: ...` first); the contract's sample order differs and is only a sample. `map-check` and `inspect` still refuse
+`--platform` until T065.

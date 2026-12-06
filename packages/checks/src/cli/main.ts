@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
+import { PreflightError } from "../android/device.js";
 import { detectProject } from "../config/detect.js";
 import { type Answers, buildConfig, interview, type Preset, renderConfig } from "../config/init.js";
 import { FileError } from "../files.js";
@@ -12,9 +13,11 @@ import { loadPack } from "../pack/load.js";
 import { PRODUCT_NAME } from "../product.js";
 import { diffReports } from "../report/diff.js";
 import { readPrevious, type WrittenReports, writeReports } from "../report/write.js";
+import type { AdbFactory } from "../run/android.js";
 import { runChecks } from "../run/run.js";
 import { loadApprovedScenarios } from "../run/scenario.js";
 import { checkMap, inspectStore } from "../run/tools.js";
+import type { RunReport } from "../run/types.js";
 import { RunError } from "../scan/errors.js";
 import {
   HELP_TEXT,
@@ -22,12 +25,13 @@ import {
   type InspectArgs,
   type MapCheckArgs,
   parseCommand,
+  type RunArgs,
 } from "./args.js";
 import { formatMapCheck, formatReport } from "./format.js";
 import type { Io } from "./io.js";
 import { serveMcp } from "./mcp.js";
 import { packCheck } from "./pack.js";
-import { resolveRun } from "./resolve.js";
+import { fillAndroidSlots, resolveAndroidRun, resolveRun } from "./resolve.js";
 import { runScenarios } from "./scenarios.js";
 import { runSkill } from "./skill.js";
 
@@ -127,8 +131,71 @@ async function init(args: InitArgs, io: Io): Promise<number> {
   return 0;
 }
 
+/** The seams a test passes in: the sink an Android run talks to. The real run passes nothing. */
+export interface MainDeps {
+  readonly connect?: AdbFactory;
+}
+
+/** Writes the report folder and prints the summary of a run; returns its exit code. Shared by the web and Android runs. */
+async function finishRun(
+  args: RunArgs,
+  io: Io,
+  report: RunReport,
+  reportDir: string | null,
+  previous: ReturnType<typeof readPrevious>,
+): Promise<number> {
+  let diff = previous === null ? null : diffReports(previous, report);
+  let written: WrittenReports | null = null;
+  if (reportDir !== null) {
+    written = await writeReports(reportDir, report, previous);
+    diff = written.diff;
+  }
+  io.out(
+    args.json
+      ? `${JSON.stringify(report, null, 2)}\n`
+      : `${formatReport(report, diff)}${written === null ? "" : `Report: ${written.html}\n`}`,
+  );
+  return report.counts.fail > 0 ? 1 : 0;
+}
+
+/** The report folder of a run, or null when nothing is written. */
+function reportDirOf(args: RunArgs): string | null {
+  return args.reportDir === null ? null : path.resolve(args.reportDir);
+}
+
+/** The earlier report, read before this run replaces anything in the folder. */
+function previousOf(args: RunArgs, reportDir: string | null): ReturnType<typeof readPrevious> {
+  if (args.previous !== null) return readPrevious(".", args.previous);
+  return reportDir === null ? null : readPrevious(reportDir, null);
+}
+
+/** `meyar run --platform android`: the journeys approved for Android, against the emulator; takes no address. */
+async function runAndroid(args: RunArgs, io: Io, deps: MainDeps): Promise<number> {
+  const { pack, profile, config, map, android } = resolveAndroidRun(args);
+  const scenarios = fillAndroidSlots(
+    loadApprovedScenarios(path.resolve(args.scenarios), "android"),
+    map,
+  );
+  const reportDir = reportDirOf(args);
+  const previous = previousOf(args, reportDir);
+  const report = await runChecks({
+    platform: "android",
+    storeUrl: "",
+    android: { ...android, connect: deps.connect },
+    evidenceDir: reportDir ?? undefined,
+    pack,
+    map,
+    scenarios,
+    profile,
+    contact: config?.contact ?? null,
+    version: packageVersion(),
+    maxMinutes: args.maxMinutes ?? undefined,
+  });
+  return finishRun(args, io, report, reportDir, previous);
+}
+
 /** Runs the command and returns the exit code: 0 nothing failed, 1 a rule failed, 2 it could not start. */
-export async function main(argv: readonly string[], io: Io): Promise<number> {
+export async function main(argv: readonly string[], io: Io, deps: MainDeps = {}): Promise<number> {
   const command = parseCommand(argv);
   if (command.command === "help") {
     io.out(HELP_TEXT);
@@ -171,17 +238,13 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
       });
     }
     const { args } = command;
+    if (args.platform === "android") return await runAndroid(args, io, deps);
     const { url, pack, profile, config } = resolveRun(args);
     const map = loadMap(path.resolve(args.map));
     const scenarios = loadApprovedScenarios(path.resolve(args.scenarios));
-    const reportDir = args.reportDir === null ? null : path.resolve(args.reportDir);
+    const reportDir = reportDirOf(args);
     // The earlier report is read before this run replaces anything in the folder.
-    const previous =
-      args.previous !== null
-        ? readPrevious(".", args.previous)
-        : reportDir === null
-          ? null
-          : readPrevious(reportDir, null);
+    const previous = previousOf(args, reportDir);
     const report = await runChecks({
       evidenceDir: reportDir ?? undefined,
       storeUrl: url,
@@ -195,20 +258,13 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
       sandbox: args.sandbox,
       headed: args.headed,
     });
-    let diff = previous === null ? null : diffReports(previous, report);
-    let written: WrittenReports | null = null;
-    if (reportDir !== null) {
-      written = await writeReports(reportDir, report, previous);
-      diff = written.diff;
-    }
-    io.out(
-      args.json
-        ? `${JSON.stringify(report, null, 2)}\n`
-        : `${formatReport(report, diff)}${written === null ? "" : `Report: ${written.html}\n`}`,
-    );
-    return report.counts.fail > 0 ? 1 : 0;
+    return finishRun(args, io, report, reportDir, previous);
   } catch (error) {
-    if (error instanceof FileError || error instanceof RunError) {
+    if (
+      error instanceof FileError ||
+      error instanceof RunError ||
+      error instanceof PreflightError
+    ) {
       io.err(`${error.message}\n`);
       return 2;
     }

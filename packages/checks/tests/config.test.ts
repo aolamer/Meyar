@@ -385,12 +385,16 @@ describe("meyar.config.yaml: the android block", () => {
     expect(() => loadConfig(scheme)).toThrow(/http or https/u);
   });
 
-  it("requires the backend confirmation date when android is present", () => {
+  it("reads a backend with no confirmation date: the run names what is missing, not the schema", () => {
     const file = write(
       scratch(),
       "meyar.config.yaml",
       `${BASE}android:\n  app: dev.meyar.demo.store\n  backend:\n    url: http://10.0.2.2:4100\n`,
     );
-    expect(() => loadConfig(file)).toThrow(FileError);
+    expect(loadConfig(file).android).toEqual({
+      app: "dev.meyar.demo.store",
+      backend: { url: "http://10.0.2.2:4100" },
+      signed_in: false,
+    });
   });
 });
