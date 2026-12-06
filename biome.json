@@ -10,6 +10,8 @@
       "!packages/checks/agents",
       "!**/SKILL.md",
       "!docs/media/*.svg",
+      "!fixtures/demo-app/.gradle",
+      "!fixtures/demo-app/**/build",
       "!**/specs",
       "!**/.specify",
       "!**/.claude",

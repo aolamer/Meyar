@@ -16,12 +16,14 @@
     "lint": "biome check .",
     "test": "npm run build && vitest run",
     "demo": "tsx fixtures/demo-store/src/server.ts",
+    "test:android": "MEYAR_ANDROID=1 vitest run tests/e2e/android",
     "mcpb": "npm run build && node scripts/build-mcpb.mjs && node scripts/smoke-mcpb.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@types/node": "24.19.4",
+    "@types/pngjs": "6.0.5",
     "ajv": "8.20.0",
     "tsx": "4.23.15",
     "typescript": "7.0.2",
