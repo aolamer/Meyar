@@ -359,3 +359,11 @@ exactly the ones the pack marks (and the other four are named), with their count
 the three start-up messages the page quotes are the prefixes of what `device.ts` says; the flags the page uses parse (`--serial`, `--open`, `map-check`) and the ones it says are refused (`--no-sandbox`, `--headed`, `--serial` on the web) are;
 and search is the only verb Android lacks. Proven to bite: with three claims broken in the page (the cap, a rule, "cannot search"), three tests failed; the page was restored. The README's animation and the example pages are still
 tested by the cases that were already there, and pass.
+
+## The emulator proof: helpers and the first result (T043) (2026-12-06)
+
+`tests/e2e/android/helpers.ts` starts the demo store in-process as the test backend (its own port, cart and counters for every run), runs `runChecks` for Android through the real adb with the committed config, map and approved journeys, and reads
+`GET /api/stats`; the backend's port reaches the app as `?port=` on every deep link a journey opens (the app reads it from the first link of its session; the approval covers the steps as committed, so the port is added to what the run uses, after the
+approval was checked). `observeDevice` reads the package list and the app's version with `adb` directly, not through Meyar's sink, so the "nothing was changed" proof does not rest on Meyar. `first-result.test.ts`: the clean app passes `checkout.vat`; `wrong-vat` fails
+it with both amounts and a photo that exists; a serial that no emulator has stops the run with exit 2; every run leaves `{orders: 0, paymentAttempts: 0}`. Everything that needs no emulator in the helpers (the port in a link, the journeys the proof walks, the backend and its counters) is
+tested in the routine suite by `android-e2e-helpers.test.ts` (9 tests), so a mistake there fails here and not on CI. **The emulator result of `first-result.test.ts` is not known yet:** it runs when the branch is pushed (the `android` workflow, `quick`), and its result is noted here when it has.

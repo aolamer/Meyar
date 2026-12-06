@@ -1,0 +1,198 @@
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { type RunningDemoStore, startDemoStore } from "../../../fixtures/demo-store/src/server.js";
+import { createAdb } from "../../../packages/checks/src/android/adb.js";
+import { androidOf, loadConfig, profileOf } from "../../../packages/checks/src/config/load.js";
+import { loadMap } from "../../../packages/checks/src/map/load.js";
+import type { MeyarMap } from "../../../packages/checks/src/map/schema.js";
+import { loadPack } from "../../../packages/checks/src/pack/load.js";
+import { runChecks } from "../../../packages/checks/src/run/run.js";
+import { loadApprovedScenarios, type Scenario } from "../../../packages/checks/src/run/scenario.js";
+import type { RuleResult, RunReport } from "../../../packages/checks/src/run/types.js";
+
+/**
+ * Helpers of the emulator proof (`npm run test:android`, which sets `MEYAR_ANDROID=1`). The proof runs Meyar for
+ * Android against the real demo app on a real emulator, with the demo store as its test backend. Nothing here is
+ * used by the routine suite except `android-e2e-helpers.test.ts`, which tests the parts that need no emulator.
+ */
+
+const ROOT = path.resolve(import.meta.dirname, "../../..");
+export const DEMO_APP = path.join(ROOT, "fixtures", "demo-app");
+export const PACK_DIR = path.join(ROOT, "packs", "sa-commerce");
+
+/** `quick` runs every case once; `full` runs the five-run cases of SC-001 five times (set by ci-android.sh). */
+export const MODE: "quick" | "full" = process.env.MEYAR_ANDROID_MODE === "full" ? "full" : "quick";
+/** How many times a five-run case runs in this mode. */
+export const REPEATS = MODE === "full" ? 5 : 1;
+/** A whole journey on an emulator takes minutes: a test that walks one is given this long. */
+export const JOURNEY_TIMEOUT_MS = 10 * 60_000;
+
+const config = loadConfig(path.join(DEMO_APP, "meyar.config.yaml"));
+const androidConfig = androidOf(config);
+if (
+  androidConfig === null ||
+  androidConfig.app === undefined ||
+  androidConfig.backend === undefined
+) {
+  throw new Error("the demo app's config has no complete android block");
+}
+export const APP_ID: string = androidConfig.app;
+const CONFIRMED = androidConfig.backend.confirmed_not_production ?? "";
+
+export const pack = loadPack(PACK_DIR);
+export const committedMap: MeyarMap = loadMap(path.join(DEMO_APP, "meyar.map.json"));
+const profile = profileOf(config);
+
+/** The demo store as the test backend: its own port and its own cart and counters, so no run sees another's. */
+export interface Backend {
+  readonly port: number;
+  readonly store: RunningDemoStore;
+  /** `GET /api/stats`: how many orders and payment attempts the backend saw. Both must stay 0. */
+  stats(): Promise<{ readonly orders: number; readonly paymentAttempts: number }>;
+  close(): Promise<void>;
+}
+
+export interface Switches {
+  readonly bugs?: readonly string[];
+  readonly traps?: readonly string[];
+  readonly variants?: readonly string[];
+}
+
+/** Starts the demo store with the switches on a free port. The emulator reaches it at 10.0.2.2. */
+export async function startBackend(switches: Switches = {}): Promise<Backend> {
+  const store = await startDemoStore({ ...switches });
+  const port = Number(new URL(store.address).port);
+  return {
+    port,
+    store,
+    async stats() {
+      const response = await fetch(`${store.address}/api/stats`);
+      return (await response.json()) as { orders: number; paymentAttempts: number };
+    },
+    close: () => store.close(),
+  };
+}
+
+/** A deep link with the backend's port: the app reads `?port=` from the first link of its session. */
+export function withPort(link: string, port: number): string {
+  return `${link}${link.includes("?") ? "&" : "?"}port=${port}`;
+}
+
+/**
+ * The committed journeys of the given ids, after their approval was checked, with the port added to every deep link
+ * a journey opens (the approval covers the steps as committed, so the port is added to what the run uses).
+ */
+export function journeys(ids: readonly string[], port: number): Scenario[] {
+  const approved = loadApprovedScenarios(path.join(DEMO_APP, "meyar.scenarios.yaml"), "android");
+  const chosen = ids.map((id) => {
+    const found = approved.find((scenario) => scenario.id === id);
+    if (found === undefined) throw new Error(`the demo app has no approved journey ${id}`);
+    return found;
+  });
+  return chosen.map((scenario) => ({
+    ...scenario,
+    steps: scenario.steps.map((step) =>
+      step.verb === "open" && step.target !== null
+        ? { ...step, target: withPort(step.target, port) }
+        : step,
+    ),
+  }));
+}
+
+export interface RunOptions {
+  readonly backend: Backend;
+  /** Journey ids of `fixtures/demo-app/meyar.scenarios.yaml`; the three that reach a rule by default. */
+  readonly journeys?: readonly string[];
+  readonly maxMinutes?: number;
+  /** Where the photos go; a temporary folder when absent. */
+  readonly evidenceDir?: string;
+  /** A map other than the committed one (a test of a stale entry), before the port is added. */
+  readonly map?: MeyarMap;
+  readonly serial?: string;
+}
+
+export const ALL_JOURNEYS = [
+  "product-to-checkout",
+  "checkout-contact-forms",
+  "sort-by-price",
+  "arabic-pages",
+] as const;
+
+/** One Android run on the emulator, through `runChecks` and the real adb. */
+export async function runDemo(options: RunOptions): Promise<RunReport> {
+  const { backend } = options;
+  const map = options.map ?? committedMap;
+  const home = map.android?.slots?.home;
+  return runChecks({
+    platform: "android",
+    storeUrl: "",
+    android: {
+      app: APP_ID,
+      backend: {
+        url: `http://10.0.2.2:${backend.port}`,
+        confirmedNotProduction: CONFIRMED,
+      },
+      signedIn: false,
+      ...(options.serial === undefined ? {} : { serial: options.serial }),
+      restartLink: home === undefined ? null : withPort(home, backend.port),
+    },
+    pack,
+    map,
+    scenarios: journeys(options.journeys ?? ALL_JOURNEYS, backend.port),
+    profile,
+    contact: config.contact ?? null,
+    version: "e2e",
+    ...(options.maxMinutes === undefined ? {} : { maxMinutes: options.maxMinutes }),
+    evidenceDir: options.evidenceDir ?? tempDir("evidence"),
+  });
+}
+
+const temporary: string[] = [];
+process.on("exit", () => {
+  for (const dir of temporary) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+export function tempDir(prefix: string): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `meyar-android-${prefix}-`));
+  temporary.push(dir);
+  return dir;
+}
+
+export function resultOf(report: RunReport, ruleId: string): RuleResult {
+  const found = report.results.find((result) => result.ruleId === ruleId);
+  if (found === undefined) throw new Error(`the report has no result for ${ruleId}`);
+  return found;
+}
+
+/** The serial of the emulator the proof runs on; throws with a clear message when there is none. */
+export async function emulatorSerial(): Promise<string> {
+  const lines = await createAdb({ serial: undefined }).devices();
+  const serial = lines.find(
+    (line) => line.state === "device" && /^emulator-\d+$/u.test(line.serial),
+  );
+  if (serial === undefined)
+    throw new Error("The emulator proof needs a running emulator (adb devices lists none).");
+  return serial.serial;
+}
+
+/**
+ * What an independent observer sees on the emulator: every installed package, and the demo app's version. It does not
+ * go through Meyar's adb layer, so a proof that Meyar changed nothing does not rest on Meyar.
+ */
+export function observeDevice(serial: string): {
+  readonly packages: string[];
+  readonly version: string;
+} {
+  const adb = (...args: string[]): string =>
+    execFileSync("adb", ["-s", serial, ...args], { encoding: "utf8", timeout: 60_000 });
+  const packages = adb("shell", "pm", "list", "packages")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "")
+    .sort();
+  const info = adb("shell", "dumpsys", "package", APP_ID);
+  const version = /versionName=(\S+)/u.exec(info)?.[1] ?? "";
+  return { packages, version };
+}
