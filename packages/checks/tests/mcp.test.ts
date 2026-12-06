@@ -294,15 +294,18 @@ describe("meyar mcp over streams", () => {
   });
 
   it("does not fall over when the client has gone away", async () => {
+    // Read before serveMcp starts: it moves into the project folder at once, and a test that saved that
+    // folder as the one to go back to would end inside it. Windows cannot delete the folder a process is in.
+    const before = process.cwd();
     const input = new PassThrough();
     const output = new PassThrough();
     const done = serveMcp({ dir: project() }, { input, output, run: recorder().run, version: "1" });
-    const before = process.cwd();
     try {
       output.destroy();
       input.write('{"jsonrpc":"2.0","id":1,"method":"ping"}\n');
       input.end();
       expect(await done).toBe(0);
+      expect(fs.realpathSync(process.cwd())).toBe(fs.realpathSync(before));
     } finally {
       process.chdir(before);
     }
