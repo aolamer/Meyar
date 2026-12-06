@@ -217,6 +217,16 @@ city are not typed. The report says which parts of the contact details were not 
 Contact details are your own test values, from the `contact` block of `meyar.config.yaml`. Meyar never makes one up.
 They appear in no report, log, screenshot or prompt.
 
+Meyar gives a field the focus by tapping it, where the screen shows it at that moment. The soft keyboard takes the lower
+part of the screen, and an app that targets Android 15 or later is not resized for it by the system: unless your page makes
+room for the keyboard (in Compose `Modifier.imePadding()`; in views `adjustResize`, with the form in a scroll view), a
+field that sits under it cannot be given the focus. The step then fails and the rules that needed it say that a step
+failed. A form that cannot be reached with the keyboard open cannot be filled by a shopper either. The demo app's
+checkout does it.
+
+Each value typed into a field has its own 30 seconds, because a phone number is typed in each of its forms; a slow
+emulator needs about ten seconds for one.
+
 ## Safety limits
 
 The same limits as on the web, enforced by code between the journey runner and the app:
@@ -267,6 +277,10 @@ and runs the emulator proof. Its modes are `quick` (every case once, on pull req
 started by hand). Its report folder and the emulator log are uploaded as artifacts. When the proof fails, the end of its
 output, the demo backend's counters and the end of the emulator log are also pushed to a new branch,
 `ci/android-proof-log-<run id>`, so that the reason can be read without signing in.
+
+When a step fails and the reason is not clear, run with `MEYAR_DEBUG=1`: the error output then says why a field could not
+be filled, how long each part of a fill took, and where the lines of a list were. It prints no text of your app's
+screens, and it is not part of any report.
 
 For your own app, copy `examples/ci/github-actions-android.yml` into your project and change the steps marked
 `CHANGE`: your debug build, your test backend, and the path of your APK. The example installs the APK before Meyar
