@@ -5,7 +5,12 @@ plugins {
 
 android {
     namespace = "dev.meyar.demo.store"
-    compileSdk = 37
+    // Compose 1.13 asks for API 37.1 or later; targetSdk (what the app opts in to) stays at 36.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "dev.meyar.demo.store"
