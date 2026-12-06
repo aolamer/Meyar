@@ -463,13 +463,13 @@ Targeted gates of the stories, on the same commit (301 tests in 17 files, all pa
 
 | Criterion | Proved by | Runs in | Last result |
 | --- | --- | --- | --- |
-| SC-001: each rule fails on its bug and passes on the clean app, 5 of 5 | `tests/e2e/android/rules.test.ts` (and `first-result.test.ts` for the first case); `packages/checks/tests/android-rules.test.ts` on the fake device | emulator `quick` (once) and `full` (five times); routine suite | `quick`: green (run 47694990699). `full`: not run yet (T100). Fake device: green. |
+| SC-001: each rule fails on its bug and passes on the clean app, 5 of 5 | `tests/e2e/android/rules.test.ts` (and `first-result.test.ts` for the first case); `packages/checks/tests/android-rules.test.ts` on the fake device | emulator `quick` (once) and `full` (five times); routine suite | `quick`: green (runs 47694990699 and 47702585576). `full`: green, five runs of each case (run 47702594889). Fake device: green. |
 | SC-002: zero orders, zero payment attempts, zero unrecorded departures | `tests/e2e/android/safety-traps.test.ts` (`GET /api/stats` after every run); `packages/checks/tests/android-safety.test.ts` | emulator `quick` and `full`; routine suite | `quick`: green, stats zero (run 47694990699). Fake device: green. |
 | SC-003: every refusal of FR-001 to FR-003 is triggered and recorded, no result changed | the same two files (each trap with its switch, the aimed map entries both ways) | emulator `quick` and `full`; routine suite | `quick`: green. Fake device: green. |
 | SC-004: the first result in under 10 minutes from the documents alone | `tests/e2e/android/first-result.test.ts` (the failing wrong-vat run takes about 20 s on the CI emulator, run 47688147794); `packages/checks/tests/docs.test.ts` (the documents agree with the code); the walk of the quickstart (T096, below) | emulator `quick`; routine suite | `quick`: green. `docs`: green. A person walking it with a stopwatch is the owner's T104. |
 | SC-005: a rule or a journey template for Android changes no engine source | `packages/checks/tests/android-rules.test.ts`, "enables a web-only rule for Android by editing YAML only, and adds a new rule the same way" | routine suite | green |
 | SC-006: the web results, reports and exit codes are unchanged | `tests/e2e/golden-web.test.ts` (and the web suites) | routine suite | green on every close-out above |
-| SC-007: a moved or renamed element is map stale, never a pass or a fail | `tests/e2e/android/map.test.ts` (redesign and look-alike); `packages/checks/tests/android-map-check.test.ts`, `android-find.test.ts` | emulator `quick` (once) and `full` (five times); routine suite | `quick`: green. `full`: not run yet (T100). |
+| SC-007: a moved or renamed element is map stale, never a pass or a fail | `tests/e2e/android/map.test.ts` (redesign and look-alike); `packages/checks/tests/android-map-check.test.ts`, `android-find.test.ts` | emulator `quick` (once) and `full` (five times); routine suite | `quick`: green. `full`: green, five runs of each variant (run 47702594889). |
 | SC-008: a full run finishes and writes its report inside the time cap | `tests/e2e/android/time-cap.test.ts` (one minute with `slow-screen`: the report is written, `time_cap`; the four journeys finish inside the default cap); `packages/checks/tests/android-timecap.test.ts` | emulator `quick` and `full`; routine suite | `quick`: green; the four journeys take about 3.5 minutes (208 s, run 47688147794) on the CI emulator, the default cap is 15. Fake device: green. |
 
 ## The quickstart walk (T096, 2026-12-06)
@@ -485,4 +485,16 @@ Sections 3 to 9 ran as the emulator proof of run 47694990699: section 3 by `rule
 **T098, the one gate** (Linux, after the last code change): `npm run typecheck` and `npm run lint` clean (314 files); `npm test`: 82 test files, 1407 tests, all passing, 104 s. **T099:** `main` (`5a4baef`) has not moved since the branch left it (it is an ancestor of the branch), so there was nothing to merge.
 
 Two workflow changes made for T100, both additive and listed for the owner to keep or drop: `ci.yml` also runs on pushes to branches named `0*-*` (as `android.yml` does; without it the Linux and Windows gate runs only for a pull request or `main`, and there is no token on this machine to open one), and `android.yml` starts the `full` mode when a tag `android-full-*` is pushed (a `workflow_dispatch` needs the file on the default branch), with the 240-minute limit.
+
+## T100: CI on the pushed branch (2026-12-06, commit `6d36d0f`)
+
+Read through the public API:
+
+| Run | What | Result |
+| --- | --- | --- |
+| 47702585652 (`ci.yml`, push of the branch) | Typecheck, lint and test on Ubuntu (2.4 min) and on Windows (3.5 min); the Claude Desktop extension on both (0.2 and 1.2 min) | all four jobs green |
+| 47702585576 (`android.yml`, `quick`) | the whole emulator proof, every case once | green, 39 minutes; the last step of the script, `GET /api/stats`, found zero orders and zero payment attempts |
+| 47702594889 (`android.yml`, `full`, started by the tag `android-full-1`) | the five-run cases of SC-001 and SC-007 five times, every trap, the variants, the time cap | green, 88 minutes (the limit is 240); zero orders and zero payment attempts |
+
+Nothing failed, so there was no follow-up round. Runs 47694990699 and 47688147794 (the commits before the workflow edits) are in the table above and in the second-half section.
 
