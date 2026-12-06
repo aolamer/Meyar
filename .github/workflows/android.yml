@@ -5,7 +5,7 @@ name: android
 # through the public API. Pushes and pull requests run only when Android paths change.
 #
 # Modes (MEYAR_ANDROID_MODE, read by fixtures/demo-app/scripts/ci-android.sh):
-#   record  captures what Android reports (the spike) and pushes it to a new branch. Also chosen by a push to android-record/**.
+#   record  captures what Android reports (the spike) and pushes it to a new branch. Also chosen by pushing a tag android-record-*.
 #   quick   every case of the proof once. Pull requests and branch pushes always run this.
 #   full    the five-run cases of SC-001 as well. Started by hand (workflow_dispatch) before landing.
 # An emulator that fails to boot is retried once, and the retry is reported as a warning. A failure after the
@@ -33,15 +33,17 @@ on:
     branches:
       - main
       - "0*-*"
-      # Pushing a branch with this prefix records what Android reports. It is for when the workflow cannot be started by
-      # hand (workflow_dispatch needs the file on the default branch): `git push origin HEAD:refs/heads/android-record/1`.
-      - "android-record/**"
     paths:
       - "fixtures/demo-app/**"
       - "fixtures/demo-store/**"
       - "packages/checks/src/**"
       - "tests/e2e/android/**"
       - ".github/workflows/android.yml"
+    # Pushing a tag with this prefix records what Android reports, for when the workflow cannot be started by hand
+    # (workflow_dispatch needs the file on the default branch). The paths filter is not applied to tags, which a branch
+    # push of commits that already exist would fail: `git tag android-record-1 && git push origin android-record-1`.
+    tags:
+      - "android-record-*"
 
 permissions:
   contents: read
@@ -61,8 +63,8 @@ jobs:
     permissions:
       contents: write
     env:
-      # Pull requests and pushes have no inputs: they run quick, except a push to android-record/**.
-      MEYAR_ANDROID_MODE: ${{ inputs.mode || (startsWith(github.ref_name, 'android-record/') && 'record') || 'quick' }}
+      # Pull requests and pushes have no inputs: they run quick, except a push of a tag android-record-*.
+      MEYAR_ANDROID_MODE: ${{ inputs.mode || (startsWith(github.ref_name, 'android-record-') && 'record') || 'quick' }}
     steps:
       - uses: actions/checkout@v5
         with:

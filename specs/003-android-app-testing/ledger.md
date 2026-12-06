@@ -204,8 +204,15 @@ reports the switch. The wallet label is the Latin brand name "Google Pay". Facts
 ## Getting the first build and the recording without the owner at the keyboard (2026-12-06)
 
 `gh` and a token are not on this machine, the Actions log needs a sign-in to read, and `workflow_dispatch` only works for a file on the
-default branch. So `android.yml` now (a) records when a branch named `android-record/**` is pushed (`git push origin
-HEAD:refs/heads/android-record/1`), the same recording step and branch as the manual run, and (b) pushes the last 1500 lines of a failed
-Gradle build to the public branch `ci/android-build-log-<run id>`. Both are the existing pattern (public result branch) and nothing in
-either holds a secret. T009 stays an owner task in the list: the owner can still run it by hand; the push above is the same thing done
+default branch. So `android.yml` now (a) records when a tag `android-record-*` is pushed (`git tag android-record-1 && git push origin
+android-record-1`; a first try with a branch named `android-record/1` did not start a run, because a branch of commits that already
+exist has no changed files for the `paths` filter, and a tag push is not path-filtered), the same recording step and branch as the
+manual run, and (b) pushes the last 1500 lines of a failed Gradle build to the public branch `ci/android-build-log-<run id>`. Both are the
+existing pattern (public result branch) and nothing in either holds a secret. The first real build (run 47660655354) compiled every
+Kotlin file and stopped only at the AAR metadata check: Compose 1.13 needs compileSdk 37.1; fixed. T009 stays an owner task in the list: the owner can still run it by hand; the push above is the same thing done
 from the spec's branch.
+
+First green build (run 47661039124, commit 40565f9): the demo app's Kotlin compiled and the debug APK was built, the emulator (API 36
+x86_64 google_apis) booted from a fresh AVD, `adb install` accepted the APK, the demo backend answered on 4100 and `/api/stats` was zero.
+It proved NOTHING about the rules: `tests/e2e/android` is empty and vitest passes when it finds no files. `ci-android.sh` now says so in
+a warning and fails the `full` mode in that case.

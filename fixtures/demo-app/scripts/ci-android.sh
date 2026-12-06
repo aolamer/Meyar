@@ -81,7 +81,16 @@ fi
 
 # A failed test must not skip the stats check below: an order placed by a failing run is the worst finding there is.
 TEST_STATUS=0
-MEYAR_ANDROID=1 MEYAR_ANDROID_MODE="$MODE" npm run test:android || TEST_STATUS=$?
+if find tests/e2e/android -name '*.test.ts' 2>/dev/null | grep -q .; then
+  MEYAR_ANDROID=1 MEYAR_ANDROID_MODE="$MODE" npm run test:android || TEST_STATUS=$?
+else
+  # vitest passes when it finds no test files, which would be a green that proves nothing about the rules.
+  echo "::warning::tests/e2e/android has no test files: this run proved only that the app builds, installs and the backend answers."
+  if [[ "$MODE" == "full" ]]; then
+    echo "::error::The full run is the proof of the rules and there is nothing to run." >&2
+    TEST_STATUS=1
+  fi
+fi
 
 # The stats endpoint counts orders and payment attempts. The proof must leave every count at zero.
 # A 404 means the endpoint does not exist yet, so the check is skipped with a notice.
