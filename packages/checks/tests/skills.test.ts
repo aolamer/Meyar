@@ -172,6 +172,22 @@ describe("meyar skill zip", () => {
     expect(files["check/references/map-format.md"]?.toString("utf8")).toContain("أضف إلى السلة");
   });
 
+  it("carries the Android reference in the check skill, in the zip and in the install", async () => {
+    expect(filesUnder(path.join(SKILLS, "check"))).toContain("references/android.md");
+    const files = readZip(zipSkill(path.join(SKILLS, "check"), "check"));
+    expect(files["check/references/android.md"]?.toString("utf8")).toContain(
+      "UNTRUSTED APP CONTENT",
+    );
+    const project = scratch();
+    expect((await run(["skill", "install", "--dir", project, "--target", "claude"])).code).toBe(0);
+    expect(
+      fs.readFileSync(
+        path.join(project, ".claude", "skills", "check", "references", "android.md"),
+        "utf8",
+      ),
+    ).toBe(fs.readFileSync(path.join(SKILLS, "check", "references", "android.md"), "utf8"));
+  });
+
   it("makes the same bytes every time", () => {
     const first = zipSkill(path.join(SKILLS, "new-pack"), "new-pack");
     expect(zipSkill(path.join(SKILLS, "new-pack"), "new-pack").equals(first)).toBe(true);

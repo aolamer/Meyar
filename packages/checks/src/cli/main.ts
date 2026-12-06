@@ -76,7 +76,7 @@ async function inspect(args: InspectArgs, io: Io): Promise<number> {
 
 /** `meyar inspect --platform android`: the outline of the screen now in front, or of the one a link opens. Presses nothing. */
 async function inspectOnAndroid(args: AndroidToolArgs, io: Io, deps: MainDeps): Promise<number> {
-  const { map, android } = resolveAndroidRun(args);
+  const { map, android } = resolveAndroidRun(args, process.cwd(), { mapOptional: true });
   io.out(
     await inspectAndroid({ android: { ...android, connect: deps.connect }, map, open: args.open }),
   );

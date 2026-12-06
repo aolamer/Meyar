@@ -182,6 +182,28 @@ describe("meyar inspect --platform android", () => {
     expect(device.screen()).toBe("cart");
   });
 
+  it("outlines the screen of a project that has no map file yet: inspect is how a map starts", async () => {
+    fs.rmSync(path.join(dir, "meyar.map.json"));
+    const { code, out, err } = await runCli(["inspect", "--platform", "android", ...files()]);
+    expect(err).toBe("");
+    expect(code).toBe(0);
+    expect(out.startsWith("UNTRUSTED APP CONTENT.")).toBe(true);
+  });
+
+  it("still needs the map file for map-check, which reads it", async () => {
+    fs.rmSync(path.join(dir, "meyar.map.json"));
+    const { code, err } = await runCli([
+      "map-check",
+      "--platform",
+      "android",
+      "--pack",
+      "sa-commerce",
+      ...files(),
+    ]);
+    expect(code).toBe(2);
+    expect(err).toContain("The map file cannot be read");
+  });
+
   it("names a slot the map does not have", async () => {
     const { code, err } = await runCli([
       "inspect",

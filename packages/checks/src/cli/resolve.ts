@@ -160,9 +160,15 @@ export interface ResolvedAndroidRun extends ResolvedProject {
 export function resolveAndroidRun(
   args: ProjectOptions & Pick<RunArgs, "map" | "serial">,
   cwd: string = process.cwd(),
+  options: { readonly mapOptional?: boolean } = {},
 ): ResolvedAndroidRun {
   const project = resolveProject(args, cwd);
-  const map = loadMap(path.resolve(cwd, args.map));
+  const mapFile = path.resolve(cwd, args.map);
+  // `inspect` is how a map starts: with no map file yet, it reads the screen and defines no slot.
+  const map =
+    options.mapOptional === true && !fs.existsSync(mapFile)
+      ? ({ version: 1, elements: {}, android: { elements: {} } } satisfies MeyarMap)
+      : loadMap(mapFile);
   const android = project.config?.android;
   return {
     ...project,

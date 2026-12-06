@@ -8,7 +8,7 @@ import type { JSONRPCMessage } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, describe, expect, it } from "vitest";
 import { type Io, main } from "../src/cli/main.js";
 import { serveMcp } from "../src/cli/mcp.js";
-import { absenceChanges, checkAddress, PolicyError } from "../src/mcp/policy.js";
+import { absenceChanges, checkAddress, checkNoAddress, PolicyError } from "../src/mcp/policy.js";
 import { createServer } from "../src/mcp/protocol.js";
 import { createMcpHandlers, type RunCli } from "../src/mcp/tools.js";
 
@@ -732,5 +732,156 @@ describe("meyar_project_status", () => {
       textOf(await client.callTool({ name: "meyar_project_status", arguments: {} })),
     );
     expect(parsed.problem).toMatch(/meyar\.map\.json/u);
+  });
+});
+
+describe("the platform option", () => {
+  const ANDROID_TOOLS = [
+    "meyar_inspect",
+    "meyar_map_check",
+    "meyar_scenarios_propose",
+    "meyar_run",
+  ];
+
+  /** A project folder with the demo's config, so the config is found by its usual name. */
+  function withConfig(): string {
+    const dir = project();
+    fs.writeFileSync(
+      path.join(dir, "meyar.config.yaml"),
+      fs.readFileSync(path.join(DEMO, "meyar.config.yaml")),
+    );
+    return dir;
+  }
+
+  it("is in the schema of the four tools that take it, web by default, and in no other", async () => {
+    const client = await connect(project(), recorder().run);
+    const { tools } = await client.listTools();
+    for (const tool of tools) {
+      const properties = (tool.inputSchema.properties ?? {}) as Record<string, unknown>;
+      if (ANDROID_TOOLS.includes(tool.name)) {
+        expect(properties.platform, tool.name).toMatchObject({
+          enum: ["web", "android"],
+          default: "web",
+        });
+      } else {
+        expect(properties, tool.name).not.toHaveProperty("platform");
+      }
+    }
+    expect(client.getInstructions()).toMatch(/android\.app/u);
+  });
+
+  it("adds no tool that presses, types, taps or clicks", async () => {
+    const client = await connect(project(), recorder().run);
+    const { tools } = await client.listTools();
+    for (const tool of tools) expect(tool.name).not.toMatch(/press|type|tap|click|fill|swipe/u);
+  });
+
+  it("refuses an address with platform android, and runs nothing", async () => {
+    const { run, calls } = recorder();
+    const client = await connect(withConfig(), run);
+    for (const name of ["meyar_inspect", "meyar_map_check", "meyar_run"]) {
+      const result = await client.callTool({
+        name,
+        arguments: { platform: "android", url: "http://localhost:3000/" },
+      });
+      expect(result.isError, name).toBe(true);
+      expect(textOf(result), name).toMatch(
+        /An Android run takes no address\. The app is named by android\.app/u,
+      );
+    }
+    // The schema of scenarios_propose has no address at all, so a call that adds one is refused before it runs.
+    const proposal = await client.callTool({
+      name: "meyar_scenarios_propose",
+      arguments: { platform: "android", url: "http://localhost:3000/" },
+    });
+    expect(proposal.isError).toBe(true);
+    expect(calls).toEqual([]);
+  });
+
+  it("builds an Android inspect with no address, and opens the slot the developer named first", async () => {
+    const { run, calls } = recorder({ out: "UNTRUSTED APP CONTENT\n" });
+    const client = await connect(withConfig(), run);
+    const result = await client.callTool({
+      name: "meyar_inspect",
+      arguments: { platform: "android", open: "product" },
+    });
+    expect(result.isError).toBeFalsy();
+    const argv = calls[0] as string[];
+    expect(argv.slice(0, 3)).toEqual(["inspect", "--platform", "android"]);
+    expect(argv).toContain("--config");
+    expect(argv[argv.indexOf("--open") + 1]).toBe("product");
+    expect(argv.some((value) => /^https?:/u.test(value))).toBe(false);
+    expect(argv).not.toContain("--max-minutes");
+  });
+
+  it("builds an Android map check and run with the config, the map and a report folder, and no address", async () => {
+    const dir = withConfig();
+    const { run, calls } = recorder({ out: "[]\n" });
+    const client = await connect(dir, run);
+    await client.callTool({ name: "meyar_map_check", arguments: { platform: "android" } });
+    await client.callTool({ name: "meyar_run", arguments: { platform: "android" } });
+    const [check, runArgs] = calls as [string[], string[]];
+    const inside = (value: string | undefined): boolean =>
+      value !== undefined && path.resolve(value).startsWith(`${path.resolve(dir)}${path.sep}`);
+    expect(check.slice(0, 4)).toEqual(["map", "check", "--platform", "android"]);
+    expect(inside(check[check.indexOf("--out") + 1])).toBe(true);
+    expect(check[check.indexOf("--max-minutes") + 1]).toBe("15");
+    expect(runArgs.slice(0, 3)).toEqual(["run", "--platform", "android"]);
+    expect(inside(runArgs[runArgs.indexOf("--report-dir") + 1])).toBe(true);
+    expect(inside(runArgs[runArgs.indexOf("--map") + 1])).toBe(true);
+    expect(runArgs[runArgs.indexOf("--max-minutes") + 1]).toBe("15");
+    expect(runArgs).not.toContain("--json");
+    for (const argv of [check, runArgs])
+      expect(argv.some((value) => /^https?:/u.test(value))).toBe(false);
+  });
+
+  it("proposes the Android journeys, and says the developer approves them with the platform flag", async () => {
+    const client = await connect(withConfig(), recorder({ out: "Proposed 2 scenarios\n" }).run);
+    const result = await client.callTool({
+      name: "meyar_scenarios_propose",
+      arguments: { platform: "android" },
+    });
+    expect(textOf(result)).toMatch(
+      /Nothing is approved yet[\s\S]*meyar scenarios approve --from meyar\.scenarios\.proposed\.yaml --platform android\s+\(it shows each journey and asks\)/u,
+    );
+  });
+
+  it("leaves the web calls building the same argv, and refuses a web call with no address", async () => {
+    const dir = withConfig();
+    const { run, calls } = recorder({ out: "Outline\n" });
+    const client = await connect(dir, run);
+    await client.callTool({
+      name: "meyar_inspect",
+      arguments: { url: "http://localhost:3000/cart" },
+    });
+    const [argv] = calls as [string[]];
+    expect(argv.slice(0, 2)).toEqual(["inspect", "http://localhost:3000/cart"]);
+    expect(argv).not.toContain("--platform");
+    const bare = await connect(dir, recorder().run);
+    const refused = await bare.callTool({ name: "meyar_run", arguments: {} });
+    expect(refused.isError).toBe(true);
+    expect(textOf(refused)).toMatch(/url: give the store address/u);
+  });
+
+  it("refuses the options that belong to the other platform, and runs nothing", async () => {
+    const { run, calls } = recorder();
+    const client = await connect(withConfig(), run);
+    const web = await client.callTool({
+      name: "meyar_inspect",
+      arguments: { url: "http://localhost:3000/", open: "product" },
+    });
+    expect(web.isError).toBe(true);
+    const android = await client.callTool({
+      name: "meyar_inspect",
+      arguments: { platform: "android", scenario: "product-to-checkout" },
+    });
+    expect(android.isError).toBe(true);
+    expect(calls).toEqual([]);
+  });
+
+  it("checkNoAddress lets an Android call through only when it names no address", () => {
+    expect(() => checkNoAddress(undefined)).not.toThrow();
+    expect(() => checkNoAddress("http://localhost:3000/")).toThrow(PolicyError);
+    expect(() => checkNoAddress("")).toThrow(/takes no address/u);
   });
 });

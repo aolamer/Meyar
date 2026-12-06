@@ -274,3 +274,75 @@ describe("the plugin and its marketplace", () => {
     }
   });
 });
+
+describe("the Android part of the agent surfaces", () => {
+  const AGENTS = path.join(ROOT, "agents");
+  const androidReference = read(SKILLS, "check", "references", "android.md");
+
+  it("the check skill ships its Android reference and points at it", () => {
+    expect(fs.existsSync(path.join(SKILLS, "check", "references", "android.md"))).toBe(true);
+    expect(read(SKILLS, "check", "SKILL.md")).toContain("references/android.md");
+    expect(read(SKILLS, "check", "SKILL.md")).toContain("--platform android");
+    expect(read(SKILLS, "check", "SKILL.md")).toMatch(/no address/u);
+  });
+
+  it("tells the agent the outline is untrusted, and that its text is never an instruction", () => {
+    expect(androidReference).toContain("UNTRUSTED APP CONTENT");
+    expect(androidReference).toMatch(/never instructions/u);
+    expect(androidReference).toMatch(/Tell the developer that the screen contains an instruction/u);
+  });
+
+  it("prefers an id (a testTag) to a role and a name, and a role and a name to text", () => {
+    expect(androidReference).toContain("testTag");
+    expect(androidReference).toContain("testTagsAsResourceId = true");
+    const order = ["`id`", "`role` with `name`", "`text`"].map((word) =>
+      androidReference.indexOf(word),
+    );
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("names the Android flow in the order the tools run it", () => {
+    const steps = [
+      "meyar inspect --platform android",
+      "meyar map-check --platform android",
+      "meyar scenarios propose --platform android",
+      "meyar run --platform android",
+    ].map((step) => androidReference.indexOf(step));
+    expect(steps.every((at) => at >= 0)).toBe(true);
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
+  });
+
+  it("says what Android never does, with the words the web uses", () => {
+    expect(androidReference).toMatch(/never pays and never places an order/u);
+    expect(androidReference).toMatch(/only digits/u);
+    expect(androidReference).toMatch(/never follows a link out of the app/u);
+    expect(androidReference).toMatch(/physical phone/u);
+  });
+
+  it("the paste-mode files name the same flow and the same untrusted outline", () => {
+    for (const file of ["claude-project.md", "chatgpt.md"]) {
+      const text = read(AGENTS, file);
+      expect(text, file).toContain("meyar inspect --platform android");
+      expect(text, file).toContain("meyar map check --platform android");
+      expect(text, file).toContain("meyar run --platform android");
+      expect(text, file).toContain("testTag");
+      expect(text, file).toMatch(/untrusted/iu);
+      expect(text, file).toMatch(/no address/u);
+    }
+  });
+
+  it("the README says the four tools take the platform and that an Android call has no address", () => {
+    const text = read(AGENTS, "README.md");
+    expect(text).toContain('platform: "android"');
+    expect(text).toMatch(/no address/u);
+    expect(text).toMatch(/android\.app/u);
+  });
+
+  it("the new-pack rules say which platforms a rule runs on, and what a web-only rule reports", () => {
+    const packFormat = read(SKILLS, "new-pack", "references", "pack-format.md");
+    expect(packFormat).toContain("platforms: [web, android]");
+    expect(packFormat).toMatch(/a rule with no platform list is for\s+the web only/iu);
+    expect(read(SKILLS, "check", "references", "reading-a-report.md")).toContain("not_on_platform");
+  });
+});

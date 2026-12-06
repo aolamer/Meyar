@@ -74,13 +74,17 @@ severity: blocker # blocker weighs 3 in the score, advice 1
 severity_by_stage: # optional: prototype | pre_launch | live
   live: blocker
 applies_to: # optional; at least one key if present
-  countries: [SA] # also: stages, flags, business_types, customer_types, languages, payment_methods
+  countries: [SA] # also: stages, flags, business_types, customer_types, languages, payment_methods, platforms
+  platforms: [web, android] # web, android, or both; a rule that names none is for the web only
 legal: true # only with a source
 source: https://example.org/the-law
 ```
 
 - `needs` lists every element the rule reads (1 to 12). An id the rule's `expect` names must be in `needs`
   or a pack constant.
+- `applies_to.platforms` says where the rule runs: `web`, `android`, or both. A rule with no platform list is for
+  the web only; on an Android run it is reported `not_on_platform`. A rule for Android lists `android`, and each
+  element it reads must also have an entry in the Android part of the map.
 - A rule that measures presence (`as: present`) decides absence itself: leave `if_absent` out.
 - `measure.as: present` on an element confirmed absent by the developer reads 0, so `expect: equals: 1`
   fails. On a `link` it fails only when the developer confirmed the absence; a link that is not found is

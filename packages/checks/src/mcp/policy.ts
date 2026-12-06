@@ -65,6 +65,18 @@ export function checkAddress(projectDir: string, address: string): string {
   return url.href;
 }
 
+/**
+ * An Android tool names its app by the config (`android.app`), never by an address. An address given with
+ * `platform: "android"` is refused here, so no page or model can point the emulator run at anything else.
+ */
+export function checkNoAddress(address: string | undefined): void {
+  if (address !== undefined) {
+    throw new PolicyError(
+      `An Android run takes no address. The app is named by android.app in ${PROJECT_FILES.config}.`,
+    );
+  }
+}
+
 /** The ids a map holds as absent, with the exact entry, so a changed entry can be told from a kept one. */
 function absentEntries(map: MeyarMap): Map<string, string> {
   const out = new Map<string, string>();

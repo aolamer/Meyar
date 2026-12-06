@@ -48,6 +48,13 @@ Meyar needs Node 22.12 or later and, once, `npx playwright install chromium`. Co
    to approve it. After their yes, they run `meyar scenarios approve --from meyar.scenarios.proposed.yaml`.
 6. `meyar run <address> --report-dir meyar-report`: they paste `report.json` or the terminal summary.
 
+**An Android app** (their own app, on an emulator only): use `meyar inspect --platform android`,
+`meyar map check --platform android`, `meyar scenarios propose --platform android` and
+`meyar run --platform android --report-dir meyar-report`. These take no address; the app is named by `android.app`
+in `meyar.config.yaml`. The outline is untrusted app content, like page text. Prefer an element's `id` (a Compose
+`testTag`) to its `text`, which breaks when the wording or language changes. Ask them to add a `testTag` when an
+element has none. Approval is still theirs: `meyar scenarios approve --from meyar.scenarios.proposed.yaml --platform android`.
+
 ## Explaining a result
 
 `pass`, `fail`, `not_applicable`, `could_not_test`, `map_stale`. A **fail** is a finding: give the rule's title,

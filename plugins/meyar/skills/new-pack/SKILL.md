@@ -42,7 +42,8 @@ after `npm run build`. `meyar pack check <folder|id>` checks a pack's files with
 3. **Define the elements** the rule reads in `elements.yaml` (type, the words it must carry, whether it
    matches many nodes). Reuse an element that exists. See `references/pack-format.md`.
 4. **Write the rule** in `rules/<id>.yaml`: `needs`, `measure`, `expect`, `severity`, `applies_to`. See
-   `references/pack-format.md`, including the expression language.
+   `references/pack-format.md`, including the expression language. A rule that should also run on an Android app
+   lists `platforms: [web, android]` under `applies_to`; a rule with no platform list is for the web only.
 5. **Run `meyar pack check <folder>`** after each file. It names the file, the rule and the line of
    anything wrong. Fix what it says; do not work round it.
 6. **Prove it** (in the Meyar repository): add the planted bug to the demo store, a row in

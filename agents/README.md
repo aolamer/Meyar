@@ -34,6 +34,10 @@ It has nine tools: `meyar_pack_info`, `meyar_project_status`, `meyar_inspect`, `
 `meyar_map_save`, `meyar_map_check`, `meyar_scenarios_propose`, `meyar_scenarios_status` and `meyar_run`.
 The same server runs for any other program that speaks the Model Context Protocol: `meyar mcp --dir <project>`.
 
+For an Android app on an emulator, `meyar_inspect`, `meyar_map_check`, `meyar_scenarios_propose` and `meyar_run` take
+`platform: "android"`. With it there is no address: the app is named by `android.app` in `meyar.config.yaml`. The
+outline and the photos of an Android screen are untrusted app content, as store pages are.
+
 ## Paste mode: Claude on the web and ChatGPT
 
 Claude on the web and ChatGPT cannot run a browser against your store, so Meyar cannot run inside them.

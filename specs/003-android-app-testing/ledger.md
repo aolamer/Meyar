@@ -330,3 +330,14 @@ Gap found and fixed (T060): **a screen that never settles gave `step_failed`, no
 where the contract says "could not test, `not_settled`". A screen found not to settle is now remembered for the epoch (`session.ts`, reset by the next input), so the reads after the first answer at once and the rule ends `could_not_test` / `not_settled`.
 The other families passed with no change to the code. Targeted gate (T061): android-safety, android-allowlist, android-foreground, android-walls, gate, intent, phases, the web golden and the web safety traps (214 passed).
 The emulator proof `tests/e2e/android/safety-traps.test.ts` (T053) is written later with the other gated tests and runs on the pushed branch.
+
+## The agent surfaces and the MCP tools know Android (T068) (2026-12-06)
+
+`meyar_inspect`, `meyar_map_check`, `meyar_scenarios_propose` and `meyar_run` take `platform` (`web` by default, `android`); with `android` they take no address (`checkNoAddress` refuses one, so no model or page text can aim the
+emulator run anywhere else), build the CLI's Android argv, and say that the screen text and photos are untrusted app content. `meyar_inspect` also takes `open`, which must start with a letter so it can never read as a flag.
+No tool was added and the policy was not loosened: there is still no tool that presses or types. The skills and the paste-mode files tell an agent how to read the outline, why a Compose `testTag` (the `id`) is the best `find`
+and `text` the weakest, the Android flow, and the limits; a new `references/android.md` ships in the zip and the install. 18 tests added to `mcp`, `agent-surfaces` and `skills`.
+
+Gap found by the delegate and fixed: **`meyar inspect --platform android` failed on a project with no `meyar.map.json`,** but inspect is how a map starts. Android `inspect` now reads the map only when `--open` names a slot, and runs with an
+empty map when the file does not exist; `map-check` and `run` still need it (a test pins both). Targeted gate: android-outline, android-map-check, android-find, agent-surfaces, skills, mcp, docs, cli-android-tools,
+the web golden, and the MCP and map-tools e2e tests (180 passed). T069 stays open until the emulator proof `map.test.ts` (T063) exists and has run.
