@@ -11,6 +11,7 @@ const LABEL: Record<ResultStatus, string> = {
 };
 
 const REASON: Record<Reason, string> = {
+  out_of_scope: "the rule is outside the scope the project chose",
   not_in_profile: "the rule does not apply to this project's profile",
   not_mapped: "the element is not in the map",
   page_not_reached: "the page was never reached",
@@ -29,7 +30,14 @@ const REASON: Record<Reason, string> = {
 };
 
 function profileText(profile: RunReport["profile"]): string {
-  return [profile.countries.join(", "), profile.stage, ...profile.flags]
+  return [
+    profile.mode,
+    profile.countries.join(", "),
+    profile.stage,
+    profile.customerType,
+    profile.languages.join(" "),
+    ...profile.flags,
+  ]
     .filter((part) => part !== null && part !== "")
     .join(" · ");
 }

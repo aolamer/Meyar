@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { FileError } from "../src/files.js";
 import type { MeyarMap } from "../src/map/schema.js";
 import { type LoadedRule, loadPack } from "../src/pack/load.js";
-import type { Profile, Stage } from "../src/profile.js";
+import { normalizeProfile, type Profile, type Stage } from "../src/profile.js";
 import { evaluateRule } from "../src/run/evaluate.js";
 import type { Observation, RuleResult, StaleWhy } from "../src/run/types.js";
 
@@ -28,6 +28,7 @@ function packWith(changes: Record<string, string>): string {
 }
 
 const PACK = loadPack(REAL_PACK);
+const BLANK_PROFILE: Profile = normalizeProfile({ countries: ["SA"] });
 
 function ruleOf(id: string, pack = PACK): LoadedRule {
   const rule = pack.rules.find((candidate) => candidate.id === id);
@@ -74,7 +75,7 @@ function decide(rule: LoadedRule, scene: Scene, pack = PACK): RuleResult {
   return evaluateRule(rule, {
     map: { version: 1, elements },
     constants: pack.constants,
-    profile: { countries: ["SA"], stage: null, flags: [], ...scene.profile },
+    profile: { ...BLANK_PROFILE, ...scene.profile },
     observations: new Map([["checkout", seen]]),
     blocking: null,
   });
@@ -262,7 +263,8 @@ ${extra}`;
     expect(status({ stage: "live", flags: ["sells_food"] })).toBe("pass");
     expect(status({ stage: "live", flags: [] })).toBe("not_applicable");
     expect(status({ stage: "prototype", flags: ["sells_food"] })).toBe("not_applicable");
-    expect(status({ stage: null, flags: ["sells_food"] })).toBe("not_applicable");
+    // A project that did not state its stage is not skipped: a legal check is never dropped by a blank.
+    expect(status({ stage: null, flags: ["sells_food"] })).toBe("pass");
     expect(status({ stage: "live", flags: ["sells_food"], countries: ["AE"] })).toBe(
       "not_applicable",
     );
@@ -296,7 +298,7 @@ severity: advice
     const result = evaluateRule(rule, {
       map,
       constants: pack.constants,
-      profile: { countries: ["SA"], stage: null, flags: [] },
+      profile: BLANK_PROFILE,
       observations: new Map([
         [
           "home",

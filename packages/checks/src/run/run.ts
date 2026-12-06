@@ -2,7 +2,7 @@ import { createBrowserSession } from "../browser/session.js";
 import { isAbsent, type MeyarMap } from "../map/schema.js";
 import type { LoadedPack } from "../pack/load.js";
 import { PRODUCT_NAME } from "../product.js";
-import { appliesTo, normalizeProfile, type ProfileInput } from "../profile.js";
+import { appliesTo, inScope, normalizeProfile, type ProfileInput } from "../profile.js";
 import { createSiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
 import { type Blocking, evaluateRule } from "./evaluate.js";
@@ -87,7 +87,9 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
   let blocking: Blocking | null = null;
   let timedOut = false;
 
-  const applicable = options.pack.rules.filter((rule) => appliesTo(rule.appliesTo, profile));
+  const applicable = options.pack.rules.filter(
+    (rule) => inScope(rule.id, profile) && appliesTo(rule.appliesTo, profile),
+  );
   const needs = needsByPage({ ...options.pack, rules: applicable }, options.map);
 
   if (applicable.length > 0) {

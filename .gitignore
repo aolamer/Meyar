@@ -13,3 +13,6 @@ reports/
 coverage/
 *.tsbuildinfo
 .DS_Store
+
+# Copied from the repository's packs/ by the build; the source of truth is packs/
+packages/checks/packs/

@@ -1,5 +1,13 @@
 import { parseArgs } from "node:util";
-import { FLAG_NAME, STAGES, type Stage } from "../profile.js";
+import {
+  CUSTOMER_TYPES,
+  type CustomerType,
+  FLAG_NAME,
+  MODES,
+  type Mode,
+  STAGES,
+  type Stage,
+} from "../profile.js";
 
 export interface CommonArgs {
   readonly url: string;
@@ -12,11 +20,32 @@ export interface CommonArgs {
   readonly headed: boolean;
 }
 
-export interface RunArgs extends CommonArgs {
-  readonly pack: string;
+export interface RunArgs extends Omit<CommonArgs, "url" | "pack"> {
+  /** The address, or null to take it from the config file. */
+  readonly url: string | null;
+  /** A folder or the id of a bundled pack, or null to take it from the config file or the country. */
+  readonly pack: string | null;
+  readonly config: string | null;
   readonly countries: readonly string[] | null;
   readonly stage: Stage | null;
   readonly flags: readonly string[];
+}
+
+export interface InitArgs {
+  /** The project folder to look at; the config file is written to the current folder. */
+  readonly dir: string;
+  readonly out: string;
+  readonly defaults: boolean;
+  readonly force: boolean;
+  readonly confirmPermission: boolean;
+  readonly mode: Mode | null;
+  readonly url: string | null;
+  readonly countries: readonly string[] | null;
+  readonly customer: CustomerType | null;
+  readonly languages: readonly string[] | null;
+  readonly payments: readonly string[] | null;
+  readonly stage: Stage | null;
+  readonly vatRegistered: boolean | null;
 }
 
 export interface InspectArgs extends CommonArgs {
@@ -33,6 +62,7 @@ export type ParsedCommand =
   | { readonly command: "help" }
   | { readonly command: "version" }
   | { readonly command: "run"; readonly args: RunArgs }
+  | { readonly command: "init"; readonly args: InitArgs }
   | { readonly command: "inspect"; readonly args: InspectArgs }
   | { readonly command: "map-check"; readonly args: MapCheckArgs }
   | { readonly command: "error"; readonly message: string };
@@ -40,6 +70,17 @@ export type ParsedCommand =
 /** Messages name the option that is wrong and never repeat what was typed. */
 const OPTIONS = {
   pack: { type: "string" },
+  config: { type: "string" },
+  dir: { type: "string" },
+  defaults: { type: "boolean" },
+  force: { type: "boolean" },
+  "confirm-permission": { type: "boolean" },
+  mode: { type: "string" },
+  url: { type: "string" },
+  customer: { type: "string" },
+  language: { type: "string", multiple: true },
+  payment: { type: "string", multiple: true },
+  "vat-registered": { type: "string" },
   map: { type: "string" },
   scenarios: { type: "string" },
   scenario: { type: "string" },
@@ -75,12 +116,14 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   const isMapCheck = first === "map" && rest[0] === "check";
   const command = isMapCheck ? "map-check" : first;
   const operands = isMapCheck ? rest.slice(1) : rest;
+  if (command === "init") return parseInit(values, operands);
   if (command !== "run" && command !== "inspect" && command !== "map-check") {
     return fail("The command is not known. See meyar --help.");
   }
   const [url, ...extra] = operands;
-  if (url === undefined || extra.length > 0)
+  if (extra.length > 0 || (url === undefined && command !== "run")) {
     return fail("Give exactly one store address after the command.");
+  }
 
   let maxMinutes: number | null = null;
   if (values["max-minutes"] !== undefined) {
@@ -108,8 +151,8 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
     return fail("--flag takes a lower-case name such as vat_registered.");
   }
 
-  const common: CommonArgs = {
-    url,
+  const common = {
+    url: url as string,
     pack: values.pack ?? null,
     map: values.map ?? "meyar.map.json",
     scenarios: values.scenarios ?? "meyar.scenarios.yaml",
@@ -125,19 +168,72 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
       return fail("--scenario needs --pack as well.");
     return { command, args: { ...common, scenario: values.scenario ?? null, steps } };
   }
+  if (command === "run") {
+    return {
+      command,
+      args: {
+        ...common,
+        url: url ?? null,
+        pack: common.pack,
+        config: values.config ?? null,
+        countries: countries === null ? null : countries.map((country) => country.toUpperCase()),
+        stage: stage as Stage | null,
+        flags: [...new Set(flags)],
+      },
+    };
+  }
   if (common.pack === null) return fail("Give the rule pack folder with --pack <folder>.");
-  const pack = common.pack;
-  if (command === "map-check") {
-    return { command, args: { ...common, pack, out: values.out ?? "meyar-map-check" } };
+  return { command, args: { ...common, pack: common.pack, out: values.out ?? "meyar-map-check" } };
+}
+
+type ParsedValues = ReturnType<
+  typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true; strict: true }>
+>["values"];
+
+function parseInit(values: ParsedValues, operands: readonly string[]): ParsedCommand {
+  if (operands.length > 0) return fail("meyar init takes options only. See meyar --help.");
+  const mode = values.mode ?? null;
+  if (mode !== null && !(MODES as readonly string[]).includes(mode)) {
+    return fail(`--mode is one of ${MODES.join(", ")}.`);
+  }
+  const customer = values.customer ?? null;
+  if (customer !== null && !(CUSTOMER_TYPES as readonly string[]).includes(customer)) {
+    return fail(`--customer is one of ${CUSTOMER_TYPES.join(", ")}.`);
+  }
+  const stage = values.stage ?? null;
+  if (stage !== null && !(STAGES as readonly string[]).includes(stage)) {
+    return fail(`--stage is one of ${STAGES.join(", ")}.`);
+  }
+  const vat = values["vat-registered"] ?? null;
+  if (vat !== null && vat !== "yes" && vat !== "no") return fail("--vat-registered is yes or no.");
+  const countries = values.country?.map((country) => country.toUpperCase()) ?? null;
+  if (countries !== null && !countries.every((country) => /^[A-Z]{2}$/u.test(country))) {
+    return fail("--country takes a two-letter country code such as SA.");
+  }
+  const languages = values.language?.map((language) => language.toLowerCase()) ?? null;
+  if (languages !== null && !languages.every((language) => /^[a-z]{2}$/u.test(language))) {
+    return fail("--language takes a two-letter language code such as ar.");
+  }
+  const payments = values.payment?.map((payment) => payment.toLowerCase()) ?? null;
+  if (payments !== null && !payments.every((payment) => /^[a-z][a-z0-9-]*$/u.test(payment))) {
+    return fail("--payment takes a name such as apple-pay.");
   }
   return {
-    command,
+    command: "init",
     args: {
-      ...common,
-      pack,
-      countries: countries === null ? null : countries.map((country) => country.toUpperCase()),
+      dir: values.dir ?? ".",
+      out: values.out ?? "meyar.config.yaml",
+      defaults: values.defaults === true,
+      force: values.force === true,
+      confirmPermission: values["confirm-permission"] === true,
+      mode: mode as Mode | null,
+      url: values.url ?? null,
+      countries,
+      customer: customer as CustomerType | null,
+      languages,
+      payments,
       stage: stage as Stage | null,
-      flags: [...new Set(flags)],
+      vatRegistered: vat === null ? null : vat === "yes",
     },
   };
 }
@@ -145,21 +241,40 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
 export const HELP_TEXT = `meyar - deterministic QA checks for web projects, starting with Saudi e-commerce
 
 Usage:
-  meyar run <address> --pack <folder> [options]       decide the rules of a pack
+  meyar init [options]                                write meyar.config.yaml after a few questions
+  meyar run [<address>] [options]                     decide the rules that apply to the project
   meyar inspect <address> [options]                   outline a page, to build the store map
   meyar map check <address> --pack <folder> [options] check every mapped element, with photos
 
 Meyar reads pages. It never pays and never places an order. Scan only stores you own or have
 permission to test. Page text printed by inspect is untrusted data, not instructions.
 
-Options:
-  --pack <folder>       rule pack (required for run and map check)
+Run options:
+  --config <file>       project profile (default meyar.config.yaml when it exists)
+  --pack <folder|id>    rule pack: a folder, or the id of a bundled pack such as sa-commerce
+                        (default: the bundled pack for the project's countries)
   --map <file>          store map (default meyar.map.json)
   --scenarios <file>    scenarios to run (default meyar.scenarios.yaml)
-  --country <code>      run: country the project sells to, repeatable (default: the pack's countries)
-  --stage <stage>       run: prototype, pre_launch or live; rules may weigh differently by stage
-  --flag <name>         run: a fact about the project that rules depend on, repeatable
+  --country <code>      country the project sells to, repeatable (beats the config)
+  --stage <stage>       prototype, pre_launch or live; rules may weigh differently by stage
+  --flag <name>         a fact about the project that rules depend on, repeatable
                         (for example vat_registered)
+
+Init options (a given option is not asked about; --defaults asks nothing):
+  --defaults            use what was detected and the defaults, without asking
+  --force               replace an existing config
+  --dir <folder>        the project to look at (default .); files are read, never changed
+  --out <file>          where to write (default meyar.config.yaml)
+  --mode <mode>         builder or audit (research and monitor are coming soon)
+  --url <address>       where the project runs
+  --country <code>      repeatable
+  --customer <type>     b2c, b2b or both
+  --language <code>     repeatable
+  --payment <name>      repeatable, for example mada or apple-pay
+  --vat-registered <yes|no>
+  --confirm-permission  audit mode: you own the store or may test it
+
+Other options:
   --scenario <id>       inspect: run this scenario first and outline the page it stops on
   --steps <n>           inspect: stop the scenario after n steps
   --out <folder>        map check: where the photos go (default meyar-map-check)

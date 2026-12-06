@@ -1,7 +1,7 @@
 import { evaluateExpression } from "../expr/expr.js";
 import { isAbsent, type MeyarMap } from "../map/schema.js";
 import type { LoadedRule } from "../pack/load.js";
-import { appliesTo, type Profile, severityFor } from "../profile.js";
+import { appliesTo, inScope, type Profile, severityFor } from "../profile.js";
 import type { Observation, Reason, RuleResult, StaleWhy } from "./types.js";
 
 /** Why a page was never reached, so the rules that needed it say the right thing. */
@@ -83,6 +83,9 @@ function unreachedResult(
  */
 export function evaluateRule(rule: LoadedRule, context: EvaluationContext): RuleResult {
   const { profile } = context;
+  if (!inScope(rule.id, profile)) {
+    return resultFor(rule, profile, { status: "not_applicable", reason: "out_of_scope" });
+  }
   if (!appliesTo(rule.appliesTo, profile)) {
     return resultFor(rule, profile, { status: "not_applicable", reason: "not_in_profile" });
   }

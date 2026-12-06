@@ -118,3 +118,28 @@ Where the new rules differ from the old check, on purpose:
 `checkout.totals` was added in its own commit as a YAML file, with the demo store's `wrong-totals` bug
 and its tests. That commit changes nothing under `packages/checks/src`. It sums several price lines
 (`tests/e2e/checkout-totals.test.ts`).
+
+## Step 6: `meyar init` and `meyar.config.yaml`
+
+- `meyar init` asks eight questions at most (mode, address, countries, customer type, languages, payment
+  methods, stage, VAT registration). A given option is not asked about, and `--defaults` asks nothing.
+  Audit mode adds one consent, not a question: it is written only after the developer confirms they own the
+  store or may test it, and the config records the date. `--confirm-permission` is the non-interactive form.
+- The defaults come from the project's own files (`config/detect.ts`): framework and dev port from
+  `package.json`, Arabic and English from locale files and `lang`/`dir`, currency and phone codes for the
+  country, payment method and gateway names, a VAT-number pattern. It reads source files only, never `.env*`,
+  `node_modules` or build folders, at most 600 files and 6 MB. The config keeps short labels such as
+  `package.json: next` as comments, never file content, and nothing leaves the machine.
+- The profile now carries mode, business type, customer type, languages, payment methods, environment and
+  scope. Rules may limit themselves by `business_types`, `customer_types`, `languages` and `payment_methods`
+  as well as countries, stages and flags. A condition the project did not state does not skip a rule (a legal
+  check is never dropped by a blank answer); only a flag must be declared. `checkout.prices-include-vat` is now
+  limited to `customer_types: [b2c, both]`.
+- `scope` limits a run to rule groups (the part of an id before the dot). Out-of-scope rules are
+  `not_applicable` with reason `out_of_scope` and need no page.
+- `meyar run` reads `meyar.config.yaml` from the current folder or `--config`. The command line beats the
+  config, and the config beats the pack's countries. With no `--pack`, the bundled pack for the project's
+  country is used; `--pack` takes a folder or a bundled pack id. A published `meyar` carries the packs
+  (`scripts/copy-packs.mjs` copies `packs/` into the package at build and pack time).
+- Research and monitor modes are recorded in the config and refused by `run` as coming soon. An audit
+  permission is for the store at `target.url`: a run on another address is refused.

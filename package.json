@@ -11,7 +11,7 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "build": "tsc -p packages/checks/tsconfig.build.json",
+    "build": "node packages/checks/scripts/copy-packs.mjs && tsc -p packages/checks/tsconfig.build.json",
     "typecheck": "tsc -p packages/checks && tsc -p fixtures/demo-store && tsc -p .",
     "lint": "biome check .",
     "test": "npm run build && vitest run",

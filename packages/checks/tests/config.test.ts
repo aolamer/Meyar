@@ -1,0 +1,297 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { detectProject, environmentOf } from "../src/config/detect.js";
+import {
+  buildConfig,
+  interview,
+  MAX_QUESTIONS,
+  QUESTIONS,
+  renderConfig,
+} from "../src/config/init.js";
+import { loadConfig, profileOf } from "../src/config/load.js";
+import { FileError } from "../src/files.js";
+
+const created: string[] = [];
+afterEach(() => {
+  for (const dir of created.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+});
+function scratch(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "meyar-config-"));
+  created.push(dir);
+  return dir;
+}
+function write(dir: string, name: string, text: string): string {
+  const file = path.join(dir, name);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text);
+  return file;
+}
+
+const BASE = `version: 1
+mode: builder
+countries: [SA]
+`;
+
+describe("meyar.config.yaml", () => {
+  it("reads a minimal config and turns it into a profile", () => {
+    const file = write(scratch(), "meyar.config.yaml", BASE);
+    const profile = profileOf(loadConfig(file));
+    expect(profile.countries).toEqual(["SA"]);
+    expect(profile.mode).toBe("builder");
+    expect(profile.stage).toBeNull();
+    expect(profile.scope).toBeNull();
+  });
+
+  it("reads every answer the interview records", () => {
+    const file = write(
+      scratch(),
+      "meyar.config.yaml",
+      `${BASE}target: { url: "http://localhost:3000", environment: local }
+project: { business_type: store, customer_type: b2c }
+languages: [ar, en]
+payment_methods: [mada, apple-pay]
+stage: pre_launch
+flags: [vat_registered]
+scope: [checkout, payments]
+`,
+    );
+    const profile = profileOf(loadConfig(file));
+    expect(profile).toMatchObject({
+      customerType: "b2c",
+      businessType: "store",
+      languages: ["ar", "en"],
+      paymentMethods: ["mada", "apple-pay"],
+      stage: "pre_launch",
+      flags: ["vat_registered"],
+      environment: "local",
+      scope: ["checkout", "payments"],
+    });
+  });
+
+  it("refuses an unknown field, a bad country and a bad flag, naming the line", () => {
+    const dir = scratch();
+    const unknown = write(dir, "a.yaml", `${BASE}secret: 1\n`);
+    expect(() => loadConfig(unknown)).toThrow(FileError);
+    const country = write(dir, "b.yaml", "version: 1\nmode: builder\ncountries: [Saudi]\n");
+    expect(() => loadConfig(country)).toThrow(/two-letter country/u);
+    const flag = write(dir, "c.yaml", `${BASE}flags: [Vat Registered]\n`);
+    try {
+      loadConfig(flag);
+      throw new Error("loaded");
+    } catch (error) {
+      expect(error).toBeInstanceOf(FileError);
+      expect((error as FileError).line).toBeGreaterThan(0);
+    }
+    expect(() => loadConfig(path.join(dir, "missing.yaml"))).toThrow(/cannot be read/u);
+  });
+
+  it("keeps research and monitor as recorded modes", () => {
+    const file = write(
+      scratch(),
+      "meyar.config.yaml",
+      "version: 1\nmode: research\ncountries: [SA]\n",
+    );
+    expect(profileOf(loadConfig(file)).mode).toBe("research");
+  });
+
+  it("audit mode on a store that is not local needs its address and a permission date", () => {
+    const dir = scratch();
+    const noUrl = write(dir, "a.yaml", "version: 1\nmode: audit\ncountries: [SA]\n");
+    expect(() => loadConfig(noUrl)).toThrow(/needs target\.url/u);
+    const noPermission = write(
+      dir,
+      "b.yaml",
+      'version: 1\nmode: audit\ncountries: [SA]\ntarget: { url: "https://shop.example.sa" }\n',
+    );
+    expect(() => loadConfig(noPermission)).toThrow(/permission\.confirmed/u);
+    const ok = write(
+      dir,
+      "c.yaml",
+      'version: 1\nmode: audit\ncountries: [SA]\ntarget: { url: "https://shop.example.sa" }\npermission: { confirmed: 2026-12-06 }\n',
+    );
+    expect(() => loadConfig(ok)).not.toThrow();
+    const local = write(
+      dir,
+      "d.yaml",
+      'version: 1\nmode: audit\ncountries: [SA]\ntarget: { url: "http://localhost:3000", environment: local }\n',
+    );
+    expect(() => loadConfig(local)).not.toThrow();
+  });
+});
+
+describe("what init learns from a project", () => {
+  function project(): string {
+    const dir = scratch();
+    write(
+      dir,
+      "package.json",
+      JSON.stringify({
+        dependencies: { next: "15.0.0", moyasar: "1.0.0" },
+        scripts: { dev: "next dev -p 4010" },
+      }),
+    );
+    write(dir, "src/pay.ts", 'export const methods = ["mada", "apple pay"]; // price in SAR\n');
+    write(
+      dir,
+      "src/home.html",
+      '<html lang="ar" dir="rtl"><body>مرحبا بكم في متجرنا</body></html>',
+    );
+    write(dir, "locales/en.json", "{}");
+    write(dir, "src/vat.ts", 'export const vat = "300000000000003";\n');
+    // A secret file must never be opened, whatever it holds.
+    write(dir, ".env", "STRIPE_KEY=sk_live_x\nNOTE=tabby and tamara and AED\n");
+    write(dir, "node_modules/x/index.js", "tabby AED");
+    return dir;
+  }
+
+  it("finds the framework, port, language, country, payment methods and gateway", () => {
+    const found = detectProject(project());
+    expect(found.framework).toBe("Next.js");
+    expect(found.devUrl).toBe("http://localhost:4010");
+    expect(found.languages).toEqual(["ar", "en"]);
+    expect(found.countries).toEqual(["SA"]);
+    expect(found.paymentMethods).toEqual(["apple-pay", "mada"]);
+    expect(found.gateways).toEqual(["moyasar"]);
+    expect(found.vatNumberFound).toBe(true);
+  });
+
+  it("never opens a .env file or node_modules, and keeps labels, not file content", () => {
+    const found = detectProject(project());
+    expect(found.countries).not.toContain("AE");
+    expect(found.paymentMethods).not.toContain("tabby");
+    const text = JSON.stringify(found.evidence);
+    expect(text).not.toContain("sk_live");
+    expect(text).not.toContain("300000000000003");
+  });
+
+  it("returns empty answers for an empty folder", () => {
+    const found = detectProject(scratch());
+    expect(found).toMatchObject({ framework: null, devUrl: null, filesScanned: 0 });
+    expect(found.languages).toEqual([]);
+  });
+
+  it("tells a local address, a preview and the live site apart", () => {
+    expect(environmentOf("http://localhost:3000")).toBe("local");
+    expect(environmentOf("http://127.0.0.1:8080/x")).toBe("local");
+    expect(environmentOf("https://shop-git-fix.vercel.app")).toBe("preview");
+    expect(environmentOf("https://staging.shop.sa")).toBe("preview");
+    expect(environmentOf("https://shop.sa")).toBe("production");
+    expect(environmentOf("not an address")).toBe("production");
+  });
+});
+
+describe("the init interview", () => {
+  const nothing = detectProject(scratch());
+
+  it("asks eight questions at most", () => {
+    expect(QUESTIONS.length).toBeLessThanOrEqual(MAX_QUESTIONS);
+  });
+
+  it("takes the defaults without asking when there is nobody to ask", async () => {
+    const answers = await interview(nothing, {}, null);
+    expect(answers).toMatchObject({
+      mode: "builder",
+      url: null,
+      countries: ["SA"],
+      customerType: "b2c",
+      languages: ["ar", "en"],
+      paymentMethods: [],
+      stage: "pre_launch",
+      vatRegistered: false,
+      permissionConfirmed: false,
+    });
+  });
+
+  it("never asks about what was given", async () => {
+    const asked: string[] = [];
+    const answers = await interview(
+      nothing,
+      { mode: "builder", countries: ["AE"], stage: "live" },
+      async (prompt) => {
+        asked.push(prompt);
+        return "";
+      },
+    );
+    expect(asked).toHaveLength(QUESTIONS.length - 3);
+    expect(answers).toMatchObject({ countries: ["AE"], stage: "live" });
+  });
+
+  it("asks again on a wrong answer and stops after three", async () => {
+    let calls = 0;
+    const retry = await interview(nothing, {}, async (prompt) => {
+      if (prompt.startsWith("Which mode")) {
+        calls += 1;
+        return calls < 3 ? "wizard" : "audit";
+      }
+      return prompt.includes("Do you own") ? "yes" : "";
+    });
+    expect(retry.mode).toBe("audit");
+    await expect(
+      interview(nothing, {}, async (prompt) => (prompt.startsWith("Which mode") ? "wizard" : "")),
+    ).rejects.toThrow(/mode:/u);
+  });
+
+  it("uses what was detected as the default", async () => {
+    const dir = scratch();
+    write(dir, "package.json", JSON.stringify({ dependencies: { vite: "1" } }));
+    write(dir, "a.ts", "const m = 'mada'; const c = 'SAR';");
+    const answers = await interview(detectProject(dir), {}, null);
+    expect(answers.url).toBe("http://localhost:5173/");
+    expect(answers.paymentMethods).toEqual(["mada"]);
+  });
+
+  it("audit mode asks for the permission, and no config is written without it", async () => {
+    const refused = await interview(
+      nothing,
+      { mode: "audit", url: "https://shop.sa/" },
+      async (prompt) => (prompt.includes("Do you own") ? "no" : ""),
+    );
+    expect(refused.permissionConfirmed).toBe(false);
+    expect(() => buildConfig(refused, "2026-12-06")).toThrow(/confirmation/u);
+    const allowed = await interview(
+      nothing,
+      { mode: "audit", url: "https://shop.sa/" },
+      async (prompt) => (prompt.includes("Do you own") ? "yes" : ""),
+    );
+    expect(buildConfig(allowed, "2026-12-06").permission).toEqual({ confirmed: "2026-12-06" });
+  });
+});
+
+describe("the config init writes", () => {
+  it("loads again as the same profile, with what was detected as comments", async () => {
+    const dir = scratch();
+    write(dir, "package.json", JSON.stringify({ dependencies: { next: "1" } }));
+    write(dir, "a.ts", "const m = 'mada'; const c = 'SAR';");
+    const detected = detectProject(dir);
+    const answers = await interview(detected, { vatRegistered: true }, null);
+    const config = buildConfig(answers, "2026-12-06");
+    const text = renderConfig(config, detected);
+    expect(text).toMatch(/^# Meyar project profile/u);
+    expect(text).toMatch(/# {3}framework: package\.json: next/u);
+    const file = write(scratch(), "meyar.config.yaml", text);
+    const profile = profileOf(loadConfig(file));
+    expect(profile.flags).toEqual(["vat_registered"]);
+    expect(profile.environment).toBe("local");
+    expect(profile.paymentMethods).toEqual(["mada"]);
+  });
+
+  it("says that research and monitor are coming soon", () => {
+    const config = buildConfig(
+      {
+        mode: "research",
+        url: null,
+        countries: ["SA"],
+        customerType: "b2c",
+        languages: ["ar"],
+        paymentMethods: [],
+        stage: "prototype",
+        vatRegistered: false,
+        permissionConfirmed: false,
+      },
+      "2026-12-06",
+    );
+    expect(renderConfig(config, null)).toMatch(/research mode is coming soon/u);
+  });
+});

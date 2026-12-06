@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { ElementIdSchema } from "../map/schema.js";
-import { FLAG_NAME, SeveritySchema, STAGES } from "../profile.js";
+import {
+  BUSINESS_TYPES,
+  CUSTOMER_TYPES,
+  FLAG_NAME,
+  LANGUAGE_CODE,
+  PAYMENT_METHOD_ID,
+  SeveritySchema,
+  STAGES,
+} from "../profile.js";
 
 const CONSTANT_NAME = /^[a-z][a-z0-9_]*$/u;
 export const RULE_ID = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_-]*)+$/u;
@@ -96,6 +104,16 @@ const AppliesToSchema = z
   .object({
     countries: z.array(CountryCode).min(1).optional(),
     stages: z.array(z.enum(STAGES)).min(1).optional(),
+    business_types: z.array(z.enum(BUSINESS_TYPES)).min(1).optional(),
+    customer_types: z.array(z.enum(CUSTOMER_TYPES)).min(1).optional(),
+    languages: z
+      .array(z.string().regex(LANGUAGE_CODE, { message: "a two-letter language code such as ar" }))
+      .min(1)
+      .optional(),
+    payment_methods: z
+      .array(z.string().regex(PAYMENT_METHOD_ID, { message: "a name such as apple-pay" }))
+      .min(1)
+      .optional(),
     flags: z
       .array(z.string().regex(FLAG_NAME, { message: "a lower-case name such as vat_registered" }))
       .min(1)
@@ -103,7 +121,8 @@ const AppliesToSchema = z
   })
   .strict()
   .refine((applies) => Object.keys(applies).length > 0, {
-    message: "give at least one of countries, stages or flags",
+    message:
+      "give at least one of countries, stages, flags, business_types, customer_types, languages or payment_methods",
   });
 
 /**

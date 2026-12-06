@@ -1,7 +1,17 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
+import readline from "node:readline";
 import { pathToFileURL } from "node:url";
+import { detectProject } from "../config/detect.js";
+import {
+  type Answers,
+  type Ask,
+  buildConfig,
+  interview,
+  type Preset,
+  renderConfig,
+} from "../config/init.js";
 import { FileError } from "../files.js";
 import { loadMap } from "../map/load.js";
 import { loadPack } from "../pack/load.js";
@@ -10,12 +20,21 @@ import { runChecks } from "../run/run.js";
 import { loadScenarios } from "../run/scenario.js";
 import { checkMap, inspectStore } from "../run/tools.js";
 import { RunError } from "../scan/errors.js";
-import { HELP_TEXT, type InspectArgs, type MapCheckArgs, parseCommand } from "./args.js";
+import {
+  HELP_TEXT,
+  type InitArgs,
+  type InspectArgs,
+  type MapCheckArgs,
+  parseCommand,
+} from "./args.js";
 import { formatMapCheck, formatReport } from "./format.js";
+import { resolveRun } from "./resolve.js";
 
 export interface Io {
   readonly out: (text: string) => void;
   readonly err: (text: string) => void;
+  /** Asks the developer one question; absent when nobody can answer. */
+  readonly ask?: Ask;
 }
 
 function packageVersion(): string {
@@ -75,6 +94,43 @@ async function mapCheck(args: MapCheckArgs, io: Io): Promise<number> {
   return checks.some((check) => check.status === "stale") ? 1 : 0;
 }
 
+function presetOf(args: InitArgs): Preset {
+  const preset: { -readonly [K in keyof Answers]?: Answers[K] } = {};
+  if (args.mode !== null) preset.mode = args.mode;
+  if (args.url !== null) preset.url = args.url;
+  if (args.countries !== null) preset.countries = args.countries;
+  if (args.customer !== null) preset.customerType = args.customer;
+  if (args.languages !== null) preset.languages = args.languages;
+  if (args.payments !== null) preset.paymentMethods = args.payments;
+  if (args.stage !== null) preset.stage = args.stage;
+  if (args.vatRegistered !== null) preset.vatRegistered = args.vatRegistered;
+  if (args.confirmPermission) preset.permissionConfirmed = true;
+  return preset;
+}
+
+/** Writes meyar.config.yaml after at most eight questions; --defaults asks none. */
+async function init(args: InitArgs, io: Io): Promise<number> {
+  const file = path.resolve(args.out);
+  if (fs.existsSync(file) && !args.force) {
+    io.err(`${args.out} already exists. Edit it, or run meyar init --force to ask again.\n`);
+    return 2;
+  }
+  const detected = detectProject(args.dir);
+  const ask = args.defaults ? null : (io.ask ?? null);
+  const answers = await interview(detected, presetOf(args), ask);
+  const today = new Date().toISOString().slice(0, 10);
+  const config = buildConfig(answers, today);
+  fs.writeFileSync(file, renderConfig(config, detected));
+  io.out(
+    `Wrote ${args.out}.${
+      detected.filesScanned > 0
+        ? ` Looked at ${detected.filesScanned} project files; nothing left this machine.`
+        : ""
+    }\nNext: meyar run${config.target?.url === undefined ? " <address>" : ""}\n`,
+  );
+  return 0;
+}
+
 /** Runs the command and returns the exit code: 0 nothing failed, 1 a rule failed, 2 it could not start. */
 export async function main(argv: readonly string[], io: Io): Promise<number> {
   const command = parseCommand(argv);
@@ -94,20 +150,17 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
   try {
     if (command.command === "inspect") return await inspect(command.args, io);
     if (command.command === "map-check") return await mapCheck(command.args, io);
+    if (command.command === "init") return await init(command.args, io);
     const { args } = command;
-    const pack = loadPack(path.resolve(args.pack));
+    const { url, pack, profile } = resolveRun(args);
     const map = loadMap(path.resolve(args.map));
     const scenarios = loadScenarios(path.resolve(args.scenarios));
     const report = await runChecks({
-      storeUrl: args.url,
+      storeUrl: url,
       pack,
       map,
       scenarios,
-      profile: {
-        countries: args.countries ?? pack.countries,
-        stage: args.stage,
-        flags: args.flags,
-      },
+      profile,
       version: packageVersion(),
       maxMinutes: args.maxMinutes ?? undefined,
       sandbox: args.sandbox,
@@ -128,8 +181,15 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const lines = readline.createInterface({ input: process.stdin, output: process.stderr });
   process.exitCode = await main(process.argv.slice(2), {
     out: (text) => process.stdout.write(text),
     err: (text) => process.stderr.write(text),
+    ask: (prompt) =>
+      new Promise((resolve) => {
+        lines.question(prompt, resolve);
+        lines.once("close", () => resolve(""));
+      }),
   });
+  lines.close();
 }

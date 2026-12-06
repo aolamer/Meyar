@@ -14,6 +14,7 @@ export type { Severity };
 /** Fixed codes only: a reason never carries text from a store, a map or a model. */
 export type Reason =
   | "not_in_profile"
+  | "out_of_scope"
   | "not_mapped"
   | "page_not_reached"
   | "blocked_by_safety"
