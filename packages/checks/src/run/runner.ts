@@ -60,6 +60,46 @@ async function withinDeadline<T>(work: Promise<T>, deadline: number): Promise<T 
   }
 }
 
+/**
+ * The deadline of the step in flight. A step that works through several values (a phone number in each of its forms)
+ * gives the step limit again after each one it finishes: a step that keeps finishing its parts is not stuck. The deadline
+ * of the whole run is never moved.
+ */
+interface StepClock {
+  deadline: number;
+  renew(): void;
+}
+
+function stepClockFor(input: RunnerInput): StepClock {
+  const limit = input.stepLimitMs;
+  const clock: StepClock = {
+    deadline: limit === undefined ? input.deadline : Math.min(input.deadline, Date.now() + limit),
+    renew() {
+      if (limit !== undefined) clock.deadline = Math.min(input.deadline, Date.now() + limit);
+    },
+  };
+  return clock;
+}
+
+/** `withinDeadline` for a deadline that can move while the work runs. */
+async function withinStep<T>(work: Promise<T>, clock: StepClock): Promise<T | typeof TIME_CAP> {
+  let timer: NodeJS.Timeout | undefined;
+  const expired = new Promise<typeof TIME_CAP>((resolve) => {
+    const arm = (): void => {
+      const remaining = clock.deadline - Date.now();
+      if (remaining <= 0) resolve(TIME_CAP);
+      else timer = setTimeout(arm, remaining);
+    };
+    arm();
+  });
+  try {
+    return await Promise.race([work, expired]);
+  } finally {
+    clearTimeout(timer);
+    work.catch(() => undefined);
+  }
+}
+
 type StepResult =
   | {
       readonly ok: true;
@@ -314,6 +354,7 @@ async function fillContactStep(
   surface: Surface,
   gate: ActionGate,
   step: Step,
+  clock: StepClock,
 ): Promise<StepResult> {
   const plan: Array<{ id: string; values: string[]; placeholder: string }> = [];
   if (step.target === "phone") {
@@ -367,15 +408,27 @@ async function fillContactStep(
     let rejected = 0;
     try {
       for (const value of values) {
+        const began = Date.now();
         await surface.fill(handle, value);
+        const filled = Date.now();
         await surface.leaveField(handle);
+        const left = Date.now();
         const verdict = await surface.rejects(handle, errorOf(input.map.elements[id]));
+        debugLog(
+          `${id}: filled in ${filled - began} ms, left in ${left - filled} ms, read in ${Date.now() - left} ms`,
+        );
         if (verdict === null) return failed(id, "the field's error element could not be read");
         if (verdict) rejected += 1;
+        clock.renew();
       }
-      await surface.clear(handle);
     } catch (error) {
       return failed(id, "the field could not be filled", error);
+    }
+    try {
+      // Emptying the field is a courtesy: the next fill empties it anyway, and the field may have scrolled away.
+      await surface.clear(handle);
+    } catch (error) {
+      debugLog(`${id}: the field was left as it was typed`, error);
     }
     readings.push([id, rejected]);
   }
@@ -392,6 +445,7 @@ async function runStep(
   surface: Surface,
   gate: ActionGate,
   step: Step,
+  clock: StepClock,
 ): Promise<StepResult> {
   if (step.verb === "open") {
     let url: URL;
@@ -413,7 +467,7 @@ async function runStep(
   }
   if (step.verb === "search") return searchStep(input, surface, gate, step);
   if (step.verb === "sort") return sortStep(input, surface, gate, step);
-  if (step.verb === "fill_contact") return fillContactStep(input, surface, gate, step);
+  if (step.verb === "fill_contact") return fillContactStep(input, surface, gate, step, clock);
   const id = VERB_ELEMENT[step.verb];
   if (id === undefined) return failed(null);
   const clicked = await clickMapped(
@@ -456,8 +510,9 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
       steps.push(record({ outcome: "skipped", element: null, reason: null }));
       continue;
     }
+    const clock = stepClockFor(input);
     const work = (async (): Promise<StepResult> => {
-      const result = await runStep(input, surface, gate, step);
+      const result = await runStep(input, surface, gate, step, clock);
       if (result.ok) {
         const safety = await surface.checkSafety();
         if (safety.departure !== null) {
@@ -496,13 +551,9 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
       }
       return result;
     })();
-    const stepDeadline =
-      input.stepLimitMs === undefined
-        ? input.deadline
-        : Math.min(input.deadline, Date.now() + input.stepLimitMs);
-    const result = await withinDeadline(work, stepDeadline);
+    const result = await withinStep(work, clock);
     if (result === TIME_CAP) {
-      if (stepDeadline < input.deadline && Date.now() < input.deadline) {
+      if (clock.deadline < input.deadline && Date.now() < input.deadline) {
         // The step was too slow, not the run: it failed, and the scenario stops there.
         debugLog(`${scenario.id}#${index} ${step.verb} took longer than the step limit`);
         blocking = { kind: "failed" };

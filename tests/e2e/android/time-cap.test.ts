@@ -44,10 +44,16 @@ describe("the time cap on the emulator", () => {
     const seconds = (Date.now() - started) / 1000;
 
     expect(report.timedOut).toBe(true);
+    // The step that was running when the cap came is recorded as the cap's, and the steps after it are skipped.
+    expect(
+      report.steps.some((step) => step.outcome === "time_cap" && step.reason === "time_cap"),
+    ).toBe(true);
     expect(report.results.some((result) => result.status === "could_not_test")).toBe(true);
-    const capped = report.results.filter((result) => result.reason === "time_cap");
-    expect(capped.length).toBeGreaterThan(0);
-    for (const result of capped) expect(result.status).toBe("could_not_test");
+    // A rule that needed a screen the run never reached says time_cap; one that another screen of the run blocked first
+    // keeps that screen's reason. Either way it is could_not_test, never a pass or a fail it did not earn.
+    for (const result of report.results.filter((item) => item.reason === "time_cap")) {
+      expect(result.status).toBe("could_not_test");
+    }
     // About two minutes: the one-minute cap plus the step in flight when it runs out.
     expect(seconds).toBeLessThan(150);
 

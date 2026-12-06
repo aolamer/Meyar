@@ -191,6 +191,54 @@ describe("the step limit", () => {
   });
 });
 
+describe("the step limit of a step that works through several values", () => {
+  /** A fill that takes `ms` of real time, as a slow emulator does. */
+  class SlowFill extends AndroidSurface {
+    static ms = 0;
+    override async fill(
+      handle: Parameters<AndroidSurface["fill"]>[0],
+      text: string,
+    ): Promise<void> {
+      await new Promise<void>((resolve) => setTimeout(resolve, SlowFill.ms));
+      return super.fill(handle, text);
+    }
+  }
+
+  function slowRig(ms: number): { readonly device: FakeDevice; readonly surface: AndroidSurface } {
+    SlowFill.ms = ms;
+    const device = createFakeDevice(graph);
+    const surface = new SlowFill({
+      adb: device.adb,
+      app: APP,
+      clock: fakeClock(),
+      wait: () => Promise.resolve(),
+    });
+    return { device, surface };
+  }
+
+  it("gives the limit again after each value, so four forms of a phone take longer than one limit in all", async () => {
+    const { device, surface } = slowRig(60);
+    const started = Date.now();
+    const outcome = await play("contact-phone", { surface, stepLimitMs: 150 });
+
+    expect(outcome.steps.map((step) => step.outcome)).toEqual(["done", "done"]);
+    expect(typedValues(device).length).toBeGreaterThan(2);
+    // More than one limit went by in all: the step was not cut, because every value finished inside its own limit.
+    expect(Date.now() - started).toBeGreaterThan(150);
+    expectNoDisallowedCalls(device);
+  });
+
+  it("still cuts a single value that takes longer than the limit", async () => {
+    const { device, surface } = slowRig(400);
+    const outcome = await play("contact-phone", { surface, stepLimitMs: 150 });
+
+    expect(outcome.steps.map((step) => step.outcome)).toEqual(["done", "failed"]);
+    expect(outcome.blocking).toEqual({ kind: "failed" });
+    await surface.close();
+    expectNoDisallowedCalls(device);
+  });
+});
+
 describe("the photos taken after a step", () => {
   it("never turn a step that worked into a failed one, however long they take", async () => {
     const { device, surface } = rig();

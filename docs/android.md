@@ -176,8 +176,9 @@ Options that matter here: `--serial emulator-5554` to choose an emulator when se
 `--no-sandbox` and `--headed` have no meaning on Android and are refused.
 
 **The time cap is 15 minutes by default**, not the 5 minutes of a web run. Change it with `--max-minutes`, from 1 to
-120. Each step is limited to 30 seconds. A run that reaches the cap still writes its reports; each unfinished check
-says `time cap` as its reason.
+120. Each step is limited to 30 seconds; a step that types several values (a phone number in each of its forms, the
+parts of an address) gets the 30 seconds again after each value. A run that reaches the cap still writes its reports;
+a check that needed a screen the run did not reach says `time cap` as its reason.
 
 ### Exit codes
 

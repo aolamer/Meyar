@@ -396,6 +396,14 @@ export class AndroidSurface implements Surface {
     debugLog(
       `listIsPartial: container ${frame?.className ?? "?"} ${frame?.resourceId ?? ""} ${JSON.stringify(frame?.bounds)}, ${nodes.length} lines, last line bottom ${Math.max(0, ...nodes.map((node) => node.bounds.bottom))}, ends on screen ${ends}`,
     );
+    const siblings = found.snapshot.nodes.filter(
+      (node) => node.package === this.#app && node.resourceId === found.node.resourceId,
+    );
+    debugLog(
+      `listIsPartial: ${found.snapshot.nodes.length} nodes in the dump, ${siblings.length} like this line, tops ${siblings
+        .map((node) => node.bounds.top)
+        .join(",")}`,
+    );
     if (ends) return false;
     const before = found.snapshot;
     let verdict: boolean | null;
@@ -623,7 +631,15 @@ export class AndroidSurface implements Surface {
       (node) => node.resourceId === target.resourceId && node.className === target.className,
     );
     const node = nearest(matches, target.bounds);
-    if (node === undefined) throw new Error("the field is not on the screen");
+    if (node === undefined) {
+      debugLog(
+        `the field ${target.resourceId} was at ${JSON.stringify(target.bounds)}; the dump has ${snapshot.nodes.length} nodes and these fields: ${snapshot.nodes
+          .filter((item) => item.package === this.#app && roleOf(item) === "textbox")
+          .map((item) => `${item.resourceId}@${item.bounds.top}`)
+          .join(",")}`,
+      );
+      throw new Error("the field is not on the screen");
+    }
     if (node.package !== this.#app) throw new Error("the field is not in the app");
     if (node.password) throw new Error("a password field is never typed into");
     if (roleOf(node) !== "textbox") throw new Error("the node is not a text field");
