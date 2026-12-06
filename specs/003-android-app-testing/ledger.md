@@ -281,3 +281,11 @@ refusals, the journey refusals). Decisions: `android.app` and `android.backend` 
 filled from the map's Android slots in memory (the approved text is unchanged); an undefined slot stops the run before the device is touched. The terminal header
 keeps the order the report tests assert (`Platform: ...` first); the contract's sample order differs and is only a sample. `map-check` and `inspect` still refuse
 `--platform` until T065.
+
+## The Android outline and the map check on the fake device (T062, T064) (2026-12-06)
+
+`android/outline.ts` builds the outline of one settled snapshot (visible nodes of the app only, 200 at most, control and direction characters removed from every string,
+the shortest `find` and its match count); `formatAndroidOutline` prints the section 5 layout with text and label as JSON strings, so a quote in the app's own text cannot
+leave its line. Words of nodes that are off the screen or of another package are blanked before labels are found, because a label falls back to sibling texts.
+Gap seen, not changed: `resolveElement` does not check that a `field` entry points at a text box; the action gate refuses to type into anything else, and the label guard
+usually fails first, but a button whose label has a field word would resolve as a field and be refused at typing, not marked stale.

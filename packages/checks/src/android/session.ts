@@ -20,6 +20,7 @@ import { centre, DumpError, hasArea } from "./dump.js";
 import { labelBefore, roleOf, toFacts } from "./facts.js";
 import { candidateOf, resolveFind } from "./find.js";
 import { checkForeground, recover } from "./foreground.js";
+import { buildOutline } from "./outline.js";
 import { detectPaymentOnScreen } from "./payment.js";
 import {
   type Clock,
@@ -465,9 +466,16 @@ export class AndroidSurface implements Surface {
     }
   }
 
-  /** The outline for `inspect` comes with a later task; until then the Android surface offers none. */
+  /** The outline of the settled screen. Reads only: no input is sent and the epoch does not move. */
   async outline(): Promise<OutlineItem[]> {
-    return [];
+    if (this.#closed) return [];
+    try {
+      const snapshot = await this.#settled();
+      return snapshot === null ? [] : buildOutline(snapshot, this.#app);
+    } catch (error) {
+      if (isReadError(error)) return [];
+      throw error;
+    }
   }
 
   async environment(): Promise<Environment | null> {

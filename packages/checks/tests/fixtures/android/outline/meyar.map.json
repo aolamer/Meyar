@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "android": {
+    "elements": {
+      "checkout.total": { "screen": "checkout", "find": { "id": "summary_total_value" } },
+      "checkout.vat": { "screen": "checkout", "find": { "id": "summary_vat_value" } },
+      "checkout.mobile": { "screen": "checkout", "find": { "id": "field_mobile" } },
+      "checkout.shipping": { "screen": "checkout", "find": { "text": "6.75" } },
+      "payments.mada": { "screen": "checkout", "find": { "text": "مدى" } },
+      "checkout.fees": { "screen": "checkout", "state": "absent", "confirmed": "2026-12-06" },
+      "checkout.city": { "screen": "checkout", "find": { "id": "btn_continue" } }
+    }
+  }
+}

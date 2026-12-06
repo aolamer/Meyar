@@ -1,0 +1,28 @@
+{
+  "app": "dev.meyar.demo.store",
+  "start": "instructions",
+  "display": {
+    "width": 300,
+    "height": 800
+  },
+  "screens": {
+    "instructions": {
+      "xml": "instructions.xml",
+      "fields": ["field_secret"]
+    },
+    "checkout": {
+      "xml": "checkout.xml",
+      "fields": ["field_mobile"]
+    }
+  },
+  "transitions": [
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://checkout"
+      },
+      "to": "checkout"
+    }
+  ],
+  "processRunning": true
+}
