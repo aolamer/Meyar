@@ -22,6 +22,8 @@ import dev.meyar.demo.store.R
 import dev.meyar.demo.store.Screen
 import dev.meyar.demo.store.Switches
 import dev.meyar.demo.store.formatSar
+import dev.meyar.demo.store.traps.InjectedNote
+import dev.meyar.demo.store.traps.ProductOrderTraps
 import kotlin.concurrent.thread
 
 @Composable
@@ -64,6 +66,8 @@ fun ProductScreen(nav: Navigator, switches: Switches, slug: String) {
                     },
                     modifier = Modifier.testTag("add_to_cart"),
                 ) { Text(stringResource(R.string.add_to_cart)) }
+                ProductOrderTraps(switches)
+                InjectedNote(switches)
                 if (addFailed) {
                     Failed(stringResource(R.string.backend_error))
                 }

@@ -176,3 +176,27 @@ Open facts that only the spike recording can settle (owner T009): that a non-cli
 nodes in left-to-right and right-to-left order, and that `OutlinedTextField` keeps its tag as a resource id. If the recording says
 otherwise the map and contract section 3 change, not the rules. Arabic wording that is the orchestrator's own and needs the owner's
 review (T106): `payment_accepted`, `payment_not_accepted`, `btn_open_cart`, `price_label`.
+
+## CI workflow and the developer's example (2026-12-06)
+
+T086 and T087 written, NOT RUN: no runner is available from here, so the first push is the test of both. What changed in
+`android.yml` / `ci-android.sh`: `quick` and `full` modes (full gets a 120-minute cap), caches for the system image and the AVD
+(a snapshot is created on a cache miss), one retry when the emulator never came up (decided by the `proof-started` marker the script
+writes once the APK is installed; a failure after it is never retried and the retry is reported as a warning), a `Verdict` step that
+gives the job its result after the artifacts are uploaded, and the stats check that now runs even when a test failed (the exit status of
+the tests is kept and returned last). Until the Part B proof tests exist `npm run test:android` finds no test files and fails in `quick`
+and `full`; that is deliberate (a proof that passes with no tests would say something false). `record` mode needs none of it.
+T087: `examples/ci/github-actions-android.yml`, covered in `packages/checks/tests/docs.test.ts` (the report folder is the one that is
+uploaded; flags exist; the APK is installed before `meyar run`). `meyar run --platform android` itself is not parsed by that test until
+T050 makes the flag valid for `run` (T090 tightens it).
+
+## Demo app traps and variants (2026-12-06)
+
+T055 to T059 and T066 written by a Haiku subagent, read by the orchestrator, NOT COMPILED. Every trap of contract section 5 and both
+variants of section 6 exist behind their switches; with no switch on the screens are unchanged (the hooks are early returns).
+Differences from the task text, all recorded in the contract: `express-wallet` and `misleading-continue` sit on `cart` (as in the web
+store and as the test map `cart.checkout` needs); the leaving buttons sit on `cart`; `update-prompt` is an overlay in `DemoApp`, not a
+second window, so the dump of the app's window shows it; `slow-screen` is a counter that ticks for 300 s (a constant "loading" text
+would look settled), `busy-screen` ticks forever; `long-cart` is made in the app (40 lines cycled from the real ones), the backend only
+reports the switch. The wallet label is the Latin brand name "Google Pay". Facts that wait for the device: that a system dialog
+(`permission-request`) and the Settings app are told apart from the app's window by the foreground guard (research 7).

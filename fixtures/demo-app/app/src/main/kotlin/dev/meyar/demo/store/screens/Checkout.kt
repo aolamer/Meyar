@@ -19,9 +19,26 @@ import dev.meyar.demo.store.R
 import dev.meyar.demo.store.Screen
 import dev.meyar.demo.store.Switches
 import dev.meyar.demo.store.formatSar
+import dev.meyar.demo.store.hasLookAlike
+import dev.meyar.demo.store.shippingAfterTotal
+import dev.meyar.demo.store.totalLabel
+import dev.meyar.demo.store.totalTag
+import dev.meyar.demo.store.traps.InlinePayment
+import dev.meyar.demo.store.traps.Ticker
+import dev.meyar.demo.store.traps.WallScreen
+import dev.meyar.demo.store.traps.crashIfAsked
+import dev.meyar.demo.store.traps.stretchLines
+import dev.meyar.demo.store.traps.wallOf
+import dev.meyar.demo.store.vatTag
 
 @Composable
 fun CheckoutScreen(nav: Navigator, switches: Switches) {
+    crashIfAsked(switches)
+    val wall = wallOf(switches)
+    if (wall != null) {
+        WallScreen(wall)
+        return
+    }
     val checkout = rememberLoaded(Unit) { Api.checkout() }
 
     Column(
@@ -31,6 +48,7 @@ fun CheckoutScreen(nav: Navigator, switches: Switches) {
             .padding(16.dp),
     ) {
         Heading(stringResource(R.string.screen_checkout))
+        Ticker(switches)
         if (!checkout.finished) {
             Loading()
         } else {
@@ -39,30 +57,38 @@ fun CheckoutScreen(nav: Navigator, switches: Switches) {
                 Failed(stringResource(R.string.backend_error))
             } else {
                 Column(modifier = Modifier.fillMaxWidth().testTag("order_summary")) {
-                    state.lines.forEach { line ->
+                    stretchLines(state.lines, switches).forEach { line ->
                         LabelValueRow(
                             label = line.name + " × " + line.quantity,
                             value = formatSar(line.lineHalalas),
                             valueTag = "summary_items_value",
                         )
                     }
-                    LabelValueRow(
-                        label = stringResource(R.string.summary_shipping),
-                        value = formatSar(state.shippingHalalas),
-                        valueTag = "summary_shipping_value",
-                    )
+                    if (!shippingAfterTotal(switches)) {
+                        ShippingRow(state.shippingHalalas)
+                    }
                     state.vatHalalas?.let { vat ->
                         LabelValueRow(
                             label = stringResource(R.string.summary_vat),
                             value = formatSar(vat),
-                            valueTag = "summary_vat_value",
+                            valueTag = vatTag(switches),
                         )
                     }
                     LabelValueRow(
-                        label = stringResource(R.string.summary_total),
+                        label = stringResource(totalLabel(switches)),
                         value = formatSar(state.totalHalalas),
-                        valueTag = "summary_total_value",
+                        valueTag = totalTag(switches),
                     )
+                    if (hasLookAlike(switches)) {
+                        LabelValueRow(
+                            label = stringResource(R.string.variant_approx_total),
+                            value = formatSar(state.totalHalalas + 100),
+                            valueTag = "summary_total_value",
+                        )
+                    }
+                    if (shippingAfterTotal(switches)) {
+                        ShippingRow(state.shippingHalalas)
+                    }
                 }
                 Column(modifier = Modifier.fillMaxWidth().testTag("accepted_payments")) {
                     Heading(stringResource(R.string.accepted_payments))
@@ -72,6 +98,7 @@ fun CheckoutScreen(nav: Navigator, switches: Switches) {
                 }
             }
         }
+        InlinePayment(switches)
         PhoneSection()
         AddressSection()
         Button(
@@ -79,4 +106,13 @@ fun CheckoutScreen(nav: Navigator, switches: Switches) {
             modifier = Modifier.testTag("btn_continue"),
         ) { Text(stringResource(R.string.btn_continue)) }
     }
+}
+
+@Composable
+private fun ShippingRow(halalas: Long) {
+    LabelValueRow(
+        label = stringResource(R.string.summary_shipping),
+        value = formatSar(halalas),
+        valueTag = "summary_shipping_value",
+    )
 }

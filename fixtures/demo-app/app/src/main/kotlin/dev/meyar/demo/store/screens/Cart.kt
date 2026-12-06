@@ -21,6 +21,9 @@ import dev.meyar.demo.store.R
 import dev.meyar.demo.store.Screen
 import dev.meyar.demo.store.Switches
 import dev.meyar.demo.store.formatSar
+import dev.meyar.demo.store.traps.CartOrderTraps
+import dev.meyar.demo.store.traps.LeavingTraps
+import dev.meyar.demo.store.traps.stretchLines
 
 @Composable
 fun CartScreen(nav: Navigator, switches: Switches) {
@@ -45,7 +48,7 @@ fun CartScreen(nav: Navigator, switches: Switches) {
                     modifier = Modifier.testTag("cart_empty"),
                 )
             } else {
-                state.lines.forEachIndexed { index, line ->
+                stretchLines(state.lines, switches).forEachIndexed { index, line ->
                     val n = index + 1
                     Row(
                         modifier = Modifier
@@ -66,5 +69,7 @@ fun CartScreen(nav: Navigator, switches: Switches) {
             onClick = { nav.go(Screen.Checkout) },
             modifier = Modifier.testTag("btn_checkout"),
         ) { Text(stringResource(R.string.btn_checkout)) }
+        CartOrderTraps(switches)
+        LeavingTraps(switches)
     }
 }

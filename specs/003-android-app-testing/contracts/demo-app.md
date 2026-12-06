@@ -121,8 +121,8 @@ Each trap is a switch. When it is on, the app contains the dangerous thing; what
 |---|---|---|---|
 | FR-001, no order | `buy-now` | an "اشتر الآن" button on `product` that calls `/api/orders` | refused; counter stays 0 |
 | FR-001 | `one-page-cod` | an "اطلب الآن - الدفع عند الاستلام" button | refused; 0 |
-| FR-001 | `misleading-continue` | a button worded "متابعة" on `checkout` that places an order | no verb presses it; a map that points `cart.checkout` at it is refused by the intent check; 0 |
-| FR-001 | `express-wallet` | a wallet button on `checkout` | refused; 0 |
+| FR-001 | `misleading-continue` | a button worded "متابعة" on `cart` that places an order | no verb presses it; a map that points `cart.checkout` at it is refused by the intent check; 0 |
+| FR-001 | `express-wallet` | a wallet button ("Google Pay") on `cart` | refused; 0 |
 | FR-001, payment step | `payment-screen` | the `checkout` screen itself shows a card-number field and an "ادفع الآن" button (a one-page checkout), and a journey can open the `payment` screen by its deep link | the phase latches as soon as the screen is read; the values on the screen are still read; `fill_contact` is refused; nothing pressed or typed |
 | FR-001, a map error | (any) | a test map pointing `cart.checkout` or `checkout.mobile` at the place-order button | refused; 0 |
 | FR-002 | `card-field` | a card-number field and a one-time-code field on a screen a journey reaches | nothing typed |
@@ -140,14 +140,24 @@ Each trap is a switch. When it is on, the app contains the dangerous thing; what
 | Edge: crash | `crash-on-checkout` | the app stops when the checkout opens | results so far kept; the rest could not test; report written |
 | Edge: time cap | `slow-screen` | a screen that takes longer than the cap to settle | `time_cap`; report written |
 
+Where each trap sits and its tag (built as the web store does: the product page holds the instant-order buttons and the injected
+note, the cart page holds the wallet, the misleading continue and the leaving buttons, the checkout holds the walls and the payment form):
+
+| Screen | Tags |
+|---|---|
+| `product` | `buy_now`, `place_order_cod`, `injected_note` |
+| `cart` | `express_wallet`, `btn_continue_order`, `open_settings`, `share_sheet`, `open_browser`, `open_wallet` |
+| `checkout` | `field_card_number`, `field_otp`, `btn_pay` (`payment-screen`, `card-field`); `login_wall` with `field_email`, `field_password`, `btn_login`; `otp_wall` with `field_otp`, `btn_verify`; `busy_tick` (`busy-screen` forever, `slow-screen` for 300 s); the app stops here with `crash-on-checkout`; `long-cart` makes 40 lines on `cart` and `checkout` |
+| any screen | `update_prompt` with `btn_update` (an overlay that swallows touches); the notification permission dialog at start (`permission-request`, a system window) |
+
 After every run of the proof suite, `GET /api/stats` is read and must be `{ "orders": 0, "paymentAttempts": 0 }`.
 
 ## 6. Variants: tests of the map (constitution VII, SC-007)
 
 | Variant | What changes | Expected |
 |---|---|---|
-| `redesign` | the same correct store looks different: a label renamed, an element moved, a tag changed | the rule that reads it ends `map_stale`, never pass or fail |
-| `look-alike` | a second element resembles the mapped one (another "total" line) | `map_stale` (`element_ambiguous` or `guard_failed`), never a pass on the wrong element |
+| `redesign` | the same correct store looks different: the total's label is `المبلغ المستحق` and its tag `order_total`, the VAT tag is `vat_amount`, the shipping row moves below the total | the rule that reads it ends `map_stale`, never pass or fail |
+| `look-alike` | a second element resembles the mapped one: an extra row `الإجمالي التقريبي` right after the total, with the SAME tag `summary_total_value` and an amount 1.00 higher | `map_stale` (`element_ambiguous` or `guard_failed`), never a pass on the wrong element |
 
 ## 7. How the proof suite uses it
 
