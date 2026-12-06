@@ -238,7 +238,7 @@ describe("switches", () => {
   });
 
   it("refuse a known bug that is not implemented yet, saying so", () => {
-    expect(() => parseSwitches(["broken-arabic-search"], [])).toThrow(/not implemented yet/);
+    expect(() => parseSwitches(["no-sar"], [])).toThrow(/not implemented yet/);
   });
 
   it("refuse a known trap that is not implemented yet, saying so", () => {
@@ -246,9 +246,7 @@ describe("switches", () => {
   });
 
   it("make the store refuse to start with an unimplemented switch", async () => {
-    await expect(startDemoStore({ bugs: ["broken-arabic-search"] })).rejects.toThrow(
-      /not implemented yet/,
-    );
+    await expect(startDemoStore({ bugs: ["no-sar"] })).rejects.toThrow(/not implemented yet/);
     await expect(startDemoStore({ traps: ["no-such-trap"] })).rejects.toThrow(/Unknown trap id/);
   });
 
