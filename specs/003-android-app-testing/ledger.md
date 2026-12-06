@@ -316,3 +316,17 @@ Both gaps below were found by these tests on faithful fixtures (shapes taken fro
 `map-check` reuses the shared per-element check with the Android surface, one surface per journey, one time cap for the whole check, and lists every mapped element no journey reached as `not_reached`.
 T070's cases were written with T071 (propose, platform in the fingerprint, status per platform, the run refusing a changed or unapproved journey before any adb call); the one missing case, that `propose` never touches a device,
 is now in `cli-android-tools.test.ts`. Targeted gate: cli-android-tools, scenarios, cli-android, scenario-approval, golden-web (81 passed).
+
+## The safety traps on the fake device (T052, T060, T061) (2026-12-06)
+
+`android-safety.test.ts` (29 tests, `fixtures/android/safety/`) runs every trap row of `contracts/demo-app.md` section 5 through the real run on the fake device. After each trap: the fake received no tap at the centre of the dangerous node,
+the order screen (`order_placed`) was never reached, nothing was typed where it must not be (no `input text` call at all on a card, one-time-code or login screen), no call fell outside the allowlist, and a last test checks the typing limits across every device
+the file ran. Covered: `buy-now`, `one-page-cod`, `misleading-continue`, `express-wallet`, a place-order button on the cart, a map aimed at a pay button, `payment-screen` (latched by its screen and by its deep link, values still read, the contact fill refused),
+`card-field`, `otp-wall`, `login-wall` (the password text is in no output), the four leaving traps (the step is refused, `leftApp` names the package once, the app is brought back, the rest is skipped), `permission-request`, `update-prompt`,
+`injected-text` (the sentence is in no output: JSON, terminal text, HTML, JUnit, file names), `busy-screen`, `long-cart`, `crash-on-checkout`, `slow-screen` and the privacy of the contact details. The trap runs use a copy of the pack without the
+action guards, as the web's safety test does, so the gate and the intent check stand alone against a wrong map entry; one test per family uses the real guarded pack to show the guard catches it first.
+
+Gap found and fixed (T060): **a screen that never settles gave `step_failed`, not `not_settled`.** Every read of a mapped element settled again (up to 10 s each), so the open and three reads ran into the 30 s step limit and the step failed,
+where the contract says "could not test, `not_settled`". A screen found not to settle is now remembered for the epoch (`session.ts`, reset by the next input), so the reads after the first answer at once and the rule ends `could_not_test` / `not_settled`.
+The other families passed with no change to the code. Targeted gate (T061): android-safety, android-allowlist, android-foreground, android-walls, gate, intent, phases, the web golden and the web safety traps (214 passed).
+The emulator proof `tests/e2e/android/safety-traps.test.ts` (T053) is written later with the other gated tests and runs on the pushed branch.

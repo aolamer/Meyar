@@ -1,0 +1,4 @@
+<hierarchy rotation="0"><node text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="dev.meyar.demo.store" bounds="[0,0][1080,2400]">
+<node text="يجب تحديث التطبيق للمتابعة" resource-id="update_text" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,800][1020,900]" />
+<node text="تحديث" resource-id="btn_update" class="android.widget.Button" package="dev.meyar.demo.store" clickable="true" bounds="[60,1000][1020,1100]" />
+</node></hierarchy>

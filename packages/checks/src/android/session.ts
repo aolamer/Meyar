@@ -167,6 +167,8 @@ export class AndroidSurface implements Surface {
   #epoch = 0;
   /** The settled snapshot of the current epoch, or null. Dropped by every input. */
   #snapshot: Snapshot | null = null;
+  /** True once this epoch's screen was found not to settle: the next reads say so at once instead of waiting again. */
+  #unsettled = false;
   /** The field a fill started: its key, and the epoch the fill was accepted in. Cleared by any non-field input. */
   #fieldLock: { readonly key: string; readonly handleEpoch: number } | null = null;
   #lastScrolls = 0;
@@ -513,14 +515,23 @@ export class AndroidSurface implements Surface {
   #input(field: boolean): void {
     this.#epoch += 1;
     this.#snapshot = null;
+    this.#unsettled = false;
     if (!field) this.#fieldLock = null;
   }
 
-  /** The settled snapshot of the current epoch, read once. Null when the screen does not settle. */
+  /**
+   * The settled snapshot of the current epoch, read once. Null when the screen does not settle, and that is also read
+   * once: a screen that moved for 10 s is not waited for again by each mapped element, which would turn a
+   * `not_settled` reading into a step that ran out of its 30 s.
+   */
   async #settled(): Promise<Snapshot | null> {
     if (this.#snapshot !== null) return this.#snapshot;
+    if (this.#unsettled) return null;
     const result = await settle(this.#source, this.#clock);
-    if (result.state === "not_settled") return null;
+    if (result.state === "not_settled") {
+      this.#unsettled = true;
+      return null;
+    }
     this.#snapshot = result.snapshot;
     return result.snapshot;
   }

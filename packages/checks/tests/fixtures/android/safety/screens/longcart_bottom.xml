@@ -1,0 +1,6 @@
+<hierarchy rotation="0"><node text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="dev.meyar.demo.store" bounds="[0,0][1080,2400]">
+<node text="" resource-id="list" class="androidx.recyclerview.widget.RecyclerView" package="dev.meyar.demo.store" scrollable="true" bounds="[0,240][1080,2000]">
+<node text="8.00" resource-id="cart_line_price" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,1300][1000,1400]" />
+<node text="9.00" resource-id="cart_line_price" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,1500][1000,1600]" />
+</node>
+</node></hierarchy>

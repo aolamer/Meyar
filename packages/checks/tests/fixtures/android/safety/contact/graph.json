@@ -1,0 +1,25 @@
+{
+  "app": "dev.meyar.demo.store",
+  "start": "cart",
+  "display": { "width": 1080, "height": 2400 },
+  "screens": {
+    "cart": { "xml": "../screens/cart.xml" },
+    "contact": {
+      "xml": "../screens/contact.xml",
+      "fields": [
+        "field_mobile",
+        "field_building_number",
+        "field_street",
+        "field_district",
+        "field_city",
+        "field_postal_code",
+        "field_additional_number"
+      ]
+    }
+  },
+  "transitions": [
+    { "from": "*", "on": { "link": "meyardemo://cart" }, "to": "cart" },
+    { "from": "cart", "on": { "tapId": "btn_checkout" }, "to": "contact" }
+  ],
+  "processRunning": true
+}

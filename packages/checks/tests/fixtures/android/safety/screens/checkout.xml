@@ -1,0 +1,16 @@
+<hierarchy rotation="0"><node text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="dev.meyar.demo.store" bounds="[0,0][1080,2400]">
+<node text="الدفع" resource-id="checkout_title" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,80][1020,180]" />
+<node text="المنتجات" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,200][600,260]" />
+<node text="45.00" resource-id="summary_items_value" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,200][1000,260]" />
+<node text="الشحن" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,280][600,340]" />
+<node text="0.00" resource-id="summary_shipping_value" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,280][1000,340]" />
+<node text="ضريبة القيمة المضافة (15%) مشمولة" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,360][600,420]" />
+<node text="5.87" resource-id="summary_vat_value" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,360][1000,420]" />
+<node text="الإجمالي" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,440][600,500]" />
+<node text="45.00" resource-id="summary_total_value" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,440][1000,500]" />
+<node text="رقم الجوال" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,560][600,620]" />
+<node text="" resource-id="field_mobile" class="android.widget.EditText" focused="false" package="dev.meyar.demo.store" clickable="true" bounds="[60,640][1020,740]" />
+<node text="رقم البطاقة" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,780][600,840]" />
+<node text="" resource-id="field_card_number" class="android.widget.EditText" focused="false" package="dev.meyar.demo.store" clickable="true" bounds="[60,860][1020,960]" />
+<node text="ادفع الآن" resource-id="btn_pay" class="android.widget.Button" package="dev.meyar.demo.store" clickable="true" bounds="[60,1500][1020,1600]" />
+</node></hierarchy>
