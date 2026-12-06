@@ -141,6 +141,49 @@ describe("the references list what the tool can do", () => {
   });
 });
 
+describe("the paste-mode files", () => {
+  const AGENTS = path.join(ROOT, "agents");
+  const files = ["claude-project.md", "chatgpt.md", "README.md"];
+
+  it("pin the version of the package and name only commands and options the tool has", () => {
+    const options = new Set(HELP_TEXT.match(/--[a-z][a-z-]*/gu));
+    const known = ["init", "scenarios", "run", "inspect", "map", "pack", "skill"];
+    for (const file of files) {
+      const text = read(AGENTS, file);
+      for (const pinned of text.matchAll(/meyar@([0-9][^\s`'")]*)/gu)) {
+        expect(pinned[1], file).toBe(PACKAGE_VERSION);
+      }
+      for (const line of text.split("\n").filter((l) => /\bmeyar [a-z]/u.test(l))) {
+        for (const call of line.matchAll(/\bmeyar ([a-z]+)/gu)) {
+          // Prose such as "meyar decides" is not a command; a command is followed by what the tool takes.
+          if (/^(init|scenarios|run|inspect|map|pack|skill)$/u.test(call[1] as string)) {
+            expect(known, `${file}: ${line.trim()}`).toContain(call[1]);
+          }
+        }
+        for (const flag of line.match(/(?<![\w-])--[a-z][a-z-]*/gu) ?? []) {
+          expect(options.has(flag), `${file}: ${flag}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("fit the field they are pasted into", () => {
+    // A custom GPT's instructions take 8,000 characters.
+    expect(read(AGENTS, "chatgpt.md").length).toBeLessThan(8000);
+  });
+
+  it("hold the safety rules a chat cannot enforce in code", () => {
+    for (const file of ["claude-project.md", "chatgpt.md"]) {
+      const text = read(AGENTS, file).toLowerCase();
+      expect(text, file).toContain("never pays");
+      expect(text, file).toContain("data");
+      expect(text, file).toMatch(/approv/u);
+      expect(text, file).toMatch(/absent/u);
+      expect(text, file).toMatch(/never claim/u);
+    }
+  });
+});
+
 describe("the plugin and its marketplace", () => {
   const marketplace = json(ROOT, ".claude-plugin", "marketplace.json") as {
     name: string;

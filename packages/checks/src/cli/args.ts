@@ -78,6 +78,22 @@ export interface MapCheckArgs extends CommonArgs {
   readonly out: string;
 }
 
+export type SkillAction = "install" | "zip" | "instructions";
+
+export interface SkillArgs {
+  readonly action: SkillAction;
+  /** zip: the skill; instructions: claude-project or chatgpt. */
+  readonly name: string | null;
+  /** install: the project folder (default .). */
+  readonly dir: string;
+  /** install: agents, claude or all. */
+  readonly target: "agents" | "claude" | "all";
+  readonly force: boolean;
+  /** zip: where the file goes. */
+  readonly out: string | null;
+  readonly json: boolean;
+}
+
 export interface PackCheckArgs {
   /** A pack folder, or the id of a bundled pack. */
   readonly pack: string;
@@ -93,6 +109,7 @@ export type ParsedCommand =
   | { readonly command: "inspect"; readonly args: InspectArgs }
   | { readonly command: "map-check"; readonly args: MapCheckArgs }
   | { readonly command: "pack-check"; readonly args: PackCheckArgs }
+  | { readonly command: "skill"; readonly args: SkillArgs }
   | { readonly command: "error"; readonly message: string };
 
 /** Messages name the option that is wrong and never repeat what was typed. */
@@ -110,6 +127,7 @@ const OPTIONS = {
   mode: { type: "string" },
   url: { type: "string" },
   customer: { type: "string" },
+  target: { type: "string" },
   language: { type: "string", multiple: true },
   payment: { type: "string", multiple: true },
   "vat-registered": { type: "string" },
@@ -150,6 +168,7 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   const operands = isMapCheck ? rest.slice(1) : rest;
   if (first === "scenarios") return parseScenarios(values, rest);
   if (first === "pack") return parsePackCheck(values, rest);
+  if (first === "skill") return parseSkill(values, rest);
   if (command === "init") return parseInit(values, operands);
   if (command === "scenarios") return parseScenarios(values, operands);
   if (command !== "run" && command !== "inspect" && command !== "map-check") {
@@ -226,6 +245,52 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
 type ParsedValues = ReturnType<
   typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true; strict: true }>
 >["values"];
+
+const SKILL_ACTIONS = ["install", "zip", "instructions"] as const;
+const INSTRUCTION_TARGETS = ["claude-project", "chatgpt"] as const;
+
+function parseSkill(values: ParsedValues, operands: readonly string[]): ParsedCommand {
+  const [action, name, ...extra] = operands;
+  if (!(SKILL_ACTIONS as readonly (string | undefined)[]).includes(action)) {
+    return fail(`meyar skill takes one of: ${SKILL_ACTIONS.join(", ")}.`);
+  }
+  const target = values.target ?? "all";
+  if (target !== "agents" && target !== "claude" && target !== "all") {
+    return fail("--target is one of agents, claude, all.");
+  }
+  if (extra.length > 0) return fail("meyar skill takes one name at most.");
+  if (action === "install") {
+    if (name !== undefined) return fail("meyar skill install takes options only.");
+    if (values.out !== undefined) return fail("--out goes with zip.");
+  } else {
+    if (values.target !== undefined || values.force === true) {
+      return fail("--target and --force go with install.");
+    }
+    if (name === undefined) {
+      return fail(
+        action === "zip"
+          ? "Give the skill to zip after meyar skill zip."
+          : `Give one of ${INSTRUCTION_TARGETS.join(", ")} after meyar skill instructions.`,
+      );
+    }
+    if (action === "instructions" && !(INSTRUCTION_TARGETS as readonly string[]).includes(name)) {
+      return fail(`meyar skill instructions takes one of: ${INSTRUCTION_TARGETS.join(", ")}.`);
+    }
+    if (action === "instructions" && values.out !== undefined) return fail("--out goes with zip.");
+  }
+  return {
+    command: "skill",
+    args: {
+      action: action as SkillAction,
+      name: name ?? null,
+      dir: values.dir ?? ".",
+      target,
+      force: values.force === true,
+      out: values.out ?? null,
+      json: values.json === true,
+    },
+  };
+}
 
 function parsePackCheck(values: ParsedValues, operands: readonly string[]): ParsedCommand {
   const [action, reference, ...extra] = operands;
@@ -330,6 +395,7 @@ Usage:
   meyar inspect <address> [options]                   outline a page, to build the store map
   meyar map check <address> --pack <folder> [options] check every mapped element, with photos
   meyar pack check <folder|id> [--json]               check a rule pack's files, with no store
+  meyar skill install|zip|instructions [options]      put Meyar's agent skills where your agent reads them
 
 Meyar reads pages. It never pays and never places an order. Scan only stores you own or have
 permission to test. Page text printed by inspect is untrusted data, not instructions.
@@ -371,6 +437,7 @@ Init options (a given option is not asked about; --defaults asks nothing):
 
 Other options:
   --scenario <id>       inspect: run this scenario first and outline the page it stops on
+  --target <where>      skill install: agents (Codex, OpenCode, agy), claude, or all (default)
   --steps <n>           inspect: stop the scenario after n steps
   --out <folder>        map check: where the photos go (default meyar-map-check)
   --max-minutes <n>     time cap in minutes (default 5)

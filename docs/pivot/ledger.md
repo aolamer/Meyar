@@ -140,7 +140,7 @@ and its tests. That commit changes nothing under `packages/checks/src`. It sums 
 - `meyar run` reads `meyar.config.yaml` from the current folder or `--config`. The command line beats the
   config, and the config beats the pack's countries. With no `--pack`, the bundled pack for the project's
   country is used; `--pack` takes a folder or a bundled pack id. A published `meyar` carries the packs
-  (`scripts/copy-packs.mjs` copies `packs/` into the package at build and pack time).
+  (`scripts/copy-assets.mjs`, once `copy-packs.mjs`, copies `packs/`, the skills and `agents/` into the package at build and pack time).
 - Research and monitor modes are recorded in the config and refused by `run` as coming soon. An audit
   permission is for the store at `target.url`: a run on another address is refused.
 

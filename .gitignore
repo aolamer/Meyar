@@ -14,5 +14,7 @@ coverage/
 *.tsbuildinfo
 .DS_Store
 
-# Copied from the repository's packs/ by the build; the source of truth is packs/
+# Copied from the repository by the build (packs/, plugins/meyar/skills/, agents/); those are the sources
 packages/checks/packs/
+packages/checks/skills/
+packages/checks/agents/

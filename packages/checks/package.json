@@ -12,7 +12,9 @@
   },
   "files": [
     "dist",
-    "packs"
+    "packs",
+    "skills",
+    "agents"
   ],
   "dependencies": {
     "parse5": "8.1.1",
@@ -28,6 +30,6 @@
     "meyar": "dist/cli/main.js"
   },
   "scripts": {
-    "prepack": "node scripts/copy-packs.mjs && tsc -p tsconfig.build.json"
+    "prepack": "node scripts/copy-assets.mjs && tsc -p tsconfig.build.json"
   }
 }

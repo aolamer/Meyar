@@ -28,6 +28,7 @@ import type { Io } from "./io.js";
 import { packCheck } from "./pack.js";
 import { resolveRun } from "./resolve.js";
 import { runScenarios } from "./scenarios.js";
+import { runSkill } from "./skill.js";
 
 export type { Io } from "./io.js";
 
@@ -147,6 +148,7 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
     if (command.command === "init") return await init(command.args, io);
     if (command.command === "scenarios") return await runScenarios(command.args, io);
     if (command.command === "pack-check") return packCheck(command.args, io);
+    if (command.command === "skill") return runSkill(command.args, io);
     const { args } = command;
     const { url, pack, profile, config } = resolveRun(args);
     const map = loadMap(path.resolve(args.map));
