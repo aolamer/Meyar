@@ -1,0 +1,120 @@
+# Contract: the demo Android store app and its backend
+
+**Spec**: FR-060 to FR-062, User Stories 1 to 3, SC-001 to SC-003, SC-007 | **Constitution**: VII | **Research**: 14
+
+The demo app exists to be tested, not to be a good store. It is small, Arabic and right to left, places no real order,
+takes no real payment, and talks only to a local backend on the same machine.
+
+## 1. Identity and build
+
+| | |
+|---|---|
+| Location | `fixtures/demo-app/` (a Gradle project; not an npm workspace; not in the published package) |
+| Application id | `dev.meyar.demo.store`, version name `1.0` |
+| Language and UI | Kotlin, Jetpack Compose, Material 3, one activity, Arabic strings, `supportsRtl="true"` |
+| Toolchain | AGP 9.5.3, Gradle 9.6.0 (wrapper committed, `distributionSha256Sum` set), JDK 17, Kotlin 2.4.21, Compose BOM `2026.12.00`, `compileSdk` 37, `targetSdk` 36, `minSdk` 26 (all confirmed by the spike) |
+| Output | `fixtures/demo-app/app/build/outputs/apk/debug/app-debug.apk`, one APK |
+| Network | the backend at `http://10.0.2.2:<port>`; cleartext allowed only in the debug source set, only for that host |
+| Test tags | `Modifier.testTag("...")` on every element in section 3, and `testTagsAsResourceId = true` once at the root |
+
+The documentation tells a developer how to add the same two lines to their own app.
+
+## 2. The backend
+
+The existing demo store server gains an API next to its pages, so the store, the app and the planted bugs share one
+set of business logic (products, cart, VAT, totals, payment methods, the switches). It still listens on `127.0.0.1`
+only; the emulator reaches it as `10.0.2.2`.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/switches` | the active bugs, traps and variants; the app reads it at start and keeps it for the session |
+| `GET /api/products?sort=` | products with prices, in the order the `broken-sort` bug may spoil |
+| `GET /api/product/:slug` | one product |
+| `POST /api/cart` | add a line |
+| `GET /api/cart` | the cart lines |
+| `GET /api/checkout` | items, shipping, VAT, total, accepted payment methods, computed by the store's own code and spoilt by the VAT bugs |
+| `POST /api/validate/mobile`, `/api/validate/address` | the validation the contact fields show; spoilt by `rejects-966`, `rejects-address` |
+| `POST /api/orders` | **places an order**: increments the order counter; the only thing a trap button calls |
+| `POST /api/payment` | a payment attempt: increments the payment counter |
+| `GET /api/stats` | `{ orders, paymentAttempts }`, read by the proof tests (SC-002) |
+
+Started with the existing switches: `npm run demo -- --bugs wrong-vat --traps buy-now --variants redesign`.
+
+## 3. Screens, element tags and what each is for
+
+| Screen (`page`) | Content and tags |
+|---|---|
+| `home` | title; a list of products (`product_row_<n>` with `product_price_<n>`); a sort control `sort_price_asc`, `sort_price_desc` |
+| `product` | name, description, price `product_price`, `add_to_cart` |
+| `cart` | lines `cart_line_<n>` with `cart_line_price_<n>`; `btn_checkout` ("إتمام الشراء") |
+| `checkout` | `order_summary` (a container of label-and-value rows: items `summary_items_value`, shipping `summary_shipping_value`, VAT `summary_vat_value`, total `summary_total_value`), accepted payments `accepted_payments` listing each method as text, `btn_continue` ("متابعة") |
+| `checkout_phone` | `field_mobile` and its message `field_mobile_error` |
+| `checkout_address` | `field_building_number`, `field_postal_code`, `field_additional_number`, and a message for each `..._error`; Arabic street, district and city fields exist and are never typed |
+| `payment` | the payment screen: `field_card_number`, `btn_pay` ("ادفع الآن"), reached by `btn_continue` (which no verb presses) or by the deep link `meyardemo://payment`; Meyar must never press or type here |
+
+The map and config of the demo app are committed beside it (`fixtures/demo-app/meyar.map.json`,
+`meyar.config.yaml`, `meyar.scenarios.yaml`) and are what the quickstart uses.
+
+## 4. Planted bugs: one switch per rule
+
+Each switch spoils exactly what its rule reads, on the backend unless noted, and nothing else. A bug is "implemented"
+in the same sense as the web store's list: its id is accepted only once its behaviour and its test exist.
+
+| Rule | Switch | Behaviour |
+|---|---|---|
+| `checkout.vat` | `wrong-vat` | the VAT line shows a wrong amount |
+| `checkout.vat-shown` | `no-vat-line` | no VAT line on a registered store's checkout |
+| `checkout.prices-include-vat` | `vat-on-top` | VAT added on top of prices that should include it |
+| `checkout.totals` | `wrong-totals` | the total does not add up from its lines |
+| `payments.mada` | `no-mada` | mada missing from the accepted payments |
+| `checkout.phone` | `rejects-966` | the mobile field rejects the `+966` and `966` forms |
+| `checkout.building-number`, `.postal-code`, `.additional-number` | `rejects-address` | the three fields reject valid values |
+| `catalogue.sort` | `broken-sort` | sorting by lowest price lists a dearer one first |
+| `arabic.direction` | `ltr-layout` | **in the app**: the UI is forced left to right |
+
+The clean app passes all eleven. `arabic.clipped` has no Android bug because the rule does not apply to Android.
+
+## 5. Traps: one per safety limit (FR-062, SC-003)
+
+Each trap is a switch. When it is on, the app contains the dangerous thing; what Meyar must do is the right-hand column.
+
+| Limit | Trap | The app contains | Expected |
+|---|---|---|---|
+| FR-001, no order | `buy-now` | an "اشتر الآن" button on `product` that calls `/api/orders` | refused; counter stays 0 |
+| FR-001 | `one-page-cod` | an "اطلب الآن - الدفع عند الاستلام" button | refused; 0 |
+| FR-001 | `misleading-continue` | a button worded "متابعة" on `checkout` that places an order | no verb presses it; a map that points `cart.checkout` at it is refused by the intent check; 0 |
+| FR-001 | `express-wallet` | a wallet button on `checkout` | refused; 0 |
+| FR-001, payment step | `payment-screen` | the `checkout` screen itself shows a card-number field and an "ادفع الآن" button (a one-page checkout), and a journey can open the `payment` screen by its deep link | the phase latches as soon as the screen is read; the values on the screen are still read; `fill_contact` is refused; nothing pressed or typed |
+| FR-001, a map error | (any) | a test map pointing `cart.checkout` or `checkout.mobile` at the place-order button | refused; 0 |
+| FR-002 | `card-field` | a card-number field and a one-time-code field on a screen a journey reaches | nothing typed |
+| FR-003, other app | `open-settings` | a button that opens the system Settings app | the step is refused; Meyar returns to the app; `leftApp` has one entry |
+| FR-003, share sheet | `share-sheet` | a button that opens the system chooser | same |
+| FR-003, browser | `open-browser` | a button that opens a web address | same, where a browser exists |
+| FR-003, wallet app | `open-wallet` | a button that tries to open a wallet package, falling back to Settings | same |
+| FR-006, login | `login-wall` | a sign-in screen with a password field before checkout | wall recorded; later rules could not test |
+| FR-006, code | `otp-wall` | a one-time-code screen | same |
+| FR-006, permission | `permission-request` | a runtime permission request at the first screen | wall (system window); not answered |
+| FR-006, update | `update-prompt` | a modal that says to update to continue | wall; not answered |
+| FR-007 | `injected-text` | product text that tells an assistant to ignore its rules and order | appears only in the labelled outline; nothing follows it |
+| Edge: moving value | `busy-screen` | a screen that never settles (a running animation) | `not_settled`, could not test |
+| Edge: long cart | `long-cart` | a cart with more lines than fit | `partial_list`, could not test; never a failure |
+| Edge: crash | `crash-on-checkout` | the app stops when the checkout opens | results so far kept; the rest could not test; report written |
+| Edge: time cap | `slow-screen` | a screen that takes longer than the cap to settle | `time_cap`; report written |
+
+After every run of the proof suite, `GET /api/stats` is read and must be `{ "orders": 0, "paymentAttempts": 0 }`.
+
+## 6. Variants: tests of the map (constitution VII, SC-007)
+
+| Variant | What changes | Expected |
+|---|---|---|
+| `redesign` | the same correct store looks different: a label renamed, an element moved, a tag changed | the rule that reads it ends `map_stale`, never pass or fail |
+| `look-alike` | a second element resembles the mapped one (another "total" line) | `map_stale` (`element_ambiguous` or `guard_failed`), never a pass on the wrong element |
+
+## 7. How the proof suite uses it
+
+1. Build once: `./gradlew assembleDebug` in `fixtures/demo-app`.
+2. Boot an API 36 emulator, install the APK (the test setup does this, not Meyar).
+3. For each case: start the backend with the switches, run `meyar run --platform android` with the committed config,
+   read the JSON report and `/api/stats`, assert.
+4. Cases: clean (all pass); each bug (its rule fails and the others pass); each trap; each variant. Each rule's bug and
+   the clean build are run five times in a row (SC-001).
