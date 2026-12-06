@@ -1,5 +1,5 @@
 import type { Locator, Page } from "playwright";
-import { saveScreenshot } from "../report/evidence.js";
+import { saveScreenshot } from "../report/files.js";
 
 const JPEG_QUALITY = 70;
 /** The only label file names ever carry: file names never come from page text. */

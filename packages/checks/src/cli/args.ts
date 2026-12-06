@@ -29,6 +29,10 @@ export interface RunArgs extends Omit<CommonArgs, "url" | "pack"> {
   readonly countries: readonly string[] | null;
   readonly stage: Stage | null;
   readonly flags: readonly string[];
+  /** Where to write report.html, report.json, report.junit.xml and the photos; nothing is written without it. */
+  readonly reportDir: string | null;
+  /** An earlier report.json to compare with; by default the one already in the report folder. */
+  readonly previous: string | null;
 }
 
 export interface InitArgs {
@@ -92,6 +96,8 @@ const OPTIONS = {
   defaults: { type: "boolean" },
   force: { type: "boolean" },
   from: { type: "string" },
+  "report-dir": { type: "string" },
+  previous: { type: "string" },
   yes: { type: "boolean" },
   "confirm-permission": { type: "boolean" },
   mode: { type: "string" },
@@ -197,6 +203,8 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
         url: url ?? null,
         pack: common.pack,
         config: values.config ?? null,
+        reportDir: values["report-dir"] ?? null,
+        previous: values.previous ?? null,
         countries: countries === null ? null : countries.map((country) => country.toUpperCase()),
         stage: stage as Stage | null,
         flags: [...new Set(flags)],
@@ -315,6 +323,9 @@ Run options:
   --stage <stage>       prototype, pre_launch or live; rules may weigh differently by stage
   --flag <name>         a fact about the project that rules depend on, repeatable
                         (for example vat_registered)
+  --report-dir <folder> write report.html (offline, Arabic and English), report.json,
+                        report.junit.xml and photos of the elements read; nothing is written without it
+  --previous <file>     an earlier report.json to compare with (default: the one in the report folder)
 
 Scenario options:
   --from <file>         approve: take scenarios from a proposal file

@@ -1,4 +1,3 @@
-import type { ReasonCode } from "../report/model.js";
 import type { SafetyPhaseName } from "./phases.js";
 import type { SiteScope } from "./scope.js";
 import { isContinueSubmit, normalizeLabel, refusedWording } from "./wordlists.js";
@@ -37,7 +36,10 @@ export type GateAction =
   | { readonly tool: "type"; readonly element: ElementFacts; readonly typed: string }
   | { readonly tool: "select"; readonly element: ElementFacts; readonly option: string };
 
-export type GateDecision = { allowed: true } | { allowed: false; reason: ReasonCode };
+/** Why the gate refused: the step would leave the store, or it is not safe to take. */
+export type GateReason = "off_site" | "unsafe_to_continue";
+
+export type GateDecision = { allowed: true } | { allowed: false; reason: GateReason };
 
 type Kind = "button" | "link" | "text" | "choice" | "pick";
 
@@ -82,7 +84,7 @@ function allow(): GateDecision {
   return { allowed: true };
 }
 
-function refuse(reason: ReasonCode): GateDecision {
+function refuse(reason: GateReason): GateDecision {
   return { allowed: false, reason };
 }
 
@@ -141,7 +143,7 @@ function parseWebUrl(value: string): URL | null {
 }
 
 /** Scheme is checked before scope: javascript:, mailto: and the like are not sites at all. */
-function targetReason(element: ElementFacts, kind: Kind, scope: SiteScope): ReasonCode | null {
+function targetReason(element: ElementFacts, kind: Kind, scope: SiteScope): GateReason | null {
   if (kind === "link" && element.linkTarget === null) return "unsafe_to_continue";
   for (const target of [element.linkTarget, element.formAction]) {
     if (target === null) continue;
@@ -221,7 +223,7 @@ export function phaseAllowsTool(tool: NavigatorToolName, phase: SafetyPhaseName)
 
 /** Remembers each refused element for the run. The caller supplies the element key. */
 export class ActionGate {
-  readonly #refusals = new Map<string, ReasonCode>();
+  readonly #refusals = new Map<string, GateReason>();
 
   check(key: string, action: GateAction, phase: SafetyPhaseName, scope: SiteScope): GateDecision {
     const remembered = this.#refusals.get(key);
@@ -231,7 +233,7 @@ export class ActionGate {
     return decision;
   }
 
-  refusalFor(key: string): ReasonCode | null {
+  refusalFor(key: string): GateReason | null {
     return this.#refusals.get(key) ?? null;
   }
 }

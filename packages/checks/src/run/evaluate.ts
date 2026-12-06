@@ -36,6 +36,7 @@ function resultFor(
     measured: null,
     expected: null,
     elements: [],
+    scenario: null,
     legal: rule.legal,
     source: rule.source,
     ...fields,

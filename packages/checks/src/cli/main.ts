@@ -10,6 +10,8 @@ import { loadMap } from "../map/load.js";
 import { resolvePackReference } from "../pack/bundled.js";
 import { loadPack } from "../pack/load.js";
 import { PRODUCT_NAME } from "../product.js";
+import { diffReports } from "../report/diff.js";
+import { readPrevious, type WrittenReports, writeReports } from "../report/write.js";
 import { runChecks } from "../run/run.js";
 import { loadApprovedScenarios } from "../run/scenario.js";
 import { checkMap, inspectStore } from "../run/tools.js";
@@ -147,7 +149,16 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
     const { url, pack, profile } = resolveRun(args);
     const map = loadMap(path.resolve(args.map));
     const scenarios = loadApprovedScenarios(path.resolve(args.scenarios));
+    const reportDir = args.reportDir === null ? null : path.resolve(args.reportDir);
+    // The earlier report is read before this run replaces anything in the folder.
+    const previous =
+      args.previous !== null
+        ? readPrevious(".", args.previous)
+        : reportDir === null
+          ? null
+          : readPrevious(reportDir, null);
     const report = await runChecks({
+      evidenceDir: reportDir ?? undefined,
       storeUrl: url,
       pack,
       map,
@@ -158,7 +169,17 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
       sandbox: args.sandbox,
       headed: args.headed,
     });
-    io.out(args.json ? `${JSON.stringify(report, null, 2)}\n` : formatReport(report, pack));
+    let diff = previous === null ? null : diffReports(previous, report);
+    let written: WrittenReports | null = null;
+    if (reportDir !== null) {
+      written = await writeReports(reportDir, report, previous);
+      diff = written.diff;
+    }
+    io.out(
+      args.json
+        ? `${JSON.stringify(report, null, 2)}\n`
+        : `${formatReport(report, diff)}${written === null ? "" : `Report: ${written.html}\n`}`,
+    );
     return report.counts.fail > 0 ? 1 : 0;
   } catch (error) {
     if (error instanceof FileError || error instanceof RunError) {

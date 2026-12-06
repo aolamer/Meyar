@@ -1,4 +1,6 @@
+import { ScreenshotSaver } from "../browser/screenshot.js";
 import { createBrowserSession } from "../browser/session.js";
+import { checkPageElements } from "../map/check.js";
 import { isAbsent, type MeyarMap } from "../map/schema.js";
 import type { LoadedPack } from "../pack/load.js";
 import { PRODUCT_NAME } from "../product.js";
@@ -11,7 +13,9 @@ import type { Scenario } from "./scenario.js";
 import {
   type BlockedNavigationRecord,
   countResults,
+  type EvidenceRecord,
   type Observation,
+  REPORT_VERSION,
   type RunReport,
   type StepRecord,
   scoreOf,
@@ -30,6 +34,8 @@ export interface RunChecksOptions {
   readonly sandbox?: boolean;
   readonly headed?: boolean;
   readonly settleMs?: number;
+  /** Where to keep a photo of each element the rules read; no photos when absent. */
+  readonly evidenceDir?: string;
 }
 
 export const DEFAULT_MAX_MINUTES = 5;
@@ -79,9 +85,14 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
   if (!Number.isFinite(maxMinutes) || maxMinutes <= 0 || maxMinutes > 120) {
     throw new RunError("invalid_options", "The time cap must be between 0 and 120 minutes");
   }
+  const generatedAt = new Date().toISOString();
   const deadline = Date.now() + maxMinutes * 60_000;
   const scope = createSiteScope(storeUrl.origin);
   const observations = new Map<string, Map<string, Observation>>();
+  /** The first scenario to read each element supplies its reading. */
+  const observedIn = new Map<string, string>();
+  const evidence = new Map<string, EvidenceRecord>();
+  const saver = options.evidenceDir === undefined ? null : new ScreenshotSaver(options.evidenceDir);
   const steps: StepRecord[] = [];
   const blockedNavigations: BlockedNavigationRecord[] = [];
   let blocking: Blocking | null = null;
@@ -112,11 +123,49 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
           needsByPage: needs,
           storeUrl,
           deadline,
+          afterPage:
+            saver === null
+              ? undefined
+              : async (page) => {
+                  // A photo is a courtesy: failing to take one never changes a result.
+                  try {
+                    const wanted = (needs.get(page) ?? []).filter((id) => !evidence.has(id));
+                    const elements = Object.fromEntries(
+                      wanted.flatMap((id) => {
+                        const mapped = options.map.elements[id];
+                        return mapped === undefined ? [] : [[id, mapped] as const];
+                      }),
+                    );
+                    if (wanted.length === 0) return;
+                    const found = await checkPageElements(
+                      session,
+                      page,
+                      { ...options.map, elements },
+                      options.pack,
+                      saver,
+                    );
+                    for (const check of found) {
+                      if (check.status === "ok" && check.screenshot !== null) {
+                        evidence.set(check.element, {
+                          element: check.element,
+                          page,
+                          file: check.screenshot,
+                        });
+                      }
+                    }
+                  } catch {
+                    // no photo for these elements
+                  }
+                },
         });
         steps.push(...outcome.steps);
         for (const [page, seen] of outcome.observations) {
           const merged = observations.get(page) ?? new Map<string, Observation>();
-          for (const [id, observation] of seen) if (!merged.has(id)) merged.set(id, observation);
+          for (const [id, observation] of seen) {
+            if (merged.has(id)) continue;
+            merged.set(id, observation);
+            observedIn.set(id, scenario.id);
+          }
           observations.set(page, merged);
         }
         blocking ??= outcome.blocking;
@@ -131,19 +180,29 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
     }
   }
 
-  const results = options.pack.rules.map((rule) =>
-    evaluateRule(rule, {
+  const results = options.pack.rules.map((rule) => {
+    const result = evaluateRule(rule, {
       map: options.map,
       constants: options.pack.constants,
       profile,
       observations,
       blocking,
-    }),
-  );
+    });
+    const scenario =
+      result.elements.map((element) => observedIn.get(element)).find((id) => id !== undefined) ??
+      null;
+    return { ...result, scenario };
+  });
 
   return {
+    reportVersion: REPORT_VERSION,
+    generatedAt,
     tool: { name: PRODUCT_NAME, version: options.version },
-    pack: { id: options.pack.id, version: options.pack.version },
+    pack: {
+      id: options.pack.id,
+      version: options.pack.version,
+      currency: options.pack.currency,
+    },
     store: storeUrl.origin,
     profile,
     results,
@@ -152,5 +211,6 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
     counts: countResults(results),
     score: scoreOf(results),
     timedOut,
+    evidence: [...evidence.values()],
   };
 }

@@ -60,6 +60,8 @@ export interface RuleResult {
   } | null;
   /** The mapped elements the result rests on; the stale one when the map is stale. */
   readonly elements: readonly string[];
+  /** The scenario whose visit supplied the reading; null when no page was read for this rule. */
+  readonly scenario: string | null;
   readonly legal: boolean;
   readonly source: string | null;
 }
@@ -78,9 +80,23 @@ export interface BlockedNavigationRecord {
   readonly via: "request-filter" | "redirect-guard";
 }
 
+/** A photo of a mapped element with an outline round it, kept beside the report. */
+export interface EvidenceRecord {
+  readonly element: string;
+  readonly page: string;
+  /** Relative to the report folder, always `evidence/<name>`. */
+  readonly file: string;
+}
+
+/** The version of the report format; it changes when a field is removed or changes meaning. */
+export const REPORT_VERSION = "1.0";
+
 export interface RunReport {
+  readonly reportVersion: string;
+  /** When the run began, as an ISO date and time. */
+  readonly generatedAt: string;
   readonly tool: { readonly name: string; readonly version: string };
-  readonly pack: { readonly id: string; readonly version: string };
+  readonly pack: { readonly id: string; readonly version: string; readonly currency: string };
   readonly store: string;
   readonly profile: Profile;
   readonly results: readonly RuleResult[];
@@ -90,6 +106,8 @@ export interface RunReport {
   /** Passed weight over passed plus failed weight (blocker 3, advice 1), 0 to 100; null with no pass or fail. */
   readonly score: number | null;
   readonly timedOut: boolean;
+  /** Photos of the elements the rules read, when the run was asked to keep them. */
+  readonly evidence: readonly EvidenceRecord[];
 }
 
 const WEIGHT: Record<Severity, number> = { blocker: 3, advice: 1 };

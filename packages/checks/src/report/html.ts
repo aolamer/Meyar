@@ -1,282 +1,364 @@
-import path from "node:path";
-import type { EvidenceFiles } from "./evidence.js";
+import { groupOf } from "../profile.js";
+import type { ResultStatus, RuleResult, RunReport, StepRecord } from "../run/types.js";
+import type { Change, ReportDiff } from "./diff.js";
+import { promptFor } from "./prompt.js";
 import {
-  DECIDED_BY_MEANINGS,
-  DECIDED_BY_WORDS,
-  formatCost,
-  formatDuration,
-  LIMIT_WORDS,
-  NO_LIMIT_WORD,
-  PAYMENT_OUTCOME_WORDS,
-  REASON_WORDS,
-  SEVERITY_WORDS,
-  STATUS_WORDS,
-  UI_LABELS,
-  VERDICT_MEANINGS,
-  VERDICT_WORDS,
-} from "./messages.js";
-import type {
-  BilingualText,
-  CheckResult,
-  CheckStatus,
-  Evidence,
-  PaymentAttempt,
-  ScanReport,
-} from "./model.js";
+  type Bilingual,
+  describeResult,
+  groupTitle,
+  NOT_LEGAL_ADVICE,
+  profileText,
+  SEVERITY_LABEL,
+  STATUS_LABEL,
+} from "./text.js";
 
-const CONTENT_SECURITY_POLICY = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
-
-const IMAGE_TYPES: Record<string, string> = {
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".png": "image/png",
-  ".webp": "image/webp",
-};
-
-const STYLE = `
-body{margin:0;background:#f4f5f7;color:#1c2330;font-family:"Noto Naskh Arabic","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7}
-.lang-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-main{max-width:940px;margin:0 auto;padding:16px 16px 48px;direction:rtl;text-align:start}
-#lang-en:checked ~ main{direction:ltr}
-#lang-en:checked ~ main [lang="ar"]{display:none}
-#lang-ar:checked ~ main [lang="en"]{display:none}
-#lang-ar:checked ~ main .lang-switch label[for="lang-ar"],#lang-en:checked ~ main .lang-switch label[for="lang-en"]{font-weight:700;text-decoration:underline}
-#lang-ar:focus-visible ~ main .lang-switch label[for="lang-ar"],#lang-en:focus-visible ~ main .lang-switch label[for="lang-en"]{outline:3px solid #2b6cb0;outline-offset:2px}
-.lang-switch{display:flex;gap:16px;justify-content:flex-end}
-.lang-switch label{cursor:pointer;color:#2b6cb0}
-h1{font-size:1.5em;margin:8px 0}
-h3{margin:0 0 4px;font-size:1.1em}
-h4{margin:12px 0 4px;font-size:.95em;color:#4b5563}
-.verdict{display:inline-block;padding:6px 14px;border-radius:8px;font-size:1.15em;background:#e5e7eb}
-.verdict-ready{background:#d1f0dc;color:#14532d}
-.verdict-not_ready{background:#fde2e0;color:#7a1510}
-.verdict-incomplete{background:#fdf0c7;color:#6b4a00}
-.warning{background:#fdf0c7;border-radius:8px;padding:8px 12px}
-.notice{color:#4b5563;font-size:.95em}
-.card{background:#fff;border:1px solid #d6dae1;border-radius:10px;padding:12px 16px;margin:12px 0}
-.rule{border-inline-start:6px solid #9ca3af}
-.status-pass{border-inline-start-color:#1e7b46}
-.status-fail{border-inline-start-color:#b42318}
-.status-could_not_test{border-inline-start-color:#9a6700}
-.badge{display:inline-block;padding:0 8px;border-radius:999px;background:#eef1f5;font-size:.9em;margin-inline-end:4px}
-.hint{color:#4b5563;font-size:.95em}
-.reason{background:#f5f7fa;border-radius:8px;padding:6px 10px}
-img{display:block;max-width:100%;height:auto;border:1px solid #c9ced6;border-radius:6px;margin:6px 0}
-figure{margin:8px 0}
-figcaption{font-size:.9em;color:#4b5563}
-.missing{color:#6b7280;font-style:italic}
-code,.ltr{direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere}
-dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:8px 0}
-dt{font-weight:600}
-dd{margin:0}
-details{margin-top:8px}
-ul{padding-inline-start:20px}
-`;
-
-const ESCAPES: Record<string, string> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-};
-
-/** Escapes text for an HTML text node or a quoted attribute. Every value from the store or the model goes through this. */
-export function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/gu, (character) => ESCAPES[character] ?? character);
+export interface HtmlOptions {
+  /** Photos by their report-relative path; a result whose photo is missing shows without one. */
+  readonly evidence: ReadonlyMap<string, Uint8Array>;
+  readonly diff: ReportDiff | null;
 }
 
-/** The address as a link when it is http or https; otherwise plain text. */
-function addressLink(value: string): string {
-  const text = escapeHtml(value);
-  let url: URL | null = null;
+const MAX_IMAGE_BYTES = 1_500_000;
+const MAX_URL_SHOWN = 120;
+
+/** Escapes text for HTML, in a text node or a quoted attribute. */
+export function esc(text: string): string {
+  return text
+    .replace(/&/gu, "&amp;")
+    .replace(/</gu, "&lt;")
+    .replace(/>/gu, "&gt;")
+    .replace(/"/gu, "&quot;")
+    .replace(/'/gu, "&#39;");
+}
+
+/** One sentence in both languages; the page shows the one that matches its language. */
+function bi(text: Bilingual): string {
+  return `<span data-l="ar" lang="ar">${esc(text.ar)}</span><span data-l="en" lang="en">${esc(text.en)}</span>`;
+}
+
+const UI = {
+  title: { ar: "تقرير معيار", en: "Meyar report" },
+  score: { ar: "النتيجة", en: "Score" },
+  scoreNone: {
+    ar: "لم يمكن الحكم على أي قاعدة، فلا توجد نتيجة",
+    en: "No rule could be decided, so there is no score",
+  },
+  scoreHow: {
+    ar: "وزن القواعد الناجحة على وزن الناجحة والفاشلة؛ المانع بثلاثة والنصيحة بواحد. ما تعذّر اختباره لا يدخل في النتيجة.",
+    en: "Passed weight over passed plus failed weight; a blocker counts 3, advice 1. What could not be tested is not in the score.",
+  },
+  coverage: { ar: "ما لم يُختبر", en: "Not tested" },
+  store: { ar: "المتجر", en: "Store" },
+  pack: { ar: "الحزمة", en: "Pack" },
+  profile: { ar: "ملف المشروع", en: "Project profile" },
+  date: { ar: "التاريخ", en: "Date" },
+  filters: { ar: "تصفية", en: "Filter" },
+  allGroups: { ar: "كل المجموعات", en: "All groups" },
+  results: { ar: "النتائج", en: "Results" },
+  scenario: { ar: "السيناريو", en: "Scenario" },
+  legal: { ar: "التزام قانوني", en: "Legal duty" },
+  source: { ar: "المصدر", en: "Source" },
+  copy: { ar: "انسخ كأمر لوكيل البرمجة", en: "Copy as a prompt" },
+  copied: { ar: "تم النسخ", en: "Copied" },
+  noPhoto: { ar: "لا توجد صورة", en: "No photo" },
+  showPhoto: { ar: "الصورة", en: "Photo" },
+  photoOf: { ar: "العنصر محاط بإطار أحمر:", en: "Element outlined in red:" },
+  scenarios: { ar: "السيناريوهات", en: "Scenarios" },
+  safety: { ar: "ما رفضه معيار", en: "What Meyar refused" },
+  safetyNote: {
+    ar: "هذه عناوين حاولت صفحات المتجر الوصول إليها. تُعرض كنص فقط ولا تُفتح ولا تدخل في أي أمر منسوخ.",
+    en: "These are addresses the store's pages tried to reach. They are shown as text only: never opened, never put in a copied prompt.",
+  },
+  timedOut: { ar: "أنهى الحد الزمني التشغيل مبكرًا.", en: "The time cap ended the run early." },
+  since: { ar: "منذ التشغيل السابق", en: "Since the previous run" },
+  nothingChanged: { ar: "لم يتغير شيء.", en: "Nothing changed." },
+  rule: { ar: "القاعدة", en: "Rule" },
+  was: { ar: "كانت", en: "Was" },
+  now: { ar: "أصبحت", en: "Now" },
+  footer: { ar: "أُنشئ بواسطة", en: "Made by" },
+} as const satisfies Record<string, Bilingual>;
+
+const CHANGE_LABEL: Record<Change, Bilingual> = {
+  fixed: { ar: "تم الإصلاح", en: "Fixed" },
+  regressed: { ar: "ساء", en: "Got worse" },
+  changed: { ar: "تغيّر", en: "Changed" },
+  new: { ar: "جديدة", en: "New" },
+  removed: { ar: "أُزيلت", en: "Removed" },
+};
+
+const OUTCOME_LABEL: Record<StepRecord["outcome"], Bilingual> = {
+  done: { ar: "تمّت", en: "Done" },
+  stale: { ar: "الخريطة قديمة", en: "Map stale" },
+  refused: { ar: "رُفضت", en: "Refused" },
+  failed: { ar: "فشلت", en: "Failed" },
+  wall: { ar: "حاجز", en: "Blocked by a wall" },
+  time_cap: { ar: "انتهى الوقت", en: "Time cap" },
+  skipped: { ar: "تخطّيت", en: "Skipped" },
+};
+
+const STATUS_ORDER: readonly ResultStatus[] = [
+  "fail",
+  "map_stale",
+  "could_not_test",
+  "pass",
+  "not_applicable",
+];
+
+const ARABIC_FIRST = (report: RunReport): boolean =>
+  report.profile.languages.length === 0 || report.profile.languages[0] === "ar";
+
+function base64(bytes: Uint8Array): string {
+  return Buffer.from(bytes).toString("base64");
+}
+
+function shownUrl(url: string): string {
+  const flat = [...url].filter((char) => char >= " " && char !== "\u007f").join("");
+  return flat.length > MAX_URL_SHOWN ? `${flat.slice(0, MAX_URL_SHOWN)}…` : flat;
+}
+
+/** A link only when the pack gave a plain https address; otherwise the text, escaped. */
+function sourceHtml(source: string): string {
   try {
-    url = new URL(value.trim());
+    const url = new URL(source);
+    if (url.protocol === "https:" && url.username === "" && url.password === "") {
+      return `<a href="${esc(url.href)}" rel="noopener noreferrer">${esc(`${url.host}${url.pathname}`)}</a>`;
+    }
   } catch {
-    url = null;
+    // not an address: shown as text
   }
-  if (url === null || (url.protocol !== "http:" && url.protocol !== "https:")) {
-    return `<span class="ltr">${text}</span>`;
+  return esc(source);
+}
+
+function resultHtml(
+  result: RuleResult,
+  index: number,
+  report: RunReport,
+  options: HtmlOptions,
+): string {
+  const currency = report.pack.currency;
+  const facts = describeResult(result, currency, "en").map((_line, position) =>
+    bi({
+      ar: describeResult(result, currency, "ar")[position] ?? "",
+      en: describeResult(result, currency, "en")[position] ?? "",
+    }),
+  );
+  // One photo per result: the element that was measured. Failures show it open; the rest fold it.
+  const photos = report.evidence
+    .filter((item) => item.element === result.measured?.element)
+    .flatMap((item) => {
+      const bytes = options.evidence.get(item.file);
+      if (bytes === undefined || bytes.length > MAX_IMAGE_BYTES) return [];
+      return [
+        `<details${result.status === "fail" ? " open" : ""}><summary>${bi(UI.showPhoto)}</summary><figure><img alt="${esc(item.element)}" src="data:image/jpeg;base64,${base64(bytes)}"><figcaption>${bi(UI.photoOf)} <bdi>${esc(item.element)}</bdi></figcaption></figure></details>`,
+      ];
+    });
+  const prompt = promptFor(result, report);
+  const group = groupOf(result.ruleId);
+  return `<article class="result" id="r-${index}" data-status="${result.status}" data-severity="${result.severity}" data-group="${esc(group)}">
+  <header>
+    <span class="badge ${result.status}">${bi(STATUS_LABEL[result.status])}</span>
+    <span class="sev">${bi(SEVERITY_LABEL[result.severity])}</span>
+    ${result.legal ? `<span class="legal">${bi(UI.legal)}</span>` : ""}
+    <h3>${bi(result.title)}</h3>
+    <code dir="ltr">${esc(result.ruleId)}</code>
+  </header>
+  ${result.scenario === null ? "" : `<p class="meta">${bi(UI.scenario)}: <bdi>${esc(result.scenario)}</bdi></p>`}
+  ${facts.length === 0 ? "" : `<ul class="facts">${facts.map((fact) => `<li>${fact}</li>`).join("")}</ul>`}
+  ${result.source === null ? "" : `<p class="meta">${bi(UI.source)}: <bdi>${sourceHtml(result.source)}</bdi></p>`}
+  ${photos.join("\n  ")}
+  ${
+    prompt === null
+      ? ""
+      : `<div class="actions"><button type="button" class="copy" data-copy="p-${index}"><span class="idle">${bi(UI.copy)}</span><span class="ok">${bi(UI.copied)}</span></button><pre id="p-${index}" hidden>${esc(prompt)}</pre></div>`
   }
-  return `<a class="ltr" href="${escapeHtml(url.href)}" rel="noopener noreferrer">${text}</a>`;
+</article>`;
 }
 
-/** Both languages of one piece of text; the stylesheet shows the one chosen by the toggle. */
-function bilingual(text: BilingualText): string {
-  return `<span lang="ar" dir="rtl">${escapeHtml(text.ar)}</span><span lang="en" dir="ltr">${escapeHtml(text.en)}</span>`;
-}
-
-function imageSource(file: string, files: EvidenceFiles): string | null {
-  const mime = IMAGE_TYPES[path.extname(file).toLowerCase()];
-  const bytes = files.get(file);
-  if (mime === undefined || bytes === undefined) return null;
-  return `data:${mime};base64,${Buffer.from(bytes).toString("base64")}`;
-}
-
-function row(label: BilingualText, value: string): string {
-  return `<dt>${bilingual(label)}</dt><dd>${value}</dd>`;
-}
-
-function renderEvidence(item: Evidence, files: EvidenceFiles): string {
-  const label = bilingual(item.label);
-  const page = item.pageUrl === "" ? "" : `<p class="hint">${addressLink(item.pageUrl)}</p>`;
-  if (item.type === "screenshot") {
-    const source = item.file === undefined ? null : imageSource(item.file, files);
-    const image =
-      source === null
-        ? `<p class="missing">${bilingual(UI_LABELS.imageMissing)}</p>`
-        : `<img src="${escapeHtml(source)}" alt="${escapeHtml(`${item.label.ar} / ${item.label.en}`)}">`;
-    return `<figure>${image}<figcaption>${label}</figcaption></figure>${page}`;
-  }
-  if (item.type === "value") {
-    return `<p>${label}: <bdi class="ltr">${escapeHtml(item.value ?? "")}</bdi></p>${page}`;
-  }
-  return `<p>${label}: ${addressLink(item.value ?? item.pageUrl)}</p>`;
-}
-
-function renderFacts(facts: Record<string, unknown>): string {
-  const entries = Object.entries(facts);
-  if (entries.length === 0) return "";
-  const items = entries
+function diffHtml(diff: ReportDiff): string {
+  const score =
+    diff.scoreChange === null || diff.previous.score === null || diff.score === null
+      ? ""
+      : `<p class="meta">${bi(UI.score)}: <bdi>${diff.previous.score} → ${diff.score}</bdi></p>`;
+  const rows = diff.entries
     .map(
-      ([key, value]) =>
-        `<dt><code>${escapeHtml(key)}</code></dt><dd><code>${escapeHtml(JSON.stringify(value) ?? "")}</code></dd>`,
+      (entry) =>
+        `<tr><td>${bi(CHANGE_LABEL[entry.change])}</td><td><code dir="ltr">${esc(entry.ruleId)}</code></td><td>${entry.from === null ? "—" : bi(STATUS_LABEL[entry.from])}</td><td>${entry.to === null ? "—" : bi(STATUS_LABEL[entry.to])}</td></tr>`,
     )
     .join("");
-  return `<details><summary>${bilingual(UI_LABELS.details)}</summary><dl>${items}</dl></details>`;
+  return `<section class="diff"><h2>${bi(UI.since)} <small><bdi>${esc(diff.previous.generatedAt.slice(0, 10))}</bdi></small></h2>${score}${
+    diff.entries.length === 0
+      ? `<p>${bi(UI.nothingChanged)}</p>`
+      : `<table><thead><tr><th></th><th>${bi(UI.rule)}</th><th>${bi(UI.was)}</th><th>${bi(UI.now)}</th></tr></thead><tbody>${rows}</tbody></table>`
+  }</section>`;
 }
 
-function renderResult(result: CheckResult, files: EvidenceFiles): string {
-  const decided =
-    result.decidedBy === undefined
-      ? ""
-      : `<p><strong>${bilingual(DECIDED_BY_WORDS[result.decidedBy])}</strong> ${bilingual(DECIDED_BY_MEANINGS[result.decidedBy])}</p>`;
-  const reason =
-    result.reason === undefined
-      ? ""
-      : `<div class="reason"><p><strong>${bilingual(UI_LABELS.reason)}:</strong> ${bilingual(REASON_WORDS[result.reason].meaning)}</p><p><strong>${bilingual(UI_LABELS.whatYouCanDo)}:</strong> ${bilingual(REASON_WORDS[result.reason].action)}</p></div>`;
-  const evidence =
-    result.evidence.length === 0
-      ? ""
-      : `<h4>${bilingual(UI_LABELS.evidence)}</h4>${result.evidence.map((item) => renderEvidence(item, files)).join("")}`;
-  return `<section class="card rule status-${escapeHtml(result.status)}" id="rule-${escapeHtml(result.ruleId)}">
-<header>
-<h3>${bilingual(result.title)}</h3>
-<p><span class="badge">${bilingual(STATUS_WORDS[result.status])}</span><span class="badge">${bilingual(SEVERITY_WORDS[result.severity])}</span><code>${escapeHtml(result.ruleId)}</code></p>
-</header>
-<p>${bilingual(result.summary)}</p>
-${decided}
-${reason}
-<p><strong>${bilingual(UI_LABELS.fix)}:</strong> ${bilingual(result.fix)}</p>
-${evidence}
-${result.facts === undefined ? "" : renderFacts(result.facts)}
-</section>`;
-}
-
-function renderPayment(attempt: PaymentAttempt): string {
-  const rows = [
-    row(UI_LABELS.testPayment, bilingual(PAYMENT_OUTCOME_WORDS[attempt.outcome])),
-    row(UI_LABELS.recordedAt, `<span class="ltr">${escapeHtml(attempt.recordedAt)}</span>`),
-  ];
-  if (attempt.submittedAt !== undefined) {
-    rows.push(
-      row(UI_LABELS.submittedAt, `<span class="ltr">${escapeHtml(attempt.submittedAt)}</span>`),
-    );
+function stepsHtml(report: RunReport): string {
+  const byScenario = new Map<string, StepRecord[]>();
+  for (const step of report.steps) {
+    byScenario.set(step.scenario, [...(byScenario.get(step.scenario) ?? []), step]);
   }
-  if (attempt.orderReference !== undefined) {
-    rows.push(row(UI_LABELS.orderReference, `<code>${escapeHtml(attempt.orderReference)}</code>`));
-  }
-  rows.push(row(UI_LABELS.address, addressLink(attempt.pageUrl)));
-  return `<section class="card"><h2>${bilingual(UI_LABELS.testPayment)}</h2><dl>${rows.join("")}</dl></section>`;
+  if (byScenario.size === 0) return "";
+  const blocks = [...byScenario].map(
+    ([scenario, steps]) =>
+      `<div class="scenario"><h3><bdi>${esc(scenario)}</bdi></h3><ol>${steps
+        .map(
+          (step) =>
+            `<li><code dir="ltr">${esc(step.verb)}</code> — ${bi(OUTCOME_LABEL[step.outcome])}${step.element === null ? "" : ` <bdi>${esc(step.element)}</bdi>`}</li>`,
+        )
+        .join("")}</ol></div>`,
+  );
+  return `<section><h2>${bi(UI.scenarios)}</h2>${blocks.join("")}</section>`;
 }
 
-function renderUsage(report: ScanReport): string {
-  const { usage } = report;
-  const limit = usage.limitReached === null ? NO_LIMIT_WORD : LIMIT_WORDS[usage.limitReached];
-  const rows = [
-    row(UI_LABELS.model, `<code>${escapeHtml(usage.model)}</code>`),
-    row(UI_LABELS.requests, String(usage.requests)),
-    row(UI_LABELS.inputTokens, String(usage.inputTokens)),
-    row(UI_LABELS.cacheWriteTokens, String(usage.cacheWriteTokens)),
-    row(UI_LABELS.cacheReadTokens, String(usage.cacheReadTokens)),
-    row(UI_LABELS.outputTokens, String(usage.outputTokens)),
-    row(UI_LABELS.cost, bilingual(formatCost(usage.estimatedCostUsd))),
-    row(UI_LABELS.limitReached, bilingual(limit)),
-    row(UI_LABELS.duration, bilingual(formatDuration(report.durationSeconds))),
-  ];
-  return `<section class="card"><h2>${bilingual(UI_LABELS.usage)}</h2><dl>${rows.join("")}</dl></section>`;
-}
-
-function renderCounts(results: readonly CheckResult[]): string {
-  const statuses: CheckStatus[] = ["pass", "fail", "could_not_test"];
-  return statuses
-    .map((status) => {
-      const count = results.filter((result) => result.status === status).length;
-      return `<span class="badge">${bilingual(STATUS_WORDS[status])}: ${count}</span>`;
-    })
+function safetyHtml(report: RunReport): string {
+  if (report.blockedNavigations.length === 0 && !report.timedOut) return "";
+  const items = report.blockedNavigations
+    .map(
+      (blocked) =>
+        `<li><code dir="ltr">${esc(blocked.via)}</code> <bdi dir="ltr">${esc(shownUrl(blocked.url))}</bdi></li>`,
+    )
     .join("");
+  return `<section><h2>${bi(UI.safety)}</h2>${report.timedOut ? `<p>${bi(UI.timedOut)}</p>` : ""}${
+    items === "" ? "" : `<p class="meta">${bi(UI.safetyNote)}</p><ul>${items}</ul>`
+  }</section>`;
 }
+
+const STYLE = `
+:root{color-scheme:light dark;--bg:#fff;--fg:#1b1b1f;--mute:#5b5b66;--line:#d9d9e0;--card:#f7f7fa;--fail:#b00020;--pass:#0b6b3a;--warn:#8a5a00;--na:#555}
+@media (prefers-color-scheme:dark){:root{--bg:#141418;--fg:#ececf1;--mute:#a4a4b0;--line:#34343c;--card:#1c1c22;--fail:#ff8a9a;--pass:#6fdc9c;--warn:#f0c060;--na:#aaa}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:60rem;margin:0 auto;padding:1.5rem 1rem 4rem}
+html[lang=ar] [data-l=en],html[lang=en] [data-l=ar]{display:none}
+h1{font-size:1.6rem;margin:0}h2{font-size:1.2rem;margin:2rem 0 .75rem}h3{font-size:1.05rem;margin:0}
+.top{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;align-items:flex-start}
+.meta{color:var(--mute);margin:.25rem 0;font-size:.95rem}
+.lang button{margin-inline-end:.25rem}
+button{font:inherit;padding:.35rem .8rem;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:.4rem;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #2a6df4;outline-offset:2px}
+.summary{display:flex;flex-wrap:wrap;gap:1.5rem;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:.6rem;padding:1rem;margin-top:1rem}
+.score{font-size:3rem;font-weight:700;line-height:1}.score small{font-size:1rem;font-weight:400;color:var(--mute)}
+.counts{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;margin:0;padding:0}
+.counts li{border:1px solid var(--line);border-radius:.4rem;padding:.2rem .6rem}
+.filters{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;margin:1.25rem 0 0;padding:.75rem;border:1px solid var(--line);border-radius:.6rem}
+.filters label{white-space:nowrap}
+select{font:inherit;padding:.25rem;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:.3rem}
+.result{border:1px solid var(--line);border-radius:.6rem;padding:.9rem 1rem;margin:.75rem 0;background:var(--card)}
+.result header{display:flex;flex-wrap:wrap;gap:.4rem .6rem;align-items:center}
+.result h3{flex-basis:100%}
+.badge{font-weight:700;padding:.1rem .6rem;border-radius:.3rem;border:2px solid currentColor}
+.badge.fail{color:var(--fail)}.badge.pass{color:var(--pass)}.badge.map_stale,.badge.could_not_test{color:var(--warn)}.badge.not_applicable{color:var(--na)}
+.sev,.legal{font-size:.85rem;color:var(--mute);border:1px solid var(--line);border-radius:.3rem;padding:.05rem .45rem}
+.facts{margin:.5rem 0;padding-inline-start:1.25rem}
+figure{margin:.5rem 0}details{margin:.5rem 0}summary{cursor:pointer;color:var(--mute)}img{max-width:min(100%,26rem);height:auto;border:1px solid var(--line);border-radius:.4rem}figcaption{color:var(--mute);font-size:.9rem}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);padding:.6rem;border-radius:.4rem}
+.copy .ok,.copy.done .idle{display:none}.copy.done .ok{display:inline}
+table{border-collapse:collapse;width:100%}th,td{text-align:start;border-bottom:1px solid var(--line);padding:.35rem .5rem}
+small{color:var(--mute);font-weight:400}
+.scenario ol{margin:.25rem 0 1rem}
+footer{margin-top:3rem;color:var(--mute);font-size:.9rem}
+@media print{button,.filters,.lang{display:none}.result{break-inside:avoid}}
+`;
+
+const SCRIPT = `
+(function(){
+var root=document.documentElement;
+document.querySelectorAll("[data-set-lang]").forEach(function(b){b.addEventListener("click",function(){var l=b.getAttribute("data-set-lang");root.lang=l;root.dir=l==="ar"?"rtl":"ltr";});});
+var boxes=document.querySelectorAll("input[data-filter]");var group=document.getElementById("group-filter");
+function apply(){var on={};boxes.forEach(function(b){on[b.getAttribute("data-filter")+":"+b.value]=b.checked;});
+document.querySelectorAll(".result").forEach(function(r){r.hidden=!(on["status:"+r.dataset.status]!==false&&on["severity:"+r.dataset.severity]!==false&&(!group.value||group.value===r.dataset.group));});
+document.querySelectorAll(".group").forEach(function(g){g.hidden=!g.querySelector(".result:not([hidden])");});}
+boxes.forEach(function(b){b.addEventListener("change",apply);});if(group){group.addEventListener("change",apply);}
+document.querySelectorAll("[data-copy]").forEach(function(b){b.addEventListener("click",function(){
+var text=document.getElementById(b.getAttribute("data-copy")).textContent;
+function done(){b.classList.add("done");setTimeout(function(){b.classList.remove("done");},1800);}
+function fallback(){var a=document.createElement("textarea");a.value=text;document.body.appendChild(a);a.select();try{document.execCommand("copy");done();}catch(e){}document.body.removeChild(a);}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,fallback);}else{fallback();}
+});});
+})();
+`;
 
 /**
- * The report as one self-contained HTML file. Arabic and right to left by
- * default; an English toggle in CSS only; screenshots inline as data URIs;
- * no script and no external resource, held by a content security policy.
+ * One offline HTML file: no network, photos embedded, Arabic and English together with a toggle.
+ * Every piece of text is escaped, and what reaches the page is rule wording, fixed reasons, ids
+ * and numbers; addresses the store tried to reach are shown as text and never as links.
  */
-export function renderReportHtml(report: ScanReport, evidence: EvidenceFiles): string {
-  const blocked =
-    report.store.blockedNavigations.length === 0
-      ? `<p>${bilingual(UI_LABELS.none)}</p>`
-      : `<ul>${report.store.blockedNavigations.map((address) => `<li><span class="ltr">${escapeHtml(address)}</span></li>`).join("")}</ul>`;
-  const results =
-    report.results.length === 0
-      ? `<p>${bilingual(UI_LABELS.noResults)}</p>`
-      : report.results.map((result) => renderResult(result, evidence)).join("\n");
-  const title = `${UI_LABELS.title.ar} / ${UI_LABELS.title.en}`;
-
+export function renderHtml(report: RunReport, options: HtmlOptions): string {
+  const lang = ARABIC_FIRST(report) ? "ar" : "en";
+  const { counts } = report;
+  const notTested = counts.could_not_test + counts.map_stale;
+  const groups = new Map<string, { result: RuleResult; index: number }[]>();
+  report.results.forEach((result, index) => {
+    const group = groupOf(result.ruleId);
+    groups.set(group, [...(groups.get(group) ?? []), { result, index }]);
+  });
+  const present = STATUS_ORDER.filter((status) => counts[status] > 0);
+  const statusBoxes = present
+    .map(
+      (status) =>
+        `<label><input type="checkbox" data-filter="status" value="${status}" checked> ${bi(STATUS_LABEL[status])} (${counts[status]})</label>`,
+    )
+    .join("");
+  const severityBoxes = (["blocker", "advice"] as const)
+    .map(
+      (severity) =>
+        `<label><input type="checkbox" data-filter="severity" value="${severity}" checked> ${bi(SEVERITY_LABEL[severity])}</label>`,
+    )
+    .join("");
+  const groupOptions = [...groups.keys()]
+    .map(
+      (group) =>
+        `<option value="${esc(group)}">${esc(groupTitle(group).en)} / ${esc(groupTitle(group).ar)}</option>`,
+    )
+    .join("");
+  const sections = [...groups]
+    .map(([group, entries]) => {
+      const sorted = [...entries].sort(
+        (a, b) => STATUS_ORDER.indexOf(a.result.status) - STATUS_ORDER.indexOf(b.result.status),
+      );
+      return `<section class="group" data-group="${esc(group)}"><h2>${bi(groupTitle(group))}</h2>${sorted
+        .map(({ result, index }) => resultHtml(result, index, report, options))
+        .join("\n")}</section>`;
+    })
+    .join("\n");
   return `<!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(title)}</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Meyar · معيار</title>
 <style>${STYLE}</style>
 </head>
 <body>
-<input type="radio" name="language" id="lang-ar" class="lang-input" checked>
-<input type="radio" name="language" id="lang-en" class="lang-input">
 <main>
-<nav class="lang-switch"><label for="lang-ar">العربية</label><label for="lang-en">English</label></nav>
-<header>
-<h1>${bilingual(UI_LABELS.title)}</h1>
-<p><span class="verdict verdict-${escapeHtml(report.verdict)}">${bilingual(VERDICT_WORDS[report.verdict])}</span></p>
-<p>${bilingual(VERDICT_MEANINGS[report.verdict])}</p>
-${report.complete ? "" : `<p class="warning">${bilingual(UI_LABELS.incomplete)}</p>`}
-<p class="notice">${bilingual(report.notLegalAdvice)}</p>
-</header>
-<section class="card">
-<dl>
-${row(UI_LABELS.store, addressLink(report.store.url))}
-${row(UI_LABELS.pack, `<code>${escapeHtml(report.pack.id)}</code> <code>${escapeHtml(report.pack.version)}</code>`)}
-${row(UI_LABELS.tool, `<span>${escapeHtml(report.product.name)}</span> <code>${escapeHtml(report.product.version)}</code>`)}
-${row(UI_LABELS.startedAt, `<span class="ltr">${escapeHtml(report.startedAt)}</span>`)}
-</dl>
-</section>
-<section class="card">
-<h2>${bilingual(UI_LABELS.results)}</h2>
-<p>${renderCounts(report.results)}</p>
-</section>
-${results}
-${renderUsage(report)}
-${report.paymentAttempt === undefined ? "" : renderPayment(report.paymentAttempt)}
-<section class="card">
-<h2>${bilingual(UI_LABELS.blockedNavigations)}</h2>
-${blocked}
-</section>
-<footer class="notice">
-<p>${bilingual(UI_LABELS.createdBy)}: ${escapeHtml(report.product.name)} ${escapeHtml(report.product.version)}</p>
-</footer>
+<div class="top">
+  <div>
+    <h1>${bi(UI.title)}</h1>
+    <p class="meta">${bi(UI.store)}: <bdi dir="ltr">${esc(report.store)}</bdi></p>
+    <p class="meta">${bi(UI.pack)}: <bdi dir="ltr">${esc(report.pack.id)} ${esc(report.pack.version)}</bdi> · ${bi(UI.profile)}: <bdi>${esc(profileText(report.profile))}</bdi></p>
+    <p class="meta">${bi(UI.date)}: <bdi>${esc(report.generatedAt.slice(0, 16).replace("T", " "))} UTC</bdi> · Meyar <bdi>${esc(report.tool.version)}</bdi> · <bdi>${esc(report.reportVersion)}</bdi></p>
+  </div>
+  <div class="lang"><button type="button" data-set-lang="ar" lang="ar">العربية</button><button type="button" data-set-lang="en" lang="en">English</button></div>
+</div>
+<div class="summary">
+  <div>${
+    report.score === null
+      ? `<p class="meta">${bi(UI.scoreNone)}</p>`
+      : `<div class="score"><bdi>${report.score}</bdi> <small>/ 100</small></div>`
+  }<p class="meta">${bi(UI.scoreHow)}</p></div>
+  <ul class="counts">${STATUS_ORDER.map((status) => `<li>${bi(STATUS_LABEL[status])}: <bdi>${counts[status]}</bdi></li>`).join("")}<li>${bi(UI.coverage)}: <bdi>${notTested}</bdi></li></ul>
+</div>
+${options.diff === null ? "" : diffHtml(options.diff)}
+<div class="filters" role="group" aria-label="${esc(UI.filters.en)}">
+  <strong>${bi(UI.filters)}</strong>${statusBoxes}${severityBoxes}
+  <select id="group-filter" aria-label="${esc(UI.allGroups.en)}"><option value="">${esc(UI.allGroups.en)} / ${esc(UI.allGroups.ar)}</option>${groupOptions}</select>
+</div>
+${sections}
+${stepsHtml(report)}
+${safetyHtml(report)}
+<footer><p>${bi(NOT_LEGAL_ADVICE)}</p></footer>
 </main>
+<script>${SCRIPT}</script>
 </body>
 </html>
 `;

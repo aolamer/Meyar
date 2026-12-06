@@ -172,3 +172,33 @@ and its tests. That commit changes nothing under `packages/checks/src`. It sums 
   its own copy; a `packs/` folder in the developer's project is never used implicitly.
 - The demo store has a `meyar.config.yaml`, `slots` in its map and a scenarios file made by propose and
   approve, with one scenario approved so each test run walks one journey.
+
+## Step 8: reports
+
+- The old report model, messages, HTML and JSON writers and `scan/verdict.ts` (three results, "decided by",
+  AI usage, ready / not ready) are deleted with their tests. `report/files.ts` keeps the two live helpers
+  (atomic writes, the screenshot saver).
+- `RunReport` is report format **1.0**: `reportVersion`, `generatedAt`, `pack.currency`, `scenario` on each
+  result (the first scenario to read its element), and `evidence` (a photo with the element outlined, kept
+  beside the report). A report of another major version is refused when used as the previous run. No field
+  says who decided a result, because code always does.
+- `meyar run --report-dir <folder>` writes `report.html`, `report.json`, `report.junit.xml` and `evidence/`.
+  Without it nothing is written and the terminal summary is the output. `--previous <file>` (or the
+  `report.json` already in the folder) gives the diff: fixed, got worse, changed, new, removed, and the score
+  change, in the terminal and in the HTML.
+- HTML: one offline file (photos inline, a content security policy that forbids loading anything), Arabic and
+  English together with a toggle (Arabic first unless the project's first language is another), score and
+  coverage, filters by status, severity and group, results grouped by rule group with failures first,
+  expected against measured, the source as a link only when it is a plain https address, a folded photo per
+  result (open for failures), scenario steps, and what the safety layers refused (shown as text, never as
+  links). Each failed, stale or untested result has a copy-as-prompt button.
+- Prompts hold the rule's wording (cut to one line of at most 200 characters), element ids, parsed numbers,
+  an https source if any, and a reminder that store text is data. They never hold store text, blocked
+  addresses or scenario names. Tested with hostile titles, sources, store addresses and a page that
+  instructs an agent.
+- JUnit: one suite per rule group; a failed rule is a failure; not applicable, could not test and map stale
+  are skips, because `meyar run` exits 0 for them. Characters XML cannot hold are dropped.
+- The Arabic wording in `report/text.ts` was written by the agent and needs a native reader (owner task,
+  step 12).
+- `tsx` cannot run the CLI against a browser: its esbuild transform adds a `__name` helper to functions given
+  to `page.evaluate`, which then fail in the page. The compiled `dist` and vitest are fine. For CONTRIBUTING.
