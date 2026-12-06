@@ -1,3 +1,5 @@
+import type { Profile, Severity } from "../profile.js";
+
 export const RESULT_STATUSES = [
   "pass",
   "fail",
@@ -7,7 +9,7 @@ export const RESULT_STATUSES = [
 ] as const;
 export type ResultStatus = (typeof RESULT_STATUSES)[number];
 
-export type Severity = "blocker" | "advice";
+export type { Severity };
 
 /** Fixed codes only: a reason never carries text from a store, a map or a model. */
 export type Reason =
@@ -22,6 +24,7 @@ export type Reason =
   | "guard_failed"
   | "unreadable_value"
   | "confirmed_absent"
+  | "zero_value"
   | "evaluation_error"
   | "step_failed";
 
@@ -43,9 +46,14 @@ export interface RuleResult {
   readonly status: ResultStatus;
   readonly reason: Reason | null;
   /** The element whose value was measured and the number read from it, never the store's own text. */
-  readonly measured: { readonly element: string; readonly value: number | null } | null;
+  readonly measured: {
+    readonly element: string;
+    readonly value: number | null;
+    /** `present` means the value is 1 when the element is on the page and 0 when it is not. */
+    readonly as: "value" | "present";
+  } | null;
   readonly expected: {
-    readonly comparison: "equals" | "at_least" | "at_most";
+    readonly comparison: "equals" | "not_equals" | "at_least" | "at_most";
     readonly value: number;
     readonly tolerance: number;
   } | null;
@@ -73,7 +81,7 @@ export interface RunReport {
   readonly tool: { readonly name: string; readonly version: string };
   readonly pack: { readonly id: string; readonly version: string };
   readonly store: string;
-  readonly profile: { readonly countries: readonly string[] };
+  readonly profile: Profile;
   readonly results: readonly RuleResult[];
   readonly steps: readonly StepRecord[];
   readonly blockedNavigations: readonly BlockedNavigationRecord[];

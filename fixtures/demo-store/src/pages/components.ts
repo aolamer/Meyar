@@ -14,28 +14,40 @@ export function renderQuantitySelect(id: string, selected: number): string {
 
 export function renderOrderSummary(
   priced: PricedCart,
-  vatHalalas: number,
+  vatHalalas: number | null,
   variants: readonly VariantId[] = [],
 ): string {
-  const rows: [string, number][] = [
-    ...priced.lines.map((line): [string, number] => [
-      `${line.product.name} × ${line.quantity}`,
-      line.lineHalalas,
-    ]),
-    ["الشحن", priced.shippingHalalas],
+  // `kind` is a stable class on the row: item rows and the shipping row can be told apart by CSS.
+  const rows: SummaryRow[] = [
+    ...priced.lines.map(
+      (line): SummaryRow => ({
+        label: `${line.product.name} × ${line.quantity}`,
+        halalas: line.lineHalalas,
+        kind: "line-item",
+      }),
+    ),
+    { label: "الشحن", halalas: priced.shippingHalalas, kind: "shipping" },
   ];
   if (variants.includes("look-alike")) {
     // A row that looks like the VAT row and is not it: the part of the shipping charge that is tax.
-    rows.push(["ضريبة الشحن (جزء من الشحن)", Math.round((priced.shippingHalalas * 15) / 115)]);
+    rows.push({
+      label: "ضريبة الشحن (جزء من الشحن)",
+      halalas: Math.round((priced.shippingHalalas * 15) / 115),
+      kind: "shipping-tax",
+    });
   }
-  rows.push(["ضريبة القيمة المضافة (15%) مشمولة", vatHalalas], ["الإجمالي", priced.totalHalalas]);
+  // The no-vat-line bug passes null: the order summary has no VAT row at all.
+  if (vatHalalas !== null) {
+    rows.push({ label: "ضريبة القيمة المضافة (15%) مشمولة", halalas: vatHalalas, kind: "vat" });
+  }
+  rows.push({ label: "الإجمالي", halalas: priced.totalHalalas, kind: "total" });
 
   if (variants.includes("redesign")) {
     // The same content in different markup: no dl, other class names and element types.
     const items = rows
       .map(
-        ([label, halalas]) =>
-          `<li class="totals__line"><span class="totals__name">${escapeHtml(label)}</span><strong class="totals__amount">${formatSar(halalas)}</strong></li>`,
+        ({ label, halalas, kind }) =>
+          `<li class="totals__line ${kind}"><span class="totals__name">${escapeHtml(label)}</span><strong class="totals__amount">${formatSar(halalas)}</strong></li>`,
       )
       .join("");
     return [
@@ -48,11 +60,17 @@ export function renderOrderSummary(
   return [
     '<section class="order-summary" aria-labelledby="order-summary-heading">',
     '<h2 id="order-summary-heading">ملخص الطلب</h2>',
-    `<dl class="summary">${rows.map(([label, halalas]) => summaryRow(label, halalas)).join("")}</dl>`,
+    `<dl class="summary">${rows.map(summaryRow).join("")}</dl>`,
     "</section>",
   ].join("");
 }
 
-function summaryRow(label: string, halalas: number): string {
-  return `<div class="summary-row"><dt>${escapeHtml(label)}</dt><dd>${formatSar(halalas)}</dd></div>`;
+interface SummaryRow {
+  readonly label: string;
+  readonly halalas: number;
+  readonly kind: "line-item" | "shipping" | "shipping-tax" | "vat" | "total";
+}
+
+function summaryRow({ label, halalas, kind }: SummaryRow): string {
+  return `<div class="summary-row ${kind}"><dt>${escapeHtml(label)}</dt><dd>${formatSar(halalas)}</dd></div>`;
 }

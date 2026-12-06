@@ -11,7 +11,7 @@ export function renderPayment(
   priced: PricedCart,
   form: AddressForm,
   errors: readonly string[],
-  vatHalalas: number,
+  vatHalalas: number | null,
   variants: readonly VariantId[] = [],
 ): PageContent {
   const errorBox =

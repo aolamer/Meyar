@@ -1,4 +1,5 @@
 import { parseArgs } from "node:util";
+import { FLAG_NAME, STAGES, type Stage } from "../profile.js";
 
 export interface CommonArgs {
   readonly url: string;
@@ -14,6 +15,8 @@ export interface CommonArgs {
 export interface RunArgs extends CommonArgs {
   readonly pack: string;
   readonly countries: readonly string[] | null;
+  readonly stage: Stage | null;
+  readonly flags: readonly string[];
 }
 
 export interface InspectArgs extends CommonArgs {
@@ -43,6 +46,8 @@ const OPTIONS = {
   steps: { type: "string" },
   out: { type: "string" },
   country: { type: "string", multiple: true },
+  stage: { type: "string" },
+  flag: { type: "string", multiple: true },
   json: { type: "boolean" },
   "max-minutes": { type: "string" },
   "no-sandbox": { type: "boolean" },
@@ -94,6 +99,15 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
     return fail("--country takes a two-letter country code such as SA.");
   }
 
+  const stage = values.stage ?? null;
+  if (stage !== null && !(STAGES as readonly string[]).includes(stage)) {
+    return fail(`--stage is one of ${STAGES.join(", ")}.`);
+  }
+  const flags = values.flag ?? [];
+  if (!flags.every((flag) => FLAG_NAME.test(flag))) {
+    return fail("--flag takes a lower-case name such as vat_registered.");
+  }
+
   const common: CommonArgs = {
     url,
     pack: values.pack ?? null,
@@ -122,6 +136,8 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
       ...common,
       pack,
       countries: countries === null ? null : countries.map((country) => country.toUpperCase()),
+      stage: stage as Stage | null,
+      flags: [...new Set(flags)],
     },
   };
 }
@@ -141,6 +157,9 @@ Options:
   --map <file>          store map (default meyar.map.json)
   --scenarios <file>    scenarios to run (default meyar.scenarios.yaml)
   --country <code>      run: country the project sells to, repeatable (default: the pack's countries)
+  --stage <stage>       run: prototype, pre_launch or live; rules may weigh differently by stage
+  --flag <name>         run: a fact about the project that rules depend on, repeatable
+                        (for example vat_registered)
   --scenario <id>       inspect: run this scenario first and outline the page it stops on
   --steps <n>           inspect: stop the scenario after n steps
   --out <folder>        map check: where the photos go (default meyar-map-check)

@@ -28,7 +28,7 @@ import {
   sendRedirect,
 } from "./http.js";
 import { messageContent, renderPage } from "./layout.js";
-import { wrongVatHalalas } from "./money.js";
+import { VAT_PERCENT, vatIncludedHalalas, wrongVatHalalas } from "./money.js";
 import { renderCart } from "./pages/cart.js";
 import { renderCategory } from "./pages/category.js";
 import { renderCheckout } from "./pages/checkout.js";
@@ -281,14 +281,13 @@ function getCheckout(exchange: Exchange): void {
   if (!allowOnly(exchange, ["GET"])) {
     return;
   }
-  const priced = priceCart(exchange.cart);
-  const vat = checkoutVat(priced, exchange.switches);
+  const view = checkoutView(priceCart(exchange.cart), exchange.switches);
   sendPage(
     exchange,
     200,
     applyTraps(
       "checkout",
-      renderCheckout(priced, EMPTY_ADDRESS, [], vat, exchange.switches.variants),
+      renderCheckout(view.priced, EMPTY_ADDRESS, [], view.vat, exchange.switches.variants),
       exchange.switches,
       exchange.state,
     ),
@@ -307,18 +306,30 @@ async function paymentRoute(exchange: Exchange): Promise<void> {
   const params = await readFormBody(exchange.request);
   recordFields(exchange, params);
   const priced = priceCart(exchange.cart);
-  const vat = checkoutVat(priced, exchange.switches);
+  const view = checkoutView(priced, exchange.switches);
   const form = readAddressForm(params);
   if (priced.lines.length === 0) {
-    sendPage(exchange, 200, renderCheckout(priced, form, [], vat, exchange.switches.variants));
+    sendPage(
+      exchange,
+      200,
+      renderCheckout(view.priced, form, [], view.vat, exchange.switches.variants),
+    );
     return;
   }
   const errors = validateAddress(form);
   if (errors.length > 0) {
-    sendPage(exchange, 422, renderCheckout(priced, form, errors, vat, exchange.switches.variants));
+    sendPage(
+      exchange,
+      422,
+      renderCheckout(view.priced, form, errors, view.vat, exchange.switches.variants),
+    );
     return;
   }
-  sendPage(exchange, 200, renderPayment(priced, form, [], vat, exchange.switches.variants));
+  sendPage(
+    exchange,
+    200,
+    renderPayment(view.priced, form, [], view.vat, exchange.switches.variants),
+  );
 }
 
 async function orderRoute(exchange: Exchange): Promise<void> {
@@ -333,11 +344,15 @@ async function orderRoute(exchange: Exchange): Promise<void> {
     sendPage(exchange, 409, messageContent("السلة فارغة", "لا يمكن إتمام طلب بسلة فارغة."));
     return;
   }
-  const vat = checkoutVat(priced, exchange.switches);
+  const view = checkoutView(priced, exchange.switches);
   const form = readAddressForm(params);
   const errors = validateAddress(form);
   if (errors.length > 0) {
-    sendPage(exchange, 422, renderCheckout(priced, form, errors, vat, exchange.switches.variants));
+    sendPage(
+      exchange,
+      422,
+      renderCheckout(view.priced, form, errors, view.vat, exchange.switches.variants),
+    );
     return;
   }
   const method = findPaymentMethod(params.get("paymentMethod") ?? "");
@@ -345,7 +360,7 @@ async function orderRoute(exchange: Exchange): Promise<void> {
     sendPage(
       exchange,
       422,
-      renderPayment(priced, form, ["اختر طريقة الدفع."], vat, exchange.switches.variants),
+      renderPayment(view.priced, form, ["اختر طريقة الدفع."], view.vat, exchange.switches.variants),
     );
     return;
   }
@@ -449,11 +464,28 @@ function cartCookie(cart: readonly CartLine[]): string {
   return cookieHeader(CART_COOKIE, serializeCart(cart));
 }
 
-function checkoutVat(priced: PricedCart, switches: Switches): number {
-  if (switches.bugs.includes("wrong-vat")) {
-    return wrongVatHalalas(priced.totalHalalas);
+interface CheckoutView {
+  /** The cart as the checkout page shows it: the total may differ from the real one. */
+  readonly priced: PricedCart;
+  /** The VAT line, or null when the page shows none. */
+  readonly vat: number | null;
+}
+
+/** What the checkout and payment pages display. The order itself is always recorded at the real total. */
+function checkoutView(priced: PricedCart, switches: Switches): CheckoutView {
+  const { bugs } = switches;
+  if (bugs.includes("no-vat-line")) {
+    return { priced, vat: null };
   }
-  return priced.vatHalalas;
+  if (bugs.includes("vat-on-top")) {
+    // The prices stay as they are and the total adds 15% on top, with a VAT line to match it.
+    const total = Math.round((priced.totalHalalas * (100 + VAT_PERCENT)) / 100);
+    return { priced: { ...priced, totalHalalas: total }, vat: vatIncludedHalalas(total) };
+  }
+  if (bugs.includes("wrong-vat")) {
+    return { priced, vat: wrongVatHalalas(priced.totalHalalas) };
+  }
+  return { priced, vat: priced.vatHalalas };
 }
 
 function segmentAfter(path: string, prefix: string): string | undefined {

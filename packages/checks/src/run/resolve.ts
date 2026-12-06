@@ -55,6 +55,17 @@ function readCandidates(elements: Element[]): CandidateInfo[] {
 
 const MAX_CANDIDATES = 100;
 
+/** The label guards of the pack: a node must carry one accepted word and none of the ruled-out ones. */
+function guardFailure(definition: ElementDefinition, labelled: string): "guard_failed" | null {
+  if (definition.label_any !== undefined && !containsAny(labelled, definition.label_any)) {
+    return "guard_failed";
+  }
+  if (definition.label_none !== undefined && containsAny(labelled, definition.label_none)) {
+    return "guard_failed";
+  }
+  return null;
+}
+
 function candidatesOf(page: Page, element: Exclude<MapElement, { state: "absent" }>): Locator {
   const { find } = element;
   if (find.css !== undefined) return page.locator(find.css);
@@ -93,7 +104,29 @@ export async function resolveElement(
   );
   const only = matching[0];
   if (only === undefined) return { state: "stale", why: "element_not_found" };
-  if (matching.length > 1) return { state: "stale", why: "element_ambiguous" };
+  const many = definition.many === true && definition.type !== "action";
+  if (!many && matching.length > 1) return { state: "stale", why: "element_ambiguous" };
+
+  if (many) {
+    // Every node must pass the guards and read; a money element is the sum of its nodes.
+    let halalas = 0;
+    for (const { info } of matching) {
+      const why = guardFailure(definition, `${info.label} ${info.text}`);
+      if (why !== null) return { state: "stale", why };
+      if (definition.type === "money") {
+        const amount = parseAmount(info.text);
+        if (amount === null) return { state: "stale", why: "unreadable_value" };
+        halalas += amount.halalas;
+      }
+    }
+    return {
+      state: "ok",
+      locator: candidates.nth(only.index),
+      text: matching.map(({ info }) => info.text).join(" "),
+      value: definition.type === "money" ? halalas / 100 : null,
+      facts: null,
+    };
+  }
 
   const locator = candidates.nth(only.index);
   const labelled = `${only.info.label} ${only.info.text}`;
@@ -114,12 +147,8 @@ export async function resolveElement(
     return { state: "ok", locator, text: facts.visibleText, value: null, facts };
   }
 
-  if (definition.label_any !== undefined && !containsAny(labelled, definition.label_any)) {
-    return { state: "stale", why: "guard_failed" };
-  }
-  if (definition.label_none !== undefined && containsAny(labelled, definition.label_none)) {
-    return { state: "stale", why: "guard_failed" };
-  }
+  const labelWhy = guardFailure(definition, labelled);
+  if (labelWhy !== null) return { state: "stale", why: labelWhy };
   if (definition.type === "money") {
     const amount = parseAmount(only.info.text);
     if (amount === null) return { state: "stale", why: "unreadable_value" };

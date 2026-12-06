@@ -1,7 +1,8 @@
 import { createBrowserSession } from "../browser/session.js";
-import type { MeyarMap } from "../map/schema.js";
+import { isAbsent, type MeyarMap } from "../map/schema.js";
 import type { LoadedPack } from "../pack/load.js";
 import { PRODUCT_NAME } from "../product.js";
+import { appliesTo, normalizeProfile, type ProfileInput } from "../profile.js";
 import { createSiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
 import { type Blocking, evaluateRule } from "./evaluate.js";
@@ -21,7 +22,7 @@ export interface RunChecksOptions {
   readonly pack: LoadedPack;
   readonly map: MeyarMap;
   readonly scenarios: readonly Scenario[];
-  readonly profile: { readonly countries: readonly string[] };
+  readonly profile: ProfileInput;
   readonly version: string;
   /** The time cap in minutes; every run has one. */
   readonly maxMinutes?: number;
@@ -56,9 +57,9 @@ function parseStoreUrl(storeUrl: string): URL {
 function needsByPage(pack: LoadedPack, map: MeyarMap): Map<string, string[]> {
   const byPage = new Map<string, string[]>();
   for (const rule of pack.rules) {
-    for (const need of rule.needs) {
+    for (const { element: need } of rule.needs) {
       const mapped = map.elements[need];
-      if (mapped === undefined) continue;
+      if (mapped === undefined || isAbsent(mapped)) continue;
       const list = byPage.get(mapped.page) ?? [];
       if (!list.includes(need)) list.push(need);
       byPage.set(mapped.page, list);
@@ -72,6 +73,7 @@ function needsByPage(pack: LoadedPack, map: MeyarMap): Map<string, string[]> {
  * another country are not applicable and need no browser. Nothing here asks a model.
  */
 export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
+  const profile = normalizeProfile(options.profile);
   const storeUrl = parseStoreUrl(options.storeUrl);
   const maxMinutes = options.maxMinutes ?? DEFAULT_MAX_MINUTES;
   if (!Number.isFinite(maxMinutes) || maxMinutes <= 0 || maxMinutes > 120) {
@@ -85,11 +87,7 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
   let blocking: Blocking | null = null;
   let timedOut = false;
 
-  const applicable = options.pack.rules.filter(
-    (rule) =>
-      rule.countries === null ||
-      rule.countries.some((country) => options.profile.countries.includes(country)),
-  );
+  const applicable = options.pack.rules.filter((rule) => appliesTo(rule.appliesTo, profile));
   const needs = needsByPage({ ...options.pack, rules: applicable }, options.map);
 
   if (applicable.length > 0) {
@@ -135,7 +133,7 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
     evaluateRule(rule, {
       map: options.map,
       constants: options.pack.constants,
-      profile: options.profile,
+      profile,
       observations,
       blocking,
     }),
@@ -145,7 +143,7 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
     tool: { name: PRODUCT_NAME, version: options.version },
     pack: { id: options.pack.id, version: options.pack.version },
     store: storeUrl.origin,
-    profile: { countries: options.profile.countries },
+    profile,
     results,
     steps,
     blockedNavigations,

@@ -9,6 +9,7 @@ import { loadPack } from "../../packages/checks/src/pack/load.js";
 import { runChecks } from "../../packages/checks/src/run/run.js";
 import { loadScenarios } from "../../packages/checks/src/run/scenario.js";
 import type { RunReport } from "../../packages/checks/src/run/types.js";
+import { resultOf } from "./helpers.js";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const PACK = path.join(ROOT, "packs", "sa-commerce");
@@ -93,7 +94,7 @@ async function meyar(
 }
 
 function onlyResult(cli: Cli) {
-  const result = cli.report?.results[0];
+  const result = resultOf(cli.report);
   if (result === undefined) throw new Error(`No result. stderr: ${cli.err}`);
   return result;
 }
@@ -140,7 +141,8 @@ describe("the thin slice on the demo store", () => {
     expect(result.reason).toBeNull();
     expect(result.measured?.value).toBe(12.45);
     expect(Number(result.expected?.value.toFixed(2))).toBe(10.83);
-    expect(cli.report?.score).toBe(0);
+    // The prices-include-vat rule still passes, and a blocker weighs the same: half the weight failed.
+    expect(cli.report?.score).toBe(50);
   });
 
   it("prints text with the measured and expected amounts and none of the store's own words", {
@@ -232,24 +234,47 @@ describe("the thin slice on the demo store", () => {
   it("fails only for an element the developer confirmed as absent", {
     timeout: TIMEOUT,
   }, async () => {
+    // The total is absent: the VAT rule needs it, and absence is a failure unless a rule says otherwise.
     const cli = await meyar(clean.address, {
       map: mapWith({
-        "checkout.vat": { page: "checkout", state: "absent", confirmed: "2026-12-06" },
+        "checkout.total": { page: "checkout", state: "absent", confirmed: "2026-12-06" },
       }),
     });
     const result = onlyResult(cli);
     expect(result.status).toBe("fail");
     expect(result.reason).toBe("confirmed_absent");
+    expect(result.elements).toEqual(["checkout.total"]);
     expect(cli.code).toBe(1);
+  });
+
+  it("treats a confirmed absent VAT line as not applicable to the amount, and a failure for a registered store", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const map = mapWith({
+      "checkout.vat": { page: "checkout", state: "absent", confirmed: "2026-12-06" },
+    });
+    const unregistered = await meyar(clean.address, { map });
+    expect(resultOf(unregistered.report)?.status).toBe("not_applicable");
+    expect(resultOf(unregistered.report)?.reason).toBe("confirmed_absent");
+    expect(resultOf(unregistered.report, "checkout.vat-shown")?.status).toBe("not_applicable");
+    expect(resultOf(unregistered.report, "checkout.vat-shown")?.reason).toBe("not_in_profile");
+    expect(unregistered.code).toBe(0);
+
+    const registered = await meyar(clean.address, { map, extra: ["--flag", "vat_registered"] });
+    const shown = resultOf(registered.report, "checkout.vat-shown");
+    expect(shown?.status).toBe("fail");
+    expect(shown?.measured).toEqual({ element: "checkout.vat", value: 0, as: "present" });
+    expect(shown?.expected?.value).toBe(1);
+    expect(registered.code).toBe(1);
   });
 
   it("is not applicable for another country, without opening a browser", {
     timeout: TIMEOUT,
   }, async () => {
     const cli = await meyar(clean.address, { extra: ["--country", "AE"] });
-    const result = onlyResult(cli);
-    expect(result.status).toBe("not_applicable");
-    expect(result.reason).toBe("not_in_profile");
+    expect(cli.report?.results.map((result) => [result.status, result.reason])).toEqual(
+      cli.report?.results.map(() => ["not_applicable", "not_in_profile"]),
+    );
     expect(cli.report?.steps).toEqual([]);
   });
 
@@ -281,8 +306,8 @@ describe("the thin slice on the demo store", () => {
       sandbox: false,
     });
     expect(report.timedOut).toBe(true);
-    expect(report.results[0]?.status).toBe("could_not_test");
-    expect(report.results[0]?.reason).toBe("time_cap");
+    expect(resultOf(report)?.status).toBe("could_not_test");
+    expect(resultOf(report)?.reason).toBe("time_cap");
   });
 
   it("takes a new rule as a YAML file alone: no engine file changes", {
@@ -307,11 +332,14 @@ describe("the thin slice on the demo store", () => {
       ].join("\n"),
     );
     const cli = await meyar(clean.address, { pack });
-    expect(cli.report?.results.map((result) => [result.ruleId, result.status])).toEqual([
-      ["checkout.total-positive", "pass"],
-      ["checkout.vat", "pass"],
+    expect(resultOf(cli.report, "checkout.total-positive")?.status).toBe("pass");
+    expect(cli.report?.results.map((result) => result.ruleId)).toEqual([
+      "checkout.prices-include-vat",
+      "checkout.total-positive",
+      "checkout.vat-shown",
+      "checkout.vat",
     ]);
-    expect(cli.report?.counts.pass).toBe(2);
+    expect(cli.report?.counts.fail).toBe(0);
   });
 
   it("stops before any browser opens when a pack file is invalid, naming the file and line", {

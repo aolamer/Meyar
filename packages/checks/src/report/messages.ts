@@ -1,4 +1,4 @@
-import type { RuleSeverity } from "../rules/schema.js";
+import type { Severity as RuleSeverity } from "../profile.js";
 import type {
   BilingualText,
   CheckStatus,

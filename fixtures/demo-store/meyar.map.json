@@ -4,19 +4,52 @@
   "elements": {
     "product.add_to_cart": {
       "page": "product",
-      "find": { "role": "button", "name": "أضف إلى السلة" }
+      "find": {
+        "role": "button",
+        "name": "أضف إلى السلة"
+      }
     },
     "cart.checkout": {
       "page": "cart",
-      "find": { "css": "main a[href='/checkout']" }
+      "find": {
+        "css": "main a[href='/checkout']"
+      }
     },
     "checkout.vat": {
       "page": "checkout",
-      "find": { "role": "definition", "after": "ضريبة القيمة المضافة" }
+      "find": {
+        "role": "definition",
+        "after": "ضريبة القيمة المضافة"
+      }
     },
     "checkout.total": {
       "page": "checkout",
-      "find": { "role": "definition", "after": "الإجمالي" }
+      "find": {
+        "role": "definition",
+        "after": "الإجمالي"
+      }
+    },
+    "checkout.items": {
+      "page": "checkout",
+      "find": {
+        "css": ".summary-row.line-item dd"
+      }
+    },
+    "checkout.shipping": {
+      "page": "checkout",
+      "find": {
+        "css": ".summary-row.shipping dd"
+      }
+    },
+    "checkout.fees": {
+      "page": "checkout",
+      "state": "absent",
+      "confirmed": "2026-12-06"
+    },
+    "checkout.discount": {
+      "page": "checkout",
+      "state": "absent",
+      "confirmed": "2026-12-06"
     }
   }
 }

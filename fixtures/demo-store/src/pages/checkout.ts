@@ -34,7 +34,7 @@ export function renderCheckout(
   priced: PricedCart,
   form: AddressForm,
   errors: readonly string[],
-  vatHalalas: number,
+  vatHalalas: number | null,
   variants: readonly VariantId[] = [],
 ): PageContent {
   if (priced.lines.length === 0) {

@@ -11,7 +11,7 @@ const LABEL: Record<ResultStatus, string> = {
 };
 
 const REASON: Record<Reason, string> = {
-  not_in_profile: "the rule is for other countries than the profile",
+  not_in_profile: "the rule does not apply to this project's profile",
   not_mapped: "the element is not in the map",
   page_not_reached: "the page was never reached",
   blocked_by_safety: "a safety limit stopped the run before the page",
@@ -22,23 +22,50 @@ const REASON: Record<Reason, string> = {
   element_ambiguous: "the mapped element matches more than one place",
   guard_failed: "the mapped element does not look like what the pack expects",
   unreadable_value: "the mapped element holds no readable value",
-  confirmed_absent: "the developer confirmed the element is absent, so the rule fails",
+  confirmed_absent: "the developer confirmed the element is absent",
+  zero_value: "the element reads zero, which this rule cannot judge",
   evaluation_error: "the expected value could not be computed",
   step_failed: "a scenario step failed",
 };
+
+function profileText(profile: RunReport["profile"]): string {
+  return [profile.countries.join(", "), profile.stage, ...profile.flags]
+    .filter((part) => part !== null && part !== "")
+    .join(" · ");
+}
 
 function amount(value: number | null, currency: string): string {
   return value === null ? "nothing" : `${value.toFixed(2)} ${currency}`;
 }
 
+function comparisonText(expected: NonNullable<RuleResult["expected"]>, currency: string): string {
+  const tolerance = expected.tolerance > 0 ? ` (within ${expected.tolerance.toFixed(2)})` : "";
+  switch (expected.comparison) {
+    case "equals":
+      return `expected ${amount(expected.value, currency)}${tolerance}`;
+    case "not_equals":
+      return `expected anything but ${amount(expected.value, currency)}${tolerance}`;
+    case "at_least":
+      return `expected at least ${amount(expected.value, currency)}`;
+    case "at_most":
+      return `expected at most ${amount(expected.value, currency)}`;
+  }
+}
+
 function describe(result: RuleResult, currency: string): string[] {
   const lines: string[] = [];
   if (result.measured !== null && result.expected !== null) {
-    const comparison =
-      result.expected.comparison === "equals"
-        ? `expected ${amount(result.expected.value, currency)}${result.expected.tolerance > 0 ? ` (within ${result.expected.tolerance.toFixed(2)})` : ""}`
-        : `expected ${result.expected.comparison === "at_least" ? "at least" : "at most"} ${amount(result.expected.value, currency)}`;
-    lines.push(`measured ${amount(result.measured.value, currency)}, ${comparison}`);
+    if (result.measured.as === "present") {
+      const shown = (value: number | null): string =>
+        value === 1 ? "on the page" : "not on the page";
+      lines.push(
+        `${result.measured.element} is ${shown(result.measured.value)}, expected ${shown(result.expected.value)}`,
+      );
+    } else {
+      lines.push(
+        `measured ${amount(result.measured.value, currency)}, ${comparisonText(result.expected, currency)}`,
+      );
+    }
   }
   if (result.reason !== null) {
     const element = result.elements.length > 0 ? ` (${result.elements.join(", ")})` : "";
@@ -50,7 +77,7 @@ function describe(result: RuleResult, currency: string): string[] {
 /** Plain text for a terminal. It holds rule wording, fixed reasons and numbers, never store text. */
 export function formatReport(report: RunReport, pack: LoadedPack): string {
   const lines = [
-    `Meyar ${report.tool.version} · pack ${report.pack.id} ${report.pack.version} · profile ${report.profile.countries.join(", ")}`,
+    `Meyar ${report.tool.version} · pack ${report.pack.id} ${report.pack.version} · profile ${profileText(report.profile)}`,
     `Store ${report.store}`,
     "",
   ];

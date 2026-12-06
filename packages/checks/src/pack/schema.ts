@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ElementIdSchema } from "../map/schema.js";
+import { FLAG_NAME, SeveritySchema, STAGES } from "../profile.js";
 
 const CONSTANT_NAME = /^[a-z][a-z0-9_]*$/u;
 export const RULE_ID = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_-]*)+$/u;
@@ -36,13 +37,22 @@ const ElementDefinitionSchema = z
     label_any: z.array(z.string().min(1).max(100)).max(30).optional(),
     /** A label that rules the element out, for example the subtotal row when the total is wanted. */
     label_none: z.array(z.string().min(1).max(100)).max(30).optional(),
+    /**
+     * The element may match several nodes (the lines of a cart); each must pass the guards and a
+     * money element reads as the sum. Without this it must match exactly one node.
+     */
+    many: z.boolean().optional(),
     /** For an action: the roles it may have. */
     roles: z
       .array(z.string().regex(/^[a-z]+$/u))
       .max(6)
       .optional(),
   })
-  .strict();
+  .strict()
+  .refine((definition) => definition.many !== true || definition.type !== "action", {
+    message: "an action is one control: many applies to money and text",
+    path: ["many"],
+  });
 
 export const ElementsFileSchema = z
   .object({
@@ -56,9 +66,45 @@ const ExpressionText = z.union([z.string().min(1), z.number().finite().transform
 
 const ExpectSchema = z.union([
   z.object({ equals: ExpressionText, within: z.number().nonnegative().optional() }).strict(),
+  z.object({ not_equals: ExpressionText, within: z.number().nonnegative().optional() }).strict(),
   z.object({ at_least: ExpressionText }).strict(),
   z.object({ at_most: ExpressionText }).strict(),
 ]);
+
+/**
+ * An element a rule needs. Written as just its id, or with what to do when the developer confirmed
+ * the element is not on the page (`if_absent`) and when it reads exactly zero (`if_zero`).
+ */
+const NeedSchema = z.union([
+  ElementIdSchema,
+  z
+    .object({
+      element: ElementIdSchema,
+      if_absent: z.enum(["fail", "zero", "not_applicable"]).optional(),
+      if_zero: z.literal("not_applicable").optional(),
+    })
+    .strict(),
+]);
+
+/** What a rule measures: the value of an element, or whether the element is on the page (1 or 0). */
+const MeasureSchema = z.union([
+  ElementIdSchema,
+  z.object({ element: ElementIdSchema, as: z.literal("present") }).strict(),
+]);
+
+const AppliesToSchema = z
+  .object({
+    countries: z.array(CountryCode).min(1).optional(),
+    stages: z.array(z.enum(STAGES)).min(1).optional(),
+    flags: z
+      .array(z.string().regex(FLAG_NAME, { message: "a lower-case name such as vat_registered" }))
+      .min(1)
+      .optional(),
+  })
+  .strict()
+  .refine((applies) => Object.keys(applies).length > 0, {
+    message: "give at least one of countries, stages or flags",
+  });
 
 /**
  * One rule. The schema is strict, so a field the engine does not know is an error: in particular
@@ -70,14 +116,13 @@ export const RuleFileSchema = z
       .string()
       .regex(RULE_ID, { message: "lower-case words joined by dots, such as checkout.vat" }),
     title: Bilingual,
-    needs: z.array(ElementIdSchema).min(1).max(12),
-    measure: ElementIdSchema,
+    needs: z.array(NeedSchema).min(1).max(12),
+    measure: MeasureSchema,
     expect: ExpectSchema,
-    severity: z.enum(["blocker", "advice"]),
-    applies_to: z
-      .object({ countries: z.array(CountryCode).min(1) })
-      .strict()
-      .optional(),
+    severity: SeveritySchema,
+    /** Stages in which the severity differs, for example { prototype: advice }. */
+    severity_by_stage: z.partialRecord(z.enum(STAGES), SeveritySchema).optional(),
+    applies_to: AppliesToSchema.optional(),
     legal: z.boolean().optional(),
     source: z.string().url().optional(),
   })
@@ -90,3 +135,5 @@ export const RuleFileSchema = z
 export type PackFile = z.infer<typeof PackFileSchema>;
 export type ElementDefinition = z.infer<typeof ElementDefinitionSchema>;
 export type RuleFile = z.infer<typeof RuleFileSchema>;
+export type NeedFile = z.infer<typeof NeedSchema>;
+export type MeasureFile = z.infer<typeof MeasureSchema>;

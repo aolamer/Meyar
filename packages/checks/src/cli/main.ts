@@ -103,7 +103,11 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
       pack,
       map,
       scenarios,
-      profile: { countries: args.countries ?? pack.countries },
+      profile: {
+        countries: args.countries ?? pack.countries,
+        stage: args.stage,
+        flags: args.flags,
+      },
       version: packageVersion(),
       maxMinutes: args.maxMinutes ?? undefined,
       sandbox: args.sandbox,

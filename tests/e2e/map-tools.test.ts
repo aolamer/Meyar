@@ -6,6 +6,7 @@ import { startDemoStore } from "../../fixtures/demo-store/src/server.js";
 import { main } from "../../packages/checks/src/cli/main.js";
 import type { ElementCheck } from "../../packages/checks/src/map/check.js";
 import type { RunReport } from "../../packages/checks/src/run/types.js";
+import { resultOf } from "./helpers.js";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const PACK = path.join(ROOT, "packs", "sa-commerce");
@@ -148,9 +149,15 @@ describe("meyar inspect and meyar map check", () => {
       ["cart.checkout", "ok"],
       ["checkout.vat", "ok"],
       ["checkout.total", "ok"],
+      ["checkout.items", "ok"],
+      ["checkout.shipping", "ok"],
+      ["checkout.fees", "absent"],
+      ["checkout.discount", "absent"],
     ]);
     expect(checks.find((check) => check.element === "checkout.vat")?.value).toBe(10.83);
-    for (const check of checks) {
+    // The items element matches every price line and reads as their sum.
+    expect(checks.find((check) => check.element === "checkout.items")?.value).toBe(58);
+    for (const check of checks.filter((entry) => entry.status === "ok")) {
       expect(check.screenshot).toMatch(/^evidence\/screenshot-\d+\.jpg$/u);
       expect(fs.statSync(path.join(out, check.screenshot as string)).size).toBeGreaterThan(1000);
     }
@@ -181,12 +188,12 @@ describe("meyar inspect and meyar map check", () => {
       timeout: TIMEOUT,
     }, async () => {
       const old = await runJson(redesign.address, DEMO_MAP);
-      expect(old.results[0]?.status).toBe("map_stale");
-      expect(old.results[0]?.reason).toBe("element_not_found");
-      expect(old.results[0]?.elements).toEqual(["checkout.vat"]);
+      expect(resultOf(old)?.status).toBe("map_stale");
+      expect(resultOf(old)?.reason).toBe("element_not_found");
+      expect(resultOf(old)?.elements).toEqual(["checkout.vat"]);
       const repaired = await runJson(redesign.address, mapWith(REDESIGN_MAP));
-      expect(repaired.results[0]?.status).toBe("pass");
-      expect(repaired.results[0]?.measured?.value).toBe(10.83);
+      expect(resultOf(repaired)?.status).toBe("pass");
+      expect(resultOf(repaired)?.measured?.value).toBe(10.83);
     });
   });
 
@@ -194,10 +201,10 @@ describe("meyar inspect and meyar map check", () => {
     it("a map aimed at the right row still passes, and a bug is still found", {
       timeout: TIMEOUT,
     }, async () => {
-      expect((await runJson(lookAlike.address, DEMO_MAP)).results[0]?.status).toBe("pass");
+      expect(resultOf(await runJson(lookAlike.address, DEMO_MAP))?.status).toBe("pass");
       const buggy = await runJson(lookAlikeBuggy.address, DEMO_MAP);
-      expect(buggy.results[0]?.status).toBe("fail");
-      expect(buggy.results[0]?.measured?.value).toBe(12.45);
+      expect(resultOf(buggy)?.status).toBe("fail");
+      expect(resultOf(buggy)?.measured?.value).toBe(12.45);
     });
 
     it("a loose map that matches both rows is stale, not a guess", {
@@ -209,8 +216,8 @@ describe("meyar inspect and meyar map check", () => {
           "checkout.vat": { page: "checkout", find: { role: "definition", after: "ضريبة" } },
         }),
       );
-      expect(report.results[0]?.status).toBe("map_stale");
-      expect(report.results[0]?.reason).toBe("element_ambiguous");
+      expect(resultOf(report)?.status).toBe("map_stale");
+      expect(resultOf(report)?.reason).toBe("element_ambiguous");
     });
 
     it("a map aimed straight at the look-alike row fails the pack's guard", {
@@ -222,8 +229,8 @@ describe("meyar inspect and meyar map check", () => {
           "checkout.vat": { page: "checkout", find: { role: "definition", after: "ضريبة الشحن" } },
         }),
       );
-      expect(report.results[0]?.status).toBe("map_stale");
-      expect(report.results[0]?.reason).toBe("guard_failed");
+      expect(resultOf(report)?.status).toBe("map_stale");
+      expect(resultOf(report)?.reason).toBe("guard_failed");
     });
   });
 });

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { type Expr, ExpressionError, namesIn, parseExpression } from "../expr/expr.js";
 import { FileError, type ParsedFile, parseStructured, validateFile } from "../files.js";
+import type { AppliesTo, Severity, Stage } from "../profile.js";
 import {
   type ElementDefinition,
   ElementsFileSchema,
@@ -13,18 +14,29 @@ import {
 
 export type ParsedExpect =
   | { readonly kind: "equals"; readonly expr: Expr; readonly within: number }
+  | { readonly kind: "not_equals"; readonly expr: Expr; readonly within: number }
   | { readonly kind: "at_least"; readonly expr: Expr }
   | { readonly kind: "at_most"; readonly expr: Expr };
+
+export type IfAbsent = "fail" | "zero" | "not_applicable";
+
+/** An element a rule needs, and what its absence or a zero reading means for the rule. */
+export interface LoadedNeed {
+  readonly element: string;
+  readonly ifAbsent: IfAbsent;
+  readonly ifZero: "not_applicable" | null;
+}
 
 export interface LoadedRule {
   readonly id: string;
   readonly file: string;
   readonly title: RuleFile["title"];
-  readonly needs: readonly string[];
-  readonly measure: string;
+  readonly needs: readonly LoadedNeed[];
+  readonly measure: { readonly element: string; readonly as: "value" | "present" };
   readonly expect: ParsedExpect;
-  readonly severity: RuleFile["severity"];
-  readonly countries: readonly string[] | null;
+  readonly severity: Severity;
+  readonly severityByStage: Readonly<Partial<Record<Stage, Severity>>>;
+  readonly appliesTo: AppliesTo;
   readonly legal: boolean;
   readonly source: string | null;
 }
@@ -77,6 +89,13 @@ function parseExpect(
       sources: [{ path: ["expect", "equals"], expr }],
     };
   }
+  if ("not_equals" in expect) {
+    const expr = compile("not_equals", expect.not_equals);
+    return {
+      expect: { kind: "not_equals", expr, within: expect.within ?? 0 },
+      sources: [{ path: ["expect", "not_equals"], expr }],
+    };
+  }
   if ("at_least" in expect) {
     const expr = compile("at_least", expect.at_least);
     return {
@@ -103,26 +122,58 @@ function loadRule(
   if (path.basename(file) !== expectedName) {
     fail(["id"], `one rule per file, and the file is named after the rule: ${expectedName}`);
   }
-  if (!rule.needs.includes(rule.measure))
-    fail(["measure"], `measure ${rule.measure} is not in needs`);
-  for (const [index, need] of rule.needs.entries()) {
-    const definition = elements.get(need);
-    if (definition === undefined) {
-      fail(["needs", index], `${need} is not defined in elements.yaml`);
-    } else if (definition.type !== "money") {
-      fail(
-        ["needs", index],
-        `${need} has type ${definition.type}; rules can only measure money so far`,
-      );
-    }
+
+  const needs: LoadedNeed[] = rule.needs.map((need) =>
+    typeof need === "string"
+      ? { element: need, ifAbsent: "fail", ifZero: null }
+      : { element: need.element, ifAbsent: need.if_absent ?? "fail", ifZero: need.if_zero ?? null },
+  );
+  const ids = needs.map((need) => need.element);
+  for (const [index, need] of needs.entries()) {
+    if (ids.indexOf(need.element) !== index)
+      fail(["needs", index], `${need.element} is listed twice`);
+  }
+  const measure =
+    typeof rule.measure === "string"
+      ? { element: rule.measure, as: "value" as const }
+      : { element: rule.measure.element, as: "present" as const };
+  if (!ids.includes(measure.element)) {
+    fail(["measure"], `measure ${measure.element} is not in needs`);
   }
 
   const { expect, sources } = parseExpect(file, parsed, rule);
+  const named = new Set<string>();
   for (const source of sources) {
     for (const name of namesIn(source.expr)) {
-      if (!rule.needs.includes(name) && !constants.has(name)) {
+      if (!ids.includes(name) && !constants.has(name)) {
         fail(source.path, `${name} is neither in needs nor a constant of pack.yaml`);
       }
+      named.add(name);
+    }
+  }
+
+  for (const [index, need] of needs.entries()) {
+    const definition = elements.get(need.element);
+    if (definition === undefined) {
+      fail(["needs", index], `${need.element} is not defined in elements.yaml`);
+      continue;
+    }
+    const valued =
+      (measure.as === "value" && need.element === measure.element) || named.has(need.element);
+    if (valued && definition.type !== "money") {
+      fail(
+        ["needs", index],
+        `${need.element} has type ${definition.type}; rules can only read the value of a money element`,
+      );
+    }
+    if (definition.type !== "money" && (need.ifZero !== null || need.ifAbsent === "zero")) {
+      fail(["needs", index], `${need.element} is not money, so it has no zero reading`);
+    }
+    if (measure.as === "present" && need.element === measure.element && need.ifAbsent !== "fail") {
+      fail(
+        ["needs", index],
+        "a rule that measures presence decides absence itself: leave if_absent out",
+      );
     }
   }
 
@@ -130,11 +181,16 @@ function loadRule(
     id: rule.id,
     file,
     title: rule.title,
-    needs: rule.needs,
-    measure: rule.measure,
+    needs,
+    measure,
     expect,
     severity: rule.severity,
-    countries: rule.applies_to?.countries ?? null,
+    severityByStage: rule.severity_by_stage ?? {},
+    appliesTo: {
+      countries: rule.applies_to?.countries ?? null,
+      stages: rule.applies_to?.stages ?? null,
+      flags: rule.applies_to?.flags ?? null,
+    },
     legal: rule.legal === true,
     source: rule.source ?? null,
   };

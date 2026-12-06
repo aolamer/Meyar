@@ -58,10 +58,14 @@ describe("the Saudi commerce pack", () => {
     const pack = loadPack(REAL_PACK);
     expect(pack.id).toBe("sa-commerce");
     expect(pack.constants.get("rate")).toBe(0.15);
-    expect(pack.rules.map((rule) => rule.id)).toEqual(["checkout.vat"]);
-    const vat = pack.rules[0];
+    expect(pack.rules.map((rule) => rule.id)).toEqual([
+      "checkout.prices-include-vat",
+      "checkout.vat-shown",
+      "checkout.vat",
+    ]);
+    const vat = pack.rules.find((rule) => rule.id === "checkout.vat");
     expect(vat?.severity).toBe("blocker");
-    expect(vat?.countries).toEqual(["SA"]);
+    expect(vat?.appliesTo.countries).toEqual(["SA"]);
     expect(vat?.legal).toBe(true);
     expect(vat?.source).toMatch(/^https:\/\/zatca\.gov\.sa\//u);
     expect(vat?.expect.kind).toBe("equals");
@@ -139,7 +143,7 @@ describe("pack files are checked before any store is visited", () => {
       .replace("checkout.total:\n    type: money", "checkout.total:\n    type: text");
     expect(
       failure(packWith({ "elements.yaml": elements, "rules/checkout.vat.yaml": RULE("") })).message,
-    ).toMatch(/can only measure money/u);
+    ).toMatch(/can only read the value of a money element/u);
   });
 
   it("refuses a duplicate rule id, a non-yaml rule file and a missing pack file", () => {
@@ -217,6 +221,6 @@ describe("numbers in expect", () => {
       "measure: checkout.total",
     );
     const pack = loadPack(packWith({ "rules/checkout.vat.yaml": text }));
-    expect(pack.rules[0]?.expect.kind).toBe("at_least");
+    expect(pack.rules.find((rule) => rule.id === "checkout.vat")?.expect.kind).toBe("at_least");
   });
 });

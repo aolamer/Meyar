@@ -82,3 +82,35 @@ Left for later steps on purpose, as the plan has it: the old report model and HT
 loader, checks registry, VAT check and `packs/sa` (step 5). `elementFacts` and `rowText` in
 `browser/elements.ts` take aria refs the navigator used; they stay because their tests are the way the
 fact extraction is exercised, and `locatorFacts` is the same code for the new runner.
+
+## Step 5: the rule engine is complete (2026-12-06)
+
+Deleted: `rules/` (old rule schema and loader), `checks/registry.ts`, `checks/types.ts`,
+`checks/vat.ts`, `scan/options.ts`, `scan/events.ts`, their tests, `sa-pack.test.ts` and the old
+`packages/checks/packs/sa`. `checks/amounts.ts` stays (the resolver reads money with it).
+`scan/verdict.ts` and `report/*` stay until step 8, which rewrites them together.
+
+New in the engine (spec FR-024 to FR-026): `needs` with `if_absent` and `if_zero`, measuring presence,
+`not_equals`, `applies_to` by country, stage and flags, `severity_by_stage`, and `many` elements that read
+as a sum. `--stage` and `--flag` on `meyar run`; the report states the profile with them. The profile type
+lives in `src/profile.ts` (stages `prototype`, `pre_launch`, `live`) and step 6's config file will fill it.
+
+The old VAT check became three YAML rules in `packs/sa-commerce`: `checkout.vat`,
+`checkout.vat-shown` and `checkout.prices-include-vat`. Every case of the old VAT test is covered by
+`tests/rule-engine.test.ts`; the end-to-end proof on the demo store is `tests/e2e/vat-rules.test.ts`.
+Demo store: bugs `vat-on-top` and `no-vat-line` added, stable classes on the order summary rows.
+
+Where the new rules differ from the old check, on purpose:
+
+- Two VAT lines, a missing total or an unreadable amount are now **map stale** (the map must be fixed),
+  not "could not test".
+- A VAT line that reads zero is **not applicable** (it cannot be judged against 15%), as it was "could not
+  test" before.
+- "The store shows a VAT number but no VAT line" is not ported. Registration is a flag the developer
+  declares (`--flag vat_registered`); the VAT-number pattern becomes the trust rule in step 9c.
+- The old "line shows another rate" guard is dropped: the rule compares amounts, and a wrong rate makes
+  the amount differ.
+- The three rules carry the ZATCA retail guideline as their source, as the one old rule did. Whether
+  `checkout.prices-include-vat` and `checkout.vat-shown` rest on that guideline needs the Saudi
+  compliance review (owner task, step 12); until then they are the old rule's claim, split in three.
+- One planted bug can fail two rules: `vat-on-top` also breaks `checkout.totals` once it exists.

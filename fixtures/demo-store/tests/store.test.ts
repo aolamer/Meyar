@@ -397,7 +397,7 @@ function cartCookie(response: Response): string | undefined {
 function summaryRows(html: string): Map<string, string> {
   const rows = new Map<string, string>();
   for (const match of html.matchAll(
-    /<div class="summary-row"><dt>([^<]*)<\/dt><dd>([^<]*)<\/dd><\/div>/g,
+    /<div class="summary-row[^"]*"><dt>([^<]*)<\/dt><dd>([^<]*)<\/dd><\/div>/g,
   )) {
     rows.set(match[1] ?? "", match[2] ?? "");
   }

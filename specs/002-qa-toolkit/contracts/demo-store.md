@@ -19,6 +19,8 @@ on another port plays "another site".
 | Bug | Must fail |
 |---|---|
 | `wrong-vat` | `checkout.vat` |
+| `vat-on-top` | `checkout.prices-include-vat` (and `checkout.totals`, which it also breaks) |
+| `no-vat-line` | `checkout.vat-shown` (needs the VAT line confirmed absent in the map, and `--flag vat_registered`) |
 | `wrong-totals` | `checkout.totals` |
 | `rejects-966` | `checkout.phone` |
 | `rejects-address` | `checkout.address` |

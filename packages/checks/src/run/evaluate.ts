@@ -1,6 +1,7 @@
 import { evaluateExpression } from "../expr/expr.js";
 import { isAbsent, type MeyarMap } from "../map/schema.js";
 import type { LoadedRule } from "../pack/load.js";
+import { appliesTo, type Profile, severityFor } from "../profile.js";
 import type { Observation, Reason, RuleResult, StaleWhy } from "./types.js";
 
 /** Why a page was never reached, so the rules that needed it say the right thing. */
@@ -15,7 +16,7 @@ export type Blocking =
 export interface EvaluationContext {
   readonly map: MeyarMap;
   readonly constants: ReadonlyMap<string, number>;
-  readonly profile: { readonly countries: readonly string[] };
+  readonly profile: Profile;
   /** What the code saw, by page and element id. */
   readonly observations: ReadonlyMap<string, ReadonlyMap<string, Observation>>;
   readonly blocking: Blocking | null;
@@ -25,12 +26,13 @@ const EPSILON = 1e-9;
 
 function resultFor(
   rule: LoadedRule,
+  profile: Profile,
   fields: Partial<RuleResult> & Pick<RuleResult, "status" | "reason">,
 ): RuleResult {
   return {
     ruleId: rule.id,
     title: rule.title,
-    severity: rule.severity,
+    severity: severityFor(rule.severity, rule.severityByStage, profile),
     measured: null,
     expected: null,
     elements: [],
@@ -40,16 +42,21 @@ function resultFor(
   };
 }
 
-function unreachedResult(rule: LoadedRule, blocking: Blocking | null, element: string): RuleResult {
+function unreachedResult(
+  rule: LoadedRule,
+  profile: Profile,
+  blocking: Blocking | null,
+  element: string,
+): RuleResult {
   if (blocking?.kind === "stale") {
-    return resultFor(rule, {
+    return resultFor(rule, profile, {
       status: "map_stale",
       reason: blocking.why,
       elements: [blocking.element],
     });
   }
   if (blocking?.kind === "not_mapped") {
-    return resultFor(rule, {
+    return resultFor(rule, profile, {
       status: "could_not_test",
       reason: "not_mapped",
       elements: [blocking.element],
@@ -65,99 +72,137 @@ function unreachedResult(rule: LoadedRule, blocking: Blocking | null, element: s
           : blocking?.kind === "failed"
             ? "step_failed"
             : "page_not_reached";
-  return resultFor(rule, { status: "could_not_test", reason, elements: [element] });
+  return resultFor(rule, profile, { status: "could_not_test", reason, elements: [element] });
 }
 
 /**
- * Decides one rule from what was observed. Order of precedence: not applicable; a stale element
- * (the map must be repaired); an element not in the map; a page never reached; an element the
+ * Decides one rule from what was observed. Order of precedence: not applicable to this project; a
+ * stale element (the map must be repaired); an element not in the map; a page never reached; a
+ * rule that does not apply because an element is confirmed absent or reads zero; an element the
  * developer confirmed absent (a failure); then the measurement itself.
  */
 export function evaluateRule(rule: LoadedRule, context: EvaluationContext): RuleResult {
-  if (
-    rule.countries !== null &&
-    !rule.countries.some((country) => context.profile.countries.includes(country))
-  ) {
-    return resultFor(rule, { status: "not_applicable", reason: "not_in_profile" });
+  const { profile } = context;
+  if (!appliesTo(rule.appliesTo, profile)) {
+    return resultFor(rule, profile, { status: "not_applicable", reason: "not_in_profile" });
   }
 
+  const measuredElement = rule.measure.element;
+  const presence = rule.measure.as === "present";
   const found = new Map<string, number>();
+  const present = new Set<string>();
   let stale: { element: string; why: StaleWhy } | null = null;
   let notMapped: string | null = null;
   let unreached: string | null = null;
   let absent: string | null = null;
+  let notApplicableBecauseAbsent: string | null = null;
+  let notApplicableBecauseZero: string | null = null;
 
   for (const need of rule.needs) {
-    const mapped = context.map.elements[need];
+    const id = need.element;
+    const mapped = context.map.elements[id];
     if (mapped === undefined) {
-      notMapped ??= need;
+      notMapped ??= id;
       continue;
     }
     if (isAbsent(mapped)) {
-      absent ??= need;
+      if (presence && id === measuredElement) continue;
+      if (need.ifAbsent === "zero") found.set(id, 0);
+      else if (need.ifAbsent === "not_applicable") notApplicableBecauseAbsent ??= id;
+      else absent ??= id;
       continue;
     }
-    const observation = context.observations.get(mapped.page)?.get(need);
+    const observation = context.observations.get(mapped.page)?.get(id);
     if (observation === undefined) {
-      unreached ??= need;
+      unreached ??= id;
       continue;
     }
     if (observation.state === "stale") {
-      stale ??= { element: need, why: observation.why };
+      stale ??= { element: id, why: observation.why };
       continue;
     }
-    if (observation.value !== null) found.set(need, observation.value);
+    present.add(id);
+    if (observation.value !== null) {
+      found.set(id, observation.value);
+      if (observation.value === 0 && need.ifZero === "not_applicable") {
+        notApplicableBecauseZero ??= id;
+      }
+    }
   }
 
-  if (stale !== null)
-    return resultFor(rule, { status: "map_stale", reason: stale.why, elements: [stale.element] });
+  if (stale !== null) {
+    return resultFor(rule, profile, {
+      status: "map_stale",
+      reason: stale.why,
+      elements: [stale.element],
+    });
+  }
   if (notMapped !== null) {
-    return resultFor(rule, {
+    return resultFor(rule, profile, {
       status: "could_not_test",
       reason: "not_mapped",
       elements: [notMapped],
     });
   }
-  if (unreached !== null) return unreachedResult(rule, context.blocking, unreached);
+  if (unreached !== null) return unreachedResult(rule, profile, context.blocking, unreached);
+  if (notApplicableBecauseAbsent !== null) {
+    return resultFor(rule, profile, {
+      status: "not_applicable",
+      reason: "confirmed_absent",
+      elements: [notApplicableBecauseAbsent],
+    });
+  }
+  if (notApplicableBecauseZero !== null) {
+    return resultFor(rule, profile, {
+      status: "not_applicable",
+      reason: "zero_value",
+      elements: [notApplicableBecauseZero],
+    });
+  }
   if (absent !== null) {
-    return resultFor(rule, {
+    return resultFor(rule, profile, {
       status: "fail",
       reason: "confirmed_absent",
-      measured: { element: rule.measure, value: null },
+      measured: { element: measuredElement, value: null, as: rule.measure.as },
       elements: [absent],
     });
   }
 
   const values = new Map<string, number>([...context.constants, ...found]);
-  const measured = found.get(rule.measure);
+  const measured = presence ? (present.has(measuredElement) ? 1 : 0) : found.get(measuredElement);
   if (measured === undefined) {
-    return resultFor(rule, {
+    return resultFor(rule, profile, {
       status: "could_not_test",
       reason: "unreadable_value",
-      elements: [rule.measure],
+      elements: [measuredElement],
     });
   }
+  const needIds = rule.needs.map((need) => need.element);
   try {
     const expected = evaluateExpression(rule.expect.expr, values);
-    const tolerance = rule.expect.kind === "equals" ? rule.expect.within : 0;
+    const tolerance =
+      rule.expect.kind === "equals" || rule.expect.kind === "not_equals" ? rule.expect.within : 0;
+    const difference = Math.abs(measured - expected);
     const passes =
       rule.expect.kind === "equals"
-        ? Math.abs(measured - expected) <= tolerance + EPSILON
-        : rule.expect.kind === "at_least"
-          ? measured >= expected - EPSILON
-          : measured <= expected + EPSILON;
-    return resultFor(rule, {
+        ? difference <= tolerance + EPSILON
+        : rule.expect.kind === "not_equals"
+          ? difference > tolerance + EPSILON
+          : rule.expect.kind === "at_least"
+            ? measured >= expected - EPSILON
+            : measured <= expected + EPSILON;
+    return resultFor(rule, profile, {
       status: passes ? "pass" : "fail",
       reason: null,
-      measured: { element: rule.measure, value: measured },
+      measured: { element: measuredElement, value: measured, as: rule.measure.as },
       expected: { comparison: rule.expect.kind, value: expected, tolerance },
-      elements: [...rule.needs],
+      elements: needIds,
     });
   } catch {
-    return resultFor(rule, {
+    return resultFor(rule, profile, {
       status: "could_not_test",
       reason: "evaluation_error",
-      elements: [...rule.needs],
+      elements: needIds,
     });
   }
 }

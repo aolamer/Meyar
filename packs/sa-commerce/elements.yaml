@@ -21,3 +21,37 @@ elements:
     type: money
     label_any: [الإجمالي, المجموع, total, amount due]
     label_none: [ضريبة, VAT, tax, subtotal, فرعي]
+  # The price lines of the order, one per product. All of them are read and added together.
+  checkout.items:
+    type: money
+    many: true
+    label_none:
+      [
+        الشحن,
+        shipping,
+        delivery,
+        ضريبة,
+        VAT,
+        tax,
+        الإجمالي,
+        المجموع,
+        total,
+        خصم,
+        discount,
+        رسوم,
+        fee,
+      ]
+  # What the customer pays for delivery.
+  checkout.shipping:
+    type: money
+    label_any: [الشحن, التوصيل, shipping, delivery]
+    label_none: [ضريبة, VAT, tax]
+  # Handling or service charges added to the order.
+  checkout.fees:
+    type: money
+    label_any: [رسوم, fee, handling, service charge]
+  # A coupon or discount taken off the order. It may be shown as a negative amount.
+  checkout.discount:
+    type: money
+    label_any: [خصم, تخفيض, كوبون, discount, coupon, savings]
+    label_none: [ضريبة, VAT, tax]

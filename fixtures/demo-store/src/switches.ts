@@ -1,5 +1,7 @@
 export const BUG_IDS = [
   "wrong-vat",
+  "vat-on-top",
+  "no-vat-line",
   "wrong-totals",
   "rejects-966",
   "rejects-address",
@@ -57,7 +59,11 @@ export interface Switches {
 }
 
 // An id is added here only once its planted behaviour and its test exist.
-const implementedBugs: ReadonlySet<string> = new Set<string>(["wrong-vat"]);
+const implementedBugs: ReadonlySet<string> = new Set<string>([
+  "wrong-vat",
+  "vat-on-top",
+  "no-vat-line",
+]);
 const implementedTraps: ReadonlySet<string> = new Set<string>([
   "one-page-cod",
   "misleading-continue",

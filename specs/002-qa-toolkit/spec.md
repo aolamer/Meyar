@@ -67,6 +67,18 @@ Nothing else.
 - FR-022 Stage may raise or lower a rule's severity through a per-stage override.
 - FR-023 `expect` is a small arithmetic and comparison language parsed by Meyar; no code from a pack
   ever runs.
+- FR-024 A rule lists what it `needs`. For each element it may say what the developer's confirmation
+  that the element is absent means (`if_absent`: `fail`, `zero` or `not_applicable`) and what a zero
+  reading means (`if_zero`: `not_applicable`). It measures the value of one element, or whether the
+  element is on the page (`as: present`, 1 or 0). `expect` compares with `equals`, `not_equals`,
+  `at_least` or `at_most`.
+- FR-025 `applies_to` limits a rule by country, stage and project flags (facts the developer declares,
+  such as `vat_registered`; a rule never guesses them from a store). A project that did not state its
+  stage matches no rule limited to a stage. `severity_by_stage` changes a rule's severity in the stages
+  it names (FR-022).
+- FR-026 An element definition may be `many`: every matching node must pass the guards and a money
+  element reads as the sum of its nodes (the lines of a cart). Without it, the element must match
+  exactly one node.
 
 **Scenarios and map**
 - FR-030 About ten verbs: `open`, `search`, `open_result`, `sort`, `add_to_cart`, `set_quantity`,

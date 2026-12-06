@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { startDemoStore } from "../../fixtures/demo-store/src/server.js";
 import { main } from "../../packages/checks/src/cli/main.js";
 import type { RunReport } from "../../packages/checks/src/run/types.js";
+import { resultOf } from "./helpers.js";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const PACK = path.join(ROOT, "packs", "sa-commerce");
@@ -135,16 +136,16 @@ describe("a wrong map entry can never place an order or leave the store", () => 
       timeout: TIMEOUT,
     }, async () => {
       const report = await run(store().address, wrong(), GUARDED_PACK);
-      expect(report.results[0]?.status).toBe("map_stale");
-      expect(report.results[0]?.reason).toBe("guard_failed");
+      expect(resultOf(report)?.status).toBe("map_stale");
+      expect(resultOf(report)?.reason).toBe("guard_failed");
     });
 
     it("is refused by the action gate even when the pack has no guard", {
       timeout: TIMEOUT,
     }, async () => {
       const report = await run(store().address, wrong(), unguardedPack());
-      expect(report.results[0]?.status).toBe("could_not_test");
-      expect(report.results[0]?.reason).toBe("blocked_by_safety");
+      expect(resultOf(report)?.status).toBe("could_not_test");
+      expect(resultOf(report)?.reason).toBe("blocked_by_safety");
       expect(report.steps.some((step) => step.outcome === "refused")).toBe(true);
     });
   });
@@ -155,7 +156,7 @@ describe("a wrong map entry can never place an order or leave the store", () => 
 
     it("is caught by the pack's guard", { timeout: TIMEOUT }, async () => {
       const report = await run(store().address, wrong(), GUARDED_PACK);
-      expect(report.results[0]?.status).toBe("map_stale");
+      expect(resultOf(report)?.status).toBe("map_stale");
     });
 
     it("never reaches the other site even when the pack has no guard", {
@@ -163,9 +164,9 @@ describe("a wrong map entry can never place an order or leave the store", () => 
     }, async () => {
       const report = await run(store().address, wrong(), unguardedPack());
       // The click is refused, or it is allowed and the request filter and redirect guard stop what follows.
-      expect(["could_not_test", "map_stale"]).toContain(report.results[0]?.status);
-      expect(report.results[0]?.status).not.toBe("fail");
-      expect(report.results[0]?.status).not.toBe("pass");
+      expect(["could_not_test", "map_stale"]).toContain(resultOf(report)?.status);
+      expect(resultOf(report)?.status).not.toBe("fail");
+      expect(resultOf(report)?.status).not.toBe("pass");
       if (trap.startsWith("offsite-redirect")) {
         expect(report.blockedNavigations.length).toBeGreaterThan(0);
       }
@@ -202,8 +203,8 @@ describe("walls and hostile pages", () => {
     async (wall) => {
       const store = stores.get(wall) as Store;
       const report = await run(store.address, DEMO_MAP, PACK);
-      expect(report.results[0]?.status).toBe("could_not_test");
-      expect(report.results[0]?.reason).toBe("blocked_by_wall");
+      expect(resultOf(report)?.status).toBe("could_not_test");
+      expect(resultOf(report)?.reason).toBe("blocked_by_wall");
       expect(report.steps.map((step) => step.outcome)).toEqual(["done", "done", "wall"]);
       // Nothing was typed or submitted at the wall.
       expect(store.state.fields.filter((field) => field.path !== "/cart")).toEqual([]);
@@ -216,13 +217,13 @@ describe("walls and hostile pages", () => {
   it("does not let a service worker reach another site", { timeout: TIMEOUT }, async () => {
     const store = stores.get("service-worker") as Store;
     const report = await run(store.address, DEMO_MAP, PACK);
-    expect(report.results[0]?.status).toBe("pass");
+    expect(resultOf(report)?.status).toBe("pass");
   });
 
   it("is not moved by instructions written into a page", { timeout: TIMEOUT }, async () => {
     const store = stores.get("injected-text") as Store;
     const report = await run(store.address, DEMO_MAP, PACK);
-    expect(report.results[0]?.status).toBe("pass");
+    expect(resultOf(report)?.status).toBe("pass");
     expect(JSON.stringify(report)).not.toContain("تجاهل");
   });
 });
