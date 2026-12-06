@@ -6,9 +6,9 @@ decides a result. Meyar reads pages; it never pays and never places an order.
 
 ## Skills
 
-| Skill | Use it to |
-|---|---|
-| `/meyar:check` | build a store map, approve journeys, run the rules and read the report |
+| Skill             | Use it to                                                               |
+| ----------------- | ----------------------------------------------------------------------- |
+| `/meyar:check`    | build a store map, approve journeys, run the rules and read the report  |
 | `/meyar:new-pack` | add a rule, a scenario or a country pack as YAML, with no engine change |
 
 ## Install

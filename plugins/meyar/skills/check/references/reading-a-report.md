@@ -3,13 +3,13 @@
 `report.json` (format 1.0) has `results[]`, each with `ruleId`, `title` (`ar`, `en`), `status`, `reason`,
 `severity`, `measured` and `expected`, and `elements`. `counts` and `score` summarise.
 
-| status | meaning | what to tell the developer |
-|---|---|---|
-| `pass` | the store did what the rule expects | nothing to do |
-| `fail` | the rule's expected value was not what was measured, or the developer confirmed the element is absent | the finding: title, expected, measured, element |
-| `not_applicable` | the profile does not fit the rule, or the element is confirmed absent or zero where that excuses it | one line |
-| `could_not_test` | Meyar could not reach or read the thing | what is missing; not a store failure |
-| `map_stale` | the map no longer finds the right element | repair the map, run again |
+| status           | meaning                                                                                               | what to tell the developer                      |
+| ---------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `pass`           | the store did what the rule expects                                                                   | nothing to do                                   |
+| `fail`           | the rule's expected value was not what was measured, or the developer confirmed the element is absent | the finding: title, expected, measured, element |
+| `not_applicable` | the profile does not fit the rule, or the element is confirmed absent or zero where that excuses it   | one line                                        |
+| `could_not_test` | Meyar could not reach or read the thing                                                               | what is missing; not a store failure            |
+| `map_stale`      | the map no longer finds the right element                                                             | repair the map, run again                       |
 
 `reason` says why. For `not_applicable`: `not_in_profile` (the project's country, stage or flags do not fit the
 rule), `out_of_scope` (the project's `scope` leaves the rule out), `confirmed_absent` (the developer confirmed the

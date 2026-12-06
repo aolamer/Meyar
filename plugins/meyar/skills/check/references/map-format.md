@@ -13,9 +13,15 @@
     "arabic_home": "/"
   },
   "elements": {
-    "product.add_to_cart": { "page": "product", "find": { "role": "button", "name": "أضف إلى السلة" } },
+    "product.add_to_cart": {
+      "page": "product",
+      "find": { "role": "button", "name": "أضف إلى السلة" }
+    },
     "cart.checkout": { "page": "cart", "find": { "role": "link", "name": "إتمام الشراء" } },
-    "checkout.vat": { "page": "checkout", "find": { "role": "definition", "after": "ضريبة القيمة المضافة" } },
+    "checkout.vat": {
+      "page": "checkout",
+      "find": { "role": "definition", "after": "ضريبة القيمة المضافة" }
+    },
     "checkout.total": { "page": "checkout", "find": { "role": "definition", "after": "الإجمالي" } },
     "checkout.items": { "page": "checkout", "find": { "css": ".summary-row.line-item dd" } },
     "checkout.fees": { "page": "checkout", "state": "absent", "confirmed": "2026-12-06" }
@@ -51,7 +57,7 @@ run. `product` is the page of one product that can be added to the cart without 
 
 ```yaml
 contact:
-  phone: "05XXXXXXXX"        # the developer's own test number; Meyar types its four written forms
+  phone: "05XXXXXXXX" # the developer's own test number; Meyar types its four written forms
   address:
     building_number: "1234"
     postal_code: "12345"
