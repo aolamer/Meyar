@@ -42,7 +42,7 @@ THE STEPS (their terminal; Node 22.12+, once: npx playwright install chromium; u
    you can read images). The right element must be outlined: the VAT amount, not the subtotal. Repair every
    stale or wrong entry; ask them to run it again.
 5. meyar scenarios propose : they paste the journeys. After their yes they run: meyar scenarios approve
-   --from meyar.scenarios.proposed.yaml --yes
+   --from meyar.scenarios.proposed.yaml (it shows each journey and asks)
 6. meyar run ADDRESS --report-dir meyar-report : they paste report.json or the terminal summary.
 
 EXPLAINING

@@ -81,6 +81,31 @@ describe("meyar skill install", () => {
     );
   });
 
+  it("leaves a plain file where a skill folder should be alone, and replaces it with --force", async () => {
+    const project = scratch();
+    const inTheWay = path.join(project, ".claude", "skills", "check");
+    fs.mkdirSync(path.dirname(inTheWay), { recursive: true });
+    fs.writeFileSync(inTheWay, "not a folder");
+    const refused = await run(["skill", "install", "--dir", project, "--target", "claude"]);
+    expect(refused.code).toBe(2);
+    expect(refused.out).toMatch(/Left alone: .*check/u);
+    expect(fs.readFileSync(inTheWay, "utf8")).toBe("not a folder");
+    expect(fs.existsSync(path.join(project, ".claude", "skills", "new-pack", "SKILL.md"))).toBe(
+      true,
+    );
+    const forced = await run([
+      "skill",
+      "install",
+      "--dir",
+      project,
+      "--target",
+      "claude",
+      "--force",
+    ]);
+    expect(forced.code).toBe(0);
+    expect(fs.existsSync(path.join(inTheWay, "SKILL.md"))).toBe(true);
+  });
+
   it("installs for one kind of agent only when asked", async () => {
     const project = scratch();
     await run(["skill", "install", "--dir", project, "--target", "claude"]);

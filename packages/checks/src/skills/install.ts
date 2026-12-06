@@ -23,7 +23,8 @@ export interface InstallResult {
 }
 
 function sameFiles(source: string, destination: string): boolean {
-  if (!fs.existsSync(destination)) return false;
+  // Something that is not a folder (a file in the way) is not these files.
+  if (!fs.existsSync(destination) || !fs.statSync(destination).isDirectory()) return false;
   const wanted = filesUnder(source);
   const present = filesUnder(destination);
   return (

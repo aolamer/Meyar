@@ -323,3 +323,36 @@ the web and ChatGPT. Every surface below is built; none has been walked by a per
 - **For the owner:** the Arabic text in `README.md`, `CONTRIBUTING.ar.md`, the rule titles and the report needs
   a native reader; enable private vulnerability reporting when the repository is public (CONTRIBUTING points
   at it); the plugin install line in the README has a `<owner>` to fill in once it exists.
+
+## Review of the agent surfaces (2026-12-06, before landing)
+
+An independent read-only review of the MCP server, the skill installer and the entry point, asked to trace
+real defects only. It found these; all are fixed and each has a test.
+
+- **`127.` prefix (important).** `environmentOf` took any host starting with `127.` for this machine, so
+  `http://127.evil.example/` passed the MCP address policy and, in a config, set `environment: local`
+  (which skips the audit permission check). The check is now the exact loopback forms: `localhost`, names
+  under `.localhost`, `127.x.x.x` as four numbers, `::1`.
+- **`.local`, `.internal`, `.test`.** They stay "local" for a project's profile, but the MCP server no longer
+  takes them for this machine: they can resolve to another computer on the network, and the outline goes to
+  the model. They are allowed only when they are the developer's `target.url`.
+- **Map save and what the developer confirmed.** A save could drop an `absent` entry (a `fail` becomes
+  `could not test`, hiding a finding), and an unparseable map was overwritten with no copy. A save now must keep
+  every existing `absent` entry exactly, adds none, and copies the file as it was even if it did not parse. The
+  backup is one deep: the next save replaces it (the tool says so).
+- **Tool hints.** `meyar_inspect` and `meyar_map_check` walk a journey (add to cart, checkout) and `map_check`
+  writes photos, so they are no longer marked read-only.
+- **Protocol.** `ping` and `tools/list` are answered while a run is going; a `tools/call` with no id is dropped;
+  a client that goes away does not crash the server on a write; the server works in the project folder (the
+  config is found by its usual name there, not in whatever folder it was started from). Cancellation is not acted
+  on: a started run ends within its time cap.
+- **Time cap (older code).** `map check` gave each scenario its own time cap; it is one cap for the whole check now.
+- **Installer.** A plain file where a skill folder belongs crashed the install; it is now "left alone", and
+  `--force` replaces it.
+- **Outline.** A link address with a space, a line break or a direction mark could write lines of its own into
+  the untrusted outline; such an address is no longer used as a selector.
+- **Approval text.** The proposal tool and the paste-mode files no longer tell the developer to approve with
+  `--yes`; the plain command shows each journey and asks. (The Claude Code skill, whose agent runs the command
+  after the developer's yes in the chat, still uses it.)
+- **Not changed:** a builder-mode config with a public `target.url` is allowed, because the developer wrote that
+  address and no tool can change it; only an audit records a permission, and the comments now say so.

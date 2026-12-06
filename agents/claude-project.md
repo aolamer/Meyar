@@ -45,7 +45,7 @@ Meyar needs Node 22.12 or later and, once, `npx playwright install chromium`. Co
    can read images, the photos. The right element must be outlined: the VAT amount, not the subtotal.
    Repair every stale or wrong entry and ask them to run it again.
 5. `meyar scenarios propose`: they paste the journeys. Read each one back in plain words and ask whether
-   to approve it. After their yes, they run `meyar scenarios approve --from meyar.scenarios.proposed.yaml --yes`.
+   to approve it. After their yes, they run `meyar scenarios approve --from meyar.scenarios.proposed.yaml`.
 6. `meyar run <address> --report-dir meyar-report`: they paste `report.json` or the terminal summary.
 
 ## Explaining a result

@@ -94,6 +94,8 @@ export function createServer(handlers: McpHandlers, notify: (line: string) => vo
       case "tools/list":
         return reply(id, { tools: handlers.tools });
       case "tools/call": {
+        // A call with no id could never be answered; it is not run.
+        if (isNotification) return null;
         const name = request.params?.name;
         if (typeof name !== "string" || !handlers.tools.some((tool) => tool.name === name)) {
           return fail(id, INVALID_PARAMS, "That tool does not exist");
@@ -133,7 +135,11 @@ export function createServer(handlers: McpHandlers, notify: (line: string) => vo
     }
   }
 
-  /** Reads one line. Requests are answered one after another, because a run uses one browser and one folder. */
+  /**
+   * Reads one line. Tool calls are answered one at a time, because a run uses one browser and one
+   * folder; everything else (ping, listing the tools) is answered at once, even while a run is going.
+   * A client's cancellation is not acted on: a run that has started finishes within its time cap.
+   */
   function receive(line: string): Promise<string | null> {
     const text = line.trim();
     if (text === "") return Promise.resolve(null);
@@ -151,14 +157,16 @@ export function createServer(handlers: McpHandlers, notify: (line: string) => vo
       );
     }
     const request = message as unknown as Request;
+    // A call with no id could never be answered, so it is dropped before it can queue behind a run.
+    if (request.method === "tools/call" && request.id === undefined) return Promise.resolve(null);
+    const failed = () => fail(request.id ?? null, INTERNAL_ERROR, "Meyar could not answer that");
+    if (request.method !== "tools/call") return handle(request).catch(failed);
     const next = chain.then(
       () => handle(request),
       () => handle(request),
     );
     chain = next.catch(() => null);
-    return next.catch(() =>
-      fail(request.id ?? null, INTERNAL_ERROR, "Meyar could not answer that"),
-    );
+    return next.catch(failed);
   }
 
   return { receive, whenIdle: () => chain.then(() => undefined) };

@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { environmentOf } from "../config/detect.js";
+import { isLoopbackHost } from "../config/detect.js";
 import { DEFAULT_CONFIG_FILE, loadConfig } from "../config/load.js";
 import { FileError } from "../files.js";
 import { isAbsent, type MeyarMap } from "../map/schema.js";
@@ -20,10 +20,12 @@ export class PolicyError extends Error {}
 
 /**
  * Which store an agent may point Meyar at. A tool call comes from a model that has read a store's
- * pages, and a page can say anything, so the model never decides the target: an address on this
- * machine is allowed, and any other must be the one the developer wrote into meyar.config.yaml as
- * target.url (for a store that is not local, `meyar init` recorded their confirmation that they own
- * it or may test it). Anything else is refused with what the developer can do.
+ * pages, and a page can say anything, so the model never decides the target: an address that is this
+ * machine by its name (localhost, 127.x.x.x, ::1) is allowed, and any other must be the host the
+ * developer wrote into meyar.config.yaml as target.url, which no tool can change. A name such as
+ * shop.test or shop.local is not enough on its own: it may resolve to another computer on the
+ * network. (For an audit of a store that is not theirs, loading the config also requires the
+ * permission `meyar init` recorded.) Anything else is refused with what the developer can do.
  */
 export function checkAddress(projectDir: string, address: string): string {
   let url: URL;
@@ -38,7 +40,7 @@ export function checkAddress(projectDir: string, address: string): string {
   if (url.username !== "" || url.password !== "") {
     throw new PolicyError("The store address must not contain a user name or password.");
   }
-  if (environmentOf(url.href) === "local") return url.href;
+  if (isLoopbackHost(url.hostname)) return url.href;
   const file = path.join(projectDir, PROJECT_FILES.config);
   let target: string | undefined;
   try {
@@ -57,7 +59,7 @@ export function checkAddress(projectDir: string, address: string): string {
   }
   if (allowed === null || allowed !== url.host.toLowerCase()) {
     throw new PolicyError(
-      `This address is not the one in ${PROJECT_FILES.config}. Meyar only visits a store on this machine or the store the developer named as target.url there. The developer runs "meyar init" in a terminal to name a store they own or may test; it asks them to confirm that.`,
+      `This address is not the one in ${PROJECT_FILES.config}. Meyar only visits localhost or the store the developer named as target.url there. The developer names the store by running "meyar init" in a terminal (for an audit it asks them to confirm that they own the store or may test it), or by setting target.url in the file.`,
     );
   }
   return url.href;
@@ -74,13 +76,21 @@ function absentEntries(map: MeyarMap): Map<string, string> {
 
 /**
  * Saying that a store does not have something is the developer's word, never a model's: it makes a
- * rule fail. A saved map may keep the absent entries the file already holds, and may drop them,
- * but a new or changed one is refused; the developer adds it by hand after seeing the page.
+ * rule fail. A saved map must keep the absent entries the file already holds exactly as they are, and
+ * may not add or change one: dropping one would turn a failure into "could not test", and a new one is
+ * a claim the developer has not made. The developer edits those by hand after seeing the page.
  */
-export function newAbsences(before: MeyarMap | null, after: MeyarMap): string[] {
-  const kept = before === null ? new Map<string, string>() : absentEntries(before);
-  return [...absentEntries(after)]
-    .filter(([id, entry]) => kept.get(id) !== entry)
-    .map(([id]) => id)
-    .sort();
+export function absenceChanges(
+  before: MeyarMap | null,
+  after: MeyarMap,
+): { readonly added: string[]; readonly changed: string[]; readonly dropped: string[] } {
+  const was = before === null ? new Map<string, string>() : absentEntries(before);
+  const now = absentEntries(after);
+  const ids = (keep: (id: string) => boolean, from: Map<string, string>): string[] =>
+    [...from.keys()].filter(keep).sort();
+  return {
+    added: ids((id) => !was.has(id), now),
+    changed: ids((id) => was.has(id) && now.has(id) && was.get(id) !== now.get(id), now),
+    dropped: ids((id) => !now.has(id), was),
+  };
 }

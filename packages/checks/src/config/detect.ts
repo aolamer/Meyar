@@ -304,6 +304,24 @@ const PREVIEW_HOSTS = [
   /\.(?:vercel\.app|netlify\.app|pages\.dev|onrender\.com|herokuapp\.com|fly\.dev|railway\.app|web\.app|github\.io|ngrok(?:-free)?\.(?:app|io|dev))$/u,
 ];
 
+/** An IPv4 address written as four numbers: the only form the URL parser leaves for an address. */
+const IPV4_LOOPBACK = /^127(?:\.\d{1,3}){3}$/u;
+
+/**
+ * True for a host that is this machine by its name alone: localhost, a name under .localhost, an
+ * address in 127.0.0.0/8 and ::1. A name that merely starts with "127." (127.example.com) is a public
+ * name and is not this machine.
+ */
+export function isLoopbackHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return (
+    host === "localhost" ||
+    host === "[::1]" ||
+    host.endsWith(".localhost") ||
+    IPV4_LOOPBACK.test(host)
+  );
+}
+
 /** Where an address points: this machine, a preview deployment or the live site. */
 export function environmentOf(address: string): Environment {
   let host: string;
@@ -312,12 +330,7 @@ export function environmentOf(address: string): Environment {
   } catch {
     return "production";
   }
-  if (
-    host === "localhost" ||
-    host === "[::1]" ||
-    /^127\./u.test(host) ||
-    /\.(?:localhost|local|test|internal)$/u.test(host)
-  ) {
+  if (isLoopbackHost(host) || /\.(?:local|test|internal)$/u.test(host)) {
     return "local";
   }
   return PREVIEW_HOSTS.some((pattern) => pattern.test(host)) ? "preview" : "production";

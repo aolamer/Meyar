@@ -180,6 +180,14 @@ describe("what init learns from a project", () => {
     expect(environmentOf("https://shop.sa")).toBe("production");
     expect(environmentOf("not an address")).toBe("production");
   });
+
+  it("does not take a public name for this machine because it starts with 127.", () => {
+    expect(environmentOf("http://127.evil.example/")).toBe("production");
+    expect(environmentOf("http://127.0.0.1.evil.example/")).toBe("production");
+    expect(environmentOf("http://127.0.0.1/")).toBe("local");
+    expect(environmentOf("http://[::1]:3000/")).toBe("local");
+    expect(environmentOf("http://app.localhost/")).toBe("local");
+  });
 });
 
 describe("the init interview", () => {

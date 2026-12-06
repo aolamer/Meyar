@@ -25,6 +25,12 @@ export async function serveMcp(
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
     throw new RunError("invalid_options", "The project folder does not exist");
   }
+  // The folder is the project, for everything that looks for a file by its usual name in the current
+  // folder. Put back when the server ends, so a program that embeds it is left where it was.
+  const startedIn = process.cwd();
+  process.chdir(dir);
+  // A client that goes away while a run is going must not take the process down with a write error.
+  deps.output.on("error", () => {});
   const send = (line: string): void => {
     deps.output.write(`${line}\n`);
   };
@@ -44,7 +50,11 @@ export async function serveMcp(
       }),
     );
   });
-  await new Promise<void>((resolve) => lines.once("close", resolve));
-  await Promise.all(pending);
+  try {
+    await new Promise<void>((resolve) => lines.once("close", resolve));
+    await Promise.all(pending);
+  } finally {
+    process.chdir(startedIn);
+  }
   return 0;
 }

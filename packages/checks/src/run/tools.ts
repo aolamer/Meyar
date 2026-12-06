@@ -99,6 +99,8 @@ export async function checkMap(options: MapCheckOptions): Promise<ElementCheck[]
   const url = parseStore(options.storeUrl);
   const saver = new ScreenshotSaver(path.resolve(options.outDir));
   const checks: ElementCheck[] = [];
+  // One time cap for the whole check, not one for each scenario.
+  const deadline = Date.now() + (options.maxMinutes ?? 5) * 60_000;
   for (const scenario of options.scenarios) {
     const session = await openSession(options, url);
     try {
@@ -109,7 +111,7 @@ export async function checkMap(options: MapCheckOptions): Promise<ElementCheck[]
         map: options.map,
         needsByPage: new Map(),
         storeUrl: url,
-        deadline: Date.now() + (options.maxMinutes ?? 5) * 60_000,
+        deadline,
         afterPage: async (page) => {
           const seen = new Set(checks.map((check) => check.element));
           const found = await checkPageElements(session, page, options.map, options.pack, saver);

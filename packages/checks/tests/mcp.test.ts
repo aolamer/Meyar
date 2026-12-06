@@ -8,7 +8,7 @@ import type { JSONRPCMessage } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, describe, expect, it } from "vitest";
 import { type Io, main } from "../src/cli/main.js";
 import { serveMcp } from "../src/cli/mcp.js";
-import { checkAddress, newAbsences, PolicyError } from "../src/mcp/policy.js";
+import { absenceChanges, checkAddress, PolicyError } from "../src/mcp/policy.js";
 import { createServer } from "../src/mcp/protocol.js";
 import { createMcpHandlers, type RunCli } from "../src/mcp/tools.js";
 
@@ -103,7 +103,7 @@ describe("the server as the official client sees it", () => {
     const { tools } = await client.listTools();
     for (const tool of tools) expect(tool.name).not.toMatch(/approve|init|absent|confirm/u);
     const mapSave = tools.find((tool) => tool.name === "meyar_map_save");
-    expect(mapSave?.description).toMatch(/cannot mark an element absent/u);
+    expect(mapSave?.description).toMatch(/cannot add, change or drop an absent entry/u);
   });
 
   it("refuses a tool that does not exist and arguments that are not right", async () => {
@@ -168,6 +168,44 @@ describe("the protocol on its own", () => {
       ).result.protocolVersion;
     expect(await ask("2025-03-26")).toBe("2025-03-26");
     expect(await ask("2099-01-01")).toBe("2025-11-25");
+  });
+
+  it("answers a ping while a tool call is still running, and never runs a call that has no id", async () => {
+    let release: () => void = () => {};
+    const ran: string[] = [];
+    const server = createServer(
+      {
+        serverName: "t",
+        serverVersion: "1",
+        instructions: "",
+        tools: [{ name: "wait", description: "x", inputSchema: { type: "object" } }],
+        call: async (name) => {
+          ran.push(name);
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
+          return { content: [{ type: "text", text: "done" }] };
+        },
+      },
+      () => {},
+    );
+    const call = server.receive(
+      '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"wait"}}',
+    );
+    expect(
+      JSON.parse((await server.receive('{"jsonrpc":"2.0","id":2,"method":"ping"}')) as string).id,
+    ).toBe(2);
+    expect(
+      JSON.parse((await server.receive('{"jsonrpc":"2.0","id":3,"method":"tools/list"}')) as string)
+        .result.tools,
+    ).toHaveLength(1);
+    // A call with no id can never be answered, so it is not run (and is not queued behind the first).
+    expect(
+      await server.receive('{"jsonrpc":"2.0","method":"tools/call","params":{"name":"wait"}}'),
+    ).toBeNull();
+    release();
+    expect(JSON.parse((await call) as string).result.content[0].text).toBe("done");
+    expect(ran).toEqual(["wait"]);
   });
 
   it("answers one request at a time, in order, and reports progress while a tool works", async () => {
@@ -238,6 +276,38 @@ describe("meyar mcp over streams", () => {
     expect(JSON.parse(lines[1] as string).result.tools.length).toBe(9);
   });
 
+  it("works in the project folder, so a config is found by its usual name there", async () => {
+    const before = process.cwd();
+    const dir = project();
+    const input = new PassThrough();
+    const done = serveMcp(
+      { dir },
+      { input, output: new PassThrough(), run: recorder().run, version: "1" },
+    );
+    try {
+      expect(fs.realpathSync(process.cwd())).toBe(fs.realpathSync(dir));
+    } finally {
+      input.end();
+      await done;
+      process.chdir(before);
+    }
+  });
+
+  it("does not fall over when the client has gone away", async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const done = serveMcp({ dir: project() }, { input, output, run: recorder().run, version: "1" });
+    const before = process.cwd();
+    try {
+      output.destroy();
+      input.write('{"jsonrpc":"2.0","id":1,"method":"ping"}\n');
+      input.end();
+      expect(await done).toBe(0);
+    } finally {
+      process.chdir(before);
+    }
+  });
+
   it("will not start on a folder that does not exist", async () => {
     await expect(
       serveMcp(
@@ -295,6 +365,46 @@ describe("which store the tools will visit", () => {
     ]) {
       expect(() => checkAddress(dir, address), address).toThrow(PolicyError);
     }
+  });
+
+  it("does not take a public name for this machine because it starts with 127.", () => {
+    const dir = project();
+    for (const address of [
+      "http://127.evil.example/",
+      "http://127.0.0.1.evil.example:8080/",
+      "http://localhost.evil.example/",
+      "http://evil-localhost/",
+    ]) {
+      expect(() => checkAddress(dir, address), address).toThrow(PolicyError);
+    }
+    for (const address of [
+      "http://127.0.0.1:3000/",
+      "http://127.1.2.3/",
+      "http://[::1]:3000/",
+      "http://app.localhost:3000/",
+    ]) {
+      expect(checkAddress(dir, address), address).toBe(address);
+    }
+  });
+
+  it("does not take a name that may be another computer on the network for this machine", () => {
+    const dir = project();
+    for (const address of [
+      "http://router.local/",
+      "http://metadata.google.internal/",
+      "http://shop.test/",
+    ]) {
+      expect(() => checkAddress(dir, address), address).toThrow(
+        /not the one in meyar.config.yaml/u,
+      );
+    }
+  });
+
+  it("allows such a name when the developer wrote it as target.url", async () => {
+    const dir = project();
+    await writeConfig(dir, ["--url", "http://shop.test/"]);
+    expect(checkAddress(dir, "http://shop.test/cart")).toBe("http://shop.test/cart");
+    expect(() => checkAddress(dir, "http://other.test/")).toThrow(PolicyError);
   });
 
   it("refuses what is not an address a browser could open", () => {
@@ -359,6 +469,25 @@ describe("which store the tools will visit", () => {
   });
 });
 
+describe("what the tools say about themselves", () => {
+  it("call only the tools that visit nothing and write nothing read-only", async () => {
+    const client = await connect(project(), recorder().run);
+    const { tools } = await client.listTools();
+    const readOnly = tools
+      .filter((tool) => tool.annotations?.readOnlyHint === true)
+      .map((tool) => tool.name)
+      .sort();
+    // meyar_inspect and meyar_map_check can walk a journey (add to cart, checkout); map_check writes photos.
+    expect(readOnly).toEqual([
+      "meyar_map_get",
+      "meyar_pack_info",
+      "meyar_project_status",
+      "meyar_scenarios_status",
+    ]);
+    for (const tool of tools) expect(tool.annotations?.destructiveHint).toBe(false);
+  });
+});
+
 describe("the commands the tools build", () => {
   it("point at fixed files in the project folder and the bundled pack, never at a path the model gave", async () => {
     const dir = project();
@@ -410,7 +539,7 @@ describe("the commands the tools build", () => {
     const client = await connect(project(), recorder({ out: "Proposed 3 scenarios\n" }).run);
     const result = await client.callTool({ name: "meyar_scenarios_propose", arguments: {} });
     expect(textOf(result)).toMatch(
-      /Nothing is approved yet[\s\S]*meyar scenarios approve --from meyar.scenarios.proposed.yaml --yes/u,
+      /Nothing is approved yet[\s\S]*meyar scenarios approve --from meyar.scenarios.proposed.yaml\s+\(it shows each journey and asks\)/u,
     );
   });
 
@@ -530,12 +659,43 @@ describe("meyar_map_save", () => {
     expect(changed.isError).toBe(true);
   });
 
-  it("tells a new absence from a kept one", () => {
+  it("tells a new absence, a changed one and a dropped one from a kept one", () => {
     const entry = { page: "checkout", state: "absent", confirmed: "2026-12-06" };
     const map = (elements: Record<string, unknown>) => ({ version: 1 as const, elements }) as never;
-    expect(newAbsences(null, map({ "a.b": entry }))).toEqual(["a.b"]);
-    expect(newAbsences(map({ "a.b": entry }), map({ "a.b": entry }))).toEqual([]);
-    expect(newAbsences(map({ "a.b": entry }), map({}))).toEqual([]);
+    const none = { added: [], changed: [], dropped: [] };
+    expect(absenceChanges(null, map({ "a.b": entry }))).toEqual({ ...none, added: ["a.b"] });
+    expect(absenceChanges(map({ "a.b": entry }), map({ "a.b": entry }))).toEqual(none);
+    expect(absenceChanges(map({ "a.b": entry }), map({}))).toEqual({ ...none, dropped: ["a.b"] });
+    expect(
+      absenceChanges(map({ "a.b": entry }), map({ "a.b": { ...entry, confirmed: "2026-12-07" } })),
+    ).toEqual({ ...none, changed: ["a.b"] });
+  });
+
+  it("will not drop or change what the developer confirmed, because that would hide a finding", async () => {
+    const dir = project();
+    const client = await connect(dir, recorder().run);
+    const absent = { state: "absent", confirmed: "2026-12-06", page: "checkout" };
+    const withAbsent = { ...MAP, elements: { ...MAP.elements, "checkout.fees": absent } };
+    fs.writeFileSync(path.join(dir, "meyar.map.json"), JSON.stringify(withAbsent));
+    const dropped = await client.callTool({ name: "meyar_map_save", arguments: { map: MAP } });
+    expect(dropped.isError).toBe(true);
+    expect(textOf(dropped)).toMatch(/absent entries left out: checkout\.fees/u);
+    expect(JSON.parse(fs.readFileSync(path.join(dir, "meyar.map.json"), "utf8"))).toEqual(
+      withAbsent,
+    );
+    expect(fs.existsSync(path.join(dir, "meyar.map.previous.json"))).toBe(false);
+  });
+
+  it("keeps the file as it was even when it did not parse, and says the backup is replaced next time", async () => {
+    const dir = project();
+    const client = await connect(dir, recorder().run);
+    fs.writeFileSync(path.join(dir, "meyar.map.json"), "{ my hand edit, half done");
+    const saved = await client.callTool({ name: "meyar_map_save", arguments: { map: MAP } });
+    expect(saved.isError).toBeFalsy();
+    expect(fs.readFileSync(path.join(dir, "meyar.map.previous.json"), "utf8")).toBe(
+      "{ my hand edit, half done",
+    );
+    expect(textOf(saved)).toMatch(/next save replaces that copy/u);
   });
 });
 

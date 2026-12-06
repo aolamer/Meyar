@@ -61,7 +61,15 @@ function readOutline(limit: number): OutlineItem[] {
     const testId = element.getAttribute("data-testid");
     if (testId !== null && /^[\w-]+$/u.test(testId)) return `[data-testid='${testId}']`;
     const href = element.getAttribute("href");
-    if (tag === "a" && href !== null && !href.includes("'") && href.length < 120) {
+    // An address with a space, a line break or a control or direction mark could write lines of its own into the outline.
+    if (
+      tag === "a" &&
+      href !== null &&
+      !href.includes("'") &&
+      href.length < 120 &&
+      // biome-ignore lint/suspicious/noControlCharactersInRegex: control and direction marks are refused
+      !/[\s\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/u.test(href)
+    ) {
       const inMain = element.closest("main") !== null ? "main " : "";
       return `${inMain}a[href='${href}']`;
     }

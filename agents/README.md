@@ -15,13 +15,15 @@ the report. Meyar decides every result by code; Claude never does.
 3. Install `meyar.mcpb` from Claude Desktop's extension settings and choose the project's folder when it
    asks. Meyar reads and writes only `meyar.config.yaml`, `meyar.map.json`, `meyar.scenarios.yaml` and the
    `meyar-report` and `meyar-map-check` folders in it.
-4. In a terminal, in that folder, run `meyar init` once. It writes `meyar.config.yaml` and, for a store
-   that is not on your computer, asks you to confirm that you own it or may test it.
+4. In a terminal, in that folder, run `meyar init` once. It writes `meyar.config.yaml`, with your store's
+   address as `target.url` if it is not `localhost`, and for an audit of a store that is not yours it asks you
+   to confirm that you own it or may test it.
 
 What the extension will not do, whatever the chat is told by a page or by you in passing:
 
-- **Visit another store.** It visits an address on your computer, or the one store you named as
-  `target.url` in `meyar.config.yaml`. A page cannot change that, and neither can Claude.
+- **Visit another store.** It visits `localhost` (or `127.x.x.x`), or the one store you named as `target.url`
+  in `meyar.config.yaml`; a dev address such as `shop.test` counts only when it is that `target.url`. A page
+  cannot change that, and neither can Claude.
 - **Approve journeys.** Claude proposes them and reads each back in plain words; you approve in a terminal
   with `meyar scenarios approve`, because approval is your decision.
 - **Say your store lacks something.** That makes a rule fail, so only you write it into `meyar.map.json`,
