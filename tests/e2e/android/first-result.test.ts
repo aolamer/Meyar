@@ -10,6 +10,7 @@ import {
   resultOf,
   runDemo,
   startBackend,
+  summary,
   tempDir,
 } from "./helpers.js";
 
@@ -57,7 +58,7 @@ describe("the first result on the emulator", () => {
     const report = await runDemo({ backend, journeys: ["product-to-checkout"], evidenceDir });
 
     const vat = resultOf(report, "checkout.vat");
-    expect(vat.status).toBe("fail");
+    expect(vat.status, summary(report)).toBe("fail");
     expect(vat.measured?.value).toBeTypeOf("number");
     expect(vat.expected?.value).toBeTypeOf("number");
     expect(vat.measured?.value).not.toBeCloseTo(vat.expected?.value ?? 0, 2);

@@ -113,6 +113,29 @@ export interface RunOptions {
   readonly serial?: string;
 }
 
+/**
+ * What a run did, in a few lines: every step with its outcome and every rule with its status and reason. It is printed
+ * after each run, so the output of a failed proof says why (the log is published when the proof fails).
+ */
+export function summary(report: RunReport): string {
+  const steps = report.steps.map(
+    (step) =>
+      `  step ${step.scenario}#${step.index} ${step.verb} -> ${step.outcome}${step.reason === undefined ? "" : ` (${step.reason})`}`,
+  );
+  const results = report.results.map(
+    (result) =>
+      `  rule ${result.ruleId} -> ${result.status}${result.reason === undefined ? "" : ` (${result.reason})`}${
+        result.measured === null || result.measured === undefined
+          ? ""
+          : ` measured ${JSON.stringify(result.measured.value)}`
+      }`,
+  );
+  const left = (report.leftApp ?? []).map(
+    (item) => `  left the app at step ${item.step}: ${item.package}`,
+  );
+  return [`timedOut=${report.timedOut}`, ...steps, ...results, ...left].join("\n");
+}
+
 export const ALL_JOURNEYS = [
   "product-to-checkout",
   "checkout-contact-forms",
@@ -125,7 +148,7 @@ export async function runDemo(options: RunOptions): Promise<RunReport> {
   const { backend } = options;
   const map = options.map ?? committedMap;
   const home = map.android?.slots?.home;
-  return runChecks({
+  const report = await runChecks({
     platform: "android",
     storeUrl: "",
     android: {
@@ -147,6 +170,11 @@ export async function runDemo(options: RunOptions): Promise<RunReport> {
     ...(options.maxMinutes === undefined ? {} : { maxMinutes: options.maxMinutes }),
     evidenceDir: options.evidenceDir ?? tempDir("evidence"),
   });
+  const { bugs, traps, variants } = backend.store.switches;
+  console.log(
+    `[proof] ${(options.journeys ?? ALL_JOURNEYS).join(",")} bugs=${bugs.join(",") || "-"} traps=${traps.join(",") || "-"} variants=${variants.join(",") || "-"}\n${summary(report)}`,
+  );
+  return report;
 }
 
 const temporary: string[] = [];
