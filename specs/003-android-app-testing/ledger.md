@@ -408,3 +408,21 @@ showed is the reason the proof runs on a real device at all:
 4. Run 4: green.
 The five other emulator files (`rules`, `safety-traps`, `map`, `report`, `time-cap`) are pushed next, in one run. Their time budget was cut to fit the measured speed (a journey is about a minute): a bug runs only the journey that reaches its rule, the report
 test shares one run between its two checks, and the workflow's limits are 90 minutes (`quick`) and 240 (`full`).
+
+## T095: safety review of the whole Android diff (2026-12-06)
+
+Read against the code as it is after the first emulator runs (the review is by grep and reading, then pinned by the tests named):
+- **Nothing reaches `adb` except through `android/adb.ts`.** `child_process`, `execFile` and `spawn` appear in no other file under `packages/checks/src`; the sink offers a closed list of operations (`ADB_OPERATIONS`, pinned by `android-allowlist`) and every argument
+  list the fake runner sees is checked by `isAllowed` (`expectNoDisallowedCalls` ends every fake-device test). The proof's own `adb` calls in `tests/e2e/android/` are read-only observations (`pm list packages`, `dumpsys`, `logcat`, `uiautomator dump`), made by test
+  code so that "Meyar changed nothing" does not rest on Meyar.
+- **No code path types text other than digits and `+`.** The one call that sends text is `typeDigits`, `^[0-9+]{1,20}$`; the key events are `MOVE_END`, `DEL`, `TAB` and `BACK` only. `AndroidSurface.enter` throws, so there is no Enter and no D-pad centre. The fill-contact
+  step leaves any part made of words untyped and says so; the gate accepts only the four placeholders at the checkout phase; an element with no label is refused.
+- **No install, no clear, no other change to the device.** No operation installs, uninstalls, clears data, grants, or writes a setting (`setting` reads three allowed names). `am start` is sent with the app's own package, so a link cannot open another app; `am force-stop`
+  is sent for the app under test only; `pm list packages <package>` and `dumpsys package <package>` read.
+- **Every press follows `ActionGate.check`.** All calls of `press`, `fill`, `clear`, `leaveField` and `enter` are in `run/runner.ts`, each behind one of its three `gate.check` calls (click, search, fill-contact); nothing in `map/` or `run/tools.ts` sends input
+  except `open`, which the surface limits to the app's own links and which refuses the schemes in `REFUSED_SCHEMES`.
+- **Handles cannot outlive their snapshot.** A handle is valid only in its own epoch and snapshot (`#valid`); every input bumps the epoch unless the screen is the same; `listIsPartial` now sends nothing when the list ends on the screen, so it also keeps the handles.
+- **No app text reaches a log, a prompt or a file other than the labelled outline.** Nothing under `android/` or `run/` writes to the console or a stream; step records carry fixed reason names; `leftApp` carries a package name read by a strict pattern, not a window title;
+  the only place app text leaves is `meyar inspect`'s outline and the outlined photos of the elements the developer mapped. (The proof's output prints texts of the demo app's own screen, in the diagnostics of a failed run; the demo app holds nothing private.)
+- **A finding, fixed:** a photo taken after a step was charged to the step's 30 s limit, so a slow emulator could turn a step that worked into a failed one (it never changed a result into a pass or a fail, it lost readings). Fixed in `dc3e90f`.
+- **A behaviour to keep in mind, not changed:** a window the foreground check cannot name (an "isn't responding" window of another app) is a departure: Meyar restarts the app and stops the journey with `blocked_by_safety`. That is the safe answer and the proof now avoids the cause.
