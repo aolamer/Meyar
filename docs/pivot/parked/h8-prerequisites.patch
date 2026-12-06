@@ -1,0 +1,592 @@
+diff --git a/packages/engine/src/scan/prerequisites.ts b/packages/engine/src/scan/prerequisites.ts
+new file mode 100644
+index 0000000..0d968dc
+--- /dev/null
++++ b/packages/engine/src/scan/prerequisites.ts
+@@ -0,0 +1,206 @@
++import fs from "node:fs";
++import Anthropic from "@anthropic-ai/sdk";
++import { chromium } from "playwright";
++import { createAnthropicClient } from "../llm/client.js";
++import { isSelectableModel, SELECTABLE_MODELS } from "../llm/prices.js";
++import { loadRulePack, RulePackError } from "../rules/load.js";
++import type { ScanOptions } from "./options.js";
++
++export type PrerequisiteCode =
++  | "browser"
++  | "sandbox"
++  | "credential"
++  | "model"
++  | "service"
++  | "rule_pack"
++  | "test_mode";
++
++/**
++ * Plain English written in this file. Never holds library error text, a credential or anything
++ * from a store.
++ */
++export interface PrerequisiteProblem {
++  code: PrerequisiteCode;
++  message: string;
++  fix: string;
++}
++
++export interface PrerequisiteDeps {
++  browserPath: () => string;
++  /** Starts a headless Chromium. The check closes it again. */
++  launchBrowser: (chromiumSandbox: boolean) => Promise<{ close(): Promise<void> }>;
++  createClient: () => Anthropic;
++}
++
++export interface PrerequisiteContext {
++  /** When true, the navigator answers for the model, so the AI service is not asked. */
++  navigatorProvided?: boolean;
++  deps?: Partial<PrerequisiteDeps>;
++}
++
++const MODEL_LOOKUP_TIMEOUT_MS = 10_000;
++const MODEL_LOOKUP_MAX_RETRIES = 1;
++
++const defaultDeps: PrerequisiteDeps = {
++  browserPath: () => chromium.executablePath(),
++  launchBrowser: (chromiumSandbox) => chromium.launch({ headless: true, chromiumSandbox }),
++  createClient: () => createAnthropicClient(),
++};
++
++const BROWSER_MISSING: PrerequisiteProblem = {
++  code: "browser",
++  message: "Chromium, the browser the tool drives, is not installed.",
++  fix: "npx playwright install chromium",
++};
++
++const BROWSER_START_FAILED: PrerequisiteProblem = {
++  code: "browser",
++  message: "Chromium is installed but would not start.",
++  fix: "Run npx playwright install chromium. If it still will not start, run npx playwright install-deps chromium.",
++};
++
++const SANDBOX_FAILED: PrerequisiteProblem = {
++  code: "sandbox",
++  message: "The Chromium sandbox could not start on this machine.",
++  fix: "Run the tool in the project's container with docker/seccomp_profile.json, as a non-root user, or pass --no-sandbox for a store you trust. If system libraries are missing, run npx playwright install-deps chromium.",
++};
++
++const MODEL_NOT_PRICED: PrerequisiteProblem = {
++  code: "model",
++  message:
++    "The chosen model is not one this version can price, so the cost limit could not be enforced.",
++  fix: `Choose one of: ${SELECTABLE_MODELS.join(", ")}.`,
++};
++
++const CREDENTIAL_REFUSED: PrerequisiteProblem = {
++  code: "credential",
++  message: "The AI service did not accept the credential, or no credential is set.",
++  fix: 'Run "ant auth login", or set the ANTHROPIC_API_KEY environment variable, then run the check again.',
++};
++
++const MODEL_NOT_FOUND: PrerequisiteProblem = {
++  code: "model",
++  message: "The AI service has no model with the chosen name for this credential.",
++  fix: `Choose one of: ${SELECTABLE_MODELS.join(", ")}.`,
++};
++
++const SERVICE_UNCONFIRMED: PrerequisiteProblem = {
++  code: "service",
++  message:
++    "The AI service could not confirm the credential and model. It may be unreachable or busy.",
++  fix: "Check the internet connection, then try again in a few minutes.",
++};
++
++const RULE_PACK_UNREADABLE: PrerequisiteProblem = {
++  code: "rule_pack",
++  message: "The rule pack could not be read.",
++  fix: "Check that the pack folder exists and that its files can be read.",
++};
++
++const TEST_MODE_UNAVAILABLE: PrerequisiteProblem = {
++  code: "test_mode",
++  message: "Test mode is not available in this version.",
++  fix: "Run the scan without a test card. This version does not take one.",
++};
++
++function resolveDeps(overrides: Partial<PrerequisiteDeps> | undefined): PrerequisiteDeps {
++  return {
++    browserPath: overrides?.browserPath ?? defaultDeps.browserPath,
++    launchBrowser: overrides?.launchBrowser ?? defaultDeps.launchBrowser,
++    createClient: overrides?.createClient ?? defaultDeps.createClient,
++  };
++}
++
++function browserInstalled(deps: PrerequisiteDeps): boolean {
++  try {
++    return fs.existsSync(deps.browserPath());
++  } catch {
++    return false;
++  }
++}
++
++async function checkBrowser(
++  options: ScanOptions,
++  deps: PrerequisiteDeps,
++): Promise<PrerequisiteProblem[]> {
++  if (!browserInstalled(deps)) return [BROWSER_MISSING];
++  try {
++    const browser = await deps.launchBrowser(options.sandbox);
++    await browser.close().catch(() => undefined);
++    return [];
++  } catch {
++    return [options.sandbox ? SANDBOX_FAILED : BROWSER_START_FAILED];
++  }
++}
++
++function serviceProblemFor(error: unknown): PrerequisiteProblem {
++  if (
++    error instanceof Anthropic.CredentialsError ||
++    error instanceof Anthropic.AuthenticationError ||
++    error instanceof Anthropic.PermissionDeniedError
++  ) {
++    return CREDENTIAL_REFUSED;
++  }
++  if (error instanceof Anthropic.NotFoundError) return MODEL_NOT_FOUND;
++  return SERVICE_UNCONFIRMED;
++}
++
++/** A model lookup costs nothing and sends no message. It checks the credential and the model. */
++async function checkCredentialAndModel(
++  model: string,
++  deps: PrerequisiteDeps,
++): Promise<PrerequisiteProblem[]> {
++  try {
++    await deps.createClient().models.retrieve(model, undefined, {
++      timeout: MODEL_LOOKUP_TIMEOUT_MS,
++      maxRetries: MODEL_LOOKUP_MAX_RETRIES,
++    });
++    return [];
++  } catch (error) {
++    return [serviceProblemFor(error)];
++  }
++}
++
++function rulePackMessage(error: RulePackError): string {
++  const line = error.line > 0 ? `, line ${error.line}` : "";
++  const rule = error.ruleId === null ? "" : `, rule ${error.ruleId}`;
++  return `The rule pack has a problem in ${error.file}${line}${rule}.`;
++}
++
++function checkRulePack(packDir: string): PrerequisiteProblem[] {
++  try {
++    loadRulePack(packDir);
++    return [];
++  } catch (error) {
++    if (error instanceof RulePackError) {
++      return [
++        {
++          code: "rule_pack",
++          message: rulePackMessage(error),
++          fix: "Correct the file named above, then run the scan again.",
++        },
++      ];
++    }
++    return [RULE_PACK_UNREADABLE];
++  }
++}
++
++/**
++ * Checks what a scan needs before the store is visited. Every problem found is returned. The
++ * store address is never requested.
++ */
++export async function checkPrerequisites(
++  options: ScanOptions,
++  context: PrerequisiteContext = {},
++): Promise<PrerequisiteProblem[]> {
++  const deps = resolveDeps(context.deps);
++  const problems = await checkBrowser(options, deps);
++  if (!isSelectableModel(options.model)) {
++    problems.push(MODEL_NOT_PRICED);
++  } else if (context.navigatorProvided !== true) {
++    problems.push(...(await checkCredentialAndModel(options.model, deps)));
++  }
++  problems.push(...checkRulePack(options.packDir));
++  if (options.testMode !== undefined) problems.push(TEST_MODE_UNAVAILABLE);
++  return problems;
++}
+diff --git a/packages/engine/tests/prerequisites.test.ts b/packages/engine/tests/prerequisites.test.ts
+new file mode 100644
+index 0000000..ff14b50
+--- /dev/null
++++ b/packages/engine/tests/prerequisites.test.ts
+@@ -0,0 +1,374 @@
++import fs from "node:fs";
++import http from "node:http";
++import os from "node:os";
++import path from "node:path";
++import { fileURLToPath } from "node:url";
++import Anthropic from "@anthropic-ai/sdk";
++import { afterEach, beforeEach, describe, expect, it } from "vitest";
++import { type AnthropicFetch, createAnthropicClient } from "../src/llm/client.js";
++import { parseScanOptions, type ScanOptions } from "../src/scan/options.js";
++import {
++  checkPrerequisites,
++  type PrerequisiteDeps,
++  type PrerequisiteProblem,
++} from "../src/scan/prerequisites.js";
++
++interface RecordedRequest {
++  method: string;
++  path: string;
++}
++
++type Responder = (request: RecordedRequest) => Response | Error;
++
++const EXISTING_BROWSER = fileURLToPath(import.meta.url);
++const RETRY_NOW = { "retry-after-ms": "1" };
++const CARD = {
++  number: "4000000000000002",
++  expiry: "12/30",
++  cvc: "123",
++  holder: "Test Holder",
++};
++const CONTACT = { phone: "0512345678", email: "dev@example.com" };
++const PACK_YAML = [
++  "id: test",
++  "country: SA",
++  "version: 1.2.3",
++  "currency: SAR",
++  "vatRate: 0.15",
++  "",
++].join("\n");
++const BROKEN_RULES = [
++  "- id: checkout.vat",
++  "  group: checkout",
++  "  kind: vat",
++  "  severity: blocker",
++  "  title: { ar: الضريبة, en: VAT }",
++  "  fix: { ar: أصلحها., en: Fix it. }",
++  "",
++  "- id: checkout.magic",
++  "  group: checkout",
++  "  kind: magic",
++  "  severity: blocker",
++  "  title: { ar: سحر, en: Magic }",
++  "  fix: { ar: أصلحها., en: Fix it. }",
++  "",
++].join("\n");
++
++let tempRoot: string;
++
++beforeEach(() => {
++  tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "sell-ready-prereq-"));
++});
++
++afterEach(() => {
++  fs.rmSync(tempRoot, { recursive: true, force: true });
++});
++
++function optionsWith(overrides: Record<string, unknown> = {}): ScanOptions {
++  return parseScanOptions({
++    storeUrl: "http://127.0.0.1:9",
++    productName: "test-product",
++    ...overrides,
++  });
++}
++
++function codesOf(problems: PrerequisiteProblem[]): string[] {
++  return problems.map((problem) => problem.code);
++}
++
++function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
++  return new Response(JSON.stringify(body), {
++    status,
++    headers: { "content-type": "application/json", ...headers },
++  });
++}
++
++function modelFound(): Response {
++  return json(200, { type: "model", id: "claude-opus-5-5" });
++}
++
++function apiError(status: number, headers: Record<string, string> = {}): Response {
++  return json(status, { type: "error", error: { type: "api_error", message: "test" } }, headers);
++}
++
++/** A client whose transport is a fake fetch answered by `respond`; nothing reaches the network. */
++function serviceAt(respond: Responder): {
++  requests: RecordedRequest[];
++  createClient: () => Anthropic;
++} {
++  const requests: RecordedRequest[] = [];
++  const fetch: AnthropicFetch = async (input, init) => {
++    const request = new Request(input, init);
++    const recorded: RecordedRequest = {
++      method: request.method,
++      path: new URL(request.url).pathname,
++    };
++    requests.push(recorded);
++    const answer = respond(recorded);
++    if (answer instanceof Error) throw answer;
++    return answer;
++  };
++  const client = createAnthropicClient({ apiKey: "test-key", fetch });
++  return { requests, createClient: () => client };
++}
++
++const READY_BROWSER: Partial<PrerequisiteDeps> = {
++  browserPath: () => EXISTING_BROWSER,
++  launchBrowser: async () => ({ close: async () => undefined }),
++};
++
++function recordingLaunch(failure?: Error): {
++  launchBrowser: PrerequisiteDeps["launchBrowser"];
++  sandboxFlags: boolean[];
++  closes: () => number;
++} {
++  const sandboxFlags: boolean[] = [];
++  let closes = 0;
++  return {
++    sandboxFlags,
++    closes: () => closes,
++    launchBrowser: async (chromiumSandbox) => {
++      sandboxFlags.push(chromiumSandbox);
++      if (failure !== undefined) throw failure;
++      return {
++        close: async () => {
++          closes += 1;
++        },
++      };
++    },
++  };
++}
++
++describe("checkPrerequisites: browser", () => {
++  it("reports nothing when the browser starts and the model answers", async () => {
++    const service = serviceAt(() => modelFound());
++    const launch = recordingLaunch();
++    const problems = await checkPrerequisites(optionsWith(), {
++      deps: {
++        ...READY_BROWSER,
++        launchBrowser: launch.launchBrowser,
++        createClient: service.createClient,
++      },
++    });
++    expect(problems).toEqual([]);
++    expect(launch.sandboxFlags).toEqual([true]);
++    expect(launch.closes()).toBe(1);
++  });
++
++  it("names a missing Chromium with the install command and starts nothing", async () => {
++    const launch = recordingLaunch();
++    const service = serviceAt(() => modelFound());
++    const problems = await checkPrerequisites(optionsWith(), {
++      deps: {
++        browserPath: () => path.join(tempRoot, "no-such-browser", "chrome"),
++        launchBrowser: launch.launchBrowser,
++        createClient: service.createClient,
++      },
++    });
++    expect(codesOf(problems)).toEqual(["browser"]);
++    expect(problems[0]?.fix).toBe("npx playwright install chromium");
++    expect(launch.sandboxFlags).toEqual([]);
++  });
++
++  it("names a sandbox that cannot start and never relaunches without it", async () => {
++    const launch = recordingLaunch(new Error("library text that must not be copied"));
++    const problems = await checkPrerequisites(optionsWith(), {
++      navigatorProvided: true,
++      deps: { ...READY_BROWSER, launchBrowser: launch.launchBrowser },
++    });
++    expect(codesOf(problems)).toEqual(["sandbox"]);
++    expect(launch.sandboxFlags).toEqual([true]);
++    expect(problems[0]?.fix).toContain("docker/seccomp_profile.json");
++    expect(problems[0]?.fix).toContain("npx playwright install-deps chromium");
++    expect(JSON.stringify(problems)).not.toContain("library text");
++  });
++
++  it("names a browser that cannot start with the sandbox off", async () => {
++    const launch = recordingLaunch(new Error("boom"));
++    const problems = await checkPrerequisites(optionsWith({ sandbox: false }), {
++      navigatorProvided: true,
++      deps: { ...READY_BROWSER, launchBrowser: launch.launchBrowser },
++    });
++    expect(codesOf(problems)).toEqual(["browser"]);
++    expect(problems[0]?.fix).toContain("npx playwright install chromium");
++    expect(launch.sandboxFlags).toEqual([false]);
++  });
++
++  it("starts the real browser with the sandbox off", async () => {
++    const problems = await checkPrerequisites(optionsWith({ sandbox: false }), {
++      navigatorProvided: true,
++    });
++    expect(problems).toEqual([]);
++  }, 60_000);
++});
++
++describe("checkPrerequisites: model and credential", () => {
++  it("looks the model up with one GET and never sends a message", async () => {
++    const service = serviceAt(() => modelFound());
++    const problems = await checkPrerequisites(optionsWith(), {
++      deps: { ...READY_BROWSER, createClient: service.createClient },
++    });
++    expect(problems).toEqual([]);
++    expect(service.requests).toHaveLength(1);
++    expect(service.requests[0]?.method).toBe("GET");
++    expect(service.requests[0]?.path.endsWith("/models/claude-opus-5-5")).toBe(true);
++  });
++
++  it("names a model outside the price table and makes no request", async () => {
++    const service = serviceAt(() => modelFound());
++    const problems = await checkPrerequisites(optionsWith({ model: "claude-opus-4-8" }), {
++      deps: { ...READY_BROWSER, createClient: service.createClient },
++    });
++    expect(codesOf(problems)).toEqual(["model"]);
++    expect(problems[0]?.fix).toContain("claude-haiku-5-5");
++    expect(service.requests).toEqual([]);
++  });
++
++  it.each([401, 403])(
++    "names a credential the service refuses (%i) and retries nothing",
++    async (status) => {
++      const service = serviceAt(() => apiError(status));
++      const problems = await checkPrerequisites(optionsWith(), {
++        deps: { ...READY_BROWSER, createClient: service.createClient },
++      });
++      expect(codesOf(problems)).toEqual(["credential"]);
++      expect(problems[0]?.fix).toContain("ant auth login");
++      expect(problems[0]?.fix).toContain("ANTHROPIC_API_KEY");
++      expect(service.requests).toHaveLength(1);
++      expect(JSON.stringify(problems)).not.toContain("test-key");
++    },
++  );
++
++  it("names a missing credential with the login fix", async () => {
++    const noCredential = {
++      models: {
++        retrieve: async () => {
++          throw new Anthropic.CredentialsError("no credential is set");
++        },
++      },
++    } as unknown as Anthropic;
++    const problems = await checkPrerequisites(optionsWith(), {
++      deps: { ...READY_BROWSER, createClient: () => noCredential },
++    });
++    expect(codesOf(problems)).toEqual(["credential"]);
++    expect(problems[0]?.fix).toContain("ant auth login");
++  });
++
++  it("names a model the service does not have", async () => {
++    const service = serviceAt(() => apiError(404));
++    const problems = await checkPrerequisites(optionsWith(), {
++      deps: { ...READY_BROWSER, createClient: service.createClient },
++    });
++    expect(codesOf(problems)).toEqual(["model"]);
++    expect(problems[0]?.fix).toContain("claude-sonnet-5-5");
++    expect(service.requests).toHaveLength(1);
++  });
++
++  const SERVICE_TROUBLE: [string, () => Response | Error][] = [
++    ["a rate limit", () => apiError(429, RETRY_NOW)],
++    ["a server error", () => apiError(500, RETRY_NOW)],
++    ["an overloaded service", () => apiError(529, RETRY_NOW)],
++    ["a failed connection", () => new TypeError("fetch failed")],
++  ];
++
++  it.each(SERVICE_TROUBLE)(
++    "names %s as a service problem, with at most one retry",
++    async (_label, respond) => {
++      const service = serviceAt(respond);
++      const problems = await checkPrerequisites(optionsWith(), {
++        deps: { ...READY_BROWSER, createClient: service.createClient },
++      });
++      expect(codesOf(problems)).toEqual(["service"]);
++      expect(service.requests).toHaveLength(2);
++    },
++  );
++
++  it("makes no credential or model request when a navigator is provided", async () => {
++    const service = serviceAt(() => apiError(401));
++    const problems = await checkPrerequisites(optionsWith(), {
++      navigatorProvided: true,
++      deps: { ...READY_BROWSER, createClient: service.createClient },
++    });
++    expect(problems).toEqual([]);
++    expect(service.requests).toEqual([]);
++  });
++
++  it("never requests the store address", async () => {
++    const hits: string[] = [];
++    const server = http.createServer((request, response) => {
++      hits.push(request.url ?? "");
++      response.end("ok");
++    });
++    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
++    try {
++      const address = server.address();
++      if (address === null || typeof address === "string") throw new Error("no local port");
++      const service = serviceAt(() => modelFound());
++      await checkPrerequisites(optionsWith({ storeUrl: `http://127.0.0.1:${address.port}` }), {
++        deps: { ...READY_BROWSER, createClient: service.createClient },
++      });
++      expect(hits).toEqual([]);
++    } finally {
++      await new Promise<void>((resolve, reject) => {
++        server.close((error) => (error ? reject(error) : resolve()));
++      });
++    }
++  });
++});
++
++describe("checkPrerequisites: rule pack and test mode", () => {
++  it("names a broken rule pack by file, rule and line", async () => {
++    const packDir = path.join(tempRoot, "pack");
++    fs.mkdirSync(path.join(packDir, "rules"), { recursive: true });
++    fs.writeFileSync(path.join(packDir, "pack.yaml"), PACK_YAML);
++    fs.writeFileSync(path.join(packDir, "rules", "checkout.yaml"), BROKEN_RULES);
++    const service = serviceAt(() => modelFound());
++    const problems = await checkPrerequisites(optionsWith({ packDir }), {
++      deps: { ...READY_BROWSER, createClient: service.createClient },
++    });
++    expect(codesOf(problems)).toEqual(["rule_pack"]);
++    expect(problems[0]?.message).toContain("checkout.yaml");
++    expect(problems[0]?.message).toContain("checkout.magic");
++    expect(problems[0]?.message).toContain("line 10");
++  });
++
++  it("names a pack folder that does not exist", async () => {
++    const service = serviceAt(() => modelFound());
++    const problems = await checkPrerequisites(
++      optionsWith({ packDir: path.join(tempRoot, "missing") }),
++      { deps: { ...READY_BROWSER, createClient: service.createClient } },
++    );
++    expect(codesOf(problems)).toEqual(["rule_pack"]);
++    expect(problems[0]?.message).toContain("pack.yaml");
++  });
++
++  it("refuses test mode, and no context can switch the refusal off", async () => {
++    const service = serviceAt(() => modelFound());
++    const options = optionsWith({ testMode: CARD, contact: CONTACT });
++    const problems = await checkPrerequisites(options, {
++      deps: { ...READY_BROWSER, createClient: service.createClient },
++    });
++    expect(codesOf(problems)).toEqual(["test_mode"]);
++
++    const withNavigator = await checkPrerequisites(options, {
++      navigatorProvided: true,
++      deps: READY_BROWSER,
++    });
++    expect(codesOf(withNavigator)).toEqual(["test_mode"]);
++  });
++
++  it("returns every problem found, in one pass", async () => {
++    const service = serviceAt(() => modelFound());
++    const problems = await checkPrerequisites(
++      optionsWith({ model: "claude-opus-4-8", testMode: CARD, contact: CONTACT }),
++      {
++        deps: {
++          browserPath: () => path.join(tempRoot, "no-such-browser", "chrome"),
++          createClient: service.createClient,
++        },
++      },
++    );
++    expect(codesOf(problems)).toEqual(["browser", "model", "test_mode"]);
++    expect(service.requests).toEqual([]);
++  });
++});

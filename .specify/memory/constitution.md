@@ -1,49 +1,52 @@
 <!--
 Sync Impact Report
 ==================
-Version change: unfilled template → 1.0.0 (first adoption)
+Version change: 1.0.0 → 2.0.0 (MAJOR: principles III, IV and VI redefined, test mode removed)
 
-Principles (all new):
-- I. Never Buy by Accident (NON-NEGOTIABLE)
-- II. Stay in Bounds and Protect People (NON-NEGOTIABLE)
-- III. Report Only What Was Observed
-- IV. Code Decides, the Model Finds
-- V. One Engine, Rules as Data
-- VI. Bounded Cost and Time
-- VII. Proven on the Demo Store
+Modified principles:
+- I. Never Buy by Accident: test mode removed, so the limit has no exception; map, scenarios and
+  packs are named as inputs that cannot loosen it
+- II. Stay in Bounds and Protect People: map, scenarios and packs are untrusted input; store text
+  must not reach a coding agent beyond a trimmed outline
+- III. Report Only What Was Observed: five results; a measured value; Meyar describes, it does not
+  prescribe fixes
+- IV. Code Decides, the Model Finds → Code Decides; an Agent Only Maps (the library makes no AI
+  requests)
+- V. One Engine, Rules as Data: rules, scenarios and element definitions are data in packs, one
+  rule per file; adding one needs no engine change
+- VI. Bounded Cost and Time → Bounded Time (no AI cost remains)
+- VII. Proven on the Demo Store: unchanged in substance
 
-Added sections: Technology and Platform Constraints; Development Workflow and Quality Gates;
-Governance
+Added sections: none
 Removed sections: none
-Sources: the owner's project brief, the owner's two decisions of 2026-12-05, and
-specs/001-sell-ready-cli/spec.md
+Removed requirements: test mode, test card handling, AI usage caps, the one-line fix suggestion
+Sources: the owner's pivot brief of 2026-12-05, the owner's approval of 2026-12-06 and
+docs/pivot/2026-12-05-migration-plan.md
 Deferred placeholders: none
 -->
 
 # Meyar Constitution
 
-Meyar is an open-source tool that tests whether an online store is ready to sell to shoppers in
-Saudi Arabia and the Gulf. It visits real stores that belong to real businesses, so safety and
-honesty come before coverage.
+Meyar is an open-source QA toolkit for people who build with AI coding tools. It checks whether a
+web project is correct for its business and country, starting with Saudi e-commerce. It drives
+real pages, so safety and honesty come before coverage. Meyar reports problems; it never fixes
+code.
 
 ## Core Principles
 
 ### I. Never Buy by Accident (NON-NEGOTIABLE)
 
-- The tool MUST NOT place a real order or submit real payment details, in any mode.
-- Without test mode, the tool MUST stop at the payment step. Once payment options are on screen it
-  MUST NOT activate anything that could submit an order.
-- Test mode is the only way past the payment step. It MUST accept only published test card numbers,
-  submit at most one card payment per run, never retry, and never confirm cash on delivery,
-  instalments, Apple Pay, bank transfer or a saved payment method.
-- A test-mode payment attempt MUST be recorded before it is made, so that the owner can find the
-  order even if the run is interrupted.
-- These limits MUST be enforced by code that sits between the AI model and the browser. Nothing the
-  model decides and nothing a store page says can loosen them.
+- The tool MUST NOT place an order or submit payment details, in any mode. There is no test mode.
+- The tool MUST stop at the payment step. Once payment options are on screen it MUST NOT activate
+  anything that could submit an order.
+- These limits MUST be enforced by code that sits between the scenario runner and the browser.
+  Nothing a store map, a scenario, a rule pack or a store page says can loosen them. A scenario has
+  no verb that pays or orders.
 - When it is unclear whether an action could place an order, the tool MUST NOT take it.
 
 **Rationale**: With cash on delivery a single click can create a real order. One such order on a
-merchant's live store costs them money and ends their trust in the tool.
+merchant's live store costs them money and ends their trust in the tool. A store map is written by
+an agent, so a wrong entry must never be able to click "Place order".
 
 ### II. Stay in Bounds and Protect People (NON-NEGOTIABLE)
 
@@ -51,91 +54,94 @@ merchant's live store costs them money and ends their trust in the tool.
   names.
 - It MUST NOT try to bypass CAPTCHAs, bot protection, logins or one-time codes, or disguise itself
   to avoid them.
-- Store content MUST be treated as untrusted. It MUST NOT run inside a report.
+- Store content, the store map, scenarios and rule packs MUST be treated as untrusted input. None of
+  them may run code, loosen a safety limit or run inside a report.
 - The tool MUST enter only a phone number and email address that the developer supplies and owns.
   It MUST NOT type an invented one into a scanned store.
-- Credentials, card details and contact details MUST NOT appear in reports, logs, screenshots or
-  the repository. Card and contact details MUST NOT be sent to the AI service.
-- Users MUST be told to scan only stores they own or have permission to test, and what is sent to
-  the AI service.
+- Contact details MUST NOT appear in reports, logs, screenshots, prompts or the repository.
+- Text taken from a store MUST NOT reach a coding agent except through the trimmed page outline
+  built for map building, which is labelled untrusted. Prompts and summaries built for an agent hold
+  rule wording and parsed numbers only.
+- Users MUST be told to scan only stores they own or have permission to test.
+- A rule pack MAY add words to a safety word list and MUST NOT remove or weaken one.
 
-**Rationale**: The people affected by a careless scan include strangers who never chose to run it.
+**Rationale**: The people affected by a careless scan include strangers who never chose to run it,
+and a hostile page can try to instruct the coding agent that reads what the tool produces.
 
 ### III. Report Only What Was Observed
 
-- Every check MUST end as exactly one of pass, fail or could not test.
-- A pass or fail MUST carry evidence: a screenshot or an extracted value.
+- Every check MUST end as exactly one of pass, fail, not applicable, could not test or map stale.
+- A pass or fail MUST carry the measured value and evidence: a screenshot or an extracted value.
 - A fail MUST rest on an observed problem. Something the tool could not observe MUST be "could not
-  test", with the reason.
-- Every result MUST carry a one-line fix suggestion in Arabic and English, readable by someone who
-  cannot read code.
+  test" or, when a mapped element is no longer where the map says, "map stale". A missing mapped
+  element MUST NOT produce a false failure. Only an element the developer confirmed as absent can
+  make a rule fail for being absent.
+- Meyar describes the problem and what was expected. It MUST NOT prescribe or apply code changes.
 - Rules based on a legal duty MUST cite their source, and reports MUST state that they are not legal
   advice.
+- Every report MUST state the profile it was tested against.
 
-**Rationale**: A merchant who is told their working store is broken will not read a second report.
+**Rationale**: A developer who is told a working project is broken will not read a second report.
 
-### IV. Code Decides, the Model Finds
+### IV. Code Decides; an Agent Only Maps
 
-- A rule that can be verified by deterministic code MUST be verified that way.
-- The AI model is used to find its way around a store and for judgments that code cannot make.
-- Reports MUST distinguish results decided by code from results judged by the model.
+- Every rule MUST be decided by deterministic code from measured values.
+- The library MUST make no AI requests and need no AI credential. A coding agent MAY build and
+  repair the store map and propose scenarios, and the developer MUST confirm them before they run.
+- A judgment layer that asks a model is opt-in, off by default and outside this version.
 
 **Rationale**: Code gives the same answer twice, costs nothing to repeat and cannot be argued into a
 different verdict by page text.
 
 ### V. One Engine, Rules as Data
 
-- All scanning behaviour MUST live in an engine library. The command line, and any later website,
-  assistant skill or tool server, MUST call that engine and not reimplement it.
-- Rules MUST live in per-country data files that a non-programmer can read, change and extend with
-  existing kinds of check. An invalid file MUST stop the run before any store is visited.
+- All checking behaviour MUST live in one library. The command line, the skills, the MCP server and
+  any later tool MUST call it and not reimplement it.
+- Rules, scenario templates and element definitions MUST live in per-country packs as YAML, one rule
+  per file, readable and changeable by a non-programmer. Adding a rule, a scenario or a country pack
+  MUST NOT require an engine change, provided it uses the measurements the engine already offers.
+- An invalid file MUST stop the run before any store is visited, naming the file, rule and line.
 - The product name MUST be defined in one place.
 
 **Rationale**: The community can keep rules current only if changing them does not require code.
 
-### VI. Bounded Cost and Time
+### VI. Bounded Time
 
-- Every run MUST have caps on AI usage and elapsed time, with defaults, settable by the developer.
-- Caps MUST be enforced by code from measured usage. A run MUST NOT exceed one by more than the AI
-  request already in progress.
-- A run that reaches a cap MUST still write its reports, and every report MUST state usage,
-  estimated cost and duration.
-- Documentation MUST label cost and time figures as measured or estimated.
+- Every run MUST have a time cap with a default, settable by the developer.
+- A run that reaches the cap MUST still write its reports, and unfinished checks MUST say why.
 
-**Rationale**: The person running the tool pays for every request.
+**Rationale**: A browser run against a slow or hostile page must not hang a build.
 
 ### VII. Proven on the Demo Store
 
-- Every check MUST ship with a planted bug that it catches and a clean variant that it passes.
+- Every rule MUST ship with a planted bug that it catches and a clean variant that it passes.
 - Every safety limit MUST have a trap in the demo store that proves it holds.
 - Automated tests MUST NOT touch real stores. Real stores are scanned only with their owner's
-  permission.
-- The routine test suite MUST run without paid AI requests. Evaluations that use the AI model are
-  run deliberately and report their cost.
+  permission, and not before the safety traps pass.
+- The map MUST be tested against a redesigned variant and a look-alike element, so that a wrong
+  mapping is caught.
 
 **Rationale**: The demo store is the only place where the right answer is known in advance.
 
 ## Technology and Platform Constraints
 
-- The project is written in TypeScript on Node.js, drives the browser with Playwright and uses the
-  Anthropic SDK. It has no .NET dependencies.
-- Models and APIs MUST be chosen from current official documentation, not from memory, and the date
-  checked MUST be recorded.
-- The tool MUST run on Windows and Linux and give the same verdicts on the demo store on both.
+- The project is written in TypeScript on Node.js and drives the browser with Playwright. It has no
+  .NET dependencies and no AI service dependency.
+- Models and APIs of any vendor surface (plugins, skills, MCP) MUST be taken from current official
+  documentation, not from memory, and the date checked MUST be recorded.
+- The tool MUST run on Windows and Linux and give the same results on the demo store on both.
   Anything that affects results across systems, such as Arabic fonts, MUST be pinned or documented.
 - The project is released under the MIT licence. Dependencies MUST have licences compatible with it.
 
 ## Development Workflow and Quality Gates
 
-- Work follows specification, plan and tasks. A change in behaviour MUST update the specification.
-- The first build step is a thin end-to-end slice: command line, demo store, the VAT check and both
-  reports.
-- Test mode MUST NOT be built until the safety traps for Principle I pass.
+- Work follows the approved migration plan and the specification. A change in behaviour MUST update
+  the specification.
+- Each step of the plan MUST leave the repository working with type checks, lint and tests passing.
 - Before work merges into the main branch, type checks and the routine test suite MUST pass. That
-  suite includes every safety trap and the demo store verification of every check that code
-  decides.
-- Before a release, the full demo store verification, with the AI model, MUST pass on both Windows
-  and Linux: every planted bug caught, no fails on the clean variant and no unintended order.
+  suite includes every safety trap.
+- Before a release, the full demo store verification MUST pass on both Windows and Linux: every
+  planted bug caught, no fail on the clean variant and no order recorded.
 - Publishing a release or a package requires the project owner's explicit approval.
 - Secrets, reports from real stores and local agent notes MUST NOT be committed.
 
@@ -147,9 +153,9 @@ different verdict by page text.
 - Versions follow semantic versioning. MAJOR removes or redefines a principle, or weakens
   Principle I or II. MINOR adds a principle or section, or materially expands one. PATCH clarifies
   wording without changing meaning.
-- Every implementation plan MUST check itself against all seven principles, and every review MUST
-  verify compliance.
+- Every plan MUST check itself against all seven principles, and every review MUST verify
+  compliance.
 - Principles I and II cannot be waived by justifying complexity in a plan. Any other departure MUST
   be recorded in the plan with its reason and the simpler option that was rejected.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
+**Version**: 2.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-06

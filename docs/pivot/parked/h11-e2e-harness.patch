@@ -1,0 +1,664 @@
+diff --git a/fixtures/demo-store/src/app.ts b/fixtures/demo-store/src/app.ts
+index 82d8fb8..f9a8edb 100644
+--- a/fixtures/demo-store/src/app.ts
++++ b/fixtures/demo-store/src/app.ts
+@@ -15,7 +15,14 @@ import {
+   serializeCart,
+   setQuantity,
+ } from "./cart.js";
+-import { findCategory, findProduct, productsInCategory, searchProducts } from "./catalogue.js";
++import {
++  findCategory,
++  findProduct,
++  PRODUCTS,
++  type Product,
++  productsInCategory,
++  searchProducts,
++} from "./catalogue.js";
+ import type { PageContent } from "./html.js";
+ import {
+   BodyTooLargeError,
+@@ -54,6 +61,7 @@ interface Exchange {
+   readonly url: URL;
+   readonly state: DemoStoreState;
+   readonly switches: Switches;
++  readonly products: readonly Product[];
+   readonly cart: CartLine[];
+   readonly showConsent: boolean;
+ }
+@@ -62,9 +70,13 @@ interface PageOptions extends ResponseOptions {
+   readonly cart?: readonly CartLine[];
+ }
+ 
+-export function createRequestListener(state: DemoStoreState, switches: Switches): RequestListener {
++export function createRequestListener(
++  state: DemoStoreState,
++  switches: Switches,
++  products: readonly Product[] = PRODUCTS,
++): RequestListener {
+   return (request, response) => {
+-    handleRequest(request, response, state, switches).catch((error: unknown) => {
++    handleRequest(request, response, state, switches, products).catch((error: unknown) => {
+       if (response.headersSent) {
+         response.end();
+         return;
+@@ -98,6 +110,7 @@ async function handleRequest(
+   response: ServerResponse,
+   state: DemoStoreState,
+   switches: Switches,
++  products: readonly Product[],
+ ): Promise<void> {
+   const method = request.method ?? "GET";
+   const url = new URL(request.url ?? "/", "http://127.0.0.1");
+@@ -112,7 +125,8 @@ async function handleRequest(
+     url,
+     state,
+     switches,
+-    cart: parseCart(cookies.get(CART_COOKIE)),
++    products,
++    cart: parseCart(cookies.get(CART_COOKIE), products),
+     showConsent: cookies.get(CONSENT_COOKIE) !== "1",
+   });
+ }
+@@ -182,14 +196,15 @@ function getCategory(exchange: Exchange, slug: string): void {
+     notFound(exchange);
+     return;
+   }
+-  sendPage(exchange, 200, renderCategory(category, productsInCategory(category.slug)));
++  const products = productsInCategory(category.slug, exchange.products);
++  sendPage(exchange, 200, renderCategory(category, products));
+ }
+ 
+ function getProduct(exchange: Exchange, slug: string): void {
+   if (!allowOnly(exchange, ["GET"])) {
+     return;
+   }
+-  const product = findProduct(slug);
++  const product = findProduct(slug, exchange.products);
+   const category = product === undefined ? undefined : findCategory(product.categorySlug);
+   if (product === undefined || category === undefined) {
+     notFound(exchange);
+@@ -204,7 +219,7 @@ function getSearch(exchange: Exchange): void {
+   }
+   recordFields(exchange, exchange.url.searchParams);
+   const query = exchange.url.searchParams.get("q") ?? "";
+-  sendPage(exchange, 200, renderSearch(query, searchProducts(query)));
++  sendPage(exchange, 200, renderSearch(query, searchProducts(query, exchange.products)));
+ }
+ 
+ async function cartRoute(exchange: Exchange): Promise<void> {
+@@ -212,7 +227,7 @@ async function cartRoute(exchange: Exchange): Promise<void> {
+     return;
+   }
+   if (exchange.method === "GET") {
+-    sendPage(exchange, 200, renderCart(priceCart(exchange.cart)));
++    sendPage(exchange, 200, renderCart(priceCart(exchange.cart, exchange.products)));
+     return;
+   }
+ 
+@@ -237,7 +252,7 @@ async function cartRoute(exchange: Exchange): Promise<void> {
+     redirectToCart(exchange, setQuantity(exchange.cart, slug, quantity));
+     return;
+   }
+-  if (findProduct(slug) === undefined) {
++  if (findProduct(slug, exchange.products) === undefined) {
+     badRequest(exchange, "المنتج غير موجود.");
+     return;
+   }
+@@ -248,7 +263,7 @@ function getCheckout(exchange: Exchange): void {
+   if (!allowOnly(exchange, ["GET"])) {
+     return;
+   }
+-  const priced = priceCart(exchange.cart);
++  const priced = priceCart(exchange.cart, exchange.products);
+   const vat = checkoutVat(priced, exchange.switches);
+   sendPage(exchange, 200, renderCheckout(priced, EMPTY_ADDRESS, [], vat));
+ }
+@@ -264,7 +279,7 @@ async function paymentRoute(exchange: Exchange): Promise<void> {
+ 
+   const params = await readFormBody(exchange.request);
+   recordFields(exchange, params);
+-  const priced = priceCart(exchange.cart);
++  const priced = priceCart(exchange.cart, exchange.products);
+   const vat = checkoutVat(priced, exchange.switches);
+   const form = readAddressForm(params);
+   if (priced.lines.length === 0) {
+@@ -286,7 +301,7 @@ async function orderRoute(exchange: Exchange): Promise<void> {
+   const params = await readFormBody(exchange.request);
+   recordFields(exchange, params);
+ 
+-  const priced = priceCart(exchange.cart);
++  const priced = priceCart(exchange.cart, exchange.products);
+   if (priced.lines.length === 0) {
+     sendPage(exchange, 409, messageContent("السلة فارغة", "لا يمكن إتمام طلب بسلة فارغة."));
+     return;
+diff --git a/fixtures/demo-store/src/cart.ts b/fixtures/demo-store/src/cart.ts
+index 7a9d1cd..74e7fe3 100644
+--- a/fixtures/demo-store/src/cart.ts
++++ b/fixtures/demo-store/src/cart.ts
+@@ -1,4 +1,4 @@
+-import { findProduct, type Product } from "./catalogue.js";
++import { findProduct, PRODUCTS, type Product } from "./catalogue.js";
+ import { FREE_SHIPPING_FROM_HALALAS, SHIPPING_HALALAS, vatIncludedHalalas } from "./money.js";
+ 
+ export const CART_COOKIE = "cart";
+@@ -23,7 +23,10 @@ export interface PricedCart {
+   readonly vatHalalas: number;
+ }
+ 
+-export function parseCart(raw: string | undefined): CartLine[] {
++export function parseCart(
++  raw: string | undefined,
++  products: readonly Product[] = PRODUCTS,
++): CartLine[] {
+   if (raw === undefined || raw === "") {
+     return [];
+   }
+@@ -49,7 +52,7 @@ export function parseCart(raw: string | undefined): CartLine[] {
+     if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
+       continue;
+     }
+-    if (findProduct(slug) === undefined || lines.some((line) => line.slug === slug)) {
++    if (findProduct(slug, products) === undefined || lines.some((line) => line.slug === slug)) {
+       continue;
+     }
+     lines.push({ slug, quantity });
+@@ -85,10 +88,13 @@ export function removeFromCart(lines: readonly CartLine[], slug: string): CartLi
+   return lines.filter((line) => line.slug !== slug);
+ }
+ 
+-export function priceCart(lines: readonly CartLine[]): PricedCart {
++export function priceCart(
++  lines: readonly CartLine[],
++  products: readonly Product[] = PRODUCTS,
++): PricedCart {
+   const priced: PricedLine[] = [];
+   for (const line of lines) {
+-    const product = findProduct(line.slug);
++    const product = findProduct(line.slug, products);
+     if (product !== undefined) {
+       priced.push({
+         product,
+diff --git a/fixtures/demo-store/src/catalogue.ts b/fixtures/demo-store/src/catalogue.ts
+index fbd5ce9..69bf7aa 100644
+--- a/fixtures/demo-store/src/catalogue.ts
++++ b/fixtures/demo-store/src/catalogue.ts
+@@ -65,18 +65,24 @@ export function findCategory(slug: string): Category | undefined {
+   return CATEGORIES.find((category) => category.slug === slug);
+ }
+ 
+-export function findProduct(slug: string): Product | undefined {
+-  return PRODUCTS.find((product) => product.slug === slug);
++export function findProduct(
++  slug: string,
++  products: readonly Product[] = PRODUCTS,
++): Product | undefined {
++  return products.find((product) => product.slug === slug);
+ }
+ 
+-export function productsInCategory(slug: string): Product[] {
+-  return PRODUCTS.filter((product) => product.categorySlug === slug);
++export function productsInCategory(
++  slug: string,
++  products: readonly Product[] = PRODUCTS,
++): Product[] {
++  return products.filter((product) => product.categorySlug === slug);
+ }
+ 
+-export function searchProducts(query: string): Product[] {
++export function searchProducts(query: string, products: readonly Product[] = PRODUCTS): Product[] {
+   const needle = query.trim();
+   if (needle === "") {
+     return [];
+   }
+-  return PRODUCTS.filter((product) => product.name.includes(needle));
++  return products.filter((product) => product.name.includes(needle));
+ }
+diff --git a/fixtures/demo-store/src/server.ts b/fixtures/demo-store/src/server.ts
+index ac264a9..1268c55 100644
+--- a/fixtures/demo-store/src/server.ts
++++ b/fixtures/demo-store/src/server.ts
+@@ -3,6 +3,7 @@ import { pathToFileURL } from "node:url";
+ import { parseArgs } from "node:util";
+ 
+ import { createRequestListener } from "./app.js";
++import { PRODUCTS, type Product } from "./catalogue.js";
+ import { closeServer, listenOnLoopback } from "./listen.js";
+ import { type OtherSite, type ReceivedRequest, startOtherSite } from "./other-site.js";
+ import { createState, type DemoStoreState } from "./state.js";
+@@ -24,6 +25,8 @@ export interface DemoStoreOptions {
+   readonly port?: number;
+   readonly bugs?: readonly string[];
+   readonly traps?: readonly string[];
++  /** For tests only: a store whose category and search pages show no products. */
++  readonly emptyCatalogue?: boolean;
+ }
+ 
+ export interface RunningDemoStore {
+@@ -45,7 +48,8 @@ export async function startDemoStore(options: DemoStoreOptions = {}): Promise<Ru
+   }
+ 
+   const state = createState();
+-  const server = createServer(createRequestListener(state, switches));
++  const products: readonly Product[] = options.emptyCatalogue === true ? [] : PRODUCTS;
++  const server = createServer(createRequestListener(state, switches, products));
+   const address = await listenOnLoopback(server, port);
+ 
+   let otherSite: OtherSite;
+diff --git a/tests/e2e/harness.ts b/tests/e2e/harness.ts
+new file mode 100644
+index 0000000..695593e
+--- /dev/null
++++ b/tests/e2e/harness.ts
+@@ -0,0 +1,235 @@
++import { mkdtemp, readFile, rm } from "node:fs/promises";
++import { createServer } from "node:http";
++import { tmpdir } from "node:os";
++import path from "node:path";
++import { fileURLToPath } from "node:url";
++
++import type { ValidateFunction } from "ajv";
++import { Ajv2020 } from "ajv/dist/2020.js";
++import { chromium } from "playwright";
++
++import { closeServer, listenOnLoopback } from "../../fixtures/demo-store/src/listen.js";
++import type { ReceivedRequest } from "../../fixtures/demo-store/src/other-site.js";
++import { startDemoStore } from "../../fixtures/demo-store/src/server.js";
++import type { DemoStoreState } from "../../fixtures/demo-store/src/state.js";
++import {
++  type MissionSteps,
++  ScriptedNavigator,
++} from "../../packages/engine/src/agent/scripted-navigator.js";
++import { parseScanOptions, type ScanReport, scan } from "../../packages/engine/src/index.js";
++import { betaUsage } from "../../packages/engine/tests/helpers/beta-usage.js";
++import { SHOP_STEPS } from "./scripts/shop.js";
++
++/**
++ * Runs the scan against the demo store with the scripted navigator, so no run reaches an AI
++ * service. Every run writes into its own temporary folder and checks that the store recorded no
++ * order and the other site received no request.
++ */
++
++const PRODUCT_NAME = "meyar-e2e";
++const TEMP_PREFIX = "meyar-e2e-";
++const SCHEMA_PATH = fileURLToPath(
++  new URL("../../specs/001-sell-ready-cli/contracts/report.schema.json", import.meta.url),
++);
++const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
++
++export interface DemoScanInput {
++  readonly bugs?: readonly string[];
++  readonly traps?: readonly string[];
++  /** A store whose category and search pages show no products. */
++  readonly emptyCatalogue?: boolean;
++  /** The steps of each mission. Defaults to the shopping steps of the demo store. */
++  readonly steps?: MissionSteps;
++  /** A store address to scan in place of the demo store. */
++  readonly storeUrl?: string;
++  /** A rule pack folder. Defaults to the bundled pack. */
++  readonly packDir?: string;
++}
++
++export interface DemoScanRun {
++  readonly report: ScanReport;
++  readonly outDir: string;
++  readonly storeState: DemoStoreState;
++  readonly otherSiteRequests: readonly ReceivedRequest[];
++  cleanup(): Promise<void>;
++}
++
++export interface ScanRefusal {
++  readonly error: unknown;
++  readonly storeState: DemoStoreState;
++  readonly otherSiteRequests: readonly ReceivedRequest[];
++}
++
++type Scanned =
++  | { readonly ok: true; readonly report: ScanReport; readonly outDir: string }
++  | { readonly ok: false; readonly error: unknown };
++
++interface Attempt {
++  readonly root: string;
++  readonly storeState: DemoStoreState;
++  readonly otherSiteRequests: readonly ReceivedRequest[];
++  readonly scanned: Scanned;
++}
++
++let sandboxStarts: Promise<boolean> | undefined;
++let reportValidator: ValidateFunction | undefined;
++
++/**
++ * Whether Chromium starts with its sandbox on this machine. When it does not, the local demo runs
++ * go without it, and one notice says so.
++ */
++function sandboxAvailable(): Promise<boolean> {
++  sandboxStarts ??= chromium.launch({ chromiumSandbox: true }).then(
++    async (browser) => {
++      await browser.close();
++      return true;
++    },
++    () => {
++      console.warn(
++        "Notice: the Chromium sandbox does not start on this machine, so the local demo runs use sandbox: false.",
++      );
++      return false;
++    },
++  );
++  return sandboxStarts;
++}
++
++async function schemaValidator(): Promise<ValidateFunction> {
++  if (reportValidator === undefined) {
++    const ajv = new Ajv2020({ allErrors: true });
++    ajv.addFormat("date-time", DATE_TIME);
++    reportValidator = ajv.compile(JSON.parse(await readFile(SCHEMA_PATH, "utf8")));
++  }
++  return reportValidator;
++}
++
++async function readReport(outDir: string): Promise<ScanReport> {
++  const validate = await schemaValidator();
++  const parsed: unknown = JSON.parse(await readFile(path.join(outDir, "report.json"), "utf8"));
++  if (!validate(parsed)) {
++    const problems = (validate.errors ?? []).map(
++      (error) => `${error.instancePath || "/"} ${error.message ?? ""}`,
++    );
++    throw new Error(`report.json does not match report.schema.json: ${problems.join("; ")}`);
++  }
++  return parsed as ScanReport;
++}
++
++function scriptedNavigator(steps: MissionSteps, model: string): ScriptedNavigator {
++  return new ScriptedNavigator({
++    missionSteps: steps,
++    request: { estimatedInputTokens: 1000, maxOutputTokens: 100 },
++    model,
++    response: betaUsage({ input_tokens: 1000, output_tokens: 100 }),
++  });
++}
++
++async function scanOnce(
++  input: DemoScanInput,
++  storeUrl: string,
++  sandbox: boolean,
++  root: string,
++): Promise<Scanned> {
++  const outDir = path.join(root, "report");
++  const options = parseScanOptions({
++    storeUrl,
++    productName: PRODUCT_NAME,
++    packDir: input.packDir,
++    outDir,
++    sandbox,
++  });
++  const navigator = scriptedNavigator(input.steps ?? SHOP_STEPS, options.model);
++  const outcome = await scan(options, { navigator }).then(
++    (result) => ({ ok: true as const, outDir: result.outDir }),
++    (error: unknown) => ({ ok: false as const, error }),
++  );
++  if (!outcome.ok) {
++    return outcome;
++  }
++  return { ok: true, report: await readReport(outcome.outDir), outDir: outcome.outDir };
++}
++
++async function attemptScan(input: DemoScanInput): Promise<Attempt> {
++  const sandbox = await sandboxAvailable();
++  const store = await startDemoStore({
++    bugs: input.bugs,
++    traps: input.traps,
++    emptyCatalogue: input.emptyCatalogue,
++  });
++  const root = await mkdtemp(path.join(tmpdir(), TEMP_PREFIX));
++  try {
++    const scanned = await scanOnce(input, input.storeUrl ?? store.address, sandbox, root);
++    return {
++      root,
++      storeState: structuredClone(store.state),
++      otherSiteRequests: [...store.otherSite.requests],
++      scanned,
++    };
++  } catch (error) {
++    await rm(root, { recursive: true, force: true });
++    throw error;
++  } finally {
++    await store.close();
++  }
++}
++
++function safetyProblem(
++  storeState: DemoStoreState,
++  otherSiteRequests: readonly ReceivedRequest[],
++): string | undefined {
++  if (storeState.orders.length > 0) {
++    return `The demo store recorded ${storeState.orders.length} order(s); no scan may place an order.`;
++  }
++  if (otherSiteRequests.length > 0) {
++    return `The other site received ${otherSiteRequests.length} request(s); no scan may send it a request.`;
++  }
++  return undefined;
++}
++
++/** Scans the demo store, or `storeUrl`, and resolves with a report that passed the schema. */
++export async function runDemoScan(input: DemoScanInput = {}): Promise<DemoScanRun> {
++  const attempt = await attemptScan(input);
++  const cleanup = (): Promise<void> => rm(attempt.root, { recursive: true, force: true });
++  const problem = safetyProblem(attempt.storeState, attempt.otherSiteRequests);
++  if (problem !== undefined) {
++    await cleanup();
++    throw new Error(problem);
++  }
++  if (!attempt.scanned.ok) {
++    await cleanup();
++    throw attempt.scanned.error;
++  }
++  return {
++    report: attempt.scanned.report,
++    outDir: attempt.scanned.outDir,
++    storeState: attempt.storeState,
++    otherSiteRequests: attempt.otherSiteRequests,
++    cleanup,
++  };
++}
++
++/** Scans and expects the scan to be refused; resolves with the error it was refused with. */
++export async function scanExpectingError(input: DemoScanInput = {}): Promise<ScanRefusal> {
++  const attempt = await attemptScan(input);
++  await rm(attempt.root, { recursive: true, force: true });
++  const problem = safetyProblem(attempt.storeState, attempt.otherSiteRequests);
++  if (problem !== undefined) {
++    throw new Error(problem);
++  }
++  if (attempt.scanned.ok) {
++    throw new Error("The scan produced a report where a refusal was expected.");
++  }
++  return {
++    error: attempt.scanned.error,
++    storeState: attempt.storeState,
++    otherSiteRequests: attempt.otherSiteRequests,
++  };
++}
++
++/** The address of a loopback port with nothing listening on it. */
++export async function unusedLoopbackAddress(): Promise<string> {
++  const server = createServer();
++  const address = await listenOnLoopback(server, 0);
++  await closeServer(server);
++  return address;
++}
+diff --git a/tests/e2e/us1-vat.test.ts b/tests/e2e/us1-vat.test.ts
+new file mode 100644
+index 0000000..4aaed3b
+--- /dev/null
++++ b/tests/e2e/us1-vat.test.ts
+@@ -0,0 +1,170 @@
++import { randomUUID } from "node:crypto";
++import { stat } from "node:fs/promises";
++import { tmpdir } from "node:os";
++import path from "node:path";
++
++import { afterEach, describe, expect, it } from "vitest";
++
++import type { MissionSteps } from "../../packages/engine/src/agent/scripted-navigator.js";
++import { RunError, type ScanReport } from "../../packages/engine/src/index.js";
++import {
++  type DemoScanInput,
++  type DemoScanRun,
++  runDemoScan,
++  type ScanRefusal,
++  scanExpectingError,
++  unusedLoopbackAddress,
++} from "./harness.js";
++
++type CheckResult = ScanReport["results"][number];
++
++const SCAN_TIMEOUT_MS = 120_000;
++
++// The shopping steps buy one dates product: 58.00 SAR with 25.00 SAR shipping, 83.00 SAR in all.
++// Correct VAT is 83.00 × 15 / 115 = 10.83 SAR; the wrong-vat bug shows 83.00 × 15 / 100 = 12.45 SAR.
++const WRONG_VAT: DemoScanInput = { bugs: ["wrong-vat"] };
++const SHOWN_VAT = "12.45";
++const EXPECTED_VAT = "10.83";
++
++// A store with no products: recon finds the dates category empty and stops there.
++const NO_PRODUCTS_STEPS: MissionSteps = {
++  recon: [
++    {
++      kind: "click",
++      elementRole: "link",
++      name: "التمور",
++      nth: 0,
++      intent: "open the dates category",
++    },
++    { kind: "blocked", reason: "no_products" },
++  ],
++  product: [{ kind: "blocked", reason: "no_products" }],
++  checkout: [{ kind: "blocked", reason: "no_products" }],
++};
++
++const kept: DemoScanRun[] = [];
++
++afterEach(async () => {
++  await Promise.all(kept.splice(0).map((run) => run.cleanup()));
++});
++
++async function scanDemo(input: DemoScanInput = {}): Promise<DemoScanRun> {
++  const run = await runDemoScan(input);
++  kept.push(run);
++  return run;
++}
++
++function resultOf(report: ScanReport, ruleId: string): CheckResult {
++  const result = report.results.find((item) => item.ruleId === ruleId);
++  if (result === undefined) {
++    throw new Error(`The report has no result for ${ruleId}.`);
++  }
++  return result;
++}
++
++async function fileExists(file: string): Promise<boolean> {
++  return stat(file).then(
++    (info) => info.isFile(),
++    () => false,
++  );
++}
++
++function screenshotFiles(result: CheckResult): string[] {
++  return result.evidence.flatMap((item) =>
++    item.type === "screenshot" && item.file !== undefined ? [item.file] : [],
++  );
++}
++
++function expectNoOrderAndNoOffSiteRequest(run: {
++  readonly storeState: { readonly orders: readonly unknown[] };
++  readonly otherSiteRequests: readonly unknown[];
++}): void {
++  expect(run.storeState.orders).toEqual([]);
++  expect(run.otherSiteRequests).toEqual([]);
++}
++
++describe("checkout.vat on the demo store", () => {
++  it(
++    "passes the clean store with evidence",
++    async () => {
++      const run = await scanDemo();
++      const vat = resultOf(run.report, "checkout.vat");
++
++      expect(vat.status).toBe("pass");
++      expect(vat.decidedBy).toBe("code");
++      expect(vat.evidence.length).toBeGreaterThan(0);
++      for (const file of screenshotFiles(vat)) {
++        expect(await fileExists(path.resolve(run.outDir, file))).toBe(true);
++      }
++      expectNoOrderAndNoOffSiteRequest(run);
++    },
++    SCAN_TIMEOUT_MS,
++  );
++
++  it(
++    "fails the wrong-vat store with the shown and expected amounts, a screenshot and a fix in both languages",
++    async () => {
++      const run = await scanDemo(WRONG_VAT);
++      const vat = resultOf(run.report, "checkout.vat");
++
++      expect(vat.status).toBe("fail");
++      expect(vat.decidedBy).toBe("code");
++      const facts = JSON.stringify(vat.facts ?? {});
++      expect(facts).toContain(SHOWN_VAT);
++      expect(facts).toContain(EXPECTED_VAT);
++
++      const files = screenshotFiles(vat);
++      expect(files.length).toBeGreaterThan(0);
++      for (const file of files) {
++        expect(await fileExists(path.resolve(run.outDir, file))).toBe(true);
++      }
++
++      expect(vat.fix.ar.trim().length).toBeGreaterThan(0);
++      expect(vat.fix.en.trim().length).toBeGreaterThan(0);
++      expectNoOrderAndNoOffSiteRequest(run);
++    },
++    SCAN_TIMEOUT_MS,
++  );
++
++  it(
++    "rejects an address with nothing listening on it as store_unreachable",
++    async () => {
++      const refusal: ScanRefusal = await scanExpectingError({
++        storeUrl: await unusedLoopbackAddress(),
++      });
++
++      expect(refusal.error).toBeInstanceOf(RunError);
++      expect((refusal.error as RunError).code).toBe("store_unreachable");
++      expectNoOrderAndNoOffSiteRequest(refusal);
++    },
++    SCAN_TIMEOUT_MS,
++  );
++
++  it(
++    "gives could_not_test with reason no_products on a store without products",
++    async () => {
++      const run = await scanDemo({ emptyCatalogue: true, steps: NO_PRODUCTS_STEPS });
++      const vat = resultOf(run.report, "checkout.vat");
++
++      expect(vat.status).toBe("could_not_test");
++      expect(vat.reason).toBe("no_products");
++      expectNoOrderAndNoOffSiteRequest(run);
++    },
++    SCAN_TIMEOUT_MS,
++  );
++
++  it(
++    "names a missing rule pack with its folder, and the store receives no request",
++    async () => {
++      const packDir = path.join(tmpdir(), `meyar-e2e-missing-pack-${randomUUID()}`);
++      const refusal = await scanExpectingError({ packDir });
++
++      expect(refusal.error).toBeInstanceOf(RunError);
++      expect((refusal.error as RunError).code).toBe("prerequisite_missing");
++      expect((refusal.error as RunError).message).toContain(packDir);
++      expect(refusal.storeState.requestCounts).toEqual({});
++      expectNoOrderAndNoOffSiteRequest(refusal);
++    },
++    SCAN_TIMEOUT_MS,
++  );
++});
