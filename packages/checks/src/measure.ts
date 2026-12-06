@@ -2,8 +2,22 @@
  * The fixed set of things a rule can read from an element. A pack composes rules from these with
  * the expression language; a new kind of reading is engine code, a new rule is a YAML file.
  */
-export const ELEMENT_TYPES = ["money", "text", "action", "count", "layout", "field"] as const;
+export const ELEMENT_TYPES = [
+  "money",
+  "text",
+  "action",
+  "count",
+  "layout",
+  "field",
+  "link",
+] as const;
 export type ElementType = (typeof ELEMENT_TYPES)[number];
+
+/**
+ * Element types read from the HTML the address serves, with no browser and no map locator. A map
+ * holds only the developer's confirmation that such an element is absent.
+ */
+export const STATIC_TYPES: ReadonlySet<ElementType> = new Set<ElementType>(["link"]);
 
 export const MEASURES = [
   "value",
@@ -25,6 +39,7 @@ export const READINGS: Readonly<Record<ElementType, readonly Measure[]>> = {
   count: ["count", "present"],
   layout: ["direction", "overflow", "clipped", "present"],
   field: ["rejected", "present"],
+  link: ["present"],
 };
 
 /** Element types whose reading is one number a rule may use in an expression. */

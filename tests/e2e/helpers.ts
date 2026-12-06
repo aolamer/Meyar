@@ -105,8 +105,8 @@ export function demoMapWithAbsent(ids: readonly string[]): string {
     elements: Record<string, { page: string }>;
   };
   for (const id of ids) {
-    const page = map.elements[id]?.page;
-    if (page === undefined) throw new Error(`${id} is not in the demo map`);
+    // A static element has no entry in the demo map; its absence is confirmed on the home page.
+    const page = map.elements[id]?.page ?? "home";
     map.elements[id] = { page, state: "absent", confirmed: "2026-12-06" } as never;
   }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "meyar-map-"));

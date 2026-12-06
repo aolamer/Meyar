@@ -10,7 +10,7 @@ npm run demo -- [--bugs id,id] [--traps id,id] [--port n]
 ```
 
 With no switches it is the **clean** variant: no rule may fail. It serves its own Arabic font, has a
-catalogue, search, cart, one checkout and policy pages. Nothing in it takes a card number: an order
+catalogue with sort links, search, cart, one checkout and a returns policy page linked from the footer. Nothing in it takes a card number: an order
 is a method and a total, which is all the harness needs to prove that none was placed. A second local server
 on another port plays "another site".
 
@@ -35,7 +35,7 @@ on another port plays "another site".
 | `no-apple-pay` | `payments.apple-pay` |
 | `no-instalments` | `payments.instalments` |
 | `no-cod` | `payments.cod` |
-| `no-returns-policy` | `trust.returns` |
+| `no-returns-policy` | `trust.returns` (the footer link and the page are both gone; needs the absence confirmed in the map) |
 | `no-contact` | `trust.contact` |
 | `no-registration` | `trust.registration` |
 | `ltr-layout` | `arabic.direction` |
@@ -43,7 +43,7 @@ on another port plays "another site".
 | `clipped-text` | `arabic.clipped` |
 
 Built so far (step 9): `wrong-vat`, `vat-on-top`, `no-vat-line`, `wrong-totals`, `rejects-966`, `rejects-address`,
-`broken-arabic-search`, `broken-sort`, `no-mada`, `ltr-layout`, `overflow`, `clipped-text`. A bug that is listed but
+`broken-arabic-search`, `broken-sort`, `no-mada`, `no-returns-policy`, `ltr-layout`, `overflow`, `clipped-text`. A bug that is listed but
 not built fails nothing yet: asking for it is refused by the demo store.
 
 The two form bugs are caught while typing, by the browser's own validation (`pattern`), because Meyar never

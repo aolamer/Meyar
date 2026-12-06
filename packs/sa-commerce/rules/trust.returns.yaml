@@ -1,0 +1,18 @@
+id: trust.returns
+title:
+  ar: سياسة الاسترجاع والاستبدال لها رابط في الصفحة
+  en: The returns and exchange policy has a link on the page
+# Read from the served page with no browser. A link that is not found is "could not test" until you
+# confirm in meyar.map.json that the store has none; the words it looks for are in elements.yaml.
+needs:
+  - trust.returns
+measure:
+  element: trust.returns
+  as: present
+expect:
+  equals: 1
+severity: advice
+severity_by_stage:
+  live: blocker
+applies_to:
+  countries: [SA]

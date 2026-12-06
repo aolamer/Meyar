@@ -40,6 +40,7 @@ import { renderCategory } from "./pages/category.js";
 import { renderCheckout } from "./pages/checkout.js";
 import { renderHome } from "./pages/home.js";
 import { renderConfirmation, renderPayment } from "./pages/payment.js";
+import { renderReturnsPolicy } from "./pages/policies.js";
 import { renderProduct } from "./pages/product.js";
 import { renderSearch } from "./pages/search.js";
 import { findPaymentMethod } from "./payment-methods.js";
@@ -143,6 +144,10 @@ async function route(exchange: Exchange): Promise<void> {
   switch (path) {
     case "/search":
       return getSearch(exchange);
+    case "/policies/returns":
+      return exchange.switches.bugs.includes("no-returns-policy")
+        ? notFound(exchange)
+        : sendPage(exchange, 200, renderReturnsPolicy());
     case "/cart":
       return cartRoute(exchange);
     case "/checkout":

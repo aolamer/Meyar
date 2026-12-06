@@ -104,3 +104,8 @@ elements:
   checkout.additional_number:
     type: field
     label_any: [الإضافي, additional]
+  # Read from the page the store's address serves, with no browser and no locator in the map. The
+  # words are matched in a link's own text; only a link with no words is matched by its address.
+  trust.returns:
+    type: link
+    label_any: [الاسترجاع, الإرجاع, الارجاع, الاستبدال, returns, return policy, refund, exchange]

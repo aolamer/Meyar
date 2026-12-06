@@ -28,6 +28,8 @@ export type Reason =
   | "confirmed_absent"
   | "zero_value"
   | "not_supplied"
+  | "not_found_unconfirmed"
+  | "empty_shell"
   | "evaluation_error"
   | "step_failed";
 
@@ -46,7 +48,22 @@ export type Observation =
       /** The other readings taken of it, by name. */
       readonly readings: Readonly<Partial<Record<Measure, number>>>;
     }
-  | { readonly state: "stale"; readonly why: StaleWhy };
+  | { readonly state: "stale"; readonly why: StaleWhy }
+  /**
+   * The static layer read the page and could not settle the element: nothing matching was on it, or
+   * the page could not be read. Only the developer's confirmation, in the map, turns "nothing
+   * matching" into a failure.
+   */
+  | { readonly state: "missing"; readonly reason: StaticMissing };
+
+export type StaticMissing =
+  | "not_found_unconfirmed"
+  | "empty_shell"
+  | "page_not_reached"
+  | "blocked_by_safety";
+
+/** Where the static layer files what it read: it belongs to no page of the map. */
+export const STATIC_PAGE = "(static)";
 
 export interface RuleResult {
   readonly ruleId: string;

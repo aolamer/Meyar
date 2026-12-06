@@ -8,6 +8,7 @@ import { PRODUCT_NAME } from "../product.js";
 import { appliesTo, inScope, normalizeProfile, type ProfileInput } from "../profile.js";
 import { createSiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
+import { readStaticElements } from "../static/read.js";
 import { type Blocking, evaluateRule } from "./evaluate.js";
 import { runScenario } from "./runner.js";
 import type { Scenario } from "./scenario.js";
@@ -18,6 +19,7 @@ import {
   type Observation,
   REPORT_VERSION,
   type RunReport,
+  STATIC_PAGE,
   type StepRecord,
   scoreOf,
 } from "./types.js";
@@ -66,7 +68,9 @@ function parseStoreUrl(storeUrl: string): URL {
 function needsByPage(pack: LoadedPack, map: MeyarMap): Map<string, string[]> {
   const byPage = new Map<string, string[]>();
   for (const rule of pack.rules) {
-    for (const { element: need } of rule.needs) {
+    for (const { element: need, layer } of rule.needs) {
+      // A static element is read from the served page, never from a mapped place in the browser.
+      if (layer === "static") continue;
       const mapped = map.elements[need];
       if (mapped === undefined || isAbsent(mapped)) continue;
       const list = byPage.get(mapped.page) ?? [];
@@ -75,6 +79,17 @@ function needsByPage(pack: LoadedPack, map: MeyarMap): Map<string, string[]> {
     }
   }
   return byPage;
+}
+
+/** The static elements the active rules need, each once. */
+function staticNeeds(rules: LoadedPack["rules"]): string[] {
+  return [
+    ...new Set(
+      rules.flatMap((rule) =>
+        rule.needs.filter((need) => need.layer === "static").map((need) => need.element),
+      ),
+    ),
+  ];
 }
 
 /**
@@ -107,6 +122,16 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
   const needs = needsByPage({ ...options.pack, rules: applicable }, options.map);
 
   if (applicable.length > 0) {
+    // The static layer first: it needs no browser, so it answers even when no scenario runs.
+    const staticRead = await readStaticElements({
+      storeUrl,
+      scope,
+      pack: options.pack,
+      ids: staticNeeds(applicable),
+      userAgent: `${PRODUCT_NAME}/${options.version}`,
+      deadline,
+    });
+    if (staticRead.size > 0) observations.set(STATIC_PAGE, staticRead);
     for (const scenario of options.scenarios) {
       const session = await createBrowserSession({
         scope,

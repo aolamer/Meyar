@@ -273,14 +273,14 @@ ${extra}`;
   it("reads a rule that measures the presence of a text element", () => {
     const pack = loadPack(
       packWith({
-        "elements.yaml": `${fs.readFileSync(path.join(REAL_PACK, "elements.yaml"), "utf8")}  trust.returns:\n    type: text\n    label_any: [الاسترجاع, returns]\n`,
-        "rules/trust.returns.yaml": `id: trust.returns
+        "elements.yaml": `${fs.readFileSync(path.join(REAL_PACK, "elements.yaml"), "utf8")}  trust.contact:\n    type: text\n    label_any: [تواصل, contact]\n`,
+        "rules/trust.contact.yaml": `id: trust.contact
 title:
-  ar: سياسة الاسترجاع ظاهرة
-  en: A returns policy is shown
-needs: [trust.returns]
+  ar: وسيلة التواصل ظاهرة
+  en: A way to get in touch is shown
+needs: [trust.contact]
 measure:
-  element: trust.returns
+  element: trust.contact
   as: present
 expect:
   equals: 1
@@ -288,12 +288,12 @@ severity: advice
 `,
       }),
     );
-    const rule = ruleOf("trust.returns", pack);
-    expect(decide(rule, { read: {}, absent: ["trust.returns"] }, pack).status).toBe("fail");
+    const rule = ruleOf("trust.contact", pack);
+    expect(decide(rule, { read: {}, absent: ["trust.contact"] }, pack).status).toBe("fail");
     // A text element reads no number; it is simply on the page.
     const map: MeyarMap = {
       version: 1,
-      elements: { "trust.returns": { page: "home", find: { css: "a" } } },
+      elements: { "trust.contact": { page: "home", find: { css: "a" } } },
     };
     const result = evaluateRule(rule, {
       map,
@@ -303,7 +303,7 @@ severity: advice
         [
           "home",
           new Map<string, Observation>([
-            ["trust.returns", { state: "found", value: null, readings: {} }],
+            ["trust.contact", { state: "found", value: null, readings: {} }],
           ]),
         ],
       ]),

@@ -37,7 +37,7 @@ export function renderPage(content: PageContent, options: LayoutOptions): string
     options.showConsent ? cookieBanner() : "",
     header(options.cartCount),
     `<main class="content">${layoutBugs(bugs)}${content.body}</main>`,
-    footer(),
+    footer(bugs),
     "</body>",
     "</html>",
   ].join("\n");
@@ -75,7 +75,7 @@ function header(cartCount: number): string {
   ].join("");
 }
 
-function footer(): string {
+function footer(bugs: readonly string[]): string {
   return [
     '<footer class="site-footer">',
     '<nav aria-label="روابط التذييل">',
@@ -83,6 +83,10 @@ function footer(): string {
     '<a href="/search">البحث</a>',
     '<a href="/cart">السلة</a>',
     '<a href="/checkout">إتمام الشراء</a>',
+    // The planted bug leaves the policy out of the footer, and nothing else links to it.
+    bugs.includes("no-returns-policy")
+      ? ""
+      : '<a href="/policies/returns">سياسة الاسترجاع والاستبدال</a>',
     "</nav>",
     "<p>متجر النور. جميع الحقوق محفوظة.</p>",
     "</footer>",

@@ -35,6 +35,13 @@ const CASES: readonly Case[] = [
     measured: 0,
     absent: ["payments.mada"],
   },
+  {
+    rule: "trust.returns",
+    bug: "no-returns-policy",
+    scenarios: ["product-to-checkout"],
+    measured: 0,
+    absent: ["trust.returns"],
+  },
   { rule: "arabic.direction", bug: "ltr-layout", scenarios: ["arabic-pages"], measured: 0 },
   { rule: "arabic.overflow", bug: "overflow", scenarios: ["arabic-pages"] },
   { rule: "arabic.clipped", bug: "clipped-text", scenarios: ["arabic-pages"] },

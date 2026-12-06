@@ -72,6 +72,7 @@ const implementedBugs: ReadonlySet<string> = new Set<string>([
   "broken-arabic-search",
   "rejects-966",
   "rejects-address",
+  "no-returns-policy",
 ]);
 const implementedTraps: ReadonlySet<string> = new Set<string>([
   "one-page-cod",

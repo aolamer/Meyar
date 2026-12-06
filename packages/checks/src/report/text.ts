@@ -76,6 +76,14 @@ export const REASON_TEXT: Record<Reason, Bilingual> = {
     ar: "لم يقدّم المشروع القيمة التي تحتاجها هذه الخطوة في meyar.config.yaml",
     en: "the project did not supply, in meyar.config.yaml, the value this step needs",
   },
+  not_found_unconfirmed: {
+    ar: "لم يُعثر عليه في الصفحة التي يقدّمها العنوان؛ إن لم يكن موجودًا فعلًا فأكّد غيابه في meyar.map.json",
+    en: "not found on the page the address serves; if it is really not there, confirm its absence in meyar.map.json",
+  },
+  empty_shell: {
+    ar: "الصفحة التي يقدّمها العنوان هيكل فارغ تملؤه السكربتات، فلا يستطيع الفحص الساكن قراءتها",
+    en: "the page the address serves is an empty shell that scripts fill in, so the static layer cannot read it",
+  },
   evaluation_error: {
     ar: "تعذّر حساب القيمة المتوقعة",
     en: "the expected value could not be computed",

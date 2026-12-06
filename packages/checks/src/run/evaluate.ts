@@ -3,7 +3,14 @@ import { isAbsent, type MeyarMap } from "../map/schema.js";
 import type { Measure } from "../measure.js";
 import type { LoadedRule } from "../pack/load.js";
 import { appliesTo, inScope, type Profile, severityFor } from "../profile.js";
-import type { Observation, Reason, RuleResult, StaleWhy } from "./types.js";
+import {
+  type Observation,
+  type Reason,
+  type RuleResult,
+  STATIC_PAGE,
+  type StaleWhy,
+  type StaticMissing,
+} from "./types.js";
 
 /** Why a page was never reached, so the rules that needed it say the right thing. */
 export type Blocking =
@@ -103,6 +110,7 @@ export function evaluateRule(rule: LoadedRule, context: EvaluationContext): Rule
   let stale: { element: string; why: StaleWhy } | null = null;
   let notMapped: string | null = null;
   let unreached: string | null = null;
+  let missing: { element: string; reason: StaticMissing } | null = null;
   let absent: string | null = null;
   let notApplicableBecauseAbsent: string | null = null;
   let notApplicableBecauseZero: string | null = null;
@@ -110,6 +118,20 @@ export function evaluateRule(rule: LoadedRule, context: EvaluationContext): Rule
   for (const need of rule.needs) {
     const id = need.element;
     const mapped = context.map.elements[id];
+    // A static element needs no locator: what the served page holds decides, unless the developer
+    // confirmed in the map that it is absent.
+    if (need.layer === "static" && (mapped === undefined || !isAbsent(mapped))) {
+      const read = context.observations.get(STATIC_PAGE)?.get(id);
+      if (read === undefined || read.state === "stale") {
+        unreached ??= id;
+      } else if (read.state === "missing") {
+        missing ??= { element: id, reason: read.reason };
+      } else {
+        present.add(id);
+        readings.set(id, read.readings);
+      }
+      continue;
+    }
     if (mapped === undefined) {
       notMapped ??= id;
       continue;
@@ -128,6 +150,10 @@ export function evaluateRule(rule: LoadedRule, context: EvaluationContext): Rule
     }
     if (observation.state === "stale") {
       stale ??= { element: id, why: observation.why };
+      continue;
+    }
+    if (observation.state === "missing") {
+      missing ??= { element: id, reason: observation.reason };
       continue;
     }
     present.add(id);
@@ -152,6 +178,13 @@ export function evaluateRule(rule: LoadedRule, context: EvaluationContext): Rule
       status: "could_not_test",
       reason: "not_mapped",
       elements: [notMapped],
+    });
+  }
+  if (missing !== null) {
+    return resultFor(rule, profile, {
+      status: "could_not_test",
+      reason: missing.reason,
+      elements: [missing.element],
     });
   }
   if (unreached !== null) return unreachedResult(rule, profile, context.blocking, unreached);

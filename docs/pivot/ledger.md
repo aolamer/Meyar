@@ -202,3 +202,44 @@ and its tests. That commit changes nothing under `packages/checks/src`. It sums 
   step 12).
 - `tsx` cannot run the CLI against a browser: its esbuild transform adds a `__name` helper to functions given
   to `page.evaluate`, which then fail in the page. The compiled `dist` and vitest are fine. For CONTRIBUTING.
+
+## Step 9: the rule groups (9A, 9B, 9C)
+
+One pattern rule per group plus the checkout rules (Q9). Every rule below has a planted demo bug that fails
+it with the measured value the bug causes, and passes on the clean store; no run places an order or sends
+a request off the store (`tests/e2e/rule-groups.test.ts`).
+
+| Group           | Rules                                                                                              | Bug that fails it                                                        |
+| --------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Payments        | `payments.mada`                                                                                    | `no-mada` (needs the element confirmed absent in the map)                |
+| Arabic layout   | `arabic.direction`, `arabic.overflow`, `arabic.clipped`                                            | `ltr-layout`, `overflow`, `clipped-text`                                 |
+| Catalogue       | `catalogue.sort`                                                                                   | `broken-sort` (reads -1: cheapest-first lists the dearest first)         |
+| Search          | `search.spelling`                                                                                  | `broken-arabic-search` (the folded spelling finds 0)                     |
+| Checkout inputs | `checkout.phone`, `checkout.building-number`, `checkout.postal-code`, `checkout.additional-number` | `rejects-966` (3 of 4 forms refused), `rejects-address` (1 refused each) |
+| Trust (static)  | `trust.returns`                                                                                    | `no-returns-policy` (needs the absence confirmed in the map)             |
+
+- **New measure and element types (9A):** `count`, `layout`, `field`, and now `link`; readings `count`,
+  `order`, `direction`, `overflow`, `clipped`, `rejected`. The fixed set is in `measure.ts`.
+- **Verbs (9B):** `search`, `sort` and `fill_contact` join `open`, `add_to_cart` and `checkout`. Typing goes
+  only through the action gate: a search field takes free text; a checkout field takes only the project's
+  own phone or address, only on a page the session itself detects as a checkout, never a card or password
+  field. `fill_contact` reads whether the store's own validation refused each value while typing, empties the
+  field and never submits. The values come from `contact` in `meyar.config.yaml`; with none, or a number that
+  is not a Saudi mobile, the step is `not_supplied` and nothing is made up. A search that would write the
+  same words again (a spelling with nothing to change) is not run. The supplied values reach no report.
+- **Static layer (9C):** `meyar run` reads the address with one plain GET before any scenario, with no browser
+  and no locator in the map (`static/`: `fetch.ts`, `page.ts`, `read.ts`; parse5 is the only new dependency).
+  Every redirect hop must stay inside the store's site; a page over 2 MB or not HTML is not read; nothing is
+  sent but the tool's name. A `link` element is found by the words in a link's own text (folded Arabic and
+  English), or by its address only when the link has no words. A link not found is `could_not_test`
+  (`not_found_unconfirmed`), never a failure: it fails only when the developer confirmed the absence in the
+  map, like every other element. An empty single-page-app shell is `could_not_test` (`empty_shell`). The
+  page's own words never enter a report. With no scenarios a run opens no browser at all.
+- **Severity of `trust.returns`:** advice, blocker for a `live` store. It cites no law (`legal` is false); a
+  legal claim needs a source and the owner's compliance review (step 12).
+- **Known limits:** a rule cannot yet choose which scenario supplies its reading (first wins); validation that
+  runs only on submit cannot be seen, because Meyar never submits a checkout; the static layer reads only the
+  address it is given (the home page), so a policy link that only some pages carry is not found elsewhere;
+  `meyar run --static` (a quick run with no scenarios) is not built yet; the other trust rules (contact,
+  registration, VAT number, privacy), the catalogue rules (currency, images, stock, add to cart) and the
+  other payment rules are starter work for contributors, each needing a row in the demo contract and a bug.

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { type Expr, ExpressionError, namesIn, parseExpression } from "../expr/expr.js";
 import { FileError, type ParsedFile, parseStructured, validateFile } from "../files.js";
-import { HAS_VALUE, HAS_ZERO, type Measure, READINGS } from "../measure.js";
+import { HAS_VALUE, HAS_ZERO, type Measure, READINGS, STATIC_TYPES } from "../measure.js";
 import type { AppliesTo, Severity, Stage } from "../profile.js";
 import { loadTemplates, type ScenarioTemplate } from "../scenarios/template.js";
 import {
@@ -26,6 +26,8 @@ export type IfAbsent = "fail" | "zero" | "not_applicable";
 /** An element a rule needs, and what its absence or a zero reading means for the rule. */
 export interface LoadedNeed {
   readonly element: string;
+  /** `static` elements are read from the served HTML; the rest need the browser and a mapped locator. */
+  readonly layer: "static" | "browser";
   readonly ifAbsent: IfAbsent;
   readonly ifZero: "not_applicable" | null;
 }
@@ -112,6 +114,15 @@ function parseExpect(
   return { expect: { kind: "at_most", expr }, sources: [{ path: ["expect", "at_most"], expr }] };
 }
 
+/** An element that is not defined is reported where the rule is checked; until then it counts as a browser one. */
+function layerOf(
+  elements: ReadonlyMap<string, ElementDefinition>,
+  id: string,
+): "static" | "browser" {
+  const definition = elements.get(id);
+  return definition !== undefined && STATIC_TYPES.has(definition.type) ? "static" : "browser";
+}
+
 function loadRule(
   file: string,
   elements: ReadonlyMap<string, ElementDefinition>,
@@ -130,8 +141,13 @@ function loadRule(
 
   const needs: LoadedNeed[] = rule.needs.map((need) =>
     typeof need === "string"
-      ? { element: need, ifAbsent: "fail", ifZero: null }
-      : { element: need.element, ifAbsent: need.if_absent ?? "fail", ifZero: need.if_zero ?? null },
+      ? { element: need, layer: layerOf(elements, need), ifAbsent: "fail", ifZero: null }
+      : {
+          element: need.element,
+          layer: layerOf(elements, need.element),
+          ifAbsent: need.if_absent ?? "fail",
+          ifZero: need.if_zero ?? null,
+        },
   );
   const ids = needs.map((need) => need.element);
   for (const [index, need] of needs.entries()) {

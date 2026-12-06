@@ -59,6 +59,10 @@ const ElementDefinitionSchema = z
       .optional(),
   })
   .strict()
+  .refine((definition) => definition.type !== "link" || definition.label_any !== undefined, {
+    message: "a link is found by the words it carries: give label_any",
+    path: ["label_any"],
+  })
   .refine(
     (definition) =>
       definition.many !== true || definition.type === "money" || definition.type === "text",

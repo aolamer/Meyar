@@ -142,8 +142,9 @@ describe("the thin slice on the demo store", () => {
     expect(result.measured?.value).toBe(12.45);
     expect(Number(result.expected?.value.toFixed(2))).toBe(10.83);
     // Three blockers apply and one fails: 6 of 9 weight passed.
-    // Passed: totals, prices-include-vat, mada (3 each); failed: vat (3). 9 of 12.
-    expect(cli.report?.score).toBe(75);
+    // Passed: totals, prices-include-vat, mada (3 each) and the returns link (advice, 1); failed: vat (3).
+    // 10 of 13.
+    expect(cli.report?.score).toBe(77);
   });
 
   it("prints text with the measured and expected amounts and none of the store's own words", {
