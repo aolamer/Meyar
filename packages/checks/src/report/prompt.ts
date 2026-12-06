@@ -1,5 +1,5 @@
 import { MEASURE_LABEL } from "../measure.js";
-import type { Reason, RuleResult, RunReport } from "../run/types.js";
+import { isAndroidReport, type Reason, type RuleResult, type RunReport } from "../run/types.js";
 import { REASON_TEXT, readingValueText } from "./text.js";
 
 const UNTRUSTED =
@@ -41,7 +41,9 @@ function measuredLine(result: RuleResult, currency: string): string | null {
  */
 export function promptFor(result: RuleResult, report: RunReport): string | null {
   const currency = report.pack.currency;
-  const head = `Meyar rule ${result.ruleId} (${oneLine(result.title.en)}) on ${oneLine(report.store)}, pack ${report.pack.id} ${report.pack.version}.`;
+  // An Android report names its platform; a web prompt is unchanged.
+  const platform = isAndroidReport(report) ? ", platform android" : "";
+  const head = `Meyar rule ${result.ruleId} (${oneLine(result.title.en)}) on ${oneLine(report.store)}, pack ${report.pack.id} ${report.pack.version}${platform}.`;
   if (result.status === "fail") {
     const lines = [
       head,

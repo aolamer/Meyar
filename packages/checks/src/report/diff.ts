@@ -23,12 +23,16 @@ export interface ReportDiff {
   readonly scoreChange: number | null;
   /** Only the rules whose result changed, were added or were removed. */
   readonly entries: readonly DiffEntry[];
+  /** Set when the earlier run was another platform: nothing is compared and `entries` is empty. */
+  readonly notCompared?: true;
 }
 
 /** The part of an earlier report the comparison reads. A report from another major version is refused. */
 const PreviousSchema = z.object({
   reportVersion: z.string().regex(/^1\.\d+$/u, { message: "a report of format 1.x" }),
   generatedAt: z.string().min(1).max(64),
+  /** Absent on a web report, which counts as "web". */
+  platform: z.string().min(1).max(32).optional(),
   score: z.number().min(0).max(100).nullable(),
   pack: z.object({ version: z.string().max(64) }),
   results: z
@@ -77,6 +81,19 @@ function changeOf(from: ResultStatus, to: ResultStatus): Change {
 
 /** What changed between the previous run and this one, rule by rule. */
 export function diffReports(previous: PreviousReport, current: RunReport): ReportDiff {
+  if ((previous.platform ?? "web") !== (current.platform ?? "web")) {
+    return {
+      previous: {
+        generatedAt: previous.generatedAt,
+        score: previous.score,
+        packVersion: previous.pack.version,
+      },
+      score: current.score,
+      scoreChange: null,
+      entries: [],
+      notCompared: true,
+    };
+  }
   const before = new Map(previous.results.map((result) => [result.ruleId, result]));
   const entries: DiffEntry[] = [];
   for (const result of current.results) {

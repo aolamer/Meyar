@@ -1,5 +1,5 @@
 import { groupOf } from "../profile.js";
-import type { RuleResult, RunReport } from "../run/types.js";
+import { isAndroidReport, type RuleResult, type RunReport } from "../run/types.js";
 import { describeResult, NOT_LEGAL_ADVICE, profileText, STATUS_LABEL } from "./text.js";
 
 /** Characters XML 1.0 cannot hold are dropped; the five special ones are escaped. */
@@ -49,6 +49,15 @@ export function renderJunit(report: RunReport): string {
       .length,
   });
   const total = tally(report.results);
+  const android = isAndroidReport(report);
+  const androidProperties: [string, string][] = android
+    ? [
+        ["platform", "android"],
+        ["androidRelease", report.environment?.androidRelease ?? "unknown"],
+        ["sdk", String(report.environment?.sdk ?? "unknown")],
+        ["appVersionName", report.app?.versionName ?? "unknown"],
+      ]
+    : [];
   const properties = [
     ["tool", `${report.tool.name} ${report.tool.version}`],
     ["pack", `${report.pack.id} ${report.pack.version}`],
@@ -57,6 +66,7 @@ export function renderJunit(report: RunReport): string {
     ["score", report.score === null ? "none" : String(report.score)],
     ["reportVersion", report.reportVersion],
     ["notice", NOT_LEGAL_ADVICE.en],
+    ...androidProperties,
   ]
     .map(
       ([name, value]) => `      <property name="${xml(name ?? "")}" value="${xml(value ?? "")}"/>`,
@@ -66,8 +76,9 @@ export function renderJunit(report: RunReport): string {
     const count = tally(results);
     return `  <testsuite name="${xml(group)}" tests="${count.tests}" failures="${count.failures}" errors="0" skipped="${count.skipped}" time="0" timestamp="${xml(report.generatedAt)}">\n${results.map((result) => testCase(result, report.pack.currency)).join("")}  </testsuite>\n`;
   });
+  const suiteName = android ? `meyar.android.${report.app?.id ?? "unknown"}` : "meyar";
   return `<?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="meyar" tests="${total.tests}" failures="${total.failures}" errors="0" skipped="${total.skipped}" time="0">
+<testsuites name="${xml(suiteName)}" tests="${total.tests}" failures="${total.failures}" errors="0" skipped="${total.skipped}" time="0">
   <properties>
 ${properties}
   </properties>

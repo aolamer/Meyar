@@ -1,7 +1,14 @@
 import type { ElementCheck } from "../map/check.js";
+import { androidRows, androidWarnings, backendLine, plainText } from "../report/android.js";
 import type { ReportDiff } from "../report/diff.js";
-import { describeResult, NOT_LEGAL_ADVICE, profileText, REASON_TEXT } from "../report/text.js";
-import type { ResultStatus, RunReport } from "../run/types.js";
+import {
+  ANDROID_TEXT,
+  describeResult,
+  NOT_LEGAL_ADVICE,
+  profileText,
+  REASON_TEXT,
+} from "../report/text.js";
+import { isAndroidReport, type ResultStatus, type RunReport } from "../run/types.js";
 
 const LABEL: Record<ResultStatus, string> = {
   pass: "PASS",
@@ -11,13 +18,32 @@ const LABEL: Record<ResultStatus, string> = {
   map_stale: "MAP STALE",
 };
 
+/** The Android header in English, as the web summary is: platform, app, emulator, then the backend. */
+function androidHead(report: RunReport): string[] {
+  const [platform, app, ...environment] = androidRows(report);
+  return [
+    `${platform?.label.en}: ${platform?.value.en}`,
+    `${app?.label.en}: ${app?.value.en}`,
+    environment.map((row) => `${row.label.en}: ${row.value.en}`).join(" · "),
+  ];
+}
+
 /** Plain text for a terminal. It holds rule wording, fixed reasons and numbers, never store text. */
 export function formatReport(report: RunReport, diff: ReportDiff | null = null): string {
+  const android = isAndroidReport(report);
   const lines = [
+    ...(android ? androidHead(report) : []),
     `Meyar ${report.tool.version} · pack ${report.pack.id} ${report.pack.version} · profile ${profileText(report.profile)}`,
     `Store ${report.store}`,
-    "",
   ];
+  if (android) {
+    lines.push(
+      backendLine(report).en,
+      ...(report.backend?.signedIn === true ? [ANDROID_TEXT.signedIn.en] : []),
+      ...androidWarnings(report).map((warning) => warning.en),
+    );
+  }
+  lines.push("");
   for (const result of report.results) {
     const label = LABEL[result.status];
     const severity =
@@ -39,6 +65,16 @@ export function formatReport(report: RunReport, diff: ReportDiff | null = null):
   }
   if (counts.map_stale > 0)
     lines.push("The store map is stale for some rules: repair the map and run again.");
+  if (android && report.leftApp !== undefined && report.leftApp.length > 0) {
+    lines.push(
+      "",
+      `${ANDROID_TEXT.leftAppTitle.en}:`,
+      ...report.leftApp.map(
+        (left) => `  ${plainText(left.scenario)} · step ${left.step} · ${plainText(left.package)}`,
+      ),
+      ANDROID_TEXT.leftAppSentence.en,
+    );
+  }
   if (diff !== null) lines.push(...diffLines(diff));
   lines.push(NOT_LEGAL_ADVICE.en);
   return `${lines.join("\n")}\n`;
@@ -87,6 +123,7 @@ const CHANGE_TEXT = {
 
 /** The change since the previous run, as lines of a terminal summary: ids and numbers only. */
 function diffLines(diff: ReportDiff): string[] {
+  if (diff.notCompared === true) return [ANDROID_TEXT.notCompared.en];
   const score =
     diff.previous.score === null || diff.score === null
       ? ""

@@ -1,8 +1,16 @@
 import { groupOf } from "../profile.js";
-import type { ResultStatus, RuleResult, RunReport, StepRecord } from "../run/types.js";
+import {
+  isAndroidReport,
+  type ResultStatus,
+  type RuleResult,
+  type RunReport,
+  type StepRecord,
+} from "../run/types.js";
+import { androidRows, androidWarnings, backendLine, plainText, signedIn } from "./android.js";
 import type { Change, ReportDiff } from "./diff.js";
 import { promptFor } from "./prompt.js";
 import {
+  ANDROID_TEXT,
   type Bilingual,
   describeResult,
   groupTitle,
@@ -175,6 +183,9 @@ function resultHtml(
 }
 
 function diffHtml(diff: ReportDiff): string {
+  if (diff.notCompared === true) {
+    return `<section class="diff"><h2>${bi(UI.since)} <small><bdi>${esc(diff.previous.generatedAt.slice(0, 10))}</bdi></small></h2><p>${bi(ANDROID_TEXT.notCompared)}</p></section>`;
+  }
   const score =
     diff.scoreChange === null || diff.previous.score === null || diff.score === null
       ? ""
@@ -208,6 +219,31 @@ function stepsHtml(report: RunReport): string {
         .join("")}</ol></div>`,
   );
   return `<section><h2>${bi(UI.scenarios)}</h2>${blocks.join("")}</section>`;
+}
+
+/** The Android header: platform, app, emulator, then the fixed backend statement and its lines. */
+function androidHtml(report: RunReport): string {
+  const rows = androidRows(report)
+    .map((row) => `<li>${bi(row.label)}: <bdi>${bi(row.value)}</bdi></li>`)
+    .join("");
+  const warnings = androidWarnings(report)
+    .map((warning) => `<p class="warn">${bi(warning)}</p>`)
+    .join("");
+  return `<section class="android"><ul class="counts">${rows}</ul><p>${bi(backendLine(report))}</p>${
+    signedIn(report) ? `<p class="meta">${bi(ANDROID_TEXT.signedIn)}</p>` : ""
+  }${warnings}</section>`;
+}
+
+/** Each departure from the app: scenario, step and package as plain text, never a link. */
+function leftAppHtml(report: RunReport): string {
+  if (report.leftApp === undefined || report.leftApp.length === 0) return "";
+  const items = report.leftApp
+    .map(
+      (left) =>
+        `<li><bdi>${esc(plainText(left.scenario))}</bdi> · ${esc(String(left.step))} · <bdi dir="ltr">${esc(plainText(left.package))}</bdi></li>`,
+    )
+    .join("");
+  return `<section class="left"><h2>${bi(ANDROID_TEXT.leftAppTitle)}</h2><ul>${items}</ul><p class="meta">${bi(ANDROID_TEXT.leftAppSentence)}</p></section>`;
 }
 
 function safetyHtml(report: RunReport): string {
@@ -255,6 +291,7 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);paddi
 table{border-collapse:collapse;width:100%}th,td{text-align:start;border-bottom:1px solid var(--line);padding:.35rem .5rem}
 small{color:var(--mute);font-weight:400}
 .scenario ol{margin:.25rem 0 1rem}
+.android{margin-top:1rem}.warn{color:var(--warn);margin:.25rem 0}
 footer{margin-top:3rem;color:var(--mute);font-size:.9rem}
 @media print{button,.filters,.lang{display:none}.result{break-inside:avoid}}
 `;
@@ -340,6 +377,7 @@ export function renderHtml(report: RunReport, options: HtmlOptions): string {
   </div>
   <div class="lang"><button type="button" data-set-lang="ar" lang="ar">العربية</button><button type="button" data-set-lang="en" lang="en">English</button></div>
 </div>
+${isAndroidReport(report) ? androidHtml(report) : ""}
 <div class="summary">
   <div>${
     report.score === null
@@ -353,8 +391,10 @@ ${options.diff === null ? "" : diffHtml(options.diff)}
   <strong>${bi(UI.filters)}</strong>${statusBoxes}${severityBoxes}
   <select id="group-filter" aria-label="${esc(UI.allGroups.en)}"><option value="">${esc(UI.allGroups.en)} / ${esc(UI.allGroups.ar)}</option>${groupOptions}</select>
 </div>
+${isAndroidReport(report) && signedIn(report) ? `<p class="meta">${bi(ANDROID_TEXT.photoLine)}</p>` : ""}
 ${sections}
 ${stepsHtml(report)}
+${isAndroidReport(report) ? leftAppHtml(report) : ""}
 ${safetyHtml(report)}
 <footer><p>${bi(NOT_LEGAL_ADVICE)}</p></footer>
 </main>

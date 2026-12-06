@@ -111,3 +111,19 @@ Decisions and known differences: the API cart is separate from the web's cookie 
 only count (an order is recorded with payment method `cod` and no payment is ever taken); a 413 body is drained before
 the answer; the mobile check mirrors the page's `pattern`, so a bare `5XXXXXXXX` (no prefix) is valid on the API as it is on
 the page's own field, although the store's server-side check at submit refuses it. No rule reads the bare form.
+
+## Android report (2026-12-06)
+
+T081 and T082 built by a Haiku subagent against hand-made Android reports, re-run by the orchestrator (report, report-android,
+the e2e report test and the golden web test: 55 tests green; biome and tsc clean). `RunReport` gained optional Android-only
+fields (`platform`, `app`, `environment`, `backend`, `leftApp`); a web report has none of them and the golden test shows it is
+byte-identical. Text, terminal summary, HTML, JUnit, prompt and the same-platform comparison are done; every new Arabic text is
+in one block, `ANDROID_TEXT` in `report/text.ts`, and is a draft for the owner's Arabic review (listed with the owner tasks).
+
+Open points:
+- The terminal summary is English, as the web one is; the Arabic of the same statements appears in the HTML report.
+- The FR-008 search ("no file holds the project's phone number or address") needs a real run's files, so it moves to the
+  emulator report test (T083) and the fake-device run test (T041); the unit tests here prove only that package names and
+  every report string are escaped or stripped of control characters on every output form.
+- The Android `environment` and `app` fields are filled by the Android run (T039); `versionName` and the package names that
+  come from the device must be checked against a safe pattern there before they enter the report.

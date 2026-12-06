@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatReport } from "../src/cli/format.js";
 import { normalizeProfile } from "../src/profile.js";
 import { diffReports, parsePreviousReport } from "../src/report/diff.js";
 import { renderHtml } from "../src/report/html.js";
@@ -437,5 +438,29 @@ describe("the difference from the previous run", () => {
         JSON.stringify({ ...JSON.parse(before), reportVersion: "2.0" }),
       ),
     ).toThrow(/format 1\.x/u);
+  });
+});
+
+describe("a web report says nothing about the platform", () => {
+  it("has no Android header, backend statement, Left the app or comparison note in any form", () => {
+    const html = renderHtml(MIXED, { evidence: PHOTOS, diff: null });
+    expect(html).not.toContain("Left the app");
+    expect(html).not.toContain("الخروج من التطبيق");
+    expect(html).not.toContain("Meyar does not observe");
+    expect(html).not.toContain('class="android"');
+    const text = formatReport(MIXED);
+    expect(text).not.toContain("Platform:");
+    expect(text).not.toContain("Meyar does not observe");
+    expect(text).not.toContain("Left the app");
+    expect(renderJunit(MIXED)).toContain('<testsuites name="meyar"');
+    expect(renderJunit(MIXED)).not.toContain('name="platform"');
+    expect(promptFor(VAT_FAIL, MIXED)).not.toContain("platform");
+  });
+
+  it("a web report is compared with a web report as before", () => {
+    const earlier = parsePreviousReport("w.json", JSON.stringify(MIXED));
+    const diff = diffReports(earlier, MIXED);
+    expect(diff.notCompared).toBeUndefined();
+    expect(diff.entries).toEqual([]);
   });
 });

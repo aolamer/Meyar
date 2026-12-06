@@ -136,6 +136,51 @@ export interface RunReport {
   readonly timedOut: boolean;
   /** Photos of the elements the rules read, when the run was asked to keep them. */
   readonly evidence: readonly EvidenceRecord[];
+  /** Android only: absent on every web report. */
+  readonly platform?: "android";
+  /** Android only: the app under test. */
+  readonly app?: AndroidApp;
+  /** Android only: the emulator the run used; a value that could not be read is "unknown". */
+  readonly environment?: AndroidEnvironment;
+  /** Android only: the test backend the developer declared. */
+  readonly backend?: AndroidBackend;
+  /** Android only: each time the shopper's journey left the app, in order. */
+  readonly leftApp?: readonly LeftAppRecord[];
+}
+
+export interface AndroidApp {
+  readonly id: string;
+  readonly versionName: string;
+}
+
+export interface AndroidEnvironment {
+  readonly serial: string;
+  readonly androidRelease: string;
+  readonly sdk: number | "unknown";
+  readonly screen: { readonly width: number; readonly height: number } | "unknown";
+  readonly locale: string;
+  readonly fontScale: number | "unknown";
+  readonly animations:
+    | { readonly window: number; readonly transition: number; readonly animator: number }
+    | "unknown";
+}
+
+export interface AndroidBackend {
+  readonly url: string;
+  readonly confirmedNotProduction: string;
+  readonly signedIn: boolean;
+}
+
+/** A departure from the app: the package the shopper was found in, and the step that was refused. */
+export interface LeftAppRecord {
+  readonly scenario: string;
+  readonly step: number;
+  readonly package: string;
+}
+
+/** True for a report written by an Android run. A web report, which has no `platform`, is not. */
+export function isAndroidReport(report: RunReport): boolean {
+  return report.platform === "android";
 }
 
 const WEIGHT: Record<Severity, number> = { blocker: 3, advice: 1 };

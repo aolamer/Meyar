@@ -228,3 +228,51 @@ export const NOT_LEGAL_ADVICE: Bilingual = {
   ar: "هذا التقرير ليس استشارة قانونية. القواعد المبنية على التزام قانوني تذكر مصدرها في الحزمة.",
   en: "Not legal advice. Rules that rest on a legal duty cite their source in the pack.",
 };
+
+/*
+ * ANDROID REPORT TEXTS. Every sentence an Android report adds, in one place. The Arabic ones are
+ * drafts that the owner reviews before release; change a word here, not in the writers.
+ * Source: specs/003-android-app-testing/contracts/report-android.md, sections 3 and 6.
+ */
+export const ANDROID_TEXT = {
+  platform: { ar: "المنصة", en: "Platform" },
+  platformValue: { ar: "أندرويد", en: "Android" },
+  app: { ar: "التطبيق", en: "App" },
+  emulator: { ar: "المحاكي", en: "Emulator" },
+  androidVersion: { ar: "إصدار أندرويد", en: "Android version" },
+  screen: { ar: "الشاشة", en: "Screen" },
+  language: { ar: "اللغة", en: "Language" },
+  textSize: { ar: "حجم الخط", en: "Text size" },
+  backend: { ar: "الخادم التجريبي", en: "Backend" },
+  /** `url` is the declared backend address, shown as plain text. */
+  backendStatement: (url: string): Bilingual => ({
+    en: `The app was tested against the test backend you declared (${url}). Meyar does not observe or limit the app's network traffic: keeping the test build away from production is your responsibility.`,
+    ar: `اختُبر التطبيق على الخادم التجريبي الذي أعلنتَه (${url}). لا يراقب معيار حركة الشبكة للتطبيق ولا يقيّدها، وإبقاء نسخة الاختبار بعيدةً عن الإنتاج مسؤوليتك.`,
+  }),
+  signedIn: {
+    en: "This run started with a sign-in you prepared. Meyar did not type credentials.",
+    ar: "بدأ هذا الفحص بتسجيل دخول جهّزتَه أنت، ولم يكتب معيار أي بيانات دخول.",
+  },
+  leftAppTitle: { ar: "الخروج من التطبيق", en: "Left the app" },
+  leftAppSentence: {
+    en: "Meyar returned to the app and recorded this. The step was refused.",
+    ar: "عاد معيار إلى التطبيق وسجّل ما حدث. رُفضت الخطوة.",
+  },
+  photoLine: {
+    en: "Photos show the screen as it was. Use a test account that holds only test data.",
+    ar: "الصور تعرض الشاشة كما كانت. استخدم حسابًا تجريبيًا لا يحوي إلا بيانات تجريبية.",
+  },
+  languageWarning: {
+    en: "The emulator's language is not Arabic, so the direction result is read against it.",
+    ar: "لغة المحاكي ليست العربية، لذا تُقرأ نتيجة اتجاه النص على هذا الأساس.",
+  },
+  /** `size` is the emulator's font scale as read, or "unknown". */
+  textSizeWarning: (size: string): Bilingual => ({
+    en: `The emulator's text size is not 1.0 (it is ${size}), so layout results are read against it.`,
+    ar: `حجم الخط في المحاكي ليس 1.0 (هو ${size})، لذا تُقرأ نتائج التخطيط على هذا الأساس.`,
+  }),
+  notCompared: {
+    en: "The previous run was another platform and was not compared.",
+    ar: "كان الفحص السابق على منصة أخرى، ولم تُجرَ مقارنة.",
+  },
+} as const;
