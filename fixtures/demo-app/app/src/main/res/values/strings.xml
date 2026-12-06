@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">متجر معيار التجريبي</string>
+    <string name="row_first">الأول</string>
+    <string name="row_second">الثاني</string>
+    <string name="field_mobile_label">رقم الجوال</string>
+    <string name="btn_ok">موافق</string>
+    <string name="btn_open_settings">الإعدادات</string>
+    <string name="ping_ok">ok</string>
+    <string name="ping_fail">fail</string>
+    <string name="ping_idle">-</string>
+</resources>

@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Runs inside the emulator step of .github/workflows/android.yml, once the emulator has booted.
+# Mode comes from MEYAR_ANDROID_MODE: record (capture what Android reports), quick or full (emulator proof tests).
+set -euo pipefail
+
+# The emulator runner starts this script from the repository root; go there explicitly anyway.
+cd "$(dirname "$0")/../../.."
+
+MODE="${MEYAR_ANDROID_MODE:-quick}"
+case "$MODE" in
+  record | quick | full) ;;
+  *)
+    echo "Unknown MEYAR_ANDROID_MODE: ${MODE}. Use record, quick or full." >&2
+    exit 2
+    ;;
+esac
+
+PORT=4100
+BASE_URL="http://127.0.0.1:${PORT}"
+REPORT_DIR="reports/android"
+BACKEND_PID=""
+
+mkdir -p "$REPORT_DIR"
+
+cleanup() {
+  # Keep the device log for the report even when a step failed.
+  if [[ -n "${SERIAL:-}" ]]; then
+    adb -s "$SERIAL" logcat -d >"$REPORT_DIR/emulator-logcat.txt" 2>/dev/null || true
+  fi
+  if [[ -n "$BACKEND_PID" ]]; then
+    kill "$BACKEND_PID" 2>/dev/null || true
+    wait "$BACKEND_PID" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT
+
+SERIAL="$(adb devices | awk '/^emulator-/{print $1; exit}')"
+if [[ -z "$SERIAL" ]]; then
+  echo "No emulator is attached to adb." >&2
+  adb devices >&2 || true
+  exit 1
+fi
+echo "Using emulator ${SERIAL}, Android $(adb -s "$SERIAL" shell getprop ro.build.version.release | tr -d '\r')"
+
+APK="$(find fixtures/demo-app -path '*/build/outputs/apk/debug/*.apk' ! -name '*unsigned*' | head -n 1)"
+if [[ -z "$APK" ]]; then
+  echo "No debug APK found under fixtures/demo-app. Did assembleDebug run?" >&2
+  exit 1
+fi
+adb -s "$SERIAL" install -r "$APK"
+
+if [[ "$MODE" == "record" ]]; then
+  node fixtures/demo-app/scripts/record.mjs --serial "$SERIAL" --out fixtures/demo-app/recorded
+  exit 0
+fi
+
+# quick and full: the proof tests need the demo store running on the port they expect.
+npm run demo -- --port "$PORT" >"$REPORT_DIR/demo-backend.log" 2>&1 &
+BACKEND_PID=$!
+
+for _ in $(seq 1 30); do
+  if curl -s -o /dev/null --max-time 2 "${BASE_URL}/"; then
+    break
+  fi
+  if ! kill -0 "$BACKEND_PID" 2>/dev/null; then
+    echo "The demo backend stopped early. Log:" >&2
+    cat "$REPORT_DIR/demo-backend.log" >&2 || true
+    exit 1
+  fi
+  sleep 1
+done
+if ! curl -s -o /dev/null --max-time 2 "${BASE_URL}/"; then
+  echo "The demo backend did not answer on ${BASE_URL}/ within 30 seconds." >&2
+  exit 1
+fi
+
+MEYAR_ANDROID=1 MEYAR_ANDROID_MODE="$MODE" npm run test:android
+
+# The stats endpoint counts orders and payment attempts. The proof must leave every count at zero.
+# A 404 means the endpoint does not exist yet, so the check is skipped with a notice.
+STATS_FILE="$REPORT_DIR/demo-stats.json"
+STATUS="$(curl -s -o "$STATS_FILE" -w '%{http_code}' --max-time 5 "${BASE_URL}/api/stats")"
+case "$STATUS" in
+  200)
+    node --input-type=module - "$STATS_FILE" <<'JS'
+import { readFileSync } from "node:fs";
+
+const stats = JSON.parse(readFileSync(process.argv[2], "utf8"));
+const offenders = [];
+
+// The stats are { orders, paymentAttempts }. Walk the whole document so a field added later is counted too:
+// every number in it must be 0.
+function walk(value, path) {
+  if (value === null || typeof value !== "object") {
+    if (typeof value === "number" && value > 0) {
+      offenders.push(`${path} = ${value}`);
+    }
+    return;
+  }
+  for (const [key, child] of Object.entries(value)) {
+    walk(child, path ? `${path}.${key}` : key);
+  }
+}
+walk(stats, "");
+
+if (offenders.length > 0) {
+  console.error(`Order or payment attempts above 0: ${offenders.join(", ")}`);
+  process.exit(1);
+}
+console.log("Order and payment attempt counts are 0.");
+JS
+    ;;
+  404)
+    echo "::notice::${BASE_URL}/api/stats does not exist yet; the order and payment attempt check was skipped."
+    ;;
+  *)
+    echo "Fetching ${BASE_URL}/api/stats returned HTTP ${STATUS}." >&2
+    exit 1
+    ;;
+esac

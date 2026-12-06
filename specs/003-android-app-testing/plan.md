@@ -131,7 +131,7 @@ fixtures/demo-store/src/api/       NEW  JSON endpoints and the order counter, sh
 fixtures/demo-app/                 NEW  Gradle project: Compose app, wrapper, recorded outputs, map, config
 packages/checks/tests/             android-*.test.ts, fake-adb support (routine suite)
 tests/e2e/android/                 emulator proof (gated by MEYAR_ANDROID=1)
-.github/workflows/ci.yml           CHANGED  job `android`
+.github/workflows/android.yml      NEW      one job `emulator`, path-filtered (ci.yml unchanged)
 docs/, README.md, examples/        CHANGED  Android section, setup, mapping guide, CI example
 packages/checks/skills, agents/    CHANGED  Android instructions for the mapping agent
 ```

@@ -1,0 +1,145 @@
+name: android
+
+# The Android proof lives in its own workflow so that ci.yml stays unchanged. It needs a hardware-accelerated emulator,
+# which the owner's own server cannot run, so the record mode pushes its result to a branch that the owner reads
+# through the public API. Pushes and pull requests run only when Android paths change.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "record: capture what Android reports (spike). quick or full: run the emulator proof tests."
+        type: choice
+        options:
+          - record
+          - quick
+          - full
+        default: quick
+  pull_request:
+    paths:
+      - "fixtures/demo-app/**"
+      - "fixtures/demo-store/**"
+      - "packages/checks/src/**"
+      - "tests/e2e/android/**"
+      - ".github/workflows/android.yml"
+  push:
+    branches:
+      - main
+      - "0*-*"
+    paths:
+      - "fixtures/demo-app/**"
+      - "fixtures/demo-store/**"
+      - "packages/checks/src/**"
+      - "tests/e2e/android/**"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: read
+
+# One run per ref: a newer push cancels the older emulator run instead of queueing behind it.
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    name: Android emulator proof
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Only the record mode pushes a branch, and the default token needs write access for that push.
+    permissions:
+      contents: write
+    env:
+      # Pull requests and pushes have no inputs, so they always run quick.
+      MEYAR_ANDROID_MODE: ${{ inputs.mode || 'quick' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Gradle needs a JDK; 17 is the version pinned for the demo app's build.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Caches Gradle's downloads and checks the committed wrapper jar's checksum before it runs.
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          validate-wrappers: true
+
+      # GitHub's documented rule: lets the runner user open /dev/kvm, so the emulator can use hardware acceleration.
+      # Without it the emulator cannot be accelerated on the runner.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Built before the emulator starts, so a compile error fails fast without booting a device.
+      - name: Build the debug APK
+        working-directory: fixtures/demo-app
+        run: ./gradlew assembleDebug
+
+      # The emulator runs the script file below. The script installs the APK, then runs the chosen mode.
+      # x86_64 and google_apis are set explicitly because the action defaults to x86.
+      - name: Boot the emulator and run the proof
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          # swiftshader is the action's default and is listed as deprecated by the emulator, so it is not used.
+          emulator-options: -no-window -gpu auto -no-snapshot -no-audio -no-boot-anim
+          disable-animations: true
+          force-avd-creation: false
+          script: bash fixtures/demo-app/scripts/ci-android.sh
+
+      # Only the record mode produces a recording. It is pushed to a new branch, never to an existing one.
+      - name: Push the recording to a new branch
+        # A partial recording is still worth reading, so this runs after a failed emulator step too.
+        if: ${{ !cancelled() && (inputs.mode || 'quick') == 'record' }}
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BRANCH="ci/android-recorded-${RUN_ID}"
+          git switch -c "$BRANCH"
+          git add -f fixtures/demo-app/recorded
+          if git diff --cached --quiet; then
+            echo "::notice::The record run produced no change under fixtures/demo-app/recorded; no branch pushed."
+            exit 0
+          fi
+          git commit -m "ci: record what Android reports (run ${RUN_ID})"
+          git push origin "HEAD:refs/heads/${BRANCH}"
+          echo "::notice::Recording pushed to branch ${BRANCH}"
+
+      # Uploaded even when a step failed, because the failure is what the report is for.
+      - name: Upload the report folder
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: android-reports-${{ github.run_id }}
+          path: |
+            reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload the recording
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: android-recorded-${{ github.run_id }}
+          path: |
+            fixtures/demo-app/recorded/
+          if-no-files-found: ignore
+          retention-days: 14

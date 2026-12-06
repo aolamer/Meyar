@@ -12,6 +12,7 @@
       "!docs/media/*.svg",
       "!fixtures/demo-app/.gradle",
       "!fixtures/demo-app/**/build",
+      "!tests/e2e/golden",
       "!**/specs",
       "!**/.specify",
       "!**/.claude",

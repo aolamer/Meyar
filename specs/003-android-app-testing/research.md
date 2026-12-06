@@ -442,8 +442,8 @@ reality (a recording test fails when an Android release changes a format).
 
 ## 16. CI
 
-**Decision**: a new job `android` in `.github/workflows/ci.yml`, on `ubuntu-latest`, that: sets up Node 22 and JDK
-17; enables KVM with GitHub's documented udev rule; builds the demo app with the committed Gradle wrapper; boots an
+**Decision**: its own workflow file `.github/workflows/android.yml`, with one job `emulator`, path-filtered, on
+`ubuntu-latest`, that: sets up Node 22 and JDK 17; enables KVM with GitHub's documented udev rule; builds the demo app with the committed Gradle wrapper; boots an
 emulator through `reactivecircus/android-emulator-runner@v2`; starts the demo backend; and runs the emulator proof
 suite. The report folder is uploaded as an artifact. The existing jobs are unchanged.
 
