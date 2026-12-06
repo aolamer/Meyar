@@ -12,7 +12,7 @@ that proves the rule fails when it should.
 scenario is a template in a pack; a country is a folder under `packs/`. If your rule needs a change to the
 engine to be written, say so in an issue first: that is a separate pull request, with its own tests.
 
-Good first contributions are listed in the README's "The rules so far" and "Not built yet" and, once the
+Good first contributions are listed in the README's "The rules so far" and "Roadmap" and, once the
 repository is public, in the issues labelled `good first issue`:
 
 - a rule from a group that has only one (trust, catalogue, payments) or none yet;

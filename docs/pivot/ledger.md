@@ -383,4 +383,4 @@ package is not on npm.
 6. A native Arabic reader for the rule titles, `report/text.ts`, `README.md` and `CONTRIBUTING.ar.md`.
 7. The Saudi compliance review of `trust.returns` and any rule marked `legal`.
 8. Permitted real-store runs (a store you own or may test), after item 4.
-9. Starter issues (about 30), and the deferred work listed in the README's "Not built yet".
+9. Starter issues (about 30), and the deferred work listed in the README's "Roadmap".

@@ -220,10 +220,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) ([بالعربية](CONTRIBUTING.ar.md)) 
 [`docs/rule-guide.md`](docs/rule-guide.md). The ground rules every change is held to are in
 [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
 
-## Not built yet
+## Roadmap
 
-`meyar run --static` (a run with no browser at all); the verbs `open_result`, `open_cart`, `set_quantity` and
-`switch_language`; a remote server for claude.ai connectors and ChatGPT (it needs an access design first, so
-that nobody can point it at a store they do not own); the research and monitor modes.
+Not built yet: `meyar run --static` (a run with no browser at all); the verbs `open_result`, `open_cart`,
+`set_quantity` and `switch_language`; a remote server for claude.ai connectors and ChatGPT (it needs an access
+design first, so that nobody can point it at a store they do not own); the research and monitor modes.
 
 MIT licensed. Arabic wording in rules and reports wants a native reader's review before 1.0.
