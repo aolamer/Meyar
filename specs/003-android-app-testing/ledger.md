@@ -140,3 +140,16 @@ and template stays web only (a test lists both groups). A scenarios file holds j
 so a developer who wants the same template for web and for Android uses another file for the second (`--scenarios`); the proposal says so
 in its skip reason. `loadScenarios` refuses an Android journey that uses a verb Android does not have (`search`) with the file line.
 `--platform` is read by the `scenarios` command only; T050 adds it to the others.
+
+## Demo app foundation (2026-12-06)
+
+T045 built by a Haiku subagent and reviewed line by line by the orchestrator. NOTHING KOTLIN IS COMPILED YET (no Android SDK on this
+machine); the first build is the `android` workflow. Written: `Api.kt`, `Models.kt`, `Nav.kt`, `Theme.kt`, `DemoApp.kt`, the new
+launcher `MainActivity.kt`, seven stub screens, manifest filters for `meyardemo://home|product/<slug>|cart|checkout|checkout_phone|
+checkout_address|payment`, Arabic strings.
+
+Decision that differs from the task text: the spike toggles are NOT removed. The old activity lives on, renamed `SpikeActivity`,
+reachable only by `meyardemo://spike` (no launcher filter), because the recorder (`scripts/record.mjs`, T009/T010 and any later
+re-recording when an Android release changes a format) drives it. The recorder's launcher step now starts the real app, which is
+harmless: only the foreground fact and the reset before each fact use the launcher, and every fact that reads spike tags opens the
+spike link first. Re-checked by reading the script.
