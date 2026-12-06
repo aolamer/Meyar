@@ -35,6 +35,7 @@ import {
   scrollables,
   scrollUp,
   settle,
+  swipeRegion,
 } from "./screen.js";
 import { capture } from "./shot.js";
 import { type Adb, AdbError, type Bounds, type ScreenNode, type Snapshot } from "./types.js";
@@ -277,7 +278,7 @@ export class AndroidSurface implements Surface {
       this.#assertOpen();
       this.#input(false);
       scrolls += 1;
-      await scrollUp(this.#adb, display, this.#clock);
+      await scrollUp(this.#adb, swipeRegion(current, this.#app) ?? display, this.#clock);
     }
   }
 

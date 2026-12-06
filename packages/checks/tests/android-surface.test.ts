@@ -163,6 +163,17 @@ describe("candidates", () => {
     expectNoDisallowedCalls(device);
   });
 
+  it("swipes inside the scrolling container, so a keyboard or a bar below it is never the start of the swipe", async () => {
+    const { device, surface } = rig(surfaceGraph);
+    await surface.open("meyardemo://list");
+    await look(surface, { id: "row_z" });
+    const swipe = device.calls.find((call) => call.includes("swipe"));
+    const numbers = (swipe ?? []).filter((part) => /^\d+$/u.test(part)).map(Number);
+    // The list is [0,240][1080,2000]: 70% and 30% of its height, at its middle (the fifth number is the duration).
+    expect(numbers.slice(0, 4)).toEqual([540, 1472, 540, 768]);
+    expectNoDisallowedCalls(device);
+  });
+
   it("scrolls at most four times", async () => {
     const { device, surface } = rig(surfaceGraph);
     await surface.open("meyardemo://chain");

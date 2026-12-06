@@ -100,8 +100,10 @@ A confirmed-absent entry is never resolved against the screen. It is the only wa
 
 ## 4. Scrolling
 
-If step 3 finds nothing, Meyar swipes up through the middle of the display (from 70% to 30% of the height, 300 ms) and
-resolves again, up to 4 times. Between swipes it waits for the screen to settle. The swipe starts and ends inside the
+If step 3 finds nothing, Meyar swipes up through the middle of the app's largest scrolling part of the screen, as far as
+it is on the display (from 70% to 30% of its height, 300 ms), and resolves again, up to 4 times. A page that was made
+room for the soft keyboard is a smaller scrolling part, so the swipe stays above the keys; a finger that began on the keys
+would press them, not scroll. Between swipes it waits for the screen to settle. The swipe starts and ends inside the
 app's window and is never aimed at a node. The scroll count of a lookup is recorded in the step record.
 
 ## 5. The outline for building a map (`meyar inspect --platform android`)

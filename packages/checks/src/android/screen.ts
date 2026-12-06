@@ -173,6 +173,39 @@ export async function scrollBack(
   await swipeAcross(adb, display, clock, 0.3, 0.7);
 }
 
+/** `inner` cut to lie inside `outer`; an empty rectangle when they do not meet. */
+function within(inner: Bounds, outer: Bounds): Bounds {
+  return {
+    left: Math.max(inner.left, outer.left),
+    top: Math.max(inner.top, outer.top),
+    right: Math.min(inner.right, outer.right),
+    bottom: Math.min(inner.bottom, outer.bottom),
+  };
+}
+
+/**
+ * Where a swipe may go: the largest scrollable node of `app`, cut to the display. A soft keyboard takes the lower part of
+ * the display and a page made room for it is a smaller container, so the swipe stays above the keys (a finger that began
+ * on them would press keys, not scroll). The whole display when the app has no scrollable node with an area.
+ */
+export function swipeRegion(snapshot: Snapshot, app: string): Bounds | null {
+  const display = displayOf(snapshot);
+  if (display === null) return null;
+  let best: Bounds | null = null;
+  for (const order of scrollables(snapshot, app)) {
+    const bounds = snapshot.nodes[order]?.bounds;
+    if (bounds === undefined) continue;
+    const visible = within(bounds, display);
+    if (!hasArea(visible)) continue;
+    if (best === null || area(visible) > area(best)) best = visible;
+  }
+  return best ?? display;
+}
+
+function area(bounds: Bounds): number {
+  return (bounds.right - bounds.left) * (bounds.bottom - bounds.top);
+}
+
 /** Orders of the scrollable nodes of `app` that have an area, in document order. */
 export function scrollables(snapshot: Snapshot, app: string): number[] {
   const out: number[] = [];
@@ -252,6 +285,10 @@ export async function isPartialList(
 ): Promise<boolean | null> {
   const display = displayOf(snapshot);
   if (display === null) return null;
+  // The swipe goes through the list itself (as far as it is on the display), never through what lies over it.
+  const frame = snapshot.nodes[container]?.bounds;
+  const region = frame === undefined ? display : within(frame, display);
+  const where = hasArea(region) ? region : display;
 
   const before = contentOf(snapshot, container);
   const original = snapshot.nodes[container];
@@ -262,7 +299,7 @@ export async function isPartialList(
   const go = towards === "below" ? scrollUp : scrollBack;
   const back = towards === "below" ? scrollBack : scrollUp;
   try {
-    await go(adb, display, clock);
+    await go(adb, where, clock);
     const settled = await settle(source, clock);
     if (settled.state === "settled") {
       const found = settled.snapshot.nodes[container];
@@ -281,7 +318,7 @@ export async function isPartialList(
   }
 
   try {
-    await back(adb, display, clock);
+    await back(adb, where, clock);
     await settle(source, clock);
   } catch {
     // The restore is best effort: the verdict does not depend on it.

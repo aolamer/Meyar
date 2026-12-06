@@ -12,6 +12,7 @@ import {
   scrollBack,
   scrollUp,
   settle,
+  swipeRegion,
 } from "../src/android/screen.js";
 import { type Adb, AdbError, type Snapshot } from "../src/android/types.js";
 
@@ -315,6 +316,47 @@ describe("scrollables and displayOf", () => {
   });
 });
 
+describe("swipeRegion", () => {
+  it("is the whole display when the app has no scrollable node", () => {
+    expect(swipeRegion(snapshotOf(dump(node({}, [node({})]))), "com.demo")).toEqual(FULL);
+  });
+
+  it("is the largest scrollable node of the app, so a page made room for the keyboard is swiped above the keys", () => {
+    const xml = dump(
+      node({}, [
+        node({ scrollable: "true", bounds: "[0,0][1080,1400]" }),
+        node({ scrollable: "true", bounds: "[0,300][1080,500]" }),
+        node({ scrollable: "true", package: "com.other", bounds: "[0,0][1080,2400]" }),
+      ]),
+    );
+    expect(swipeRegion(snapshotOf(xml), "com.demo")).toEqual({
+      left: 0,
+      top: 0,
+      right: 1080,
+      bottom: 1400,
+    });
+  });
+
+  it("is cut to the display, and a node outside it is not a region", () => {
+    const xml = dump(
+      node({}, [
+        node({ scrollable: "true", bounds: "[0,1000][1080,3000]" }),
+        node({ scrollable: "true", bounds: "[0,2500][1080,3500]" }),
+      ]),
+    );
+    expect(swipeRegion(snapshotOf(xml), "com.demo")).toEqual({
+      left: 0,
+      top: 1000,
+      right: 1080,
+      bottom: 2400,
+    });
+  });
+
+  it("is null when the dump holds no display", () => {
+    expect(swipeRegion(snapshotOf('<hierarchy rotation="0"/>'), "com.demo")).toBeNull();
+  });
+});
+
 describe("listEndsOnScreen", () => {
   /** A scrolling list in [0,200][1080,2000] with one line at each of the given [top, bottom] pairs. */
   function listWith(lines: ReadonlyArray<readonly [number, number]>): Snapshot {
@@ -440,8 +482,8 @@ describe("isPartialList", () => {
     );
     expect(verdict).toBe(true);
     expect(swipes.calls).toEqual([
-      [540, 1680, 540, 720],
-      [540, 720, 540, 1680],
+      [540, 1460, 540, 740],
+      [540, 740, 540, 1460],
     ]);
   });
 
@@ -460,8 +502,8 @@ describe("isPartialList", () => {
     );
     expect(verdict).toBe(true);
     expect(swipes.calls).toEqual([
-      [540, 720, 540, 1680],
-      [540, 1680, 540, 720],
+      [540, 740, 540, 1460],
+      [540, 1460, 540, 740],
     ]);
   });
 
@@ -478,8 +520,8 @@ describe("isPartialList", () => {
     );
     expect(verdict).toBe(false);
     expect(swipes.calls).toHaveLength(2);
-    expect(swipes.calls[0]).toEqual([540, 1680, 540, 720]);
-    expect(swipes.calls[1]).toEqual([540, 720, 540, 1680]);
+    expect(swipes.calls[0]).toEqual([540, 1460, 540, 740]);
+    expect(swipes.calls[1]).toEqual([540, 740, 540, 1460]);
   });
 
   it("returns null when the screen never settles, and still restores the list", async () => {
@@ -495,7 +537,7 @@ describe("isPartialList", () => {
     );
     expect(verdict).toBeNull();
     expect(swipes.calls).toHaveLength(2);
-    expect(swipes.calls[1]).toEqual([540, 720, 540, 1680]);
+    expect(swipes.calls[1]).toEqual([540, 740, 540, 1460]);
   });
 
   it("returns null when the container cannot be found after the swipe, and still restores", async () => {
