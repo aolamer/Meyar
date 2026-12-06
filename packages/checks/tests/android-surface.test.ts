@@ -442,6 +442,18 @@ describe("listIsPartial", () => {
     expectNoDisallowedCalls(device);
   });
 
+  it("is false without a swipe when the caller names every line and they end well inside the list", async () => {
+    const { device, surface } = rig(surfaceGraph);
+    await surface.open("meyardemo://list");
+    const row = await look(surface, { id: "row_a" });
+    const before = device.calls.length;
+    expect(await surface.listIsPartial(row.handleOf(0), [row.handleOf(0)])).toBe(false);
+    expect(device.calls.slice(before).some((call) => call.includes("swipe"))).toBe(false);
+    // The handles stay valid: nothing was sent to the device.
+    expect(await surface.facts(row.handleOf(0))).not.toBeNull();
+    expectNoDisallowedCalls(device);
+  });
+
   it("is false for a node that is in no list", async () => {
     const { device, surface } = rig(surfaceGraph);
     await surface.open("meyardemo://plain");

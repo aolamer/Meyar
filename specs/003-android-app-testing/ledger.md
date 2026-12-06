@@ -380,3 +380,18 @@ the SC-005 test (a copy of the pack with one new rule file and `platforms: [web,
   The test reads the flag from the config, so it also guards it.
 - Finding, not changed: `fixtures/android/journey/checkout.xml` shows items 100.00 and total 115.00 with no shipping, which is not the store's arithmetic; the journey tests assert only `checkout.vat`, so they do not notice.
 Gate: `android-rules`, `pack-load`, `platforms`, `rule-engine` and the demo store's `api-bugs` pass, and the golden web test is green (SC-006). T080 stays open until the emulator proof `rules.test.ts` has run on the pushed branch.
+
+## The first run on a real emulator found two engine defects the fake device could not show (2026-12-06)
+
+The first emulator proof (`first-result.test.ts`, GitHub Actions, `quick`) passed on the clean app (`checkout.vat` read 10.83, nothing ordered) and on the exit-2 case, and showed on the `wrong-vat` run (`checkout.vat` fail, measured 12.45)
+that the engine works end to end through the real `adb`. It also showed, on every run: the `checkout` step ended `failed (step_failed)`, `checkout.totals` and `checkout.prices-include-vat` ended `could_not_test (partial_list)`, and no photo was kept.
+Causes, found by reading the published output (the new step that pushes a failed proof's output to a branch is what made this possible) and the code:
+1. **A page that scrolls as a whole made every `many` element look partial.** The demo's checkout is one scrolling column; `listIsPartial` swiped it, saw the page move and called the list partial. The fix is a reading, not a relaxation:
+   `listEndsOnScreen` says a list is whole, without a swipe, only when the caller names all of its lines and below the lowest one there is room for another line of the same height and for a quarter of the container; a list that runs down to the
+   container's lower edge still gets the swipe. A caller that names no lines gets the old behaviour. The seam is `Surface.listIsPartial(handle, lines?)`; `resolve.ts` passes every matching node; the web says no, as before.
+   Two fixtures were not physically possible (a list with a large empty area below its last row, yet more rows after a swipe: a real device composes a row that fits), so `safety/screens/longcart.xml` now fills the container down to its edge; the surface
+   test that calls `listIsPartial` with one handle is unchanged.
+2. **The photos of a page were charged to the step's 30 s.** After a step the runner reads the page and then takes about ten outlined photos; on the CI emulator that is more than 30 s, so a step that had worked was recorded `failed`, the scenario stopped and
+   the photos were lost. The photos now run after the step, with the same limit of their own (never past the run's cap), and whatever they cannot finish is left out; a step is never failed for them. The 30 s limit for a step is unchanged.
+Tests: `listEndsOnScreen` (5, `android-screen`), a list that ends inside its container needs no swipe and keeps its handles (`android-surface`), slow and failing photos never fail a step (2, `android-runner`). Targeted gate: 27 Android files (559 tests) and 5 web e2e files
+(58 tests) and the web golden test pass. **Not known yet:** whether the emulator now passes `checkout.totals` and keeps the photo; the next push answers it.

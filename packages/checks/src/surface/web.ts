@@ -192,7 +192,7 @@ export class WebSurface implements Surface {
   }
 
   /** The web reads whole pages, so a list is never partial. */
-  async listIsPartial(_handle: Handle): Promise<boolean | null> {
+  async listIsPartial(_handle: Handle, _lines?: readonly Handle[]): Promise<boolean | null> {
     return false;
   }
 

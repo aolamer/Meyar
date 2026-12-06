@@ -78,6 +78,7 @@ function play(
     readonly map?: MeyarMap;
     readonly needsByPage?: ReadonlyMap<string, readonly string[]>;
     readonly stepLimitMs?: number;
+    readonly afterPage?: (page: string) => Promise<void>;
   },
 ): Promise<ScenarioOutcome> {
   return runScenario({
@@ -90,6 +91,7 @@ function play(
     deadline: Date.now() + 60_000,
     contact,
     ...(options.stepLimitMs === undefined ? {} : { stepLimitMs: options.stepLimitMs }),
+    ...(options.afterPage === undefined ? {} : { afterPage: options.afterPage }),
   });
 }
 
@@ -185,6 +187,44 @@ describe("the step limit", () => {
     await expect(AndroidSurface.prototype.open.call(surface, "meyardemo://home")).rejects.toThrow(
       "the surface is closed",
     );
+    expectNoDisallowedCalls(device);
+  });
+});
+
+describe("the photos taken after a step", () => {
+  it("never turn a step that worked into a failed one, however long they take", async () => {
+    const { device, surface } = rig();
+    const pages: string[] = [];
+    const outcome = await play("contact-phone", {
+      surface,
+      stepLimitMs: 100,
+      // A photo that never finishes: the step already succeeded and its readings are kept.
+      afterPage: (page) => {
+        pages.push(page);
+        return new Promise<void>(() => undefined);
+      },
+    });
+
+    expect(outcome.steps.map((step) => step.outcome)).toEqual(["done", "done"]);
+    expect(outcome.blocking).toBeNull();
+    expect(pages.length).toBeGreaterThan(0);
+    expect(outcome.observations.get("checkout")?.get("checkout.mobile")).toBeDefined();
+    expectNoDisallowedCalls(device);
+  });
+
+  it("are asked for after the page was read, once per step that reached a page, and an error in them is not the step's", async () => {
+    const { device, surface } = rig();
+    const pages: string[] = [];
+    const outcome = await play("contact-phone", {
+      surface,
+      afterPage: (page) => {
+        pages.push(page);
+        return Promise.reject(new Error("no photo"));
+      },
+    });
+
+    expect(outcome.steps.map((step) => step.outcome)).toEqual(["done", "done"]);
+    expect(pages).toEqual(["checkout", "checkout"]);
     expectNoDisallowedCalls(device);
   });
 });

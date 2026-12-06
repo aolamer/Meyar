@@ -4,6 +4,7 @@ import {
   type Clock,
   displayOf,
   isPartialList,
+  listEndsOnScreen,
   SnapshotSource,
   sameScreen,
   scrollables,
@@ -310,6 +311,62 @@ describe("scrollables and displayOf", () => {
   it("gives the root bounds, and null for an empty snapshot", () => {
     expect(displayOf(snapshotOf(dump(node())))).toEqual(FULL);
     expect(displayOf(snapshotOf('<hierarchy rotation="0"/>'))).toBeNull();
+  });
+});
+
+describe("listEndsOnScreen", () => {
+  /** A scrolling list in [0,200][1080,2000] with one line at each of the given [top, bottom] pairs. */
+  function listWith(lines: ReadonlyArray<readonly [number, number]>): Snapshot {
+    const rows = lines.map(([top, bottom]) =>
+      node({ text: "10.00", "resource-id": "line", bounds: `[0,${top}][1080,${bottom}]` }),
+    );
+    const list = node(
+      { scrollable: "true", "resource-id": "list", bounds: "[0,200][1080,2000]" },
+      rows,
+    );
+    return snapshotOf(dump(node({}, [list])));
+  }
+
+  function linesOf(snapshot: Snapshot): Snapshot["nodes"] {
+    return snapshot.nodes.filter((item) => item.resourceId === "line");
+  }
+
+  it("is true when the lines end with room for another line and a quarter of the container below them", () => {
+    const snapshot = listWith([
+      [300, 400],
+      [500, 600],
+    ]);
+    expect(listEndsOnScreen(snapshot, 1, linesOf(snapshot))).toBe(true);
+  });
+
+  it("is false when the last line runs down to the container's lower edge", () => {
+    const snapshot = listWith([
+      [300, 400],
+      [1900, 2000],
+    ]);
+    expect(listEndsOnScreen(snapshot, 1, linesOf(snapshot))).toBe(false);
+  });
+
+  it("is false when the room left is less than one more line, or less than a quarter of the container", () => {
+    const tall = listWith([[1500, 1900]]);
+    expect(listEndsOnScreen(tall, 1, linesOf(tall))).toBe(false);
+    const nearEdge = listWith([[1500, 1600]]);
+    expect(listEndsOnScreen(nearEdge, 1, linesOf(nearEdge))).toBe(false);
+  });
+
+  it("looks at the lowest line, not the first", () => {
+    const snapshot = listWith([
+      [1850, 1950],
+      [300, 400],
+    ]);
+    expect(listEndsOnScreen(snapshot, 1, linesOf(snapshot))).toBe(false);
+  });
+
+  it("cannot tell with no lines, a line with no height, or no container", () => {
+    const snapshot = listWith([[300, 300]]);
+    expect(listEndsOnScreen(snapshot, 1, [])).toBe(false);
+    expect(listEndsOnScreen(snapshot, 1, linesOf(snapshot))).toBe(false);
+    expect(listEndsOnScreen(snapshot, 99, linesOf(snapshot))).toBe(false);
   });
 });
 

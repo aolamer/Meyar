@@ -3,6 +3,12 @@
 <node text="45.00" resource-id="cart_line_price" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,300][1000,400]" />
 <node text="12.00" resource-id="cart_line_price" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,500][1000,600]" />
 <node text="30.00" resource-id="cart_line_price" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,700][1000,800]" />
+<node text="10.00" resource-id="cart_line_price" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,900][1000,1000]" />
+<node text="11.00" resource-id="cart_line_price" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,1100][1000,1200]" />
+<node text="12.00" resource-id="cart_line_price" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,1300][1000,1400]" />
+<node text="13.00" resource-id="cart_line_price" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,1500][1000,1600]" />
+<node text="14.00" resource-id="cart_line_price" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,1700][1000,1800]" />
+<node text="15.00" resource-id="cart_line_price" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,1900][1000,2000]" />
 </node>
 <node text="الإجمالي" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,2100][600,2160]" />
 <node text="45.00" resource-id="summary_total_value" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,2100][1000,2160]" />

@@ -8,7 +8,7 @@
 
 import { DumpError, descendants, hasArea, parseDump } from "./dump.js";
 import type { Adb } from "./types.js";
-import { AdbError, type Bounds, type Snapshot } from "./types.js";
+import { AdbError, type Bounds, type ScreenNode, type Snapshot } from "./types.js";
 
 export interface Clock {
   now(): number;
@@ -180,6 +180,30 @@ export function scrollables(snapshot: Snapshot, app: string): number[] {
     if (node.package === app && node.scrollable && hasArea(node.bounds)) out.push(node.order);
   }
   return out;
+}
+
+/**
+ * True when the lines of a list end well inside their container: below the last line there is room for at least one more
+ * line of the same height and for a quarter of the container. A line that existed would be on screen, so nothing is
+ * hidden and the list is whole without a swipe. A list that runs down to the container's lower edge is not decided
+ * here: only a swipe can tell whether more lines wait below it.
+ */
+export function listEndsOnScreen(
+  snapshot: Snapshot,
+  container: number,
+  lines: readonly ScreenNode[],
+): boolean {
+  const frame = snapshot.nodes[container]?.bounds;
+  const display = displayOf(snapshot);
+  if (frame === undefined || display === null || lines.length === 0) return false;
+  const edge = Math.min(frame.bottom, display.bottom);
+  const last = lines.reduce((lowest, line) =>
+    line.bounds.bottom > lowest.bounds.bottom ? line : lowest,
+  );
+  const height = last.bounds.bottom - last.bounds.top;
+  if (height <= 0) return false;
+  const room = edge - last.bounds.bottom;
+  return room >= height && room >= (frame.bottom - frame.top) / 4;
 }
 
 /** The text and resource id of every descendant of `container`, in order: what the list shows, not its node orders. */

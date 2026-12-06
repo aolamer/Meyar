@@ -26,6 +26,7 @@ import {
   type Clock,
   displayOf,
   isPartialList,
+  listEndsOnScreen,
   realClock,
   SnapshotSource,
   sameScreen,
@@ -371,13 +372,20 @@ export class AndroidSurface implements Surface {
    * Whether the list that holds the node has more lines than the screen shows. The list is swiped and swiped back; the
    * epoch is kept when the screen is the same as before, so the handles stay valid, and bumped when it is not.
    */
-  async listIsPartial(handle: Handle): Promise<boolean | null> {
+  async listIsPartial(handle: Handle, lines?: readonly Handle[]): Promise<boolean | null> {
     const found = this.#lookup(handle);
     if (found === null) return null;
     this.#assertOpen();
     this.#fieldLock = null;
     const container = nearestScrollable(found.snapshot, found.node, this.#app);
     if (container === null) return false;
+    // A list that ends well inside the container needs no swipe: a further line would be on the screen.
+    // Only when the caller names all the lines of the list: one line alone says nothing about the rest.
+    const nodes = (lines ?? []).flatMap((line) => {
+      const read = this.#lookup(line);
+      return read === null ? [] : [read.node];
+    });
+    if (nodes.length > 0 && listEndsOnScreen(found.snapshot, container, nodes)) return false;
     const before = found.snapshot;
     let verdict: boolean | null;
     try {

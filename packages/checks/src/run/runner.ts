@@ -488,7 +488,6 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
             observations.set(result.page, seen);
           }
           await observe(input, surface, result.page, observations);
-          await input.afterPage?.(result.page);
         }
       }
       return result;
@@ -510,6 +509,20 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
       continue;
     }
     if (result.ok) {
+      if (result.page !== null && input.afterPage !== undefined) {
+        // The photos are a courtesy and take their own time: a slow emulator must not turn a step that worked into a
+        // failed one. They get the same limit as a step, and what they cannot finish in it is left out.
+        const photosBy =
+          input.stepLimitMs === undefined
+            ? input.deadline
+            : Math.min(input.deadline, Date.now() + input.stepLimitMs);
+        if (photosBy > Date.now()) {
+          await withinDeadline(
+            Promise.resolve(input.afterPage(result.page)).catch(() => undefined),
+            photosBy,
+          );
+        }
+      }
       steps.push(
         record({
           outcome: "done",

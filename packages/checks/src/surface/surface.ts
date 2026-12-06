@@ -87,8 +87,10 @@ export interface Surface {
   /**
    * Whether the list that holds this node has more lines than the screen shows, so that a sum over the lines read
    * would be partial. Android only; the web reads whole pages, so it says no. Null when it cannot be told.
+   * `lines` are all the nodes the element was read from (the handle is one of them); a list that clearly ends on the
+   * screen is whole without a swipe.
    */
-  listIsPartial(handle: Handle): Promise<boolean | null>;
+  listIsPartial(handle: Handle, lines?: readonly Handle[]): Promise<boolean | null>;
   checkSafety(): Promise<SafetyReading>;
   photo(handle: Handle | null, saver: ScreenshotSaver): Promise<string | null>;
   outline(): Promise<OutlineItem[]>;
