@@ -14,7 +14,7 @@ decides a result. Meyar reads pages; it never pays and never places an order.
 ## Install
 
 ```
-/plugin marketplace add <owner>/meyar
+/plugin marketplace add aolamer/Meyar
 /plugin install meyar@meyar
 ```
 

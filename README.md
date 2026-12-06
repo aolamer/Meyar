@@ -71,7 +71,7 @@ Building the map by hand is slow. That is what the agent surfaces are for.
 
 | You use                        | Install                                                                     | What it does                                             |
 | ------------------------------ | --------------------------------------------------------------------------- | -------------------------------------------------------- |
-| **Claude Code**                | `/plugin marketplace add <owner>/meyar`, then `/plugin install meyar@meyar` | skills `/meyar:check` and `/meyar:new-pack`              |
+| **Claude Code**                | `/plugin marketplace add aolamer/Meyar`, then `/plugin install meyar@meyar` | skills `/meyar:check` and `/meyar:new-pack`              |
 | **Codex, OpenCode, agy**       | `npx meyar skill install` in your project                                   | the same skills, in `.agents/skills/`                    |
 | **Claude Desktop**             | `npm run mcpb`, then install `meyar.mcpb`                                   | Claude drives Meyar through nine tools, on your computer |
 | **Claude on the web, ChatGPT** | `npx meyar skill instructions claude-project` or `chatgpt`                  | paste mode: you run Meyar, the chat helps read it        |

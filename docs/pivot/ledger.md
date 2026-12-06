@@ -367,8 +367,10 @@ package is not on npm.
 
 **For the owner, as one list (step 12 and the walks that spend your usage or need your accounts):**
 
-1. Create the public repository and push; enable private vulnerability reporting (CONTRIBUTING points at it);
-   fill the `<owner>` in the README's plugin line; decide the git identity for public history.
+1. ~~Create the public repository and push~~ done 2026-12-06: <https://github.com/aolamer/Meyar>, `main` pushed,
+   and the `<owner>` in the plugin install lines is now `aolamer/Meyar`. Still yours: enable private vulnerability
+   reporting (CONTRIBUTING points at it), and decide the git identity for public history (all 42 commits are
+   `Amer <amer@ibrand>`, which GitHub does not link to `aolamer`; changing it now means a force-push).
 2. Watch the first CI run on Ubuntu and Windows (`.github/workflows/ci.yml`). It has never run. The Windows
    paths of `scripts/build-mcpb.mjs`, the symlink tests and the end-to-end tests are untested.
 3. Publish `meyar@0.1.0` to npm (the name returned 404 on 2026-12-06 and is not reserved). Run `npm run mcpb`
