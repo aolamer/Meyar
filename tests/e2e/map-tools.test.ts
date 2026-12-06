@@ -130,7 +130,7 @@ describe("meyar inspect and meyar map check", () => {
       "--scenarios",
       DEMO_SCENARIOS,
       "--scenario",
-      "checkout-vat",
+      "product-to-checkout",
       "--steps",
       "2",
     ]);

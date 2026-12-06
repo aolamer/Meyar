@@ -143,3 +143,32 @@ and its tests. That commit changes nothing under `packages/checks/src`. It sums 
   (`scripts/copy-packs.mjs` copies `packs/` into the package at build and pack time).
 - Research and monitor modes are recorded in the config and refused by `run` as coming soon. An audit
   permission is for the store at `target.url`: a run on another address is refused.
+
+## Step 7: scenario templates, proposals and approval
+
+- A pack may carry `scenarios/*.yaml` templates (FR-021): id, a title in Arabic and English, `applies_to`
+  (the same conditions as a rule), `slots` and steps. A step's `open` may hold `{slot}` blanks; a slot not
+  listed, or listed and unused, is a load error. The Saudi pack ships `product-to-checkout` and
+  `two-products-to-checkout`.
+- Blanks are filled from `slots` in `meyar.map.json` (paths on the store, for example `product:
+  /product/dates-sukkari`). Meyar never guesses a product path from a store: a template whose slot is missing
+  is listed with what it needs.
+- `meyar scenarios propose` selects the templates that fit the profile (at most 8), skips those with an
+  unavailable verb or a missing slot with the reason, and writes `meyar.scenarios.proposed.yaml`. A run never
+  reads that file and propose never touches `meyar.scenarios.yaml`.
+- `meyar scenarios approve [id...] [--from file] [--yes]` is the only command that edits the approved file.
+  It stamps a scenario with the day and a SHA-256 fingerprint of its id and steps (a new title does not
+  change it), keeps every other line and comment as written, asks about each scenario unless `--yes` or ids
+  are given, and never replaces an approved or changed scenario unless its id is named. Keep = answer yes,
+  remove = answer no or delete it from the proposal file, edit and add = edit the YAML before approving.
+- `meyar run`, `meyar inspect --scenario` and `meyar map check` refuse a scenario that is not approved or
+  that changed after approval, with exit 2 and before the store is opened. `meyar scenarios status` lists
+  each scenario with its state. Approval does not widen what a scenario may do: an approved step that leaves
+  the store is still refused by the safety layers (tested).
+- Known limit: when two approved scenarios both reach an element, the first scenario in the file supplies the
+  reading. Rules cannot yet choose a scenario; that would be an engine change, noted for step 9.
+- `--pack` now takes a bundled pack id in `inspect` and `map check` as well as `run`. In a checkout the
+  repository's `packs/` is used, never a stale copy under `packages/checks/packs`; an installed package uses
+  its own copy; a `packs/` folder in the developer's project is never used implicitly.
+- The demo store has a `meyar.config.yaml`, `slots` in its map and a scenarios file made by propose and
+  approve, with one scenario approved so each test run walks one journey.

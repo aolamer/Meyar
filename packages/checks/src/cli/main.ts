@@ -4,20 +4,14 @@ import path from "node:path";
 import readline from "node:readline";
 import { pathToFileURL } from "node:url";
 import { detectProject } from "../config/detect.js";
-import {
-  type Answers,
-  type Ask,
-  buildConfig,
-  interview,
-  type Preset,
-  renderConfig,
-} from "../config/init.js";
+import { type Answers, buildConfig, interview, type Preset, renderConfig } from "../config/init.js";
 import { FileError } from "../files.js";
 import { loadMap } from "../map/load.js";
+import { resolvePackReference } from "../pack/bundled.js";
 import { loadPack } from "../pack/load.js";
 import { PRODUCT_NAME } from "../product.js";
 import { runChecks } from "../run/run.js";
-import { loadScenarios } from "../run/scenario.js";
+import { loadApprovedScenarios } from "../run/scenario.js";
 import { checkMap, inspectStore } from "../run/tools.js";
 import { RunError } from "../scan/errors.js";
 import {
@@ -28,14 +22,11 @@ import {
   parseCommand,
 } from "./args.js";
 import { formatMapCheck, formatReport } from "./format.js";
+import type { Io } from "./io.js";
 import { resolveRun } from "./resolve.js";
+import { runScenarios } from "./scenarios.js";
 
-export interface Io {
-  readonly out: (text: string) => void;
-  readonly err: (text: string) => void;
-  /** Asks the developer one question; absent when nobody can answer. */
-  readonly ask?: Ask;
-}
+export type { Io } from "./io.js";
 
 function packageVersion(): string {
   const file = path.join(import.meta.dirname, "..", "..", "package.json");
@@ -55,9 +46,9 @@ async function inspect(args: InspectArgs, io: Io): Promise<number> {
     io.out(await inspectStore(common));
     return 0;
   }
-  const pack = loadPack(path.resolve(args.pack));
+  const pack = loadPack(resolvePackReference(args.pack));
   const map = loadMap(path.resolve(args.map));
-  const scenario = loadScenarios(path.resolve(args.scenarios)).find(
+  const scenario = loadApprovedScenarios(path.resolve(args.scenarios)).find(
     (candidate) => candidate.id === args.scenario,
   );
   if (scenario === undefined) {
@@ -74,9 +65,9 @@ async function inspect(args: InspectArgs, io: Io): Promise<number> {
 }
 
 async function mapCheck(args: MapCheckArgs, io: Io): Promise<number> {
-  const pack = loadPack(path.resolve(args.pack));
+  const pack = loadPack(resolvePackReference(args.pack));
   const map = loadMap(path.resolve(args.map));
-  const scenarios = loadScenarios(path.resolve(args.scenarios));
+  const scenarios = loadApprovedScenarios(path.resolve(args.scenarios));
   const checks = await checkMap({
     storeUrl: args.url,
     version: packageVersion(),
@@ -151,10 +142,11 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
     if (command.command === "inspect") return await inspect(command.args, io);
     if (command.command === "map-check") return await mapCheck(command.args, io);
     if (command.command === "init") return await init(command.args, io);
+    if (command.command === "scenarios") return await runScenarios(command.args, io);
     const { args } = command;
     const { url, pack, profile } = resolveRun(args);
     const map = loadMap(path.resolve(args.map));
-    const scenarios = loadScenarios(path.resolve(args.scenarios));
+    const scenarios = loadApprovedScenarios(path.resolve(args.scenarios));
     const report = await runChecks({
       storeUrl: url,
       pack,

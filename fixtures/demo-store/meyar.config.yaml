@@ -1,0 +1,11 @@
+# The profile of the demo store, as meyar init would write it. The address is left out because
+# the demo store starts on a free port each time.
+version: 1
+mode: builder
+countries: [SA]
+project:
+  business_type: store
+  customer_type: b2c
+languages: [ar, en]
+stage: pre_launch
+scope: all

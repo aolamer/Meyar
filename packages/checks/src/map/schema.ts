@@ -43,10 +43,24 @@ const AbsentElementSchema = z
 
 export const MapElementSchema = z.union([FoundElementSchema, AbsentElementSchema]);
 
+export const SLOT_NAME = /^[a-z][a-z0-9_]*$/u;
+
 export const MapFileSchema = z
   .object({
     version: z.literal(1),
     store: z.string().max(300).optional(),
+    /** Store-specific paths the scenario templates need, such as the page of one product. */
+    slots: z
+      .record(
+        z.string().regex(SLOT_NAME, { message: "a lower-case name such as product" }),
+        z
+          .string()
+          .regex(/^\/[^\s]*$/u, {
+            message: "a path on the store that starts with /, such as /product/dates",
+          })
+          .max(300),
+      )
+      .optional(),
     elements: z.record(ElementIdSchema, MapElementSchema),
   })
   .strict();

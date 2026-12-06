@@ -48,6 +48,22 @@ export interface InitArgs {
   readonly vatRegistered: boolean | null;
 }
 
+export interface ScenariosArgs {
+  readonly action: "propose" | "approve" | "status";
+  /** The scenarios to approve, by id; with none, every one that is waiting. */
+  readonly ids: readonly string[];
+  readonly config: string | null;
+  readonly pack: string | null;
+  readonly map: string;
+  readonly scenarios: string;
+  /** propose: where the proposal is written. */
+  readonly out: string | null;
+  /** approve: a proposal file to take scenarios from. */
+  readonly from: string | null;
+  readonly yes: boolean;
+  readonly json: boolean;
+}
+
 export interface InspectArgs extends CommonArgs {
   readonly scenario: string | null;
   readonly steps: number | null;
@@ -63,6 +79,7 @@ export type ParsedCommand =
   | { readonly command: "version" }
   | { readonly command: "run"; readonly args: RunArgs }
   | { readonly command: "init"; readonly args: InitArgs }
+  | { readonly command: "scenarios"; readonly args: ScenariosArgs }
   | { readonly command: "inspect"; readonly args: InspectArgs }
   | { readonly command: "map-check"; readonly args: MapCheckArgs }
   | { readonly command: "error"; readonly message: string };
@@ -74,6 +91,8 @@ const OPTIONS = {
   dir: { type: "string" },
   defaults: { type: "boolean" },
   force: { type: "boolean" },
+  from: { type: "string" },
+  yes: { type: "boolean" },
   "confirm-permission": { type: "boolean" },
   mode: { type: "string" },
   url: { type: "string" },
@@ -116,7 +135,9 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   const isMapCheck = first === "map" && rest[0] === "check";
   const command = isMapCheck ? "map-check" : first;
   const operands = isMapCheck ? rest.slice(1) : rest;
+  if (first === "scenarios") return parseScenarios(values, rest);
   if (command === "init") return parseInit(values, operands);
+  if (command === "scenarios") return parseScenarios(values, operands);
   if (command !== "run" && command !== "inspect" && command !== "map-check") {
     return fail("The command is not known. See meyar --help.");
   }
@@ -190,6 +211,40 @@ type ParsedValues = ReturnType<
   typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true; strict: true }>
 >["values"];
 
+const SCENARIO_ACTIONS = ["propose", "approve", "status"] as const;
+
+function parseScenarios(values: ParsedValues, operands: readonly string[]): ParsedCommand {
+  const [action, ...ids] = operands;
+  if (!(SCENARIO_ACTIONS as readonly (string | undefined)[]).includes(action)) {
+    return fail(`meyar scenarios takes one of: ${SCENARIO_ACTIONS.join(", ")}.`);
+  }
+  if (action !== "approve" && ids.length > 0) {
+    return fail(`meyar scenarios ${action} takes options only.`);
+  }
+  if (!ids.every((id) => /^[a-z][a-z0-9_-]*$/u.test(id))) {
+    return fail("A scenario id is lower-case words joined by hyphens.");
+  }
+  if (action !== "propose" && values.out !== undefined) return fail("--out goes with propose.");
+  if (action !== "approve" && (values.from !== undefined || values.yes === true)) {
+    return fail("--from and --yes go with approve.");
+  }
+  return {
+    command: "scenarios",
+    args: {
+      action: action as ScenariosArgs["action"],
+      ids,
+      config: values.config ?? null,
+      pack: values.pack ?? null,
+      map: values.map ?? "meyar.map.json",
+      scenarios: values.scenarios ?? "meyar.scenarios.yaml",
+      out: values.out ?? null,
+      from: values.from ?? null,
+      yes: values.yes === true,
+      json: values.json === true,
+    },
+  };
+}
+
 function parseInit(values: ParsedValues, operands: readonly string[]): ParsedCommand {
   if (operands.length > 0) return fail("meyar init takes options only. See meyar --help.");
   const mode = values.mode ?? null;
@@ -242,6 +297,7 @@ export const HELP_TEXT = `meyar - deterministic QA checks for web projects, star
 
 Usage:
   meyar init [options]                                write meyar.config.yaml after a few questions
+  meyar scenarios propose|approve|status [options]    choose the journeys a run walks, with your approval
   meyar run [<address>] [options]                     decide the rules that apply to the project
   meyar inspect <address> [options]                   outline a page, to build the store map
   meyar map check <address> --pack <folder> [options] check every mapped element, with photos
@@ -259,6 +315,13 @@ Run options:
   --stage <stage>       prototype, pre_launch or live; rules may weigh differently by stage
   --flag <name>         a fact about the project that rules depend on, repeatable
                         (for example vat_registered)
+
+Scenario options:
+  --from <file>         approve: take scenarios from a proposal file
+  --yes                 approve: approve every new or unapproved scenario without asking
+                        (a scenario that changed after approval needs its id named)
+  --out <file>          propose: where the proposal goes (default meyar.scenarios.proposed.yaml)
+  A run, meyar inspect --scenario and meyar map check refuse a scenario that is not approved.
 
 Init options (a given option is not asked about; --defaults asks nothing):
   --defaults            use what was detected and the defaults, without asking

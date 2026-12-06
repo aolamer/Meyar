@@ -4,15 +4,28 @@ import { DEFAULT_CONFIG_FILE, loadConfig, profileOf } from "../config/load.js";
 import type { ConfigFile } from "../config/schema.js";
 import { bundledPackIds, bundledPacksDir, resolvePackReference } from "../pack/bundled.js";
 import { type LoadedPack, loadPack } from "../pack/load.js";
-import { AVAILABLE_MODES, normalizeProfile, type Profile } from "../profile.js";
+import { AVAILABLE_MODES, normalizeProfile, type Profile, type Stage } from "../profile.js";
 import { RunError } from "../scan/errors.js";
-import type { RunArgs } from "./args.js";
+import type { RunArgs, ScenariosArgs } from "./args.js";
 
-export interface ResolvedRun {
-  readonly url: string;
+/** What the commands that need a pack and a profile take from the command line. */
+export interface ProjectOptions {
+  readonly config: string | null;
+  readonly pack: string | null;
+  readonly countries: readonly string[] | null;
+  readonly stage: Stage | null;
+  readonly flags: readonly string[];
+}
+
+export interface ResolvedProject {
+  readonly config: ConfigFile | null;
+  readonly configFile: string | null;
   readonly pack: LoadedPack;
   readonly profile: Profile;
-  readonly configFile: string | null;
+}
+
+export interface ResolvedRun extends ResolvedProject {
+  readonly url: string;
 }
 
 function hostOf(address: string): string | null {
@@ -24,7 +37,10 @@ function hostOf(address: string): string | null {
 }
 
 /** The config the run uses: the one named, or meyar.config.yaml in the current folder if there is one. */
-function findConfig(args: RunArgs, cwd: string): { file: string; config: ConfigFile } | null {
+function findConfig(
+  args: ProjectOptions,
+  cwd: string,
+): { file: string; config: ConfigFile } | null {
   if (args.config !== null) {
     const file = path.resolve(cwd, args.config);
     return { file, config: loadConfig(file) };
@@ -49,42 +65,27 @@ function chooseBundledPack(countries: readonly string[]): LoadedPack {
 }
 
 /**
- * Joins the command line and the config file into what a run needs. A command-line option beats
- * the config, and the config beats the pack's own countries. Nothing here opens a browser.
+ * Joins the command line and the config file into the pack and the profile a command needs. A
+ * command-line option beats the config, and the config beats the pack's own countries. Nothing
+ * here opens a browser.
  */
-export function resolveRun(args: RunArgs, cwd: string = process.cwd()): ResolvedRun {
-  const found = findConfig(args, cwd);
+export function resolveProject(
+  options: ProjectOptions,
+  cwd: string = process.cwd(),
+): ResolvedProject {
+  const found = findConfig(options, cwd);
   const config = found?.config ?? null;
-
   if (config !== null && !AVAILABLE_MODES.includes(config.mode)) {
     throw new RunError(
       "invalid_options",
-      `${config.mode} mode is coming soon. The config records it, and meyar run supports builder and audit.`,
+      `${config.mode} mode is coming soon. The config records it, and meyar supports builder and audit.`,
     );
   }
-  const url = args.url ?? config?.target?.url ?? null;
-  if (url === null) {
-    throw new RunError(
-      "invalid_options",
-      "Give the store address, or set target.url in the config.",
-    );
-  }
-  // The permission an audit config records is for one store, and a command-line address must be it.
-  if (config?.mode === "audit" && config.target?.environment !== "local") {
-    const allowed = config.target?.url === undefined ? null : hostOf(config.target.url);
-    if (allowed === null || hostOf(url) !== allowed) {
-      throw new RunError(
-        "invalid_options",
-        "The permission in the config is for the store at target.url. Run meyar init again to test another store.",
-      );
-    }
-  }
-
   const fromConfig = config === null ? null : profileOf(config);
-  const countries = args.countries ?? fromConfig?.countries ?? null;
+  const countries = options.countries ?? fromConfig?.countries ?? null;
   let pack: LoadedPack;
-  if (args.pack !== null) {
-    pack = loadPack(resolvePackReference(args.pack, cwd));
+  if (options.pack !== null) {
+    pack = loadPack(resolvePackReference(options.pack, cwd));
   } else if (config?.packs !== undefined && config.packs.length > 0) {
     if (config.packs.length > 1) {
       throw new RunError(
@@ -103,11 +104,10 @@ export function resolveRun(args: RunArgs, cwd: string = process.cwd()): Resolved
       "Give --pack <folder or id>, or --country, or run meyar init to write a config.",
     );
   }
-
   const profile = normalizeProfile({
     countries: countries ?? pack.countries,
-    stage: args.stage ?? fromConfig?.stage ?? null,
-    flags: [...(fromConfig?.flags ?? []), ...args.flags],
+    stage: options.stage ?? fromConfig?.stage ?? null,
+    flags: [...(fromConfig?.flags ?? []), ...options.flags],
     mode: fromConfig?.mode ?? null,
     businessType: fromConfig?.businessType ?? null,
     customerType: fromConfig?.customerType ?? null,
@@ -116,5 +116,31 @@ export function resolveRun(args: RunArgs, cwd: string = process.cwd()): Resolved
     environment: fromConfig?.environment ?? null,
     scope: fromConfig?.scope ?? null,
   });
-  return { url, pack, profile, configFile: found?.file ?? null };
+  return { config, configFile: found?.file ?? null, pack, profile };
 }
+
+/** The project, and the address a run opens: the command line's, or the config's. */
+export function resolveRun(args: RunArgs, cwd: string = process.cwd()): ResolvedRun {
+  const project = resolveProject(args, cwd);
+  const { config } = project;
+  const url = args.url ?? config?.target?.url ?? null;
+  if (url === null) {
+    throw new RunError(
+      "invalid_options",
+      "Give the store address, or set target.url in the config.",
+    );
+  }
+  // The permission an audit config records is for one store, and a command-line address must be it.
+  if (config?.mode === "audit" && config.target?.environment !== "local") {
+    const allowed = config.target?.url === undefined ? null : hostOf(config.target.url);
+    if (allowed === null || hostOf(url) !== allowed) {
+      throw new RunError(
+        "invalid_options",
+        "The permission in the config is for the store at target.url. Run meyar init again to test another store.",
+      );
+    }
+  }
+  return { ...project, url };
+}
+
+export type { ScenariosArgs };

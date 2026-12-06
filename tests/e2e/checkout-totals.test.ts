@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { startDemoStore } from "../../fixtures/demo-store/src/server.js";
 import { main } from "../../packages/checks/src/cli/main.js";
 import type { RunReport } from "../../packages/checks/src/run/types.js";
-import { resultOf } from "./helpers.js";
+import { approveAll, resultOf } from "./helpers.js";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const PACK = path.join(ROOT, "packs", "sa-commerce");
@@ -19,7 +19,7 @@ afterAll(() => {
 });
 
 /** Two products in the cart: the order summary has two price lines, which the items element sums. */
-function twoProducts(): string {
+async function twoProducts(): Promise<string> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "meyar-totals-"));
   scratch.push(dir);
   const file = path.join(dir, "meyar.scenarios.yaml");
@@ -41,6 +41,7 @@ scenarios:
       - checkout
 `,
   );
+  await approveAll(file);
   return file;
 }
 
@@ -103,7 +104,7 @@ describe("checkout.totals fails on its planted bug and passes on the clean store
 
   it("sums every price line when there are several", { timeout: TIMEOUT }, async () => {
     // 58.00 + 65.00 = 123.00 of items, 25.00 shipping.
-    const { report } = await run(clean.address, twoProducts());
+    const { report } = await run(clean.address, await twoProducts());
     const result = resultOf(report, "checkout.totals");
     expect(result?.status).toBe("pass");
     expect(result?.measured?.value).toBe(148);

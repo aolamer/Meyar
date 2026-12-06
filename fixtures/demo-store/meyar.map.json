@@ -1,6 +1,10 @@
 {
   "version": 1,
   "store": "demo store (npm run demo)",
+  "slots": {
+    "product": "/product/dates-sukkari",
+    "second_product": "/product/dates-medjool"
+  },
   "elements": {
     "product.add_to_cart": {
       "page": "product",

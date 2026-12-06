@@ -6,16 +6,18 @@ import { RunError } from "../scan/errors.js";
 const PACK_ID = /^[a-z][a-z0-9-]*$/u;
 
 /**
- * The folder that holds the rule packs shipped with Meyar. A published package carries its own copy
- * (copied from the repository's packs/ at build time); a checkout of the repository uses packs/.
+ * The folder that holds the rule packs shipped with Meyar. An installed package carries its own copy,
+ * made at build time from the repository's packs/. A checkout of the repository uses packs/ itself, so
+ * a copy left over from an earlier build can never hide the current packs. A folder named packs/ in the
+ * developer's own project is never used implicitly.
  */
 export function bundledPacksDir(): string | null {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const packageDir = path.resolve(here, "..", "..");
-  const candidates = [
-    path.join(packageDir, "packs"),
-    path.resolve(packageDir, "..", "..", "packs"),
-  ];
+  const installed = packageDir.split(path.sep).includes("node_modules");
+  const candidates = installed
+    ? [path.join(packageDir, "packs")]
+    : [path.resolve(packageDir, "..", "..", "packs"), path.join(packageDir, "packs")];
   return (
     candidates.find((dir) => fs.existsSync(path.join(dir, "sa-commerce", "pack.yaml"))) ?? null
   );

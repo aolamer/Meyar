@@ -3,6 +3,7 @@ import path from "node:path";
 import { type Expr, ExpressionError, namesIn, parseExpression } from "../expr/expr.js";
 import { FileError, type ParsedFile, parseStructured, validateFile } from "../files.js";
 import type { AppliesTo, Severity, Stage } from "../profile.js";
+import { loadTemplates, type ScenarioTemplate } from "../scenarios/template.js";
 import {
   type ElementDefinition,
   ElementsFileSchema,
@@ -10,6 +11,7 @@ import {
   PackFileSchema,
   type RuleFile,
   RuleFileSchema,
+  toAppliesTo,
 } from "./schema.js";
 
 export type ParsedExpect =
@@ -50,6 +52,8 @@ export interface LoadedPack {
   readonly constants: ReadonlyMap<string, number>;
   readonly elements: ReadonlyMap<string, ElementDefinition>;
   readonly rules: readonly LoadedRule[];
+  /** The journeys the pack can propose, from its scenarios/ folder. */
+  readonly templates: readonly ScenarioTemplate[];
 }
 
 function readText(file: string): string {
@@ -186,15 +190,7 @@ function loadRule(
     expect,
     severity: rule.severity,
     severityByStage: rule.severity_by_stage ?? {},
-    appliesTo: {
-      countries: rule.applies_to?.countries ?? null,
-      stages: rule.applies_to?.stages ?? null,
-      flags: rule.applies_to?.flags ?? null,
-      businessTypes: rule.applies_to?.business_types ?? null,
-      customerTypes: rule.applies_to?.customer_types ?? null,
-      languages: rule.applies_to?.languages ?? null,
-      paymentMethods: rule.applies_to?.payment_methods ?? null,
-    },
+    appliesTo: toAppliesTo(rule.applies_to),
     legal: rule.legal === true,
     source: rule.source ?? null,
   };
@@ -263,5 +259,6 @@ export function loadPack(dir: string): LoadedPack {
     constants,
     elements,
     rules,
+    templates: loadTemplates(dir),
   };
 }

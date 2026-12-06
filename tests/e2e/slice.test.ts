@@ -9,7 +9,7 @@ import { loadPack } from "../../packages/checks/src/pack/load.js";
 import { runChecks } from "../../packages/checks/src/run/run.js";
 import { loadScenarios } from "../../packages/checks/src/run/scenario.js";
 import type { RunReport } from "../../packages/checks/src/run/types.js";
-import { resultOf } from "./helpers.js";
+import { approveAll, resultOf } from "./helpers.js";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const PACK = path.join(ROOT, "packs", "sa-commerce");
@@ -287,6 +287,8 @@ describe("the thin slice on the demo store", () => {
       scenarios,
       `version: 1\nscenarios:\n  - id: leave\n    title: Leave the store\n    steps:\n      - open: ${clean.otherSite.address}/\n        page: elsewhere\n      - checkout\n`,
     );
+    // Approval is not permission to leave the store: the safety layers still refuse the step.
+    await approveAll(scenarios);
     const cli = await meyar(clean.address, { scenarios });
     const result = onlyResult(cli);
     expect(result.status).toBe("could_not_test");

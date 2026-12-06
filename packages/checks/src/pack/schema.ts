@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ElementIdSchema } from "../map/schema.js";
 import {
+  type AppliesTo,
   BUSINESS_TYPES,
   CUSTOMER_TYPES,
   FLAG_NAME,
@@ -100,7 +101,7 @@ const MeasureSchema = z.union([
   z.object({ element: ElementIdSchema, as: z.literal("present") }).strict(),
 ]);
 
-const AppliesToSchema = z
+export const AppliesToSchema = z
   .object({
     countries: z.array(CountryCode).min(1).optional(),
     stages: z.array(z.enum(STAGES)).min(1).optional(),
@@ -154,5 +155,19 @@ export const RuleFileSchema = z
 export type PackFile = z.infer<typeof PackFileSchema>;
 export type ElementDefinition = z.infer<typeof ElementDefinitionSchema>;
 export type RuleFile = z.infer<typeof RuleFileSchema>;
+export type AppliesToFile = z.infer<typeof AppliesToSchema>;
 export type NeedFile = z.infer<typeof NeedSchema>;
 export type MeasureFile = z.infer<typeof MeasureSchema>;
+
+/** The conditions a rule or a scenario template is limited by, from the file's form to the loaded one. */
+export function toAppliesTo(raw: AppliesToFile | undefined): AppliesTo {
+  return {
+    countries: raw?.countries ?? null,
+    stages: raw?.stages ?? null,
+    flags: raw?.flags ?? null,
+    businessTypes: raw?.business_types ?? null,
+    customerTypes: raw?.customer_types ?? null,
+    languages: raw?.languages ?? null,
+    paymentMethods: raw?.payment_methods ?? null,
+  };
+}
