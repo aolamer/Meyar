@@ -220,6 +220,34 @@ jobs:
           git push origin "HEAD:refs/heads/${BRANCH}"
           echo "::notice::Recording pushed to branch ${BRANCH}"
 
+      # The Actions log needs a sign-in to read, and so does an artifact. A failed proof is for the people who can fix it,
+      # so the end of its output goes to a new public branch, as a failed build's log does: test output, the backend's
+      # counters and the device log of an emulator that holds nothing but the demo app. Never an existing branch.
+      - name: Publish the output of a failed proof
+        if: ${{ !cancelled() && env.MEYAR_ANDROID_MODE != 'record' && steps.emulator.outcome == 'failure' && steps.emulator-retry.outcome != 'success' }}
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          if [ ! -f reports/android/proof-output.txt ]; then
+            echo "::notice::The proof left no output (the emulator did not come up); nothing to publish."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BRANCH="ci/android-proof-log-${RUN_ID}"
+          git switch -c "$BRANCH"
+          mkdir -p proof-log
+          tail -n 1500 reports/android/proof-output.txt > proof-log/proof-output.txt
+          for file in demo-stats.json; do
+            [ -f "reports/android/$file" ] && cp "reports/android/$file" "proof-log/$file"
+          done
+          [ -f reports/android/demo-backend.log ] && tail -n 200 reports/android/demo-backend.log > proof-log/demo-backend.log
+          [ -f reports/android/emulator-logcat.txt ] && tail -n 600 reports/android/emulator-logcat.txt > proof-log/emulator-logcat.txt
+          git add -f proof-log
+          git commit -m "ci: output of a failed Android proof (run ${RUN_ID})"
+          git push origin "HEAD:refs/heads/${BRANCH}"
+          echo "::notice::Proof output pushed to branch ${BRANCH}"
+
       # Uploaded even when a step failed, because the failure is what the report is for.
       - name: Upload the report folder
         if: always()

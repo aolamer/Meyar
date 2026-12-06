@@ -82,7 +82,11 @@ fi
 # A failed test must not skip the stats check below: an order placed by a failing run is the worst finding there is.
 TEST_STATUS=0
 if find tests/e2e/android -name '*.test.ts' 2>/dev/null | grep -q .; then
-  MEYAR_ANDROID=1 MEYAR_ANDROID_MODE="$MODE" npm run test:android || TEST_STATUS=$?
+  # The output is kept in the report folder, so a failed proof can be read without signing in to the Actions log.
+  set +e
+  MEYAR_ANDROID=1 MEYAR_ANDROID_MODE="$MODE" npm run test:android 2>&1 | tee "$REPORT_DIR/proof-output.txt"
+  TEST_STATUS=${PIPESTATUS[0]}
+  set -e
 else
   # vitest passes when it finds no test files, which would be a green that proves nothing about the rules.
   echo "::warning::tests/e2e/android has no test files: this run proved only that the app builds, installs and the backend answers."
