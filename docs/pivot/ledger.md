@@ -114,3 +114,7 @@ Where the new rules differ from the old check, on purpose:
   `checkout.prices-include-vat` and `checkout.vat-shown` rest on that guideline needs the Saudi
   compliance review (owner task, step 12); until then they are the old rule's claim, split in three.
 - One planted bug can fail two rules: `vat-on-top` also breaks `checkout.totals` once it exists.
+
+`checkout.totals` was added in its own commit as a YAML file, with the demo store's `wrong-totals` bug
+and its tests. That commit changes nothing under `packages/checks/src`. It sums several price lines
+(`tests/e2e/checkout-totals.test.ts`).

@@ -60,6 +60,7 @@ describe("the Saudi commerce pack", () => {
     expect(pack.constants.get("rate")).toBe(0.15);
     expect(pack.rules.map((rule) => rule.id)).toEqual([
       "checkout.prices-include-vat",
+      "checkout.totals",
       "checkout.vat-shown",
       "checkout.vat",
     ]);

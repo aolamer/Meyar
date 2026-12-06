@@ -482,6 +482,11 @@ function checkoutView(priced: PricedCart, switches: Switches): CheckoutView {
     const total = Math.round((priced.totalHalalas * (100 + VAT_PERCENT)) / 100);
     return { priced: { ...priced, totalHalalas: total }, vat: vatIncludedHalalas(total) };
   }
+  if (bugs.includes("wrong-totals")) {
+    // The total shown is five riyals more than the lines add up to; the VAT line follows it.
+    const total = priced.totalHalalas + 500;
+    return { priced: { ...priced, totalHalalas: total }, vat: vatIncludedHalalas(total) };
+  }
   if (bugs.includes("wrong-vat")) {
     return { priced, vat: wrongVatHalalas(priced.totalHalalas) };
   }

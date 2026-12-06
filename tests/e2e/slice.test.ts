@@ -141,8 +141,8 @@ describe("the thin slice on the demo store", () => {
     expect(result.reason).toBeNull();
     expect(result.measured?.value).toBe(12.45);
     expect(Number(result.expected?.value.toFixed(2))).toBe(10.83);
-    // The prices-include-vat rule still passes, and a blocker weighs the same: half the weight failed.
-    expect(cli.report?.score).toBe(50);
+    // Three blockers apply and one fails: 6 of 9 weight passed.
+    expect(cli.report?.score).toBe(67);
   });
 
   it("prints text with the measured and expected amounts and none of the store's own words", {
@@ -336,6 +336,7 @@ describe("the thin slice on the demo store", () => {
     expect(cli.report?.results.map((result) => result.ruleId)).toEqual([
       "checkout.prices-include-vat",
       "checkout.total-positive",
+      "checkout.totals",
       "checkout.vat-shown",
       "checkout.vat",
     ]);

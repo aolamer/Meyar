@@ -61,6 +61,7 @@ export interface Switches {
 // An id is added here only once its planted behaviour and its test exist.
 const implementedBugs: ReadonlySet<string> = new Set<string>([
   "wrong-vat",
+  "wrong-totals",
   "vat-on-top",
   "no-vat-line",
 ]);
