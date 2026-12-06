@@ -170,17 +170,18 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
   );
   /** What the shared code reads: the map's `elements`, which for an Android run are its Android entries. */
   const map = android ? androidMapView(options.map) : options.map;
+  // The options are checked before anything touches a device or the network.
+  const maxMinutes =
+    options.maxMinutes ?? (android ? DEFAULT_ANDROID_MAX_MINUTES : DEFAULT_MAX_MINUTES);
+  if (!Number.isFinite(maxMinutes) || maxMinutes <= 0 || maxMinutes > 120) {
+    throw new RunError("invalid_options", "The time cap must be between 0 and 120 minutes");
+  }
   // An Android run names its app, not an address: the preflight below is the first thing that touches the device.
   const preflight =
     android && options.android !== undefined ? await preflightAndroid(options.android) : null;
   const storeUrl = android
     ? new URL(`android-app://${options.android?.app ?? ""}`)
     : parseStoreUrl(options.storeUrl);
-  const maxMinutes =
-    options.maxMinutes ?? (android ? DEFAULT_ANDROID_MAX_MINUTES : DEFAULT_MAX_MINUTES);
-  if (!Number.isFinite(maxMinutes) || maxMinutes <= 0 || maxMinutes > 120) {
-    throw new RunError("invalid_options", "The time cap must be between 0 and 120 minutes");
-  }
   const generatedAt = new Date().toISOString();
   const deadline = Date.now() + maxMinutes * 60_000;
   const scope = android ? null : createSiteScope(storeUrl.origin);

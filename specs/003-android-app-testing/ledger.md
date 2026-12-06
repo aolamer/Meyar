@@ -341,3 +341,13 @@ and `text` the weakest, the Android flow, and the limits; a new `references/andr
 Gap found by the delegate and fixed: **`meyar inspect --platform android` failed on a project with no `meyar.map.json`,** but inspect is how a map starts. Android `inspect` now reads the map only when `--open` names a slot, and runs with an
 empty map when the file does not exist; `map-check` and `run` still need it (a test pins both). Targeted gate: android-outline, android-map-check, android-find, agent-surfaces, skills, mcp, docs, cli-android-tools,
 the web golden, and the MCP and map-tools e2e tests (180 passed). T069 stays open until the emulator proof `map.test.ts` (T063) exists and has run.
+
+## The time cap on the fake device (T085 fake part) (2026-12-06)
+
+`android-timecap.test.ts` (6 tests): the default cap is 15 minutes; a cap of 0, below 0 or above 120 is refused before the device is asked anything; the cap reached part-way through a journey ends the run with a report
+(`timedOut`, a `time_cap` step, `checkout.vat` and every other unfinished rule `could_not_test` / `time_cap`, nothing passes or fails without a measured value); `report.html`, `report.json` and the JUnit file are still written
+and the HTML says in both languages that the time cap ended the run early; and an adb call that never answers is given up at the cap, so the run returns in seconds instead of waiting for it. The per-call adb timeouts
+(30 s, and 60 s for a dump or a photo) are proven in `android-adb.test.ts`.
+Gap found and fixed: **the cap was validated after the preflight,** so a bad `--max-minutes` still listed devices and read the app's package first. The options are now checked before anything touches the device (`run.ts`; the web run is
+unchanged, and the e2e tests that call `runChecks` pass: golden, slice, config-run, report, static-layer, rule-groups, examples; 64 passed).
+The emulator half of T085 (`tests/e2e/android/time-cap.test.ts`) and the quick run of the whole suite are written with the other gated tests; T088 closes when they have run on the pushed branch.
