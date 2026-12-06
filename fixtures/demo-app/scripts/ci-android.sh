@@ -87,7 +87,8 @@ TEST_STATUS=0
 if find tests/e2e/android -name '*.test.ts' 2>/dev/null | grep -q .; then
   # The output is kept in the report folder, so a failed proof can be read without signing in to the Actions log.
   set +e
-  MEYAR_ANDROID=1 MEYAR_ANDROID_MODE="$MODE" npm run test:android 2>&1 | tee "$REPORT_DIR/proof-output.txt"
+  # MEYAR_DEBUG=1 makes the engine say, on the error output, why a step failed or a list was judged whole.
+  MEYAR_DEBUG=1 MEYAR_ANDROID=1 MEYAR_ANDROID_MODE="$MODE" npm run test:android 2>&1 | tee "$REPORT_DIR/proof-output.txt"
   TEST_STATUS=${PIPESTATUS[0]}
   set -e
 else

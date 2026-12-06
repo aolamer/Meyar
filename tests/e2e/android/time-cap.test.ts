@@ -34,9 +34,11 @@ describe("the time cap on the emulator", () => {
     const backend = await startBackend({ traps: ["slow-screen"] });
     backends.push(backend);
     const started = Date.now();
+    // Each checkout screen holds the run for the settle limit before it is called not settled, so one journey alone can end
+    // before a minute is up. All four run, and the cap ends the run in the middle of them.
     const report = await runDemo({
       backend,
-      journeys: ["product-to-checkout"],
+      journeys: ALL_JOURNEYS,
       maxMinutes: 1,
     });
     const seconds = (Date.now() - started) / 1000;

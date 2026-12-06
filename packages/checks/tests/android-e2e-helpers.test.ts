@@ -4,6 +4,8 @@ import {
   type Backend,
   committedMap,
   journeys,
+  pack,
+  packWithoutGuards,
   REPEATS,
   startBackend,
   withPort,
@@ -84,5 +86,19 @@ describe("the demo store as the test backend", () => {
   it("gives two runs two backends, so no run sees another's cart", async () => {
     const [one, two] = [await backend(), await backend()];
     expect(one.port).not.toBe(two.port);
+  });
+});
+
+describe("the pack without the guards of some actions", () => {
+  it("keeps the type and drops the roles and words of the named elements only", () => {
+    const real = pack.elements.get("cart.checkout");
+    expect(real?.label_any?.length).toBeGreaterThan(0);
+    const bare = packWithoutGuards(["cart.checkout"]);
+    expect(bare.elements.get("cart.checkout")).toEqual({ type: "action" });
+    expect(bare.elements.get("product.add_to_cart")).toEqual(
+      pack.elements.get("product.add_to_cart"),
+    );
+    expect(pack.elements.get("cart.checkout")).toBe(real);
+    expect(bare.rules).toBe(pack.rules);
   });
 });

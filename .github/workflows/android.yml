@@ -238,7 +238,7 @@ jobs:
           BRANCH="ci/android-proof-log-${RUN_ID}"
           git switch -c "$BRANCH"
           mkdir -p proof-log
-          tail -n 1500 reports/android/proof-output.txt > proof-log/proof-output.txt
+          tail -n 4000 reports/android/proof-output.txt > proof-log/proof-output.txt
           for file in demo-stats.json; do
             [ -f "reports/android/$file" ] && cp "reports/android/$file" "proof-log/$file"
           done

@@ -1,4 +1,5 @@
 import type { ScreenshotSaver } from "../browser/screenshot.js";
+import { debugLog } from "../debug.js";
 import type { OutlineItem } from "../map/inspect.js";
 import type { AndroidFind } from "../map/schema.js";
 import type { ElementFacts } from "../safety/gate.js";
@@ -378,14 +379,24 @@ export class AndroidSurface implements Surface {
     this.#assertOpen();
     this.#fieldLock = null;
     const container = nearestScrollable(found.snapshot, found.node, this.#app);
-    if (container === null) return false;
+    if (container === null) {
+      debugLog(
+        "listIsPartial: the node has no scrollable container, so the list is taken as whole",
+      );
+      return false;
+    }
     // A list that ends well inside the container needs no swipe: a further line would be on the screen.
     // Only when the caller names all the lines of the list: one line alone says nothing about the rest.
     const nodes = (lines ?? []).flatMap((line) => {
       const read = this.#lookup(line);
       return read === null ? [] : [read.node];
     });
-    if (nodes.length > 0 && listEndsOnScreen(found.snapshot, container, nodes)) return false;
+    const frame = found.snapshot.nodes[container];
+    const ends = nodes.length > 0 && listEndsOnScreen(found.snapshot, container, nodes);
+    debugLog(
+      `listIsPartial: container ${frame?.className ?? "?"} ${frame?.resourceId ?? ""} ${JSON.stringify(frame?.bounds)}, ${nodes.length} lines, last line bottom ${Math.max(0, ...nodes.map((node) => node.bounds.bottom))}, ends on screen ${ends}`,
+    );
+    if (ends) return false;
     const before = found.snapshot;
     let verdict: boolean | null;
     try {
@@ -406,6 +417,7 @@ export class AndroidSurface implements Surface {
       after = null;
     }
     if (after === null || !sameScreen(before, after)) this.#input(false);
+    debugLog(`listIsPartial: the swipe test says ${String(verdict)}`);
     return verdict;
   }
 

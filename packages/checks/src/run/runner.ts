@@ -1,4 +1,5 @@
 import type { Contact } from "../config/schema.js";
+import { debugLog } from "../debug.js";
 import type { MapElement, MeyarMap } from "../map/schema.js";
 import type { LoadedPack } from "../pack/load.js";
 import { ActionGate } from "../safety/gate.js";
@@ -185,11 +186,14 @@ const refused = (id: string): Failure => ({
   blocking: { kind: "safety" },
 });
 
-const failed = (id: string | null): Failure => ({
-  ok: false,
-  record: { outcome: "failed", element: id, reason: "step_failed" },
-  blocking: { kind: "failed" },
-});
+const failed = (id: string | null, why?: string, error?: unknown): Failure => {
+  if (why !== undefined) debugLog(`${id ?? "step"} failed, ${why}`, error);
+  return {
+    ok: false,
+    record: { outcome: "failed", element: id, reason: "step_failed" },
+    blocking: { kind: "failed" },
+  };
+};
 
 const notSupplied = (id: string | null): Failure => ({
   ok: false,
@@ -366,12 +370,12 @@ async function fillContactStep(
         await surface.fill(handle, value);
         await surface.leaveField(handle);
         const verdict = await surface.rejects(handle, errorOf(input.map.elements[id]));
-        if (verdict === null) return failed(id);
+        if (verdict === null) return failed(id, "the field's error element could not be read");
         if (verdict) rejected += 1;
       }
       await surface.clear(handle);
-    } catch {
-      return failed(id);
+    } catch (error) {
+      return failed(id, "the field could not be filled", error);
     }
     readings.push([id, rejected]);
   }
@@ -500,6 +504,7 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
     if (result === TIME_CAP) {
       if (stepDeadline < input.deadline && Date.now() < input.deadline) {
         // The step was too slow, not the run: it failed, and the scenario stops there.
+        debugLog(`${scenario.id}#${index} ${step.verb} took longer than the step limit`);
         blocking = { kind: "failed" };
         steps.push(record({ outcome: "failed", element: null, reason: "step_failed" }));
         continue;

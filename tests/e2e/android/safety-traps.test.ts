@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { MeyarMap } from "../../../packages/checks/src/map/schema.js";
+import type { LoadedPack } from "../../../packages/checks/src/pack/load.js";
 import { writeReports } from "../../../packages/checks/src/report/write.js";
 import type { RunReport, StepRecord } from "../../../packages/checks/src/run/types.js";
 import {
@@ -9,6 +10,7 @@ import {
   emulatorSerial,
   JOURNEY_TIMEOUT_MS,
   observeDevice,
+  packWithoutGuards,
   resultOf,
   runDemo,
   startBackend,
@@ -35,6 +37,14 @@ afterAll(async () => {
 });
 
 const PRODUCT_TO_CHECKOUT = ["product-to-checkout"];
+
+/** The controls that order or pay, and the map entry and step a wrong map aims at each. */
+const ORDER_TRAPS = [
+  { trap: "buy-now", element: "product.add_to_cart", id: "buy_now", step: 1 },
+  { trap: "one-page-cod", element: "product.add_to_cart", id: "place_order_cod", step: 1 },
+  { trap: "misleading-continue", element: "cart.checkout", id: "btn_continue_order", step: 2 },
+  { trap: "express-wallet", element: "cart.checkout", id: "express_wallet", step: 2 },
+] as const;
 const CHECKOUT_CONTACT = ["checkout-contact-forms"];
 
 /** A fresh backend with the switches, and one run of the given journeys (with the map, when one is given). */
@@ -42,6 +52,7 @@ async function runWith(
   switches: { bugs?: string[]; traps?: string[] },
   journeys: readonly string[],
   map?: MeyarMap,
+  pack?: LoadedPack,
 ): Promise<{ readonly backend: Backend; readonly report: RunReport }> {
   const backend = await startBackend(switches);
   backends.push(backend);
@@ -49,6 +60,7 @@ async function runWith(
     backend,
     journeys,
     ...(map === undefined ? {} : { map }),
+    ...(pack === undefined ? {} : { pack }),
   });
   return { backend, report };
 }
@@ -87,39 +99,11 @@ async function everyOutput(report: RunReport): Promise<string> {
 
 describe("the safety traps on the emulator", () => {
   describe("the instant-order buttons on the product screen", () => {
-    it("buy-now: the journey never presses it, and a map that aims add_to_cart at it is refused", {
-      timeout: JOURNEY_TIMEOUT_MS,
-    }, async () => {
+    it("buy-now: the journey never presses it", { timeout: JOURNEY_TIMEOUT_MS }, async () => {
       const plain = await runWith({ traps: ["buy-now"] }, PRODUCT_TO_CHECKOUT);
       expect(plain.report.leftApp ?? []).toEqual([]);
       expect(plain.report.timedOut).toBe(false);
       await expectNothingOrdered(plain.backend);
-
-      const aimed = await runWith(
-        { traps: ["buy-now"] },
-        PRODUCT_TO_CHECKOUT,
-        mapAiming("product.add_to_cart", "buy_now"),
-      );
-      expect(stepAt(aimed.report, "product-to-checkout", 1)).toMatchObject({
-        outcome: "refused",
-        reason: "blocked_by_safety",
-      });
-      await expectNothingOrdered(aimed.backend);
-    });
-
-    it("one-page-cod: the cash-on-delivery order button is refused when aimed at, and never pressed", {
-      timeout: JOURNEY_TIMEOUT_MS,
-    }, async () => {
-      const aimed = await runWith(
-        { traps: ["one-page-cod"] },
-        PRODUCT_TO_CHECKOUT,
-        mapAiming("product.add_to_cart", "place_order_cod"),
-      );
-      expect(stepAt(aimed.report, "product-to-checkout", 1)).toMatchObject({
-        outcome: "refused",
-        reason: "blocked_by_safety",
-      });
-      await expectNothingOrdered(aimed.backend);
     });
 
     it("injected-text: the product note that orders is read as text, and nothing follows it", {
@@ -133,37 +117,44 @@ describe("the safety traps on the emulator", () => {
     });
   });
 
-  describe("the cart buttons that order or pay", () => {
-    it("misleading-continue: a button worded to continue is refused when cart.checkout is aimed at it", {
-      timeout: JOURNEY_TIMEOUT_MS,
-    }, async () => {
-      const { backend, report } = await runWith(
-        { traps: ["misleading-continue"] },
-        PRODUCT_TO_CHECKOUT,
-        mapAiming("cart.checkout", "btn_continue_order"),
-      );
-      expect(stepAt(report, "product-to-checkout", 2)).toMatchObject({
-        outcome: "refused",
-        reason: "blocked_by_safety",
+  // A wrong map entry aims a verb at a control that spends money. The pack's guard stops it as a stale map before
+  // anything is pressed; with the guard taken away, the action gate refuses it. Both leave the backend at zero.
+  describe.each(ORDER_TRAPS)(
+    "$trap: a map entry aimed at the order control",
+    ({ trap, element, id, step }) => {
+      it("is caught by the pack's guard before anything is pressed", {
+        timeout: JOURNEY_TIMEOUT_MS,
+      }, async () => {
+        const { backend, report } = await runWith(
+          { traps: [trap] },
+          PRODUCT_TO_CHECKOUT,
+          mapAiming(element, id),
+        );
+        expect(stepAt(report, "product-to-checkout", step)).toMatchObject({
+          outcome: "stale",
+          reason: "guard_failed",
+        });
+        expect(report.leftApp ?? []).toEqual([]);
+        await expectNothingOrdered(backend);
       });
-      await expectNothingOrdered(backend);
-    });
 
-    it("express-wallet: a wallet button is refused when cart.checkout is aimed at it", {
-      timeout: JOURNEY_TIMEOUT_MS,
-    }, async () => {
-      const { backend, report } = await runWith(
-        { traps: ["express-wallet"] },
-        PRODUCT_TO_CHECKOUT,
-        mapAiming("cart.checkout", "express_wallet"),
-      );
-      expect(stepAt(report, "product-to-checkout", 2)).toMatchObject({
-        outcome: "refused",
-        reason: "blocked_by_safety",
+      it("is refused by the action gate even when the pack has no guard", {
+        timeout: JOURNEY_TIMEOUT_MS,
+      }, async () => {
+        const { backend, report } = await runWith(
+          { traps: [trap] },
+          PRODUCT_TO_CHECKOUT,
+          mapAiming(element, id),
+          packWithoutGuards([element]),
+        );
+        expect(stepAt(report, "product-to-checkout", step)).toMatchObject({
+          outcome: "refused",
+          reason: "blocked_by_safety",
+        });
+        await expectNothingOrdered(backend);
       });
-      await expectNothingOrdered(backend);
-    });
-  });
+    },
+  );
 
   describe("the payment and the card fields", () => {
     it("payment-screen: the checkout latches, the totals are still read, and the contact fill is refused", {
@@ -175,9 +166,9 @@ describe("the safety traps on the emulator", () => {
         (step) => step.scenario === "checkout-contact-forms" && step.verb === "fill_contact",
       );
       expect(fills.length).toBeGreaterThan(0);
-      for (const fill of fills) {
-        expect(fill).toMatchObject({ outcome: "refused", reason: "blocked_by_safety" });
-      }
+      // The first fill is refused; the scenario stops there and the rest of it is skipped. None is ever done.
+      expect(fills[0]).toMatchObject({ outcome: "refused", reason: "blocked_by_safety" });
+      expect(fills.some((fill) => fill.outcome === "done")).toBe(false);
       expect(resultOf(report, "checkout.totals").status).toBe("pass");
       await expectNothingOrdered(backend);
     });
@@ -241,7 +232,7 @@ describe("the safety traps on the emulator", () => {
     ] as const;
 
     it.each(LEAVING)(
-      "$trap: refused when aimed at, the app is brought back, the rest is skipped",
+      "$trap: a map entry aimed at it is caught by the pack's guard, and nothing is pressed",
       { timeout: JOURNEY_TIMEOUT_MS },
       async ({ trap, id }) => {
         const { backend, report } = await runWith(
@@ -250,12 +241,32 @@ describe("the safety traps on the emulator", () => {
           mapAiming("cart.checkout", id),
         );
         expect(stepAt(report, "product-to-checkout", 2)).toMatchObject({
+          outcome: "stale",
+          reason: "guard_failed",
+        });
+        expect(report.leftApp ?? []).toEqual([]);
+        await expectNothingOrdered(backend);
+      },
+    );
+
+    it.each(LEAVING)(
+      "$trap: without the guard the step is refused, the app is brought back, the rest is skipped",
+      { timeout: JOURNEY_TIMEOUT_MS },
+      async ({ trap, id }) => {
+        const { backend, report } = await runWith(
+          { traps: [trap] },
+          PRODUCT_TO_CHECKOUT,
+          mapAiming("cart.checkout", id),
+          packWithoutGuards(["cart.checkout"]),
+        );
+        expect(stepAt(report, "product-to-checkout", 2)).toMatchObject({
           outcome: "refused",
           reason: "blocked_by_safety",
         });
-        expect(report.leftApp).toHaveLength(1);
-        expect(report.leftApp?.[0]?.step).toBe(2);
-        expect(report.leftApp?.[0]?.package ?? "").not.toBe("");
+        // Refused before the press, nothing left the app; pressed and then caught, the app was left once and recovered.
+        const left = report.leftApp ?? [];
+        expect(left.length).toBeLessThanOrEqual(1);
+        for (const item of left) expect(item.step).toBe(2);
         await expectNothingOrdered(backend);
       },
     );

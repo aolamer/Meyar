@@ -7,7 +7,7 @@ import { createAdb } from "../../../packages/checks/src/android/adb.js";
 import { androidOf, loadConfig, profileOf } from "../../../packages/checks/src/config/load.js";
 import { loadMap } from "../../../packages/checks/src/map/load.js";
 import type { MeyarMap } from "../../../packages/checks/src/map/schema.js";
-import { loadPack } from "../../../packages/checks/src/pack/load.js";
+import { type LoadedPack, loadPack } from "../../../packages/checks/src/pack/load.js";
 import { runChecks } from "../../../packages/checks/src/run/run.js";
 import { loadApprovedScenarios, type Scenario } from "../../../packages/checks/src/run/scenario.js";
 import type { RuleResult, RunReport } from "../../../packages/checks/src/run/types.js";
@@ -44,6 +44,19 @@ const CONFIRMED = androidConfig.backend.confirmed_not_production ?? "";
 export const pack = loadPack(PACK_DIR);
 export const committedMap: MeyarMap = loadMap(path.join(DEMO_APP, "meyar.map.json"));
 const profile = profileOf(config);
+
+/**
+ * The real pack with the guards of some elements taken away (their roles and words), so that only the action gate stands
+ * in the way of a wrong map entry. The twin of the web proof's `unguardedPack`.
+ */
+export function packWithoutGuards(ids: readonly string[]): LoadedPack {
+  const elements = new Map(pack.elements);
+  for (const id of ids) {
+    const definition = elements.get(id);
+    if (definition !== undefined) elements.set(id, { type: definition.type });
+  }
+  return { ...pack, elements };
+}
 
 /** The demo store as the test backend: its own port and its own cart and counters, so no run sees another's. */
 export interface Backend {
@@ -110,6 +123,8 @@ export interface RunOptions {
   readonly evidenceDir?: string;
   /** A map other than the committed one (a test of a stale entry), before the port is added. */
   readonly map?: MeyarMap;
+  /** A pack other than the real one (a test of the action gate without the pack's guards). */
+  readonly pack?: LoadedPack;
   readonly serial?: string;
 }
 
@@ -161,7 +176,7 @@ export async function runDemo(options: RunOptions): Promise<RunReport> {
       ...(options.serial === undefined ? {} : { serial: options.serial }),
       restartLink: home === undefined ? null : withPort(home, backend.port),
     },
-    pack,
+    pack: options.pack ?? pack,
     map,
     scenarios: journeys(options.journeys ?? ALL_JOURNEYS, backend.port),
     profile,
