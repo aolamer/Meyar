@@ -47,6 +47,7 @@ npm run typecheck && npm run lint && npm test
 | `packages/checks`                    | الأداة (اسمها في npm هو `meyar`): المحرّك وطبقات الأمان وسطر الأوامر والتقارير |
 | `packs/`                             | حزم القواعد: `pack.yaml` و`elements.yaml` و`rules/` و`scenarios/`          |
 | `fixtures/demo-store`                | متجر عربي فيه عيوب وفخاخ مزروعة، وهو مرجع الاختبار                          |
+| `fixtures/demo-app`                  | تطبيق أندرويد التجريبي: متجر عربي، ونسخة سليمة وعيوب مزروعة يقدّمها خادمه   |
 | `plugins/meyar` و`.claude-plugin`    | إضافة Claude Code ومهاراتها، وهي ما تشترك فيه كل واجهات الوكلاء             |
 | `agents/` و`mcpb/`                   | تعليمات وضع اللصق، وامتداد Claude Desktop                                  |
 | `tests/e2e`                          | الاختبارات التي تشغّل معيار على المتجر التجريبي                              |
@@ -63,6 +64,44 @@ npm run typecheck && npm run lint && npm test
 4. **عناوين بالعربية وبالإنجليزية.** إن كنت لا تقرأ العربية فاذكر ذلك في طلب الدمج ليراجع النص قارئ عربي. لا تترجم
    الصياغة القانونية آليًا.
 5. **أن تنجح** `npm run typecheck` و`npm run lint` و`npm test`.
+
+## أندرويد
+
+لجزء أندرويد عرض تجريبي خاص به: `fixtures/demo-app`، وهو تطبيق متجر عربي صغير في ملف APK واحد، يتصل بواجهة JSON
+للمتجر التجريبي (`fixtures/demo-store/src/api/`). العيوب المزروعة والفخاخ مفاتيح يقدّمها الخادم وقت التشغيل، ويقرؤها
+التطبيق عند بدئه، فيكفي ملف APK واحد لكل الحالات.
+
+لبناء التطبيق التجريبي وتشغيله على محاكٍ شغّلته أنت (تحتاج إلى JDK 17 وحزمة أندرويد SDK، وغلاف Gradle مُضاف إلى المستودع):
+
+```bash
+cd fixtures/demo-app && ./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk   # على المحاكي
+npm run demo -- --bugs wrong-vat                           # الخادم، على 127.0.0.1:4100
+```
+
+لإضافة قاعدة لأندرويد:
+
+1. **القاعدة**: ملف YAML في `packs/sa-commerce/rules/` فيه `platforms: [web, android]` داخل `applies_to`، أو
+   `[android]` لقاعدة لا تنطبق إلا على التطبيق. عناصرها مشتركة مع الويب، أما مكانها على شاشات التطبيق فيُكتب في الجزء
+   الخاص بأندرويد من `fixtures/demo-app/meyar.map.json`. ولا تحتاج إلى تغيير في المحرّك.
+2. **العيب المزروع**: مفتاح يقدّمه خادم المتجر التجريبي (`fixtures/demo-store/src/api/`)، أو تغيير في التطبيق نفسه
+   (`fixtures/demo-app/app/src/main/kotlin/dev/meyar/demo/store/`) حين يكون التطبيق هو ما تقرؤه القاعدة، كمفتاح
+   `ltr-layout`. أضفه إلى جدول العيوب في `specs/003-android-app-testing/contracts/demo-app.md`، القسم 4.
+3. **النسخة السليمة**: التطبيق بلا أي مفتاح مفعّل يجب أن تجتازه القاعدة.
+4. **فخ، إن كانت القاعدة حدًّا للأمان**: مفتاح يضع الشيء الخطير على شاشة، والرفض الذي يجب أن يحدث، ويُكتبان في القسم 5
+   من العقد نفسه.
+5. **الإثبات**: حالة في `tests/e2e/android/` تعمل على محاكٍ عبر `npm run test:android`، واختبار في
+   `packages/checks/tests/` حيثما لا يحتاج إلى محاكٍ.
+6. **الفحوص**: `npx meyar pack check packs/sa-commerce`، ثم `npm run typecheck` و`npm run lint` و`npm test`.
+
+المخرجات الحقيقية التي طبعها أندرويد من محاكٍ موجودة في `fixtures/demo-app/recorded/`، ويحلّلها الاختبار
+`packages/checks/tests/android-recorded.test.ts`. تغيّر صيغة ما يُبلغ به أندرويد يجب أن يُفشل ذلك الاختبار. لا
+تعدّل تسجيلًا بيدك كي تنجح الاختبارات. ولتسجيله من جديد ادفع وسمًا باسم `android-record-<n>`، أو شغّل سير العمل
+`android` في وضع `record`، ثم انسخ فرع التسجيل إلى `fixtures/demo-app/recorded/` كما هو دون تغيير.
+
+إلى أن تُبنى آخر مهمة في `specs/003-android-app-testing` يستطيع وكيل بناءها، لا تُشغَّل البوابة الكاملة ولا يُدمج شيء
+في `main` ولا يُنشر. تُغلق كل مهمة باختباراتها المستهدفة وتُودَع على فرع المواصفة وتُدفع. وهذه قاعدة صاحب المشروع
+الدائمة.
 
 ## ما لا يجوز لأي تغيير أن يفعله
 

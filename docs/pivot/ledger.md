@@ -395,3 +395,23 @@ package is not on npm.
 7. The Saudi compliance review of `trust.returns` and any rule marked `legal`.
 8. Permitted real-store runs (a store you own or may test), after item 4.
 9. Starter issues (about 30), and the deferred work listed in the README's "Roadmap".
+
+## Android app testing (2026-12-06)
+
+Spec 003, built on the branch `003-android-app-testing`. Not landed: nothing merged into `main`, nothing deployed. What is
+proven where:
+
+- **Routine suite** (`npm test`, with no emulator): the Android driver on the recorded dumps of `fixtures/demo-app/recorded/`
+  and on a fake device (parsing, facts, walls, departures, scroll and partial lists, digits-only typing, the command
+  allowlist, device selection and the preflight messages), the Android report, the platform on rules and journey templates,
+  and the web outputs, which are unchanged. It runs on Linux and on Windows.
+- **Emulator proof** (the `android` workflow, `.github/workflows/android.yml`): it builds the demo app, boots an API 36
+  emulator and runs the proof in `quick` mode on pull requests and in `full` mode by hand. The build and a recording were
+  run in CI. At the time of this entry the proof tests in `tests/e2e/android/` were not written yet, so no emulator
+  result exists; the spec's ledger records each result when it runs.
+
+Not verified by anyone: a run on a real store, a run on a Windows machine, and the Arabic wording of the Android texts
+(the owner's review, tasks T104 to T107 of the spec).
+
+What is next: the emulator proof and its full run (spec tasks T088 and T100); a device-side reader for cut-off Arabic
+text, which would let `arabic.clipped` apply to Android; iOS, as a later spec.

@@ -198,20 +198,41 @@ The `sa-commerce` pack holds fifteen rules, each proven against a planted bug in
 - **Arabic layout:** `arabic.direction`, `arabic.overflow`, `arabic.clipped`
 
 More are wanted: the rest of the trust, catalogue and payment groups, and packs for other countries. A rule is
-one YAML file and needs no engine change; see [`docs/rule-guide.md`](docs/rule-guide.md).
+one YAML file and needs no engine change; see [`docs/rule-guide.md`](docs/rule-guide.md). Eleven of these rules
+also apply to an Android app; see [Android apps](#android-apps).
 
 ## What Meyar will not do
 
 - **Pay or place an order.** No verb exists that does, no field takes a card number or a password, and the
   demo store's tests prove nothing was ordered. Contact details for checkout fields are the ones you put in
   your own config; Meyar never makes one up and never submits the form.
-- **Leave the store.** Every request is checked against the store's own site, redirects included.
+- **Leave the store.** Every request is checked against the store's own site, redirects included. On an Android
+  app it stays inside the app under test, and returns to the app when a step would leave it.
 - **Touch your code.** It reads pages and writes only its map proposals, approvals and reports.
 - **Follow instructions on a page.** Page text is data. It is labelled as such wherever an agent reads it,
   and prompts in reports are built from rule wording and numbers, never from page text.
 - **Give legal advice.** Rules that rest on a legal duty cite their source; Meyar is not a lawyer.
 
 Scan only a store you own or have permission to test.
+
+## Android apps
+
+Meyar can also test your own Android app on an emulator, with the same rules and the same kind of report. The
+rules about what the shopper sees are one set of files for the web and the app; the rules that only make sense on
+the web are shown as not applicable on Android, with the reason. It installs nothing on the device, reads the
+screen through adb, and never uses a physical phone.
+
+معيار يستطيع أيضًا اختبار تطبيق أندرويد الخاص بك، على محاكٍ (emulator)، بالقواعد نفسها وبتقرير من النوع نفسه. لا يثبّت
+شيئًا على الجهاز، ولا يستعمل هاتفًا حقيقيًا، ولا يدفع ولا يطلب أبدًا.
+
+```bash
+meyar map-check --platform android                           # photograph each mapped element, outlined
+meyar run --platform android --report-dir reports/android    # the approved journeys, then the rules
+```
+
+[`docs/android.md`](docs/android.md) covers the setup, the test backend you declare (Meyar does not watch the app's
+network traffic, so keeping the test build off production is yours), the test account, the map, the approval of
+journeys, the exit codes, the time cap (15 minutes by default) and what Meyar cannot read through adb.
 
 ## Contributing
 
@@ -222,7 +243,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) ([بالعربية](CONTRIBUTING.ar.md)) 
 
 ## Roadmap
 
-Not built yet: `meyar run --static` (a run with no browser at all); the verbs `open_result`, `open_cart`,
+Built: Android app testing, first release (the eleven rules, an emulator only, digits-only typing; see
+[Android apps](#android-apps)). Not built yet: a device-side reader for cut-off Arabic text, which would let
+`arabic.clipped` apply to Android; iOS; `meyar run --static` (a run with no browser at all); the verbs `open_result`, `open_cart`,
 `set_quantity` and `switch_language`; a remote server for claude.ai connectors and ChatGPT (it needs an access
 design first, so that nobody can point it at a store they do not own); the research and monitor modes.
 

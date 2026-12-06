@@ -86,6 +86,14 @@ export interface MapCheckArgs extends CommonArgs {
   readonly out: string;
 }
 
+/** `meyar inspect|map-check --platform android`: the app is named by the config, so there is no address. */
+export interface AndroidToolArgs extends Omit<RunArgs, "reportDir" | "previous" | "url"> {
+  /** inspect: a slot of the map or a deep link to open first; nothing is opened when null. */
+  readonly open: string | null;
+  /** map-check: the folder the outlined photos are written to. */
+  readonly out: string;
+}
+
 export interface McpArgs {
   /** The project the tools work in. */
   readonly dir: string;
@@ -121,6 +129,8 @@ export type ParsedCommand =
   | { readonly command: "scenarios"; readonly args: ScenariosArgs }
   | { readonly command: "inspect"; readonly args: InspectArgs }
   | { readonly command: "map-check"; readonly args: MapCheckArgs }
+  | { readonly command: "android-inspect"; readonly args: AndroidToolArgs }
+  | { readonly command: "android-map-check"; readonly args: AndroidToolArgs }
   | { readonly command: "pack-check"; readonly args: PackCheckArgs }
   | { readonly command: "skill"; readonly args: SkillArgs }
   | { readonly command: "mcp"; readonly args: McpArgs }
@@ -149,6 +159,7 @@ const OPTIONS = {
   scenarios: { type: "string" },
   scenario: { type: "string" },
   platform: { type: "string" },
+  open: { type: "string" },
   serial: { type: "string" },
   steps: { type: "string" },
   out: { type: "string" },
@@ -182,13 +193,18 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   const isMapCheck = first === "map" && rest[0] === "check";
   const command = isMapCheck ? "map-check" : first;
   const operands = isMapCheck ? rest.slice(1) : rest;
-  // --serial is read by an Android run only; every other command refuses it as an unknown option.
-  if (values.serial !== undefined && !(first === "run" && values.platform === "android")) {
+  const isTool = command === "run" || command === "inspect" || command === "map-check";
+  // --serial is read by an Android run, inspect or map check only; every other command refuses it as an unknown option.
+  if (values.serial !== undefined && !(isTool && values.platform === "android")) {
     return fail("An option is not known or is missing its value. See meyar --help.");
   }
   if (first === "scenarios") return parseScenarios(values, rest);
-  // --platform is read by the scenarios command and by run; the other commands refuse it as an unknown option.
-  if (values.platform !== undefined && first !== "run") {
+  // --platform is read by the scenarios command, run, inspect and map check; the others refuse it as an unknown option.
+  if (values.platform !== undefined && !isTool) {
+    return fail("An option is not known or is missing its value. See meyar --help.");
+  }
+  // --open outlines the screen a deep link opens: Android inspect only.
+  if (values.open !== undefined && !(command === "inspect" && values.platform === "android")) {
     return fail("An option is not known or is missing its value. See meyar --help.");
   }
   if (first === "pack") return parsePackCheck(values, rest);
@@ -204,10 +220,28 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
     return fail("The command is not known. See meyar --help.");
   }
   const platform = values.platform ?? "web";
-  if (command === "run") {
-    if (!(PLATFORMS as readonly string[]).includes(platform)) {
-      return fail(`--platform is one of ${PLATFORMS.join(", ")}.`);
+  if (!(PLATFORMS as readonly string[]).includes(platform)) {
+    return fail(`--platform is one of ${PLATFORMS.join(", ")}.`);
+  }
+  if (command !== "run" && platform === "android") {
+    if (operands.length > 0) {
+      return fail(
+        `An Android ${command === "inspect" ? "inspect" : "map check"} takes no address. The app is named by android.app.`,
+      );
     }
+    if (values["no-sandbox"] === true || values.headed === true) {
+      return fail("--no-sandbox and --headed have no meaning on Android.");
+    }
+    if (values.serial !== undefined && !/^emulator-\d+$/u.test(values.serial)) {
+      return fail(
+        "--serial takes an emulator serial such as emulator-5554; only emulators are used.",
+      );
+    }
+    if (values.scenario !== undefined || values.steps !== undefined) {
+      return fail("--scenario and --steps are not available on Android.");
+    }
+  }
+  if (command === "run") {
     if (platform === "android") {
       if (operands.length > 0)
         return fail("An Android run takes no address. The app is named by android.app.");
@@ -222,7 +256,8 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
     }
   }
   const [url, ...extra] = operands;
-  if (extra.length > 0 || (url === undefined && command !== "run")) {
+  const androidTool = command !== "run" && platform === "android";
+  if (!androidTool && (extra.length > 0 || (url === undefined && command !== "run"))) {
     return fail("Give exactly one store address after the command.");
   }
 
@@ -262,6 +297,23 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
     sandbox: values["no-sandbox"] !== true,
     headed: values.headed === true,
   };
+  if (androidTool) {
+    return {
+      command: command === "inspect" ? "android-inspect" : "android-map-check",
+      args: {
+        ...common,
+        pack: common.pack,
+        config: values.config ?? null,
+        countries: countries === null ? null : countries.map((country) => country.toUpperCase()),
+        stage: stage as Stage | null,
+        flags: [...new Set(flags)],
+        platform: "android",
+        serial: values.serial ?? null,
+        open: values.open ?? null,
+        out: values.out ?? "meyar-map-check",
+      },
+    };
+  }
   if (command === "inspect") {
     if (values.scenario === undefined && steps !== null)
       return fail("--steps goes with --scenario.");
@@ -448,6 +500,8 @@ Usage:
   meyar run [<address>] [options]                     decide the rules that apply to the project
   meyar inspect <address> [options]                   outline a page, to build the store map
   meyar map check <address> --pack <folder> [options] check every mapped element, with photos
+  meyar inspect --platform android [--open <slot|link>]  outline the emulator's screen, to build the app's map
+  meyar map-check --platform android [options]        check every mapped element of the app, with photos
   meyar pack check <folder|id> [--json]               check a rule pack's files, with no store
   meyar skill install|zip|instructions [options]      put Meyar's agent skills where your agent reads them
   meyar mcp [--dir <project>]                         serve Meyar's tools to Claude Desktop (stdio)
@@ -471,6 +525,7 @@ Run options:
   --platform <web|android>  the platform the run drives (default web); an android run takes no
                         address: the app is named by android.app in the config
   --serial <emulator-NNNN>  android: which emulator runs when several do (overrides android.serial)
+  --open <slot|link>    android inspect: open a slot of the map or a deep link first (presses nothing)
 
 Scenario options:
   --from <file>         approve: take scenarios from a proposal file

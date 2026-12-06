@@ -16,10 +16,11 @@ import { readPrevious, type WrittenReports, writeReports } from "../report/write
 import type { AdbFactory } from "../run/android.js";
 import { runChecks } from "../run/run.js";
 import { loadApprovedScenarios } from "../run/scenario.js";
-import { checkMap, inspectStore } from "../run/tools.js";
+import { checkAndroidMap, checkMap, inspectAndroid, inspectStore } from "../run/tools.js";
 import type { RunReport } from "../run/types.js";
 import { RunError } from "../scan/errors.js";
 import {
+  type AndroidToolArgs,
   HELP_TEXT,
   type InitArgs,
   type InspectArgs,
@@ -71,6 +72,36 @@ async function inspect(args: InspectArgs, io: Io): Promise<number> {
     }),
   );
   return 0;
+}
+
+/** `meyar inspect --platform android`: the outline of the screen now in front, or of the one a link opens. Presses nothing. */
+async function inspectOnAndroid(args: AndroidToolArgs, io: Io, deps: MainDeps): Promise<number> {
+  const { map, android } = resolveAndroidRun(args);
+  io.out(
+    await inspectAndroid({ android: { ...android, connect: deps.connect }, map, open: args.open }),
+  );
+  return 0;
+}
+
+/** `meyar map-check --platform android`: the approved Android journeys, with an outlined photo of every mapped element. */
+async function mapCheckOnAndroid(args: AndroidToolArgs, io: Io, deps: MainDeps): Promise<number> {
+  const { pack, map, android } = resolveAndroidRun(args);
+  const scenarios = fillAndroidSlots(
+    loadApprovedScenarios(path.resolve(args.scenarios), "android"),
+    map,
+  );
+  const checks = await checkAndroidMap({
+    android: { ...android, connect: deps.connect },
+    pack,
+    map,
+    scenarios,
+    outDir: args.out,
+    maxMinutes: args.maxMinutes ?? undefined,
+  });
+  io.out(
+    args.json ? `${JSON.stringify(checks, null, 2)}\n` : formatMapCheck(checks, pack.currency),
+  );
+  return checks.some((check) => check.status === "stale") ? 1 : 0;
 }
 
 async function mapCheck(args: MapCheckArgs, io: Io): Promise<number> {
@@ -213,6 +244,11 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
   try {
     if (command.command === "inspect") return await inspect(command.args, io);
     if (command.command === "map-check") return await mapCheck(command.args, io);
+    if (command.command === "android-inspect")
+      return await inspectOnAndroid(command.args, io, deps);
+    if (command.command === "android-map-check") {
+      return await mapCheckOnAndroid(command.args, io, deps);
+    }
     if (command.command === "init") return await init(command.args, io);
     if (command.command === "scenarios") return await runScenarios(command.args, io);
     if (command.command === "pack-check") return packCheck(command.args, io);

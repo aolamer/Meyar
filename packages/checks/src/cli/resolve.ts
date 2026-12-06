@@ -157,7 +157,10 @@ export interface ResolvedAndroidRun extends ResolvedProject {
  * The project of an Android run. It takes no address: the app is `android.app`, the backend is the declared one, and
  * the deep link that restarts the app is the map's `home` slot. Nothing here touches the device.
  */
-export function resolveAndroidRun(args: RunArgs, cwd: string = process.cwd()): ResolvedAndroidRun {
+export function resolveAndroidRun(
+  args: ProjectOptions & Pick<RunArgs, "map" | "serial">,
+  cwd: string = process.cwd(),
+): ResolvedAndroidRun {
   const project = resolveProject(args, cwd);
   const map = loadMap(path.resolve(cwd, args.map));
   const android = project.config?.android;

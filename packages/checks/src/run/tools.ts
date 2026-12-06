@@ -1,14 +1,24 @@
 import path from "node:path";
+import { cleanText } from "../android/outline.js";
+import { AndroidSurface } from "../android/session.js";
 import { ScreenshotSaver } from "../browser/screenshot.js";
 import { createBrowserSession } from "../browser/session.js";
 import { checkPageElements, type ElementCheck } from "../map/check.js";
-import { formatOutline } from "../map/inspect.js";
+import { formatAndroidOutline, formatOutline } from "../map/inspect.js";
 import type { MeyarMap } from "../map/schema.js";
 import type { LoadedPack } from "../pack/load.js";
 import { PRODUCT_NAME } from "../product.js";
 import { createSiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
 import { WebSurface } from "../surface/web.js";
+import {
+  ANDROID_STEP_LIMIT_MS,
+  type AndroidRunOptions,
+  androidMapView,
+  DEFAULT_ANDROID_MAX_MINUTES,
+  openAndroidSurface,
+  preflightAndroid,
+} from "./android.js";
 import { runScenario } from "./runner.js";
 import type { Scenario } from "./scenario.js";
 
@@ -130,8 +140,14 @@ export async function checkMap(options: MapCheckOptions): Promise<ElementCheck[]
       await surface.close();
     }
   }
+  addNotReached(checks, options.map);
+  return checks;
+}
+
+/** Every mapped element no scenario reached is listed, so a map entry is never silently unchecked. */
+function addNotReached(checks: ElementCheck[], map: MeyarMap): void {
   const seen = new Set(checks.map((check) => check.element));
-  for (const [element, mapped] of Object.entries(options.map.elements)) {
+  for (const [element, mapped] of Object.entries(map.elements)) {
     if (!seen.has(element)) {
       checks.push({
         element,
@@ -143,5 +159,100 @@ export async function checkMap(options: MapCheckOptions): Promise<ElementCheck[]
       });
     }
   }
+}
+
+export interface AndroidInspectOptions {
+  readonly android: AndroidRunOptions;
+  readonly map: MeyarMap;
+  /** A slot of the map's Android part, or a deep link, to open first; the screen now in front when absent. */
+  readonly open?: string | null;
+}
+
+/** The deep link a `--open` value stands for: the value itself when it is a link, else the map's Android slot of that name. */
+function openTargetOf(value: string, map: MeyarMap): string {
+  if (value.includes("://")) return value;
+  const slot = map.android?.slots?.[value];
+  if (slot === undefined) {
+    throw new RunError(
+      "invalid_options",
+      "--open takes a slot of the android part of the map, or a deep link such as yourapp://home.",
+    );
+  }
+  return slot;
+}
+
+/**
+ * The outline of the screen of the app, for building the Android map. It presses and types nothing, and it does not
+ * stop the app: without `--open` it reads the screen the emulator shows now.
+ */
+export async function inspectAndroid(options: AndroidInspectOptions): Promise<string> {
+  const preflight = await preflightAndroid(options.android);
+  const surface = new AndroidSurface({
+    adb: preflight.adb,
+    app: preflight.app.id,
+    restartLink: null,
+  });
+  try {
+    let screen = "current";
+    if (options.open !== undefined && options.open !== null) {
+      const opened = await surface.open(openTargetOf(options.open, options.map));
+      if (opened !== "opened") {
+        throw new RunError("invalid_options", "The screen could not be opened with that link.");
+      }
+      screen = cleanText(options.open);
+    }
+    const items = await surface.outline();
+    return `${formatAndroidOutline(items, screen, preflight.app.id)}${
+      items.length === 0
+        ? "(no element of the app is on the screen: start the app, or give --open)\n"
+        : ""
+    }`;
+  } finally {
+    await surface.close();
+  }
+}
+
+export interface AndroidMapCheckOptions {
+  readonly android: AndroidRunOptions;
+  readonly pack: LoadedPack;
+  readonly map: MeyarMap;
+  readonly scenarios: readonly Scenario[];
+  readonly outDir: string;
+  readonly maxMinutes?: number;
+}
+
+/** The Android map check: the approved journeys walk, every mapped element on a page reached is photographed outlined. */
+export async function checkAndroidMap(options: AndroidMapCheckOptions): Promise<ElementCheck[]> {
+  const preflight = await preflightAndroid(options.android);
+  const map = androidMapView(options.map);
+  const saver = new ScreenshotSaver(path.resolve(options.outDir));
+  const checks: ElementCheck[] = [];
+  const deadline = Date.now() + (options.maxMinutes ?? DEFAULT_ANDROID_MAX_MINUTES) * 60_000;
+  const storeUrl = new URL(`android-app://${preflight.app.id}`);
+  for (const scenario of options.scenarios) {
+    const surface = await openAndroidSurface(preflight, {
+      restartLink: options.android.restartLink ?? null,
+    });
+    try {
+      await runScenario({
+        surface,
+        scenario,
+        pack: options.pack,
+        map,
+        needsByPage: new Map(),
+        storeUrl,
+        deadline,
+        stepLimitMs: ANDROID_STEP_LIMIT_MS,
+        afterPage: async (page) => {
+          const seen = new Set(checks.map((check) => check.element));
+          const found = await checkPageElements(surface, page, map, options.pack, saver);
+          checks.push(...found.filter((check) => !seen.has(check.element)));
+        },
+      });
+    } finally {
+      await surface.close();
+    }
+  }
+  addNotReached(checks, map);
   return checks;
 }

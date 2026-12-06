@@ -43,16 +43,17 @@ that only a Unix shell has.
 
 ## Where things are
 
-| Folder                               | What it holds                                                                             |
-| ------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `packages/checks`                    | the tool (npm name `meyar`): the engine, the safety layers, the command line, the reports |
-| `packs/`                             | rule packs: `pack.yaml`, `elements.yaml`, `rules/`, `scenarios/`                          |
-| `fixtures/demo-store`                | an Arabic store with planted bugs and traps, the test oracle                              |
-| `plugins/meyar`, `.claude-plugin`    | the Claude Code plugin and its skills, which every agent surface shares                   |
-| `agents/`, `mcpb/`                   | paste-mode instructions, and the Claude Desktop extension                                 |
-| `tests/e2e`                          | the tests that run Meyar against the demo store                                           |
-| `specs/002-qa-toolkit`, `docs/pivot` | the spec, the demo store contract, and the record of what was built and why               |
-| `.specify/memory/constitution.md`    | the principles every change is held to                                                    |
+| Folder                               | What it holds                                                                                 |
+| ------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `packages/checks`                    | the tool (npm name `meyar`): the engine, the safety layers, the command line, the reports     |
+| `packs/`                             | rule packs: `pack.yaml`, `elements.yaml`, `rules/`, `scenarios/`                              |
+| `fixtures/demo-store`                | an Arabic store with planted bugs and traps, the test oracle                                  |
+| `fixtures/demo-app`                  | the Android demo app: an Arabic store, with a clean build and the planted bugs of its backend |
+| `plugins/meyar`, `.claude-plugin`    | the Claude Code plugin and its skills, which every agent surface shares                       |
+| `agents/`, `mcpb/`                   | paste-mode instructions, and the Claude Desktop extension                                     |
+| `tests/e2e`                          | the tests that run Meyar against the demo store                                               |
+| `specs/002-qa-toolkit`, `docs/pivot` | the spec, the demo store contract, and the record of what was built and why                   |
+| `.specify/memory/constitution.md`    | the principles every change is held to                                                        |
 
 ## A pull request that adds a rule
 
@@ -65,6 +66,46 @@ that only a Unix shell has.
 4. **Titles in Arabic and English.** If you do not read Arabic, say so in the pull request and a reader will
    review the wording. Do not machine-translate legal wording.
 5. **`npm run typecheck`, `npm run lint` and `npm test` pass.**
+
+## Android
+
+The Android part has its own demo, `fixtures/demo-app`: a small Arabic store app, one APK, that talks to the demo
+store's JSON API (`fixtures/demo-store/src/api/`). Planted bugs and traps are switches that the backend serves at run
+time and the app reads when it starts, so one APK serves every case.
+
+To build the demo app and run it on an emulator you started (you need JDK 17 and an Android SDK; the Gradle wrapper
+is committed):
+
+```bash
+cd fixtures/demo-app && ./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk   # on the emulator
+npm run demo -- --bugs wrong-vat                           # the backend, on 127.0.0.1:4100
+```
+
+To add a rule for Android:
+
+1. **The rule**: a YAML file in `packs/sa-commerce/rules/` with `platforms: [web, android]` in its `applies_to`
+   (or `[android]` for a rule that only the app has). Its elements are shared with the web; where they are on the
+   app's screens goes in the Android part of `fixtures/demo-app/meyar.map.json`. No engine change.
+2. **A planted bug**: a switch the demo backend serves (`fixtures/demo-store/src/api/`), or a change in the app itself
+   (`fixtures/demo-app/app/src/main/kotlin/dev/meyar/demo/store/`) when the app is what the rule reads, as the
+   `ltr-layout` switch is. Add it to the bug table in `specs/003-android-app-testing/contracts/demo-app.md`, section 4.
+3. **A clean variant**: the app with no switch on must pass the rule.
+4. **A trap, if the rule is a safety limit**: a switch that puts the dangerous thing on a screen, and the refusal it
+   must produce, in section 5 of the same contract.
+5. **The proof**: a case in `tests/e2e/android/`, run against an emulator by `npm run test:android`, and a routine
+   test in `packages/checks/tests/` wherever it needs no emulator.
+6. **The checks**: `npx meyar pack check packs/sa-commerce`, then `npm run typecheck`, `npm run lint` and `npm test`.
+
+Real output that Android printed from an emulator is in `fixtures/demo-app/recorded/`, and
+`packages/checks/tests/android-recorded.test.ts` parses it. A change in the format of what Android reports must fail
+that test. Do not edit a recording by hand to make a test pass. To record again, push a tag named `android-record-<n>`
+or start the `android` workflow in `record` mode, then copy the recording branch into `fixtures/demo-app/recorded/`
+unchanged.
+
+While the spec in `specs/003-android-app-testing` is being built, the full gate, the merge into `main` and any deploy
+wait until the last task an agent can do is built (`tasks.md`). Each task is closed on its targeted tests, committed on
+the spec's branch and pushed. This is the maintainer's standing rule.
 
 ## What a change must not do
 
