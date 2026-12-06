@@ -7,7 +7,7 @@ name: android
 # Modes (MEYAR_ANDROID_MODE, read by fixtures/demo-app/scripts/ci-android.sh):
 #   record  captures what Android reports (the spike) and pushes it to a new branch. Also chosen by pushing a tag android-record-*.
 #   quick   every case of the proof once. Pull requests and branch pushes always run this.
-#   full    the five-run cases of SC-001 as well. Started by hand (workflow_dispatch) before landing.
+#   full    the five-run cases of SC-001 as well. Started by hand (workflow_dispatch) before landing, or by pushing a tag android-full-*.
 # An emulator that fails to boot is retried once, and the retry is reported as a warning. A failure after the
 # proof started is a real failure and is never retried.
 
@@ -44,6 +44,8 @@ on:
     # push of commits that already exist would fail: `git tag android-record-1 && git push origin android-record-1`.
     tags:
       - "android-record-*"
+      # The same for the full proof (the five-run cases): `git tag android-full-1 && git push origin android-full-1`.
+      - "android-full-*"
 
 permissions:
   contents: read
@@ -59,13 +61,13 @@ jobs:
     runs-on: ubuntu-latest
     # A journey takes about a minute on the runner's emulator. One pass of every case is about 45 minutes of journeys;
     # the five-run cases (full mode) repeat the rule and map cases five times.
-    timeout-minutes: ${{ inputs.mode == 'full' && 240 || 90 }}
+    timeout-minutes: ${{ (inputs.mode == 'full' || startsWith(github.ref_name, 'android-full-')) && 240 || 90 }}
     # Only the record mode and a failed build push a branch (a recording, a build log); that needs write access.
     permissions:
       contents: write
     env:
-      # Pull requests and pushes have no inputs: they run quick, except a push of a tag android-record-*.
-      MEYAR_ANDROID_MODE: ${{ inputs.mode || (startsWith(github.ref_name, 'android-record-') && 'record') || 'quick' }}
+      # Pull requests and pushes have no inputs: they run quick, except a push of a tag android-record-* or android-full-*.
+      MEYAR_ANDROID_MODE: ${{ inputs.mode || (startsWith(github.ref_name, 'android-record-') && 'record') || (startsWith(github.ref_name, 'android-full-') && 'full') || 'quick' }}
     steps:
       - uses: actions/checkout@v5
         with:

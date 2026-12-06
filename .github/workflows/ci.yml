@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # The feature branches of the spec-kit flow (`003-android-app-testing`) run the gate too, as the android workflow does.
+    branches: [main, "0*-*"]
   pull_request:
 
 permissions:
