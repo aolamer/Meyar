@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -107,6 +108,80 @@ describe("the README", () => {
     for (const result of ["pass", "fail", "not applicable", "could not test", "map stale"]) {
       expect(text, result).toMatch(new RegExp(`\\|\\s*${result}\\s*\\|`, "u"));
     }
+  });
+});
+
+describe("the animation in the README", () => {
+  const svg = (name: string): string => read("docs", "media", name);
+  const animated = svg("how-it-works.svg");
+
+  it("is shown from files that exist, with a still one for people who asked for less motion", () => {
+    const readme = read("README.md");
+    expect(readme).toContain('srcset="docs/media/how-it-works-still.svg"');
+    expect(readme).toContain('media="(prefers-reduced-motion: reduce)"');
+    expect(readme).toContain('src="docs/media/how-it-works.svg"');
+    expect(readme).toMatch(/<img [^>]*\balt="[^"]{40,}"/u);
+    // GitHub shows an image with its own styles but runs no script and loads no other file.
+    for (const name of ["how-it-works.svg", "how-it-works-still.svg"]) {
+      expect(svg(name), name).not.toMatch(/<script|href=|@import|url\((?!#)/iu);
+    }
+    expect(svg("how-it-works-still.svg")).toMatch(/\*\{animation-delay:-[\d.]+s!important/u);
+  });
+
+  it("is what its script makes, so an edit to one is not forgotten in the other", () => {
+    const run = spawnSync(process.execPath, ["docs/media/build-how-it-works.mjs", "--check"], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+    expect(run.stderr).toBe("");
+    expect(run.status).toBe(0);
+  });
+
+  it("shows the commands and the numbers the tool prints, and no command it does not have", () => {
+    const shown = [...animated.matchAll(/\$ npx meyar ([^<]+)</gu)].map((m) =>
+      (m[1] as string).trim().split(/\s+/u),
+    );
+    // The journey is: init, map check, propose, approve, run (it fails), run again (it passes).
+    expect(shown.map((words) => words[0])).toEqual([
+      "init",
+      "map",
+      "scenarios",
+      "scenarios",
+      "run",
+      "run",
+    ]);
+    for (const words of shown) {
+      expect(parseCommand(words).command, `meyar ${words.join(" ")}`).not.toBe("error");
+    }
+    // The failing run and the fixed run of the demo store, as the README shows the first one.
+    for (const text of [
+      "13 passed, 1 failed, 1 not applicable,",
+      "0 could not test, 0 map stale · score 91",
+      "14 passed, 0 failed, 1 not applicable,",
+      "0 could not test, 0 map stale · score 100",
+      "measured 12.45 SAR, expected 10.83 SAR (within 0.05)",
+      "VAT is 15% and equals the total × 15 ÷ 115",
+    ]) {
+      expect(animated, text).toContain(text);
+    }
+    expect(read("README.md")).toContain(
+      "13 passed, 1 failed, 1 not applicable, 0 could not test, 0 map stale · score 91",
+    );
+  });
+
+  it("lists every rule of the bundled pack in its run, and no other", () => {
+    const rules = fs
+      .readdirSync(path.join(ROOT, "packs", "sa-commerce", "rules"))
+      .map((file) => file.replace(/\.yaml$/u, ""))
+      .sort();
+    const ledger = [...animated.matchAll(/>([a-z]+\.[a-z-]+)<\/tspan>/gu)].map(
+      (m) => m[1] as string,
+    );
+    const shown = [...new Set(ledger)].filter((id) =>
+      /^(?:arabic|catalogue|checkout|payments|search|trust)\./u.test(id),
+    );
+    // checkout.vat is named again in the finding and in the second run; the ledger names each once.
+    expect(shown.sort()).toEqual(rules);
   });
 });
 

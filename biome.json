@@ -9,6 +9,7 @@
       "!packages/checks/skills",
       "!packages/checks/agents",
       "!**/SKILL.md",
+      "!docs/media/*.svg",
       "!**/specs",
       "!**/.specify",
       "!**/.claude",

@@ -11,6 +11,13 @@ a result**: the same store gives the same answers every time, and you can read t
 Meyar never fixes your code; it tells you what it measured and what it expected, and your coding agent does the
 fixing.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/how-it-works-still.svg">
+    <img src="docs/media/how-it-works.svg" width="830" alt="Meyar in thirty seconds: set up the project, map where the VAT line is, approve the journeys, run it. checkout.vat fails because the page shows 12.45 SAR where 10.83 SAR was expected. The coding agent fixes it, and the second run scores 100.">
+  </picture>
+</p>
+
 > **Status: 0.1.0, not yet published to npm.** Everything below runs from a checkout of this repository. The
 > commands that say `meyar` become `npx meyar@0.1.0` once it is published.
 
