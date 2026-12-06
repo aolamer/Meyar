@@ -3,8 +3,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import {
+  messageAppNotInstalled,
+  messageNoDevice,
+  messageOnlyPhysical,
+} from "../src/android/device.js";
 import { HELP_TEXT, parseCommand } from "../src/cli/args.js";
-import { AVAILABLE_VERBS } from "../src/run/scenario.js";
+import { loadPack } from "../src/pack/load.js";
+import { ANDROID_STEP_LIMIT_MS, DEFAULT_ANDROID_MAX_MINUTES } from "../src/run/android.js";
+import { AVAILABLE_VERBS, verbsUnavailableOn } from "../src/run/scenario.js";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 const read = (...parts: string[]): string => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
@@ -14,6 +21,7 @@ const DOCS = [
   "CONTRIBUTING.md",
   "CONTRIBUTING.ar.md",
   path.join("docs", "rule-guide.md"),
+  path.join("docs", "android.md"),
   path.join("agents", "README.md"),
   path.join("examples", "README.md"),
 ];
@@ -301,6 +309,94 @@ describe("the Android CI example", () => {
     expect(script.indexOf("adb install")).toBeGreaterThanOrEqual(0);
     expect(script.indexOf("adb install")).toBeLessThan(script.indexOf("meyar run"));
     expect(file).toMatch(/api-level: 36/u);
+  });
+});
+
+describe("the Android documents say what the code does", () => {
+  const doc = read("docs", "android.md");
+  const readme = read("README.md");
+  const pack = loadPack(path.join(ROOT, "packs", "sa-commerce"));
+  const enabled = pack.rules
+    .filter((rule) => rule.appliesTo.platforms.includes("android"))
+    .map((rule) => rule.id)
+    .sort();
+  const others = pack.rules
+    .filter((rule) => !rule.appliesTo.platforms.includes("android"))
+    .map((rule) => rule.id)
+    .sort();
+  const COUNT_WORDS: Record<number, string> = { 4: "four", 11: "eleven" };
+
+  it("names the rules enabled for Android as the pack marks them, and the others as not applicable", () => {
+    const paragraph = /The rules enabled for Android are([\s\S]*?)The four others/u.exec(doc)?.[1];
+    expect(paragraph, "the paragraph that lists the rules enabled for Android").toBeDefined();
+    const named = [...(paragraph ?? "").matchAll(/`([a-z]+\.[a-z-]+)`/gu)].map((m) => m[1]).sort();
+    expect(named).toEqual(enabled);
+    for (const id of others) expect(doc, id).toContain(`\`${id}\``);
+    expect(doc).toContain(`the ${COUNT_WORDS[enabled.length]} that the bundled`);
+    expect(doc).toContain(`The ${COUNT_WORDS[others.length]} others`);
+    expect(readme).toContain(
+      `${COUNT_WORDS[enabled.length]?.replace(/^./u, (c) => c.toUpperCase())} of these rules`,
+    );
+  });
+
+  it("gives the time cap and the step limit the code has", () => {
+    expect(doc).toContain(`The time cap is ${DEFAULT_ANDROID_MAX_MINUTES} minutes by default`);
+    expect(doc).toContain(`Each step is limited to ${ANDROID_STEP_LIMIT_MS / 1000} seconds`);
+    expect(parseCommand(["run", "--platform", "android", "--max-minutes", "120"]).command).toBe(
+      "run",
+    );
+    expect(parseCommand(["run", "--platform", "android", "--max-minutes", "121"]).command).toBe(
+      "error",
+    );
+  });
+
+  it("lists the exit codes the command returns, and no other", () => {
+    const codes = [...doc.matchAll(/^\| (\d+)\s+\|/gmu)].map((m) => m[1]);
+    expect(codes).toEqual(["0", "1", "2"]);
+  });
+
+  it("quotes the messages of a run that cannot start as the code words them", () => {
+    const spans = [...doc.matchAll(/`([^`\n]+)`/gu)].map((m) =>
+      (m[1] as string).replace(/ \.\.\.$/u, ""),
+    );
+    for (const message of [
+      messageNoDevice(),
+      messageOnlyPhysical(),
+      messageAppNotInstalled("dev.meyar.demo.store", "emulator-5554"),
+    ]) {
+      expect(
+        spans.some((span) => span.length > 40 && message.startsWith(span)),
+        message,
+      ).toBe(true);
+    }
+  });
+
+  it("uses only flags that mean something on Android, and refuses the ones the page says it refuses", () => {
+    expect(
+      parseCommand(["run", "--platform", "android", "--serial", "emulator-5554"]).command,
+    ).toBe("run");
+    expect(parseCommand(["inspect", "--platform", "android", "--open", "product"]).command).toBe(
+      "android-inspect",
+    );
+    expect(parseCommand(["map-check", "--platform", "android"]).command).toBe("android-map-check");
+    for (const flag of ["--no-sandbox", "--headed"]) {
+      expect(parseCommand(["run", "--platform", "android", flag]).command, flag).toBe("error");
+    }
+    // --serial means nothing on the web.
+    expect(parseCommand(["run", "https://shop.example", "--serial", "emulator-5554"]).command).toBe(
+      "error",
+    );
+  });
+
+  it("says the app cannot search, and search is the only verb it lacks", () => {
+    expect(doc).toContain("It cannot search");
+    const steps = AVAILABLE_VERBS.map((verb) => ({
+      verb,
+      target: null,
+      page: null,
+      variant: null,
+    }));
+    expect(verbsUnavailableOn("android", steps)).toEqual(["search"]);
   });
 });
 

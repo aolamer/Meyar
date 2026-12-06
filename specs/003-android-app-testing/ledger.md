@@ -351,3 +351,11 @@ and the HTML says in both languages that the time cap ended the run early; and a
 Gap found and fixed: **the cap was validated after the preflight,** so a bad `--max-minutes` still listed devices and read the app's package first. The options are now checked before anything touches the device (`run.ts`; the web run is
 unchanged, and the e2e tests that call `runChecks` pass: golden, slice, config-run, report, static-layer, rule-groups, examples; 64 passed).
 The emulator half of T085 (`tests/e2e/android/time-cap.test.ts`) and the quick run of the whole suite are written with the other gated tests; T088 closes when they have run on the pushed branch.
+
+## The Android documents are tested against the code (T090) (2026-12-06)
+
+`docs.test.ts` now reads `docs/android.md` with the other documents (every `meyar ...` command and flag it shows exists; every relative link points at a file) and has six tests of what it and the README claim: the rules enabled for Android are
+exactly the ones the pack marks (and the other four are named), with their counts in words; the default time cap and the step limit equal the code's constants and `--max-minutes` takes 120 and refuses 121; the exit-code table lists 0, 1 and 2;
+the three start-up messages the page quotes are the prefixes of what `device.ts` says; the flags the page uses parse (`--serial`, `--open`, `map-check`) and the ones it says are refused (`--no-sandbox`, `--headed`, `--serial` on the web) are;
+and search is the only verb Android lacks. Proven to bite: with three claims broken in the page (the cap, a rule, "cannot search"), three tests failed; the page was restored. The README's animation and the example pages are still
+tested by the cases that were already there, and pass.
