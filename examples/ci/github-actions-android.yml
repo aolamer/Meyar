@@ -58,6 +58,11 @@ jobs:
       # CHANGE: the path of the APK. The action boots an emulator, runs the script lines, and shuts it down. Exit code 1
       # of Meyar means a rule failed and fails the job; 2 means Meyar could not start (a missing file, a journey you
       # have not approved, no emulator).
+      #
+      # The wait loop is there because a freshly booted emulator is busy for a while, and on a CI runner the launcher
+      # can miss its deadline: the system then puts a "Pixel Launcher isn't responding" window in front of your app.
+      # Meyar never presses in a window it cannot name, so it stops the journey there. The loop waits until the home
+      # screen holds the focus five looks in a row.
       - name: Boot the emulator and run Meyar
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -69,6 +74,8 @@ jobs:
           disable-animations: true
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell input keyevent KEYCODE_HOME
+            steady=0; for i in $(seq 1 90); do if adb shell dumpsys window displays | grep -m1 mCurrentFocus | grep -qi launcher; then steady=$((steady + 1)); else steady=0; fi; [ "$steady" -ge 5 ] && break; sleep 2; done
             npx meyar run --platform android --report-dir meyar-android-report
 
       # report.html opens offline, in Arabic or English, with a prompt for your coding agent for each finding.

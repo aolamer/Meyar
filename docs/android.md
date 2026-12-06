@@ -263,12 +263,16 @@ The emulator proof runs on Linux only. Whether a Windows run gives the same resu
 
 The repository has an `android` workflow, `.github/workflows/android.yml`. It builds the demo app, boots an emulator
 and runs the emulator proof. Its modes are `quick` (every case once, on pull requests) and `full` (the five-run cases,
-started by hand). Its report folder and the emulator log are uploaded as artifacts.
+started by hand). Its report folder and the emulator log are uploaded as artifacts. When the proof fails, the end of its
+output, the demo backend's counters and the end of the emulator log are also pushed to a new branch,
+`ci/android-proof-log-<run id>`, so that the reason can be read without signing in.
 
 For your own app, copy `examples/ci/github-actions-android.yml` into your project and change the steps marked
 `CHANGE`: your debug build, your test backend, and the path of your APK. The example installs the APK before Meyar
 runs, runs `meyar run --platform android --report-dir meyar-android-report`, and uploads that folder. Meyar exits 1
-when a rule fails, which fails the job, and 2 when it cannot start.
+when a rule fails, which fails the job, and 2 when it cannot start. The example waits, before Meyar starts, until the
+emulator's home screen holds the focus: a freshly booted emulator on a CI runner can put an "isn't responding" window
+in front of your app, and Meyar, which never presses in a window it cannot name, then stops that journey.
 
 ## What a report says
 
