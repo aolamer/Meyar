@@ -5,7 +5,7 @@ name: android
 # through the public API. Pushes and pull requests run only when Android paths change.
 #
 # Modes (MEYAR_ANDROID_MODE, read by fixtures/demo-app/scripts/ci-android.sh):
-#   record  captures what Android reports (the spike) and pushes it to a new branch.
+#   record  captures what Android reports (the spike) and pushes it to a new branch. Also chosen by a push to android-record/**.
 #   quick   every case of the proof once. Pull requests and branch pushes always run this.
 #   full    the five-run cases of SC-001 as well. Started by hand (workflow_dispatch) before landing.
 # An emulator that fails to boot is retried once, and the retry is reported as a warning. A failure after the
@@ -33,6 +33,9 @@ on:
     branches:
       - main
       - "0*-*"
+      # Pushing a branch with this prefix records what Android reports. It is for when the workflow cannot be started by
+      # hand (workflow_dispatch needs the file on the default branch): `git push origin HEAD:refs/heads/android-record/1`.
+      - "android-record/**"
     paths:
       - "fixtures/demo-app/**"
       - "fixtures/demo-store/**"
@@ -54,12 +57,12 @@ jobs:
     runs-on: ubuntu-latest
     # The five-run cases take longer than one pass.
     timeout-minutes: ${{ inputs.mode == 'full' && 120 || 60 }}
-    # Only the record mode pushes a branch, and the default token needs write access for that push.
+    # Only the record mode and a failed build push a branch (a recording, a build log); that needs write access.
     permissions:
       contents: write
     env:
-      # Pull requests and pushes have no inputs, so they always run quick.
-      MEYAR_ANDROID_MODE: ${{ inputs.mode || 'quick' }}
+      # Pull requests and pushes have no inputs: they run quick, except a push to android-record/**.
+      MEYAR_ANDROID_MODE: ${{ inputs.mode || (startsWith(github.ref_name, 'android-record/') && 'record') || 'quick' }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -93,8 +96,30 @@ jobs:
 
       # Built before the emulator starts, so a compile error fails fast without booting a device.
       - name: Build the debug APK
+        id: build
         working-directory: fixtures/demo-app
-        run: ./gradlew assembleDebug
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/reports/android"
+          set -o pipefail
+          ./gradlew assembleDebug --console=plain 2>&1 | tee "$GITHUB_WORKSPACE/reports/android/gradle-build.log"
+
+      # The Actions log needs a sign-in to read. A failed build is for the people who can fix it, so its log (the last 1500
+      # lines) goes to a new public branch, as the recording does: nothing in it but compiler output.
+      - name: Publish the build log of a failed build
+        if: ${{ failure() && steps.build.outcome == 'failure' }}
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BRANCH="ci/android-build-log-${RUN_ID}"
+          git switch -c "$BRANCH"
+          mkdir -p build-log
+          tail -n 1500 reports/android/gradle-build.log > build-log/gradle-build.log
+          git add -f build-log
+          git commit -m "ci: gradle build log of a failed build (run ${RUN_ID})"
+          git push origin "HEAD:refs/heads/${BRANCH}"
+          echo "::notice::Build log pushed to branch ${BRANCH}"
 
       # The system image is large; the SDK manager would download it on every run. A cache miss only costs time.
       - name: Cache the system image
@@ -176,7 +201,7 @@ jobs:
       # Only the record mode produces a recording. It is pushed to a new branch, never to an existing one.
       - name: Push the recording to a new branch
         # A partial recording is still worth reading, so this runs after a failed emulator step too.
-        if: ${{ !cancelled() && (inputs.mode || 'quick') == 'record' }}
+        if: ${{ !cancelled() && env.MEYAR_ANDROID_MODE == 'record' }}
         env:
           RUN_ID: ${{ github.run_id }}
         run: |

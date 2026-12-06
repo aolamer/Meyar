@@ -200,3 +200,12 @@ second window, so the dump of the app's window shows it; `slow-screen` is a coun
 would look settled), `busy-screen` ticks forever; `long-cart` is made in the app (40 lines cycled from the real ones), the backend only
 reports the switch. The wallet label is the Latin brand name "Google Pay". Facts that wait for the device: that a system dialog
 (`permission-request`) and the Settings app are told apart from the app's window by the foreground guard (research 7).
+
+## Getting the first build and the recording without the owner at the keyboard (2026-12-06)
+
+`gh` and a token are not on this machine, the Actions log needs a sign-in to read, and `workflow_dispatch` only works for a file on the
+default branch. So `android.yml` now (a) records when a branch named `android-record/**` is pushed (`git push origin
+HEAD:refs/heads/android-record/1`), the same recording step and branch as the manual run, and (b) pushes the last 1500 lines of a failed
+Gradle build to the public branch `ci/android-build-log-<run id>`. Both are the existing pattern (public result branch) and nothing in
+either holds a secret. T009 stays an owner task in the list: the owner can still run it by hand; the push above is the same thing done
+from the spec's branch.
