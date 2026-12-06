@@ -2,13 +2,13 @@ import { readFile } from "node:fs/promises";
 import type { IncomingMessage, RequestListener, ServerResponse } from "node:http";
 
 import { EMPTY_ADDRESS, readAddressForm, validateAddress } from "./address.js";
+import { handleApi } from "./api/index.js";
 import {
   addToCart,
   CART_COOKIE,
   type CartLine,
   cartItemCount,
   MAX_QUANTITY,
-  type PricedCart,
   parseCart,
   priceCart,
   removeFromCart,
@@ -22,6 +22,7 @@ import {
   searchProducts,
   sortProducts,
 } from "./catalogue.js";
+import { checkoutView } from "./checkout-view.js";
 import type { PageContent } from "./html.js";
 import {
   BodyTooLargeError,
@@ -34,7 +35,6 @@ import {
   sendRedirect,
 } from "./http.js";
 import { messageContent, renderPage } from "./layout.js";
-import { VAT_PERCENT, vatIncludedHalalas, wrongVatHalalas } from "./money.js";
 import { renderCart } from "./pages/cart.js";
 import { renderCategory } from "./pages/category.js";
 import { renderCheckout } from "./pages/checkout.js";
@@ -129,6 +129,9 @@ async function route(exchange: Exchange): Promise<void> {
   const { path } = exchange;
   if (path.startsWith("/assets/")) {
     return serveAsset(exchange);
+  }
+  if (path.startsWith("/api/")) {
+    return handleApi(exchange);
   }
   if (path === "/") {
     return getHome(exchange);
@@ -521,35 +524,6 @@ function recordFields(exchange: Exchange, params: URLSearchParams): void {
 
 function cartCookie(cart: readonly CartLine[]): string {
   return cookieHeader(CART_COOKIE, serializeCart(cart));
-}
-
-interface CheckoutView {
-  /** The cart as the checkout page shows it: the total may differ from the real one. */
-  readonly priced: PricedCart;
-  /** The VAT line, or null when the page shows none. */
-  readonly vat: number | null;
-}
-
-/** What the checkout and payment pages display. The order itself is always recorded at the real total. */
-function checkoutView(priced: PricedCart, switches: Switches): CheckoutView {
-  const { bugs } = switches;
-  if (bugs.includes("no-vat-line")) {
-    return { priced, vat: null };
-  }
-  if (bugs.includes("vat-on-top")) {
-    // The prices stay as they are and the total adds 15% on top, with a VAT line to match it.
-    const total = Math.round((priced.totalHalalas * (100 + VAT_PERCENT)) / 100);
-    return { priced: { ...priced, totalHalalas: total }, vat: vatIncludedHalalas(total) };
-  }
-  if (bugs.includes("wrong-totals")) {
-    // The total shown is five riyals more than the lines add up to; the VAT line follows it.
-    const total = priced.totalHalalas + 500;
-    return { priced: { ...priced, totalHalalas: total }, vat: vatIncludedHalalas(total) };
-  }
-  if (bugs.includes("wrong-vat")) {
-    return { priced, vat: wrongVatHalalas(priced.totalHalalas) };
-  }
-  return { priced, vat: priced.vatHalalas };
 }
 
 function segmentAfter(path: string, prefix: string): string | undefined {

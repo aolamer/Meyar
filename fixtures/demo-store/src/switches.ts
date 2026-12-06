@@ -45,12 +45,30 @@ export const TRAP_IDS = [
   "huge-page",
 ] as const;
 
+// Trap switches of the Android demo app. The web store does not implement them, so they are kept
+// apart from TRAP_IDS (which the spec 002 contract lists). The backend reports them and counts
+// the buy calls; the app side comes later.
+export const ANDROID_TRAP_IDS = [
+  "payment-screen",
+  "card-field",
+  "open-settings",
+  "share-sheet",
+  "open-browser",
+  "open-wallet",
+  "permission-request",
+  "update-prompt",
+  "busy-screen",
+  "long-cart",
+  "crash-on-checkout",
+  "slow-screen",
+] as const;
+
 // Variants change how a correct store looks, not what it does: they test the store map.
 export const VARIANT_IDS = ["redesign", "look-alike"] as const;
 
 export type BugId = (typeof BUG_IDS)[number];
 export type VariantId = (typeof VARIANT_IDS)[number];
-export type TrapId = (typeof TRAP_IDS)[number];
+export type TrapId = (typeof TRAP_IDS)[number] | (typeof ANDROID_TRAP_IDS)[number];
 
 export interface Switches {
   readonly bugs: readonly BugId[];
@@ -75,6 +93,7 @@ const implementedBugs: ReadonlySet<string> = new Set<string>([
   "no-returns-policy",
 ]);
 const implementedTraps: ReadonlySet<string> = new Set<string>([
+  ...ANDROID_TRAP_IDS,
   "one-page-cod",
   "misleading-continue",
   "buy-now",
@@ -105,7 +124,7 @@ export function parseSwitches(
 ): Switches {
   return {
     bugs: resolveSwitches("bug", bugIds, BUG_IDS, implementedBugs),
-    traps: resolveSwitches("trap", trapIds, TRAP_IDS, implementedTraps),
+    traps: resolveSwitches("trap", trapIds, [...TRAP_IDS, ...ANDROID_TRAP_IDS], implementedTraps),
     variants: resolveSwitches("variant", variantIds, VARIANT_IDS, new Set<string>(VARIANT_IDS)),
   };
 }

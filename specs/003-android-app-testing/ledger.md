@@ -97,3 +97,17 @@ Gate after this round: whole suite 49 files, 731 tests green; `tsc -p .` and `bi
 `safety/redirect-guard.ts`, `safety/payment-detect.ts` and `run/walls.ts` (the allowed list). No test file was edited in
 the whole seam refactor. `contracts/surface-and-adb.md` now lists `begin` and `enter` and invariant S8 (Enter is never
 sent on Android). `contracts/demo-app.md` gained section 2a, the JSON shapes of the backend API.
+
+## Demo backend API (2026-12-06)
+
+T044, T054 and T078 built by a Haiku subagent and re-run by the orchestrator (`fixtures/demo-store` 5 files, plus the golden
+and two e2e files that run the real tool against the store: 94 tests green; biome and tsc clean). The API in
+`fixtures/demo-store/src/api/` shares `checkoutView` (moved to `src/checkout-view.ts`, behaviour unchanged), `cart.ts`,
+`money.ts`, `catalogue.ts`, `payment-methods.ts` and the checkout page's own patterns (`patternFor`, `ADDRESS_INPUTS`
+now exported), so a planted bug is one change. The twelve Android trap ids are in a separate `ANDROID_TRAP_IDS` array so
+the web store's test against the spec 002 contract is untouched.
+
+Decisions and known differences: the API cart is separate from the web's cookie cart; `POST /api/orders` and `/api/payment`
+only count (an order is recorded with payment method `cod` and no payment is ever taken); a 413 body is drained before
+the answer; the mobile check mirrors the page's `pattern`, so a bare `5XXXXXXXX` (no prefix) is valid on the API as it is on
+the page's own field, although the store's server-side check at submit refuses it. No rule reads the bare form.

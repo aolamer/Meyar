@@ -16,7 +16,7 @@ interface AddressInput {
   readonly pattern?: string;
 }
 
-const ADDRESS_INPUTS: readonly AddressInput[] = [
+export const ADDRESS_INPUTS: readonly AddressInput[] = [
   { name: "fullName", label: "الاسم الكامل", type: "text", autocomplete: "name" },
   {
     name: "buildingNumber",
@@ -53,7 +53,7 @@ const ADDRESS_INPUTS: readonly AddressInput[] = [
 ];
 
 /** What the planted bugs change about the formats the page accepts. */
-function patternFor(input: AddressInput, bugs: readonly string[]): string | undefined {
+export function patternFor(input: AddressInput, bugs: readonly string[]): string | undefined {
   if (input.name === "mobile" && bugs.includes("rejects-966")) {
     // Only the local written form passes: +966, 00966 and 966 are refused while typing.
     return "0?5[0-9]{8}";

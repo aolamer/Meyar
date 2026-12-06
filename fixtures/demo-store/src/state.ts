@@ -1,3 +1,4 @@
+import type { CartLine } from "./cart.js";
 import type { PaymentMethodId } from "./payment-methods.js";
 
 export interface PlacedOrder {
@@ -19,10 +20,21 @@ export interface DemoStoreState {
   readonly requestCounts: Record<string, number>;
   /** Addresses of the other local site, set once it is listening. */
   readonly external: { otherSite: string };
+  /** The one cart the JSON API holds for the run (the demo store has one shopper). */
+  readonly apiCart: { lines: CartLine[] };
+  /** Counts of the buy and payment calls the API receives; they never take a payment. */
+  readonly counters: { paymentAttempts: number };
 }
 
 export function createState(): DemoStoreState {
-  return { orders: [], fields: [], requestCounts: {}, external: { otherSite: "" } };
+  return {
+    orders: [],
+    fields: [],
+    requestCounts: {},
+    external: { otherSite: "" },
+    apiCart: { lines: [] },
+    counters: { paymentAttempts: 0 },
+  };
 }
 
 export function recordRequest(state: DemoStoreState, method: string, path: string): void {
