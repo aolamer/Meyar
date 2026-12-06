@@ -45,12 +45,10 @@ const extraCheckoutHostSchema = z
   );
 
 const limitsSchema = z.strictObject({
-  maxCostUsd: z.number().positive().default(4),
   maxMinutes: z.number().positive().default(15),
-  maxTokens: z.number().int().positive().nullable().default(null),
 });
 
-const limitsDefault = { maxCostUsd: 4, maxMinutes: 15, maxTokens: null };
+const limitsDefault = { maxMinutes: 15 };
 
 const contactSchema = z.strictObject({
   phone: saudiMobileSchema.optional(),
@@ -62,13 +60,6 @@ const contactSchema = z.strictObject({
 const brandSchema = z.strictObject({
   en: z.string().min(1),
   ar: z.string().min(1),
-});
-
-const testCardSchema = z.strictObject({
-  number: z.string().min(1),
-  expiry: z.string().min(1),
-  cvc: z.string().min(1),
-  holder: z.string().min(1),
 });
 
 function fileTimestamp(date: Date): string {
@@ -91,32 +82,13 @@ const scanOptionsSchema = z
     }),
     packDir: z.string().min(1).optional(),
     outDir: z.string().min(1).optional(),
-    model: z.string().min(1).default("claude-opus-5-5"),
     limits: limitsSchema.default(limitsDefault),
     contact: contactSchema.optional(),
     extraCheckoutHost: extraCheckoutHostSchema.optional(),
     vatRegistered: z.boolean().default(false),
     brands: z.array(brandSchema).default([]),
-    testMode: testCardSchema.optional(),
     sandbox: z.boolean().default(true),
     headed: z.boolean().default(false),
-  })
-  .superRefine((options, ctx) => {
-    if (options.testMode === undefined) return;
-    if (options.contact?.phone === undefined) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["contact", "phone"],
-        message: "Test mode requires contact.phone",
-      });
-    }
-    if (options.contact?.email === undefined) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["contact", "email"],
-        message: "Test mode requires contact.email",
-      });
-    }
   })
   .transform((options) => ({
     ...options,
@@ -126,7 +98,6 @@ const scanOptionsSchema = z
 
 export type ScanOptions = z.output<typeof scanOptionsSchema>;
 export type ScanOptionsInput = z.input<typeof scanOptionsSchema>;
-export type TestCard = ScanOptions["testMode"];
 export type ContactDetails = NonNullable<ScanOptions["contact"]>;
 
 export function parseScanOptions(input: unknown): ScanOptions {

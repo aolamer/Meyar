@@ -41,11 +41,7 @@ export type GateDecision = { allowed: true } | { allowed: false; reason: ReasonC
 
 type Kind = "button" | "link" | "text" | "choice" | "pick";
 
-const LATCHED: ReadonlySet<SafetyPhaseName> = new Set<SafetyPhaseName>([
-  "payment-latched",
-  "paying",
-  "post-payment",
-]);
+const LATCHED: ReadonlySet<SafetyPhaseName> = new Set<SafetyPhaseName>(["payment-latched"]);
 
 const PERSONAL_FIELDS: ReadonlySet<FieldKind> = new Set<FieldKind>([
   "phone",

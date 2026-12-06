@@ -15,17 +15,11 @@ const MINIMAL = {
 describe("ScanOptions", () => {
   it("fills every default", () => {
     const options = parseScanOptions({ ...MINIMAL });
-    expect(options.model).toBe("claude-opus-5-5");
-    expect(options.limits).toEqual({
-      maxCostUsd: 4,
-      maxMinutes: 15,
-      maxTokens: null,
-    });
+    expect(options.limits).toEqual({ maxMinutes: 15 });
     expect(options.vatRegistered).toBe(false);
     expect(options.brands).toEqual([]);
     expect(options.sandbox).toBe(true);
     expect(options.contact).toBeUndefined();
-    expect(options.testMode).toBeUndefined();
     expect(options.extraCheckoutHost).toBeUndefined();
   });
 
@@ -133,30 +127,6 @@ describe("ScanOptions", () => {
     ).toBe("0512345678");
   });
 
-  it("requires contact phone and email for test mode", () => {
-    const card = {
-      number: "4000000000000002",
-      expiry: "12/30",
-      cvc: "123",
-      holder: "Test Holder",
-    };
-    expect(() => parseScanOptions({ ...MINIMAL, testMode: card })).toThrow(/contact\.phone/);
-    expect(() =>
-      parseScanOptions({
-        ...MINIMAL,
-        testMode: card,
-        contact: { phone: "0512345678" },
-      }),
-    ).toThrow(/contact\.email/);
-    expect(() =>
-      parseScanOptions({
-        ...MINIMAL,
-        testMode: card,
-        contact: { phone: "0512345678", email: "dev@example.com" },
-      }),
-    ).not.toThrow();
-  });
-
   it("accepts at most one extra checkout host and validates its shape", () => {
     expect(
       parseScanOptions({ ...MINIMAL, extraCheckoutHost: "pay.example.com" }).extraCheckoutHost,
@@ -174,13 +144,10 @@ describe("ScanOptions", () => {
     }
   });
 
-  it("refuses non-positive cost and time limits and non-positive token caps", () => {
-    expect(() => parseScanOptions({ ...MINIMAL, limits: { maxCostUsd: 0 } })).toThrow(ZodError);
+  it("refuses a non-positive time limit, and no longer knows cost or token limits", () => {
     expect(() => parseScanOptions({ ...MINIMAL, limits: { maxMinutes: -1 } })).toThrow(ZodError);
-    expect(() => parseScanOptions({ ...MINIMAL, limits: { maxTokens: 0 } })).toThrow(ZodError);
-    expect(parseScanOptions({ ...MINIMAL, limits: { maxTokens: 100000 } }).limits.maxTokens).toBe(
-      100000,
-    );
+    expect(() => parseScanOptions({ ...MINIMAL, limits: { maxCostUsd: 4 } })).toThrow(ZodError);
+    expect(() => parseScanOptions({ ...MINIMAL, limits: { maxTokens: 100000 } })).toThrow(ZodError);
   });
 
   it("requires both names for a brand", () => {

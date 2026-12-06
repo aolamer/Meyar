@@ -16,7 +16,7 @@ const UNSAFE: GateDecision = { allowed: false, reason: "unsafe_to_continue" };
 const OFF_SITE: GateDecision = { allowed: false, reason: "off_site" };
 
 const OPEN_PHASES: SafetyPhaseName[] = ["browse", "cart", "checkout"];
-const LATCHED_PHASES: SafetyPhaseName[] = ["payment-latched", "paying", "post-payment"];
+const LATCHED_PHASES: SafetyPhaseName[] = ["payment-latched"];
 
 function facts(overrides: Partial<ElementFacts>): ElementFacts {
   return {

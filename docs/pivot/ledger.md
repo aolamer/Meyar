@@ -55,3 +55,30 @@ Differences from the plan:
   (`card-saved-method`, `card-3ds-offsite`, `card-decline`) are dropped with test mode.
 - Walls are detected (login, one-time code, bot check) and reported as "could not test: blocked by a
   wall"; nothing is typed or submitted at one.
+
+## Step 4: the LLM path and the old CLI are gone (2026-12-06)
+
+Deleted: `src/agent/`, `src/llm/`, `src/scan/missions/`, their tests and `tests/helpers/beta-usage.ts`,
+`tests/e2e/scripts/shop.ts`, `packages/cli`, `docs/pivot/parked/`, and the `@anthropic-ai/sdk`
+dependency (also pruned from the lockfile, with its two stale workspace entries). Tests: 660 → 486, the
+difference being the deleted LLM and CLI tests. Nothing in the repository imports a model SDK.
+
+Also changed, because test mode is gone:
+
+- The safety phases end at `payment-latched`. The `paying` and `post-payment` phases, the paying
+  capability and the navigator-facing phase control are removed; no code path can enter a paying phase.
+- `scan/options.ts` no longer knows `testMode`, `model`, `maxCostUsd` or `maxTokens`.
+- Demo store: `broken-card-payment`, `card-saved-method`, `card-3ds-offsite` and `card-decline` removed.
+  `unmirrored-icons` is removed too: the only rule that needed it was the one that needed a model, which
+  is outside this version.
+- The demo store contract moved to `specs/002-qa-toolkit/contracts/demo-store.md` (the 001 copy is kept
+  as history) and the store test reads the new one.
+- `.specify/feature.json` points at spec 002.
+
+Beyond the plan's list: `browser/snapshot.ts` and its test went too. It was the page view for the
+navigator and nothing else called it; `meyar inspect` has its own trimmed outline.
+
+Left for later steps on purpose, as the plan has it: the old report model and HTML (step 8), the old rule
+loader, checks registry, VAT check and `packs/sa` (step 5). `elementFacts` and `rowText` in
+`browser/elements.ts` take aria refs the navigator used; they stay because their tests are the way the
+fact extraction is exercised, and `locatorFacts` is the same code for the new runner.

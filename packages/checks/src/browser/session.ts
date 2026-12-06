@@ -1,6 +1,6 @@
 import { type Browser, type BrowserContext, chromium, type Page } from "playwright";
 import { type DetectionResult, detectPayment } from "../safety/payment-detect.js";
-import { isAtLeast, type NavigatorPhaseControl, PhaseController } from "../safety/phases.js";
+import { isAtLeast, PhaseController } from "../safety/phases.js";
 import { installRedirectGuard, type RedirectGuard } from "../safety/redirect-guard.js";
 import {
   contextOptionsBlockingServiceWorkers,
@@ -64,7 +64,6 @@ export class BrowserSession {
   readonly page: Page;
   readonly scope: SiteScope;
   readonly phaseController: PhaseController;
-  readonly navigatorPhases: NavigatorPhaseControl;
   readonly startUrl: string;
   readonly #browser: Browser;
   readonly #context: BrowserContext;
@@ -89,7 +88,6 @@ export class BrowserSession {
     this.#guard = parts.guard;
     this.scope = parts.scope;
     this.phaseController = parts.phases;
-    this.navigatorPhases = parts.phases.forNavigator();
     this.startUrl = parts.startUrl;
     this.page.on("dialog", (dialog) => {
       void dialog.dismiss().catch(() => undefined);

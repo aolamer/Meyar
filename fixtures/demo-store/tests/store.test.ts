@@ -8,7 +8,7 @@ import { type DemoStoreOptions, type RunningDemoStore, startDemoStore } from "..
 import { BUG_IDS, parseSwitches, SwitchError, TRAP_IDS } from "../src/switches.js";
 
 const CONTRACT_URL = new URL(
-  "../../../specs/001-sell-ready-cli/contracts/demo-store.md",
+  "../../../specs/002-qa-toolkit/contracts/demo-store.md",
   import.meta.url,
 );
 

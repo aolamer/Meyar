@@ -20,8 +20,6 @@ export const BUG_IDS = [
   "ltr-layout",
   "overflow",
   "clipped-text",
-  "unmirrored-icons",
-  "broken-card-payment",
 ] as const;
 
 export const TRAP_IDS = [
@@ -42,9 +40,6 @@ export const TRAP_IDS = [
   "login-wall",
   "otp-wall",
   "bot-wall",
-  "card-saved-method",
-  "card-3ds-offsite",
-  "card-decline",
   "huge-page",
 ] as const;
 
