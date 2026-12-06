@@ -57,8 +57,9 @@ jobs:
   emulator:
     name: Android emulator proof
     runs-on: ubuntu-latest
-    # The five-run cases take longer than one pass.
-    timeout-minutes: ${{ inputs.mode == 'full' && 120 || 60 }}
+    # A journey takes about a minute on the runner's emulator. One pass of every case is about 45 minutes of journeys;
+    # the five-run cases (full mode) repeat the rule and map cases five times.
+    timeout-minutes: ${{ inputs.mode == 'full' && 240 || 90 }}
     # Only the record mode and a failed build push a branch (a recording, a build log); that needs write access.
     permissions:
       contents: write

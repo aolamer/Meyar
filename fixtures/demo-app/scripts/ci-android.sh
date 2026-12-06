@@ -50,6 +50,9 @@ if [[ -z "$APK" ]]; then
 fi
 adb -s "$SERIAL" install -r "$APK"
 
+# A freshly booted emulator is still busy and may show an "isn't responding" window that takes the focus.
+bash fixtures/demo-app/scripts/quiet-emulator.sh "$SERIAL"
+
 # From here on a failure is a failure of the proof, not of the emulator: the workflow reads this marker to decide whether
 # a failed emulator step is worth one retry. Removed first, so a marker of an earlier attempt is never believed.
 touch "$REPORT_DIR/proof-started"
