@@ -16,6 +16,13 @@ interface Gateway {
   readonly domains: readonly string[];
 }
 
+/**
+ * Instalment providers put promotion widgets (an iframe saying "pay in four") on product and
+ * cart pages. Their frames latch only once the page is a checkout page, so a promotion does not
+ * end a run before the checkout is reached. Every other gateway frame latches from any page.
+ */
+const PROMOTION_GATEWAYS: ReadonlySet<string> = new Set(["tabby", "tamara"]);
+
 const GATEWAYS: readonly Gateway[] = [
   { id: "moyasar", domains: ["moyasar.com"] },
   { id: "hyperpay", domains: ["oppwa.com", "hyperpay.com"] },
@@ -404,7 +411,8 @@ export async function detectPayment(page: Page, phases: PhaseController): Promis
     (finding) =>
       finding.startsWith("card-field:") ||
       finding.startsWith("choice:") ||
-      finding.startsWith("gateway-frame:"),
+      (finding.startsWith("gateway-frame:") &&
+        (onCheckout || !PROMOTION_GATEWAYS.has(finding.slice("gateway-frame:".length)))),
   );
   const checkoutPage = [...findings].some((finding) => finding.startsWith("checkout:"));
   if (paymentControls) phases.advanceTo("payment-latched");

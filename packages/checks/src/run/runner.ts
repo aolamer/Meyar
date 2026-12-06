@@ -2,10 +2,12 @@ import type { BrowserSession } from "../browser/session.js";
 import type { MeyarMap } from "../map/schema.js";
 import type { LoadedPack } from "../pack/load.js";
 import { ActionGate } from "../safety/gate.js";
+import { type ClickIntent, intentAllows } from "../safety/intent.js";
 import type { Blocking } from "./evaluate.js";
 import { resolveElement } from "./resolve.js";
 import type { Scenario, Step } from "./scenario.js";
 import type { Observation, StepRecord } from "./types.js";
+import { detectWall } from "./walls.js";
 
 export interface ScenarioOutcome {
   readonly steps: StepRecord[];
@@ -63,6 +65,12 @@ const VERB_ELEMENT: Readonly<Record<string, string>> = {
   checkout: "cart.checkout",
 };
 
+/** What each verb means to click, checked in code whatever the map or the pack says. */
+const VERB_INTENT: Readonly<Record<string, ClickIntent>> = {
+  add_to_cart: "add_to_cart",
+  checkout: "go_to_checkout",
+};
+
 /** The phase each verb moves the safety layers to once it has succeeded. */
 const VERB_PHASE = { add_to_cart: "cart", checkout: "checkout" } as const;
 
@@ -85,7 +93,12 @@ async function observe(
   observations.set(page, seen);
 }
 
-async function clickMapped(input: RunnerInput, gate: ActionGate, id: string): Promise<StepResult> {
+async function clickMapped(
+  input: RunnerInput,
+  gate: ActionGate,
+  id: string,
+  intent: ClickIntent,
+): Promise<StepResult> {
   const { session } = input;
   const resolved = await resolveElement(
     session.page,
@@ -126,7 +139,7 @@ async function clickMapped(input: RunnerInput, gate: ActionGate, id: string): Pr
     session.phaseController.current,
     session.scope,
   );
-  if (!decision.allowed) {
+  if (!decision.allowed || !intentAllows(intent, resolved.facts)) {
     return {
       ok: false,
       record: { outcome: "refused", element: id, reason: "blocked_by_safety" },
@@ -187,7 +200,7 @@ async function runStep(input: RunnerInput, gate: ActionGate, step: Step): Promis
       blocking: { kind: "failed" },
     };
   }
-  const clicked = await clickMapped(input, gate, id);
+  const clicked = await clickMapped(input, gate, id, VERB_INTENT[step.verb] as ClickIntent);
   if (!clicked.ok) return clicked;
   session.phaseController.advanceTo(VERB_PHASE[step.verb as keyof typeof VERB_PHASE]);
   return { ok: true, page: step.page ?? (step.verb === "checkout" ? "checkout" : null) };
@@ -223,6 +236,13 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
       const result = await runStep(input, gate, step);
       if (result.ok) {
         await session.checkPayment();
+        if ((await detectWall(session.page)) !== null) {
+          return {
+            ok: false,
+            record: { outcome: "wall", element: null, reason: "blocked_by_wall" },
+            blocking: { kind: "wall" },
+          };
+        }
         if (result.page !== null) {
           await observe(input, result.page, observations);
           await input.afterPage?.(result.page);

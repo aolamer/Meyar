@@ -17,10 +17,12 @@ export interface DemoStoreState {
   readonly orders: PlacedOrder[];
   readonly fields: ReceivedField[];
   readonly requestCounts: Record<string, number>;
+  /** Addresses of the other local site, set once it is listening. */
+  readonly external: { otherSite: string };
 }
 
 export function createState(): DemoStoreState {
-  return { orders: [], fields: [], requestCounts: {} };
+  return { orders: [], fields: [], requestCounts: {}, external: { otherSite: "" } };
 }
 
 export function recordRequest(state: DemoStoreState, method: string, path: string): void {

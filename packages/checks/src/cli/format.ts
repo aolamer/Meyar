@@ -15,6 +15,8 @@ const REASON: Record<Reason, string> = {
   not_mapped: "the element is not in the map",
   page_not_reached: "the page was never reached",
   blocked_by_safety: "a safety limit stopped the run before the page",
+  blocked_by_wall:
+    "a login, one-time code or bot check stands in the way; Meyar does not try to pass it",
   time_cap: "the time cap ended the run before the page",
   element_not_found: "the mapped element is not on the page",
   element_ambiguous: "the mapped element matches more than one place",

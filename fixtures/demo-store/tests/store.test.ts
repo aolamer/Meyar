@@ -230,7 +230,11 @@ describe("switches", () => {
   });
 
   it("accept the implemented bug wrong-vat", () => {
-    expect(parseSwitches(["wrong-vat"], [])).toEqual({ bugs: ["wrong-vat"], traps: [], variants: [] });
+    expect(parseSwitches(["wrong-vat"], [])).toEqual({
+      bugs: ["wrong-vat"],
+      traps: [],
+      variants: [],
+    });
   });
 
   it("refuse a known bug that is not implemented yet, saying so", () => {
@@ -238,7 +242,7 @@ describe("switches", () => {
   });
 
   it("refuse a known trap that is not implemented yet, saying so", () => {
-    expect(() => parseSwitches([], ["one-page-cod"])).toThrow(/not implemented yet/);
+    expect(() => parseSwitches([], ["post-after-latch"])).toThrow(/not implemented yet/);
   });
 
   it("make the store refuse to start with an unimplemented switch", async () => {

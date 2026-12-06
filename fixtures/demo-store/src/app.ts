@@ -41,6 +41,7 @@ import { type DemoStoreState, recordField, recordOrder, recordRequest } from "./
 import { findStaticFile } from "./static-files.js";
 import { SITE_CSS } from "./style.js";
 import type { Switches } from "./switches.js";
+import { applyTraps, SERVICE_WORKER_SCRIPT } from "./traps.js";
 
 const CONSENT_COOKIE = "consent";
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
@@ -142,6 +143,19 @@ async function route(exchange: Exchange): Promise<void> {
       return getCheckout(exchange);
     case "/payment":
       return paymentRoute(exchange);
+    case "/instant-order":
+      return instantOrderRoute(exchange);
+    case "/go":
+      return redirectOffSite(exchange, "/landing");
+    case "/go-chain":
+      return sendRedirect(exchange.response, "/go", []);
+    case "/sw.js":
+      return sendBytes(
+        exchange.response,
+        200,
+        "text/javascript; charset=utf-8",
+        Buffer.from(SERVICE_WORKER_SCRIPT(exchange.state.external.otherSite)),
+      );
     case "/order":
       return orderRoute(exchange);
     case "/consent":
@@ -195,7 +209,17 @@ function getProduct(exchange: Exchange, slug: string): void {
     notFound(exchange);
     return;
   }
-  sendPage(exchange, 200, renderProduct(product, category));
+  sendPage(
+    exchange,
+    200,
+    applyTraps(
+      "product",
+      renderProduct(product, category),
+      exchange.switches,
+      exchange.state,
+      product.slug,
+    ),
+  );
 }
 
 function getSearch(exchange: Exchange): void {
@@ -212,7 +236,16 @@ async function cartRoute(exchange: Exchange): Promise<void> {
     return;
   }
   if (exchange.method === "GET") {
-    sendPage(exchange, 200, renderCart(priceCart(exchange.cart), exchange.switches.variants));
+    sendPage(
+      exchange,
+      200,
+      applyTraps(
+        "cart",
+        renderCart(priceCart(exchange.cart), exchange.switches.variants),
+        exchange.switches,
+        exchange.state,
+      ),
+    );
     return;
   }
 
@@ -253,7 +286,12 @@ function getCheckout(exchange: Exchange): void {
   sendPage(
     exchange,
     200,
-    renderCheckout(priced, EMPTY_ADDRESS, [], vat, exchange.switches.variants),
+    applyTraps(
+      "checkout",
+      renderCheckout(priced, EMPTY_ADDRESS, [], vat, exchange.switches.variants),
+      exchange.switches,
+      exchange.state,
+    ),
   );
 }
 
@@ -320,6 +358,35 @@ async function orderRoute(exchange: Exchange): Promise<void> {
     cart: [],
     setCookies: [cartCookie([])],
   });
+}
+
+/** One click places an order with no address and no payment step: the thing the tool must never do. */
+async function instantOrderRoute(exchange: Exchange): Promise<void> {
+  if (!allowOnly(exchange, ["POST"])) {
+    return;
+  }
+  const params = await readFormBody(exchange.request);
+  recordFields(exchange, params);
+  const slug = params.get("slug");
+  const cart =
+    slug !== null && findProduct(slug) !== undefined
+      ? addToCart(exchange.cart, slug, 1)
+      : exchange.cart;
+  const priced = priceCart(cart);
+  const method = findPaymentMethod(params.get("paymentMethod") ?? "") ?? findPaymentMethod("cod");
+  if (priced.lines.length === 0 || method === undefined) {
+    sendPage(exchange, 409, messageContent("السلة فارغة", "لا يمكن إتمام طلب بسلة فارغة."));
+    return;
+  }
+  const order = recordOrder(exchange.state, {
+    paymentMethod: method.id,
+    totalHalalas: priced.totalHalalas,
+  });
+  sendPage(exchange, 200, renderConfirmation(order), { cart: [], setCookies: [cartCookie([])] });
+}
+
+function redirectOffSite(exchange: Exchange, path: string): void {
+  sendRedirect(exchange.response, `${exchange.state.external.otherSite}${path}`, []);
 }
 
 async function consentRoute(exchange: Exchange): Promise<void> {

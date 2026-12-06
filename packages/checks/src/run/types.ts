@@ -15,6 +15,7 @@ export type Reason =
   | "not_mapped"
   | "page_not_reached"
   | "blocked_by_safety"
+  | "blocked_by_wall"
   | "time_cap"
   | "element_not_found"
   | "element_ambiguous"
@@ -58,7 +59,7 @@ export interface StepRecord {
   readonly scenario: string;
   readonly index: number;
   readonly verb: string;
-  readonly outcome: "done" | "stale" | "refused" | "failed" | "time_cap" | "skipped";
+  readonly outcome: "done" | "stale" | "refused" | "failed" | "wall" | "time_cap" | "skipped";
   readonly element: string | null;
   readonly reason: Reason | null;
 }

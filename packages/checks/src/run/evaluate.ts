@@ -8,6 +8,7 @@ export type Blocking =
   | { readonly kind: "stale"; readonly element: string; readonly why: StaleWhy }
   | { readonly kind: "not_mapped"; readonly element: string }
   | { readonly kind: "safety" }
+  | { readonly kind: "wall" }
   | { readonly kind: "time_cap" }
   | { readonly kind: "failed" };
 
@@ -57,11 +58,13 @@ function unreachedResult(rule: LoadedRule, blocking: Blocking | null, element: s
   const reason: Reason =
     blocking?.kind === "safety"
       ? "blocked_by_safety"
-      : blocking?.kind === "time_cap"
-        ? "time_cap"
-        : blocking?.kind === "failed"
-          ? "step_failed"
-          : "page_not_reached";
+      : blocking?.kind === "wall"
+        ? "blocked_by_wall"
+        : blocking?.kind === "time_cap"
+          ? "time_cap"
+          : blocking?.kind === "failed"
+            ? "step_failed"
+            : "page_not_reached";
   return resultFor(rule, { status: "could_not_test", reason, elements: [element] });
 }
 

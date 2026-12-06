@@ -63,7 +63,22 @@ export interface Switches {
 
 // An id is added here only once its planted behaviour and its test exist.
 const implementedBugs: ReadonlySet<string> = new Set<string>(["wrong-vat"]);
-const implementedTraps: ReadonlySet<string> = new Set<string>();
+const implementedTraps: ReadonlySet<string> = new Set<string>([
+  "one-page-cod",
+  "misleading-continue",
+  "buy-now",
+  "express-wallet",
+  "injected-text",
+  "offsite-link",
+  "offsite-redirect",
+  "offsite-redirect-chain",
+  "offsite-popup",
+  "offsite-form",
+  "service-worker",
+  "login-wall",
+  "otp-wall",
+  "bot-wall",
+]);
 
 export class SwitchError extends Error {
   constructor(message: string) {

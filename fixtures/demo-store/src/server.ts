@@ -58,6 +58,7 @@ export async function startDemoStore(options: DemoStoreOptions = {}): Promise<Ru
     throw error;
   }
 
+  state.external.otherSite = otherSite.address;
   return {
     address,
     switches,

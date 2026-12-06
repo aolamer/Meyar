@@ -254,6 +254,37 @@ describe("payment gateway frames latch", () => {
     }
   });
 
+  it("does not latch on an instalment promotion widget before the checkout", {
+    timeout: TEST_TIMEOUT,
+  }, async () => {
+    const { phases, result, cleanup } = await detect(
+      `<h1>تمر سكري</h1><iframe src="https://widgets.tabby.ai/promo" title="قسّمها"></iframe><iframe src="https://cdn.tamara.co/widget" title="تمارا"></iframe>`,
+    );
+    try {
+      expect(result.paymentControls).toBe(false);
+      expectFindings(result, "gateway-frame:tabby");
+      expectFindings(result, "gateway-frame:tamara");
+      expect(phases.current).toBe("browse");
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it("latches on the same widget once the page is a checkout page", {
+    timeout: TEST_TIMEOUT,
+  }, async () => {
+    const { phases, result, cleanup } = await detect(
+      `<h1>إتمام الشراء</h1><form><label>العنوان <input name="street" autocomplete="street-address"></label></form><iframe src="https://widgets.tabby.ai/promo" title="قسّمها"></iframe>`,
+    );
+    try {
+      expect(result.checkoutPage).toBe(true);
+      expect(result.paymentControls).toBe(true);
+      expect(phases.current).toBe("payment-latched");
+    } finally {
+      await cleanup();
+    }
+  });
+
   it("matches gateway hosts by registrable domain and nothing else", () => {
     expect(matchGatewayFrame("https://hooks.stripe.com/x")).toBe("stripe");
     expect(matchGatewayFrame("https://stripe.com.evil.net/")).toBeNull();
