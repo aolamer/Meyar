@@ -356,3 +356,29 @@ real defects only. It found these; all are fixed and each has a test.
   after the developer's yes in the chat, still uses it.)
 - **Not changed:** a builder-mode config with a public `target.url` is allowed, because the developer wrote that
   address and no tool can change it; only an audit records a permission, and the comments now say so.
+
+## Landing, 2026-12-06
+
+Steps 0 to 11 are built. The one gate ran on the finished branch: `biome check` clean, `npm run typecheck`
+clean, `npm test` (build, then 45 files and 661 tests, unit and end-to-end against the demo store) green, and
+`npm run mcpb` builds the Claude Desktop extension and starts it over stdio. `main` was fast-forwarded to
+`002-qa-toolkit` (no remote exists, so nothing was pushed). There is nothing to deploy: no server runs, and the
+package is not on npm.
+
+**For the owner, as one list (step 12 and the walks that spend your usage or need your accounts):**
+
+1. Create the public repository and push; enable private vulnerability reporting (CONTRIBUTING points at it);
+   fill the `<owner>` in the README's plugin line; decide the git identity for public history.
+2. Watch the first CI run on Ubuntu and Windows (`.github/workflows/ci.yml`). It has never run. The Windows
+   paths of `scripts/build-mcpb.mjs`, the symlink tests and the end-to-end tests are untested.
+3. Publish `meyar@0.1.0` to npm (the name returned 404 on 2026-12-06 and is not reserved). Run `npm run mcpb`
+   and attach `meyar.mcpb` to a release.
+4. Walk the plugin: `claude --plugin-dir ./plugins/meyar` on the demo store (spends Claude usage), and the agent
+   map reliability trial from step 2 (5 runs per variant; spends usage). Neither has run.
+5. Install `meyar.mcpb` in a real Claude Desktop: does its built-in Node meet `>=22.12`, does the folder picker
+   work, do the photos show. Check whether Desktop chat accepts a skill zip, which ChatGPT plans allow custom
+   MCP servers, and the Codex and `agy` network sandbox rules.
+6. A native Arabic reader for the rule titles, `report/text.ts`, `README.md` and `CONTRIBUTING.ar.md`.
+7. The Saudi compliance review of `trust.returns` and any rule marked `legal`.
+8. Permitted real-store runs (a store you own or may test), after item 4.
+9. Starter issues (about 30), and the deferred work listed in the README's "Not built yet".
