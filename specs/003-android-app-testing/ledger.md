@@ -395,3 +395,16 @@ Causes, found by reading the published output (the new step that pushes a failed
    the photos were lost. The photos now run after the step, with the same limit of their own (never past the run's cap), and whatever they cannot finish is left out; a step is never failed for them. The 30 s limit for a step is unchanged.
 Tests: `listEndsOnScreen` (5, `android-screen`), a list that ends inside its container needs no swipe and keeps its handles (`android-surface`), slow and failing photos never fail a step (2, `android-runner`). Targeted gate: 27 Android files (559 tests) and 5 web e2e files
 (58 tests) and the web golden test pass. **Not known yet:** whether the emulator now passes `checkout.totals` and keeps the photo; the next push answers it.
+
+## First emulator result: T043 passes (2026-12-06)
+
+GitHub Actions run 47672759523 (`android`, `quick`, commit `f4b13a6`): `first-result.test.ts` passed on a real emulator (API 36, Pixel 6, google_apis, x86_64), first attempt, 2 minutes with the boot: the clean app passes `checkout.vat` and nothing is ordered
+(the backend's counters stay `{orders: 0, paymentAttempts: 0}`); `wrong-vat` fails it with the measured and the expected amount and an outlined photo that exists; a serial that no emulator has stops the run with exit 2. This took four pushes, and what each
+showed is the reason the proof runs on a real device at all:
+1. Run 1: clean passed; `wrong-vat` first came back `could_not_test` after 15 s, with no reason in the output (the run summary and the log branch for a failed proof were added after it).
+2. Run 2 (summary on): `checkout` ended `failed (step_failed)` and `checkout.totals` and `checkout.prices-include-vat` `could_not_test (partial_list)`: two engine defects, fixed in `dc3e90f` (see the entry above).
+3. Run 3: step 0 refused as `blocked_by_safety`, the app "left" for `unknown`. The device state printed after the run showed a **"Pixel Launcher isn't responding" window with the focus**, on an emulator that was still starting system processes. Meyar did what it must
+   (never press in a window it cannot name, restart the app, stop the journey); the proof failed for a reason that is not the app's. `quiet-emulator.sh` now waits until the home screen holds the focus steadily (and closes such a window) before the proof starts.
+4. Run 4: green.
+The five other emulator files (`rules`, `safety-traps`, `map`, `report`, `time-cap`) are pushed next, in one run. Their time budget was cut to fit the measured speed (a journey is about a minute): a bug runs only the journey that reaches its rule, the report
+test shares one run between its two checks, and the workflow's limits are 90 minutes (`quick`) and 240 (`full`).
