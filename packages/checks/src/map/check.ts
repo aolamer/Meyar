@@ -33,6 +33,16 @@ export async function checkPageElements(
     const resolved = await resolveElement(surface, mapped, pack.elements.get(element));
     if (resolved.state === "absent") {
       checks.push({ element, page, status: "absent", why: null, value: null, screenshot: null });
+    } else if (resolved.state === "blocked") {
+      // The screen never settled, or the list is longer than the screen: nothing was read, so the map is not blamed.
+      checks.push({
+        element,
+        page,
+        status: "not_reached",
+        why: resolved.why,
+        value: null,
+        screenshot: null,
+      });
     } else if (resolved.state === "stale" || resolved.state === "not_mapped") {
       checks.push({
         element,

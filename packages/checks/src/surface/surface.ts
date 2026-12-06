@@ -1,6 +1,6 @@
 import type { ScreenshotSaver } from "../browser/screenshot.js";
 import type { OutlineItem } from "../map/inspect.js";
-import type { MapElement } from "../map/schema.js";
+import type { AndroidFind, Find, MapElement } from "../map/schema.js";
 import type { Wall } from "../run/walls.js";
 import type { ElementFacts } from "../safety/gate.js";
 import type { DetectionResult } from "../safety/payment-detect.js";
@@ -17,8 +17,13 @@ export interface Scope {
 /** Opaque to everything outside a surface: a live element on the web, a node snapshot on Android. */
 export type Handle = unknown;
 
-/** A mapped element that is not absent, the only kind a surface is asked to find. */
-export type FoundMapElement = Exclude<MapElement, { readonly state: "absent" }>;
+/**
+ * A mapped element that is not absent, the only kind a surface is asked to find. A web run holds web finds and an
+ * Android run holds Android finds; each surface reads only its own kind.
+ */
+export type FoundMapElement = Omit<Exclude<MapElement, { readonly state: "absent" }>, "find"> & {
+  readonly find: Find | AndroidFind;
+};
 
 /** One node a mapped element's selector matched, as read from the screen. */
 export interface Candidate {
@@ -34,7 +39,7 @@ export type CandidatesResult =
       /** The handle of the candidate at `index`, in the order of `items`. */
       handleOf(index: number): Handle;
     }
-  | { readonly state: "too_many" | "unreadable" | "not_found" };
+  | { readonly state: "too_many" | "unreadable" | "not_found" | "not_settled" };
 
 export interface LayoutReading {
   readonly direction?: 0 | 1;
@@ -42,9 +47,12 @@ export interface LayoutReading {
   readonly clipped?: number;
 }
 
-/** A departure off the store, as a surface reports it. Web never reports one. */
+/** A departure from the app under test, as a surface reports it. Web never reports one. */
 export interface Departure {
-  readonly url: string;
+  /** The package that had the focus when the shopper was found outside the app. */
+  readonly package: string;
+  /** True when the app's own process was gone: a crash, not a visit elsewhere. */
+  readonly crashed: boolean;
 }
 
 /** Environment facts a surface can report about the app under test. Web reports none. */
@@ -76,6 +84,11 @@ export interface Surface {
   leaveField(handle: Handle): Promise<void>;
   rejects(handle: Handle, error: FoundMapElement | undefined): Promise<boolean | null>;
   settle(): Promise<"settled" | "not_settled">;
+  /**
+   * Whether the list that holds this node has more lines than the screen shows, so that a sum over the lines read
+   * would be partial. Android only; the web reads whole pages, so it says no. Null when it cannot be told.
+   */
+  listIsPartial(handle: Handle): Promise<boolean | null>;
   checkSafety(): Promise<SafetyReading>;
   photo(handle: Handle | null, saver: ScreenshotSaver): Promise<string | null>;
   outline(): Promise<OutlineItem[]>;

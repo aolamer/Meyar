@@ -1,15 +1,15 @@
 import type { Contact } from "../config/schema.js";
-import type { MeyarMap } from "../map/schema.js";
+import type { MapElement, MeyarMap } from "../map/schema.js";
 import type { LoadedPack } from "../pack/load.js";
 import { ActionGate } from "../safety/gate.js";
 import { type ClickIntent, intentAllows } from "../safety/intent.js";
 import { isAtLeast } from "../safety/phases.js";
-import type { Surface } from "../surface/surface.js";
+import type { Departure, FoundMapElement, Surface } from "../surface/surface.js";
 import type { Blocking } from "./evaluate.js";
 import { ADDRESS_PARTS, saudiMobileForms, spellingVariant } from "./forms.js";
 import { type Resolved, resolveElement } from "./resolve.js";
 import type { Scenario, Step } from "./scenario.js";
-import type { Observation, StepRecord } from "./types.js";
+import type { LeftAppRecord, Observation, StepRecord } from "./types.js";
 
 export interface ScenarioOutcome {
   readonly steps: StepRecord[];
@@ -17,6 +17,8 @@ export interface ScenarioOutcome {
   readonly observations: Map<string, Map<string, Observation>>;
   /** Set when the scenario stopped before its last step. */
   readonly blocking: Blocking | null;
+  /** Android only: each time the shopper was found outside the app (never a crash); empty on the web. */
+  readonly leftApp: LeftAppRecord[];
 }
 
 export interface RunnerInput {
@@ -61,11 +63,15 @@ type StepResult =
       readonly page: string | null;
       /** Readings a step took itself, by element: what a field rejected of what was typed into it. */
       readonly fieldReadings?: ReadonlyArray<readonly [string, number]>;
+      /** Android only: what the step left undone on purpose, in fixed words and element ids. */
+      readonly note?: string;
     }
   | {
       readonly ok: false;
       readonly record: Pick<StepRecord, "outcome" | "element" | "reason">;
       readonly blocking: Blocking;
+      /** Android only: the shopper was found outside the app after this step. */
+      readonly departure?: Departure;
     };
 
 /** The element id each verb acts on. Every one is mapped and checked like any other element. */
@@ -73,6 +79,12 @@ const VERB_ELEMENT: Readonly<Record<string, string>> = {
   add_to_cart: "product.add_to_cart",
   checkout: "cart.checkout",
 };
+
+/** The element that shows a field's rejection, when the map names one (Android maps do; web maps do not). */
+function errorOf(mapped: MapElement | undefined): FoundMapElement | undefined {
+  if (mapped === undefined || "state" in mapped || !("error" in mapped)) return undefined;
+  return mapped.error as FoundMapElement | undefined;
+}
 
 /** What each verb means to click, checked in code whatever the map or the pack says. */
 const VERB_INTENT: Readonly<Record<string, ClickIntent>> = {
@@ -100,6 +112,8 @@ async function observe(
       seen.set(id, { state: "found", value: resolved.value, readings: resolved.readings });
     } else if (resolved.state === "stale") {
       seen.set(id, { state: "stale", why: resolved.why });
+    } else if (resolved.state === "blocked") {
+      seen.set(id, { state: "blocked", reason: resolved.why });
     }
   }
   observations.set(page, seen);
@@ -136,6 +150,16 @@ async function findMapped(
         ok: false,
         record: { outcome: "failed", element: id, reason: "confirmed_absent" },
         blocking: { kind: "failed" },
+      },
+    };
+  }
+  if (resolved.state === "blocked") {
+    return {
+      ok: false,
+      failure: {
+        ok: false,
+        record: { outcome: "failed", element: id, reason: resolved.why },
+        blocking: resolved.why === "not_settled" ? { kind: "not_settled" } : { kind: "failed" },
       },
     };
   }
@@ -311,7 +335,17 @@ async function fillContactStep(
   }
 
   const readings: Array<readonly [string, number]> = [];
-  for (const { id, values, placeholder } of plan) {
+  const skipped: string[] = [];
+  for (const { id, values: supplied, placeholder } of plan) {
+    // A device accepts only digits and + typed through its input sink; a part made of words is left undone, and said so.
+    const values =
+      surface.platform === "android"
+        ? supplied.filter((value) => /^[0-9+]{1,20}$/u.test(value))
+        : supplied;
+    if (values.length === 0) {
+      skipped.push(id);
+      continue;
+    }
     const found = await findMapped(input, surface, id);
     if (!found.ok) return found.failure;
     const { resolved } = found;
@@ -329,7 +363,7 @@ async function fillContactStep(
       for (const value of values) {
         await surface.fill(handle, value);
         await surface.leaveField(handle);
-        const verdict = await surface.rejects(handle, undefined);
+        const verdict = await surface.rejects(handle, errorOf(input.map.elements[id]));
         if (verdict === null) return failed(id);
         if (verdict) rejected += 1;
       }
@@ -339,7 +373,12 @@ async function fillContactStep(
     }
     readings.push([id, rejected]);
   }
-  return { ok: true, page: step.page, fieldReadings: readings };
+  return {
+    ok: true,
+    page: step.page,
+    fieldReadings: readings,
+    ...(skipped.length === 0 ? {} : { note: `not typed (not digits): ${skipped.join(", ")}` }),
+  };
 }
 
 async function runStep(
@@ -394,11 +433,14 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
   const gate = new ActionGate();
   const steps: StepRecord[] = [];
   const observations = new Map<string, Map<string, Observation>>();
+  const leftApp: LeftAppRecord[] = [];
   let blocking: Blocking | null = null;
 
   for (const [index, step] of scenario.steps.entries()) {
     if (input.maxSteps !== undefined && index >= input.maxSteps) break;
-    const record = (fields: Pick<StepRecord, "outcome" | "element" | "reason">): StepRecord => ({
+    const record = (
+      fields: Pick<StepRecord, "outcome" | "element" | "reason"> & { readonly note?: string },
+    ): StepRecord => ({
       scenario: scenario.id,
       index,
       verb: step.verb,
@@ -412,6 +454,22 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
       const result = await runStep(input, surface, gate, step);
       if (result.ok) {
         const safety = await surface.checkSafety();
+        if (safety.departure !== null) {
+          // The shopper is outside the app. A crash is a failed step; a visit elsewhere is a refused one.
+          return safety.departure.crashed
+            ? {
+                ok: false,
+                record: { outcome: "failed", element: null, reason: "step_failed" },
+                blocking: { kind: "failed" },
+                departure: safety.departure,
+              }
+            : {
+                ok: false,
+                record: { outcome: "refused", element: null, reason: "blocked_by_safety" },
+                blocking: { kind: "safety" },
+                departure: safety.departure,
+              };
+        }
         if (safety.wall !== null) {
           return {
             ok: false,
@@ -440,11 +498,21 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
       continue;
     }
     if (result.ok) {
-      steps.push(record({ outcome: "done", element: null, reason: null }));
+      steps.push(
+        record({
+          outcome: "done",
+          element: null,
+          reason: null,
+          ...(result.note === undefined ? {} : { note: result.note }),
+        }),
+      );
     } else {
       blocking = result.blocking;
       steps.push(record(result.record));
+      if (result.departure !== undefined && !result.departure.crashed) {
+        leftApp.push({ scenario: scenario.id, step: index, package: result.departure.package });
+      }
     }
   }
-  return { steps, observations, blocking };
+  return { steps, observations, blocking, leftApp };
 }

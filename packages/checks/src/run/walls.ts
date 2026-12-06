@@ -1,6 +1,7 @@
 import type { Page } from "playwright";
 
-export type Wall = "login" | "otp" | "bot";
+/** What stands between the shopper and the page. `system` is Android only: a permission request or an update prompt. */
+export type Wall = "login" | "otp" | "bot" | "system";
 
 /** Runs inside the page: must stay self-contained. Reads only. */
 function readWall(): Wall | null {

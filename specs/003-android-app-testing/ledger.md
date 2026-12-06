@@ -230,3 +230,25 @@ by `pidof` (no "has stopped" dialog on this image), `platforms;android-37.1` (no
 all four journeys for every bug five times, because the measured costs would not fit the 120-minute job. `record.mjs` now starts the
 spike by deep link and records `pidof` while Settings is in front, for the second recording (T092).
 Part B is unblocked: no recording contradicts a core assumption.
+
+## The device layer, built by delegates (T025 to T036) (2026-12-06)
+
+Written by Haiku subagents in three batches, each read and gate-checked by the orchestrator (biome, `tsc -p packages/checks`, the whole
+`packages/checks/tests` run: 46 files, 953 tests, the web golden unchanged). Nothing needs an emulator: every module is proven on the
+recorded dumps of `fixtures/demo-app/recorded/` or on the fake device (`tests/support/fake-adb.ts`, a screen graph answered through
+the real `createAdb` over a fake runner that checks every argument list with `isAllowed`).
+Decisions the task text did not make, found by review:
+- A tagged Compose field keeps its label in a child of the `EditText`: `fieldKindOf` reads the field's own descendant texts first, then the
+  text before it, and a sibling field's label never leaks into it.
+- A `text` find matches a node's OWN text only; the clickable container shows its child's text and matching both made every tagged button
+  `element_ambiguous`.
+- The web word list treats `إتمام الطلب` as proceed-to-checkout (refused only in the checkout phase); the Android copy mirrors that and a drift test
+  reads `safety/payment-detect.ts` so the two cannot diverge unnoticed. `payment-words.ts` is a copy, not an import, because the web's lists are private.
+- The dump's depth limit counts nesting (200 allowed, 201 `too_deep`); the success line is cut at the last `</hierarchy>`.
+- `detectWall` never says `system` from a dump alone (a dump carries no focused package); `systemWindowWall(package)` from the foreground check does.
+- The `.` one-time-code wall is read from words around a field; a field whose only clue is its resource-id (`field_otp`) is not a code field. To be
+  confirmed against the real checkout screen (T060, T107).
+Shared code touched, all additive (web behaviour unchanged): `Wall` += `system`, `Surface` gets `Departure`, `listIsPartial`, the `not_settled`
+candidates state and an Android find shape, `saveBytes` on the screenshot saver (PNG evidence), the report's evidence mime by extension.
+T038 (this commit): the resolver and runner learn the `blocked` outcome (`not_settled`, `partial_list`), a `leftApp` list for departures that are not
+crashes, a step `note` for a contact part that was not typed because it is not digits, and the map's `error` element for a field's rejection.

@@ -25,6 +25,15 @@ export class ScreenshotSaver {
     this.#outDir = outDir;
   }
 
+  /**
+   * Saves a picture a surface took itself (an Android screenshot, already outlined) under the same counter and
+   * the same fixed file names. The extension is one of two fixed values, never text from the app.
+   */
+  async saveBytes(bytes: Uint8Array, extension: "png" | "jpg"): Promise<string> {
+    this.#counter += 1;
+    return saveScreenshot(this.#outDir, `${FILE_LABEL}-${this.#counter}.${extension}`, bytes);
+  }
+
   async take(page: Page, options: ScreenshotOptions = {}): Promise<string> {
     this.#counter += 1;
     const fileName = `${FILE_LABEL}-${this.#counter}.jpg`;

@@ -180,7 +180,7 @@ operations and nothing else. There is no function that runs a caller-supplied co
 | open a screen | `adb -s S shell am start -W -a android.intent.action.VIEW -d URI PKG` | the package is always named, so only the app can answer; URI validated |
 | start the app | the deep link of the first `open` (the form below); there is **no `MAIN`/`LAUNCHER` start**: `am start` could not resolve it on API 36 (`spike.md`, fact 6) | |
 | restart the app | `adb -s S shell am force-stop PKG`, then start | |
-| read facts | `adb -s S shell getprop ...`, `wm size`, `settings get system font_scale`, `dumpsys window displays`, `dumpsys package PKG`, `pidof PKG` | read only; `pidof` tells a crash from a departure (exit 1: no process) |
+| read facts | `adb -s S shell getprop ...`, `wm size`, `settings get system font_scale`, `dumpsys window displays`, `dumpsys package PKG`, `pm list packages PKG`, `pidof PKG` | read only; `pidof` tells a crash from a departure (exit 1: no process) |
 
 Never called, and a test proves the module cannot call them: `install`, `install-multiple`, `uninstall`, `sideload`,
 `pm clear`, `pm install`, `pm uninstall`, `settings put`, `setprop`, `wm size` or `density` with arguments,

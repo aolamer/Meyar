@@ -4,7 +4,7 @@ import { outlinePage } from "../browser/outline.js";
 import type { ScreenshotSaver } from "../browser/screenshot.js";
 import type { BlockedNavigation, BrowserSession } from "../browser/session.js";
 import type { OutlineItem } from "../map/inspect.js";
-import type { MapElement } from "../map/schema.js";
+import type { Find } from "../map/schema.js";
 import { fieldRejects } from "../run/forms.js";
 import { MAX_CANDIDATES } from "../run/resolve.js";
 import { detectWall } from "../run/walls.js";
@@ -79,8 +79,9 @@ function readLayout(node: Element): { direction: 0 | 1; overflow: number; clippe
   return { direction, overflow, clipped };
 }
 
-function candidatesOf(page: Page, element: Exclude<MapElement, { state: "absent" }>): Locator {
-  const { find } = element;
+function candidatesOf(page: Page, element: FoundMapElement): Locator {
+  // A web run holds web finds only (the map's `elements`); an Android find never reaches this surface.
+  const find = element.find as Find;
   if (find.css !== undefined) return page.locator(find.css);
   const role = find.role as Parameters<Page["getByRole"]>[0];
   return page.getByRole(role, find.name === undefined ? {} : { name: find.name });
@@ -188,6 +189,11 @@ export class WebSurface implements Surface {
     } catch {
       return null;
     }
+  }
+
+  /** The web reads whole pages, so a list is never partial. */
+  async listIsPartial(_handle: Handle): Promise<boolean | null> {
+    return false;
   }
 
   async settle(): Promise<"settled" | "not_settled"> {

@@ -25,7 +25,9 @@ export type Resolved =
     }
   | { readonly state: "absent" }
   | { readonly state: "not_mapped" }
-  | { readonly state: "stale"; readonly why: StaleWhy };
+  | { readonly state: "stale"; readonly why: StaleWhy }
+  /** Android only: the screen never settled, or a list that has to be read in full holds more than the screen shows. */
+  | { readonly state: "blocked"; readonly why: "not_settled" | "partial_list" };
 
 /** More nodes than this under one selector is an ambiguous map, whatever they say. */
 export const MAX_CANDIDATES = 100;
@@ -56,6 +58,7 @@ export async function resolveElement(
 
   const candidates = await surface.candidates(mapped);
   if (candidates.state === "too_many") return { state: "stale", why: "element_ambiguous" };
+  if (candidates.state === "not_settled") return { state: "blocked", why: "not_settled" };
   if (candidates.state !== "ok") return { state: "stale", why: "element_not_found" };
   const { items: infos, handleOf } = candidates;
 
@@ -91,6 +94,10 @@ export async function resolveElement(
   if (!many && matching.length > 1) return { state: "stale", why: "element_ambiguous" };
 
   if (many) {
+    // A list that has to be read in full is never summed from a screen that shows only part of it.
+    if ((await surface.listIsPartial(handleOf(only.index))) === true) {
+      return { state: "blocked", why: "partial_list" };
+    }
     // Every node must pass the guards and read; a money element is the sum of its nodes.
     let halalas = 0;
     const amounts: number[] = [];
@@ -150,7 +157,13 @@ export async function resolveElement(
   }
   if (definition.type === "layout") {
     const layout = await surface.readLayout(handle);
-    if (layout === null) return { state: "stale", why: "element_not_found" };
+    if (layout === null) {
+      // On Android a direction that cannot be read from the screen is a map that points at the wrong place.
+      return {
+        state: "stale",
+        why: surface.platform === "android" ? "unreadable_value" : "element_not_found",
+      };
+    }
     return { state: "ok", handle, text: "", value: null, readings: layout, facts: null };
   }
   if (definition.type === "field") {

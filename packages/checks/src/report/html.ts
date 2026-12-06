@@ -157,7 +157,7 @@ function resultHtml(
       const bytes = options.evidence.get(item.file);
       if (bytes === undefined || bytes.length > MAX_IMAGE_BYTES) return [];
       return [
-        `<details${result.status === "fail" ? " open" : ""}><summary>${bi(UI.showPhoto)}</summary><figure><img alt="${esc(item.element)}" src="data:image/jpeg;base64,${base64(bytes)}"><figcaption>${bi(UI.photoOf)} <bdi>${esc(item.element)}</bdi></figcaption></figure></details>`,
+        `<details${result.status === "fail" ? " open" : ""}><summary>${bi(UI.showPhoto)}</summary><figure><img alt="${esc(item.element)}" src="data:${item.file.endsWith(".png") ? "image/png" : "image/jpeg"};base64,${base64(bytes)}"><figcaption>${bi(UI.photoOf)} <bdi>${esc(item.element)}</bdi></figcaption></figure></details>`,
       ];
     });
   const prompt = promptFor(result, report);

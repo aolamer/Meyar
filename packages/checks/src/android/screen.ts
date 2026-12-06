@@ -1,0 +1,242 @@
+/**
+ * Settling, scrolling and partial-list detection on top of the dump. Every wait and every time reading goes through
+ * a `Clock`, so the tests drive these functions with a fake clock. Nothing here names a node to swipe on: a swipe
+ * starts and ends in the middle of the display.
+ * The contract is `specs/003-android-app-testing/research.md` section 9, `contracts/map-android.md` section 4 and
+ * `contracts/surface-and-adb.md` invariants S2 and S5.
+ */
+
+import { DumpError, descendants, hasArea, parseDump } from "./dump.js";
+import type { Adb } from "./types.js";
+import { AdbError, type Bounds, type Snapshot } from "./types.js";
+
+export interface Clock {
+  now(): number;
+  sleep(ms: number): Promise<void>;
+}
+
+export const realClock: Clock = {
+  now: () => Date.now(),
+  sleep: (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+};
+
+/** Takes dumps from the device and numbers them, so every snapshot has an id no other snapshot has. */
+export class SnapshotSource {
+  private nextId = 1;
+
+  constructor(
+    private readonly adb: Pick<Adb, "dump">,
+    private readonly clock: Clock,
+  ) {}
+
+  /** An `AdbError` or `DumpError` from the dump or the parse propagates unchanged. */
+  async take(): Promise<Snapshot> {
+    const xml = await this.adb.dump();
+    const snapshot = parseDump(xml, this.nextId, this.clock.now());
+    this.nextId += 1;
+    return snapshot;
+  }
+}
+
+/** True when both dumps show the same nodes, in the same order, with the same visible state. */
+export function sameScreen(a: Snapshot, b: Snapshot): boolean {
+  if (a.nodes.length !== b.nodes.length) return false;
+  for (let i = 0; i < a.nodes.length; i++) {
+    const x = a.nodes[i];
+    const y = b.nodes[i];
+    if (!x || !y) return false;
+    if (
+      x.className !== y.className ||
+      x.package !== y.package ||
+      x.resourceId !== y.resourceId ||
+      x.text !== y.text ||
+      x.contentDesc !== y.contentDesc ||
+      x.hint !== y.hint ||
+      x.bounds.left !== y.bounds.left ||
+      x.bounds.top !== y.bounds.top ||
+      x.bounds.right !== y.bounds.right ||
+      x.bounds.bottom !== y.bounds.bottom ||
+      x.checked !== y.checked ||
+      x.enabled !== y.enabled ||
+      x.focused !== y.focused ||
+      x.scrollable !== y.scrollable ||
+      x.selected !== y.selected ||
+      x.password !== y.password
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export type SettleResult = { state: "settled"; snapshot: Snapshot } | { state: "not_settled" };
+
+/** One dump, or null when the dump says the screen is changing (retried by the caller). */
+async function attempt(source: SnapshotSource): Promise<Snapshot | null> {
+  try {
+    return await source.take();
+  } catch (error) {
+    if (error instanceof DumpError) return null;
+    if (
+      error instanceof AdbError &&
+      (error.kind === "not_settled" || error.kind === "unreadable")
+    ) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/**
+ * Waits until two dumps at least `minGapMs` apart show the same screen. Gives up with `not_settled` once `maxMs` have
+ * passed since the first dump. The first dump is always taken, even when `maxMs` is 0.
+ */
+export async function settle(
+  source: SnapshotSource,
+  clock: Clock,
+  options?: { minGapMs?: number; maxMs?: number },
+): Promise<SettleResult> {
+  const minGapMs = options?.minGapMs ?? 400;
+  const maxMs = options?.maxMs ?? 10000;
+  const first = clock.now();
+
+  let previous = await attempt(source);
+  let previousAt = clock.now();
+  for (;;) {
+    if (clock.now() - first >= maxMs) return { state: "not_settled" };
+    const wait = previousAt + minGapMs - clock.now();
+    if (wait > 0) await clock.sleep(wait);
+    const next = await attempt(source);
+    const nextAt = clock.now();
+    if (previous && next && sameScreen(previous, next)) {
+      return { state: "settled", snapshot: next };
+    }
+    previous = next;
+    previousAt = next ? next.takenAt : nextAt;
+  }
+}
+
+/** The bounds of the root node (order 0), or null for an empty snapshot. */
+export function displayOf(snapshot: Snapshot): Bounds | null {
+  return snapshot.nodes[0]?.bounds ?? null;
+}
+
+const SWIPE_MS = 300;
+
+/** Clamps a swipe point so it lies strictly inside the display. */
+function clamp(value: number, low: number, high: number): number {
+  return Math.min(high, Math.max(low, value));
+}
+
+async function swipeAcross(
+  adb: Pick<Adb, "swipe">,
+  display: Bounds,
+  clock: Clock,
+  fromFraction: number,
+  toFraction: number,
+): Promise<void> {
+  const height = display.bottom - display.top;
+  const x = clamp(
+    Math.floor((display.left + display.right) / 2),
+    display.left + 1,
+    display.right - 2,
+  );
+  const y1 = clamp(
+    display.top + Math.floor(height * fromFraction),
+    display.top + 1,
+    display.bottom - 2,
+  );
+  const y2 = clamp(
+    display.top + Math.floor(height * toFraction),
+    display.top + 1,
+    display.bottom - 2,
+  );
+  await adb.swipe(x, y1, x, y2);
+  await clock.sleep(SWIPE_MS);
+}
+
+/** One swipe upward (finger from 70% to 30% of the height) through the middle of the display. */
+export async function scrollUp(
+  adb: Pick<Adb, "swipe">,
+  display: Bounds,
+  clock: Clock,
+): Promise<void> {
+  await swipeAcross(adb, display, clock, 0.7, 0.3);
+}
+
+/** The reverse swipe (30% to 70%), to put a list back where it was. */
+export async function scrollBack(
+  adb: Pick<Adb, "swipe">,
+  display: Bounds,
+  clock: Clock,
+): Promise<void> {
+  await swipeAcross(adb, display, clock, 0.3, 0.7);
+}
+
+/** Orders of the scrollable nodes of `app` that have an area, in document order. */
+export function scrollables(snapshot: Snapshot, app: string): number[] {
+  const out: number[] = [];
+  for (const node of snapshot.nodes) {
+    if (node.package === app && node.scrollable && hasArea(node.bounds)) out.push(node.order);
+  }
+  return out;
+}
+
+/** The text and resource id of every descendant of `container`, in order: what the list shows, not its node orders. */
+function contentOf(snapshot: Snapshot, container: number): string[] {
+  return descendants(snapshot.nodes, container).map((order) => {
+    const node = snapshot.nodes[order];
+    return JSON.stringify([node?.text ?? "", node?.resourceId ?? ""]);
+  });
+}
+
+/**
+ * Decides whether the list under `container` has more content than is on screen: one swipe up, a settle, and a
+ * comparison of what the container shows. Changed gives true, unchanged false, and a settle that never ends or a
+ * container that cannot be found again gives null. The list is always swiped back afterwards, and errors of that
+ * restore step are swallowed. An error of the swipe or the settle itself is rethrown after the restore.
+ */
+export async function isPartialList(
+  adb: Pick<Adb, "swipe">,
+  source: SnapshotSource,
+  clock: Clock,
+  snapshot: Snapshot,
+  container: number,
+): Promise<boolean | null> {
+  const display = displayOf(snapshot);
+  if (display === null) return null;
+
+  const before = contentOf(snapshot, container);
+  const original = snapshot.nodes[container];
+  let verdict: boolean | null = null;
+  let failure: { error: unknown } | null = null;
+
+  try {
+    await scrollUp(adb, display, clock);
+    const settled = await settle(source, clock);
+    if (settled.state === "settled") {
+      const found = settled.snapshot.nodes[container];
+      if (
+        original !== undefined &&
+        found !== undefined &&
+        found.className === original.className &&
+        found.resourceId === original.resourceId
+      ) {
+        const after = contentOf(settled.snapshot, container);
+        verdict = after.length !== before.length || after.some((item, i) => item !== before[i]);
+      }
+    }
+  } catch (error) {
+    failure = { error };
+  }
+
+  try {
+    await scrollBack(adb, display, clock);
+    await settle(source, clock);
+  } catch {
+    // The restore is best effort: the verdict does not depend on it.
+  }
+
+  if (failure) throw failure.error;
+  return verdict;
+}

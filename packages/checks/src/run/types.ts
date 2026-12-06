@@ -52,6 +52,8 @@ export type Observation =
       readonly readings: Readonly<Partial<Record<Measure, number>>>;
     }
   | { readonly state: "stale"; readonly why: StaleWhy }
+  /** Android only: the screen never settled, or the list holds more lines than the screen shows. */
+  | { readonly state: "blocked"; readonly reason: "not_settled" | "partial_list" }
   /**
    * The static layer read the page and could not settle the element: nothing matching was on it, or
    * the page could not be read. Only the developer's confirmation, in the map, turns "nothing
@@ -101,6 +103,8 @@ export interface StepRecord {
   readonly outcome: "done" | "stale" | "refused" | "failed" | "wall" | "time_cap" | "skipped";
   readonly element: string | null;
   readonly reason: Reason | null;
+  /** Android only: fixed words and element ids, never app text, for what a step left undone on purpose. */
+  readonly note?: string;
 }
 
 export interface BlockedNavigationRecord {

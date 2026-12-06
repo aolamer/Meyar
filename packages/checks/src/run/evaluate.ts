@@ -19,6 +19,7 @@ export type Blocking =
   | { readonly kind: "not_supplied" }
   | { readonly kind: "safety" }
   | { readonly kind: "wall" }
+  | { readonly kind: "not_settled" }
   | { readonly kind: "time_cap" }
   | { readonly kind: "failed" };
 
@@ -81,9 +82,11 @@ function unreachedResult(
           ? "blocked_by_wall"
           : blocking?.kind === "time_cap"
             ? "time_cap"
-            : blocking?.kind === "failed"
-              ? "step_failed"
-              : "page_not_reached";
+            : blocking?.kind === "not_settled"
+              ? "not_settled"
+              : blocking?.kind === "failed"
+                ? "step_failed"
+                : "page_not_reached";
   return resultFor(rule, profile, { status: "could_not_test", reason, elements: [element] });
 }
 
@@ -114,6 +117,7 @@ export function evaluateRule(rule: LoadedRule, context: EvaluationContext): Rule
   let notMapped: string | null = null;
   let unreached: string | null = null;
   let missing: { element: string; reason: StaticMissing } | null = null;
+  let blockedRead: { element: string; reason: "not_settled" | "partial_list" } | null = null;
   let absent: string | null = null;
   let notApplicableBecauseAbsent: string | null = null;
   let notApplicableBecauseZero: string | null = null;
@@ -125,7 +129,7 @@ export function evaluateRule(rule: LoadedRule, context: EvaluationContext): Rule
     // confirmed in the map that it is absent.
     if (need.layer === "static" && (mapped === undefined || !isAbsent(mapped))) {
       const read = context.observations.get(STATIC_PAGE)?.get(id);
-      if (read === undefined || read.state === "stale") {
+      if (read === undefined || read.state === "stale" || read.state === "blocked") {
         unreached ??= id;
       } else if (read.state === "missing") {
         missing ??= { element: id, reason: read.reason };
@@ -159,6 +163,10 @@ export function evaluateRule(rule: LoadedRule, context: EvaluationContext): Rule
       missing ??= { element: id, reason: observation.reason };
       continue;
     }
+    if (observation.state === "blocked") {
+      blockedRead ??= { element: id, reason: observation.reason };
+      continue;
+    }
     present.add(id);
     readings.set(id, observation.readings);
     if (observation.value !== null) {
@@ -188,6 +196,13 @@ export function evaluateRule(rule: LoadedRule, context: EvaluationContext): Rule
       status: "could_not_test",
       reason: missing.reason,
       elements: [missing.element],
+    });
+  }
+  if (blockedRead !== null) {
+    return resultFor(rule, profile, {
+      status: "could_not_test",
+      reason: blockedRead.reason,
+      elements: [blockedRead.element],
     });
   }
   if (unreached !== null) return unreachedResult(rule, profile, context.blocking, unreached);

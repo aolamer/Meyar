@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">
+<node index="0" text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="dev.meyar.demo.store" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2400]" drawing-order="0" hint="">
+<node index="0" text="الرئيسية" resource-id="home_title" class="android.widget.TextView" package="dev.meyar.demo.store" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[60,80][1020,180]" drawing-order="0" hint="" />
+<node index="1" text="" resource-id="home_list" class="android.view.View" package="dev.meyar.demo.store" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,240][1080,800]" drawing-order="1" hint="">
+<node index="0" text="" resource-id="row_dates" class="android.view.View" package="dev.meyar.demo.store" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[60,300][1020,460]" drawing-order="0" hint="">
+<node index="0" text="تمر المدينة" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[600,330][1000,410]" drawing-order="0" hint="" />
+<node index="1" text="45" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[100,330][300,410]" drawing-order="1" hint="" />
+</node>
+</node>
+</node>
+</hierarchy>
