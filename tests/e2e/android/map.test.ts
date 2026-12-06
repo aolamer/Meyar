@@ -107,6 +107,7 @@ describe("the map on the emulator", () => {
         pack,
         map: committedMap,
         scenarios: journeys(ALL_JOURNEYS, backend.port),
+        contact: CONFIG.contact ?? null,
         outDir,
       });
 

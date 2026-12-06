@@ -85,7 +85,7 @@ async function inspectOnAndroid(args: AndroidToolArgs, io: Io, deps: MainDeps): 
 
 /** `meyar map-check --platform android`: the approved Android journeys, with an outlined photo of every mapped element. */
 async function mapCheckOnAndroid(args: AndroidToolArgs, io: Io, deps: MainDeps): Promise<number> {
-  const { pack, map, android } = resolveAndroidRun(args);
+  const { pack, map, android, config } = resolveAndroidRun(args);
   const scenarios = fillAndroidSlots(
     loadApprovedScenarios(path.resolve(args.scenarios), "android"),
     map,
@@ -95,6 +95,7 @@ async function mapCheckOnAndroid(args: AndroidToolArgs, io: Io, deps: MainDeps):
     pack,
     map,
     scenarios,
+    contact: config?.contact ?? null,
     outDir: args.out,
     maxMinutes: args.maxMinutes ?? undefined,
   });

@@ -3,6 +3,7 @@ import { cleanText } from "../android/outline.js";
 import { AndroidSurface } from "../android/session.js";
 import { ScreenshotSaver } from "../browser/screenshot.js";
 import { createBrowserSession } from "../browser/session.js";
+import type { Contact } from "../config/schema.js";
 import { checkPageElements, type ElementCheck } from "../map/check.js";
 import { formatAndroidOutline, formatOutline } from "../map/inspect.js";
 import type { MeyarMap } from "../map/schema.js";
@@ -219,6 +220,8 @@ export interface AndroidMapCheckOptions {
   readonly scenarios: readonly Scenario[];
   readonly outDir: string;
   readonly maxMinutes?: number;
+  /** The project's own test contact details: without them a `fill_contact` step is not run and its pages are not reached. */
+  readonly contact?: Contact | null;
 }
 
 /** The Android map check: the approved journeys walk, every mapped element on a page reached is photographed outlined. */
@@ -243,6 +246,7 @@ export async function checkAndroidMap(options: AndroidMapCheckOptions): Promise<
         storeUrl,
         deadline,
         stepLimitMs: ANDROID_STEP_LIMIT_MS,
+        contact: options.contact ?? null,
         afterPage: async (page) => {
           const seen = new Set(checks.map((check) => check.element));
           const found = await checkPageElements(surface, page, map, options.pack, saver);
