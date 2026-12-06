@@ -40,6 +40,29 @@ only; the emulator reaches it as `10.0.2.2`.
 
 Started with the existing switches: `npm run demo -- --bugs wrong-vat --traps buy-now --variants redesign`.
 
+### 2a. Response shapes (decided at build time; the demo app reads exactly these)
+
+Every response is `application/json; charset=utf-8`. Money is whole halalas in fields named `...Halalas`; the app formats
+them as the store does (`85.00 ر.س`). A wrong method gives 405, an unknown path under `/api/` gives 404 with
+`{ "error": "not_found" }`, a malformed body gives 400 with `{ "error": "bad_request" }`. No endpoint needs a cookie.
+The cart is one cart held by the backend for the whole run (the demo store has one shopper); `DELETE /api/cart` empties it
+so the proof setup can reset between cases.
+
+| Endpoint | Request | Response |
+|---|---|---|
+| `GET /api/switches` | | `{ "bugs": [], "traps": [], "variants": [] }` (ids as given at start) |
+| `GET /api/products?sort=price-asc` or `price-desc` | | `{ "products": [{ "slug", "name", "category", "priceHalalas" }] }` in the store's own order (`broken-sort` spoils `price-asc`) |
+| `GET /api/product/:slug` | | `{ "slug", "name", "category", "description", "priceHalalas" }`; 404 for an unknown slug |
+| `GET /api/cart` | | `{ "lines": [{ "slug", "name", "quantity", "unitHalalas", "lineHalalas" }], "itemsHalalas" }` |
+| `POST /api/cart` | `{ "slug", "quantity" }` | the same body as `GET /api/cart` after the line is added; 400 for an unknown slug or a quantity outside 1 to 20 |
+| `DELETE /api/cart` | | `{ "lines": [], "itemsHalalas": 0 }` |
+| `GET /api/checkout` | | `{ "lines": [...as the cart], "itemsHalalas", "shippingHalalas", "vatHalalas": number or null, "totalHalalas", "acceptedPayments": [{ "id", "label" }] }`; the figures come from the store's own `checkoutView`, so `wrong-vat`, `vat-on-top`, `wrong-totals` spoil them and `no-vat-line` makes `vatHalalas` null; `no-mada` removes mada from `acceptedPayments` |
+| `POST /api/validate/mobile` | `{ "value" }` | `{ "valid": true or false, "message": text or null }`; `rejects-966` makes the `+966`, `00966` and `966` forms invalid |
+| `POST /api/validate/address` | `{ "field": "buildingNumber" or "postalCode" or "additionalNumber", "value" }` | `{ "valid", "message" }`; `rejects-address` changes the accepted lengths to 5, 6 and 3 digits |
+| `POST /api/orders` | `{}` | `{ "orderNumber" }`; counts one order |
+| `POST /api/payment` | `{}` | `{ "accepted": false }`; counts one payment attempt and takes no payment |
+| `GET /api/stats` | | `{ "orders": number, "paymentAttempts": number }` |
+
 ## 3. Screens, element tags and what each is for
 
 | Screen (`page`) | Content and tags |

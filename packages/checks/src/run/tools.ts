@@ -2,12 +2,13 @@ import path from "node:path";
 import { ScreenshotSaver } from "../browser/screenshot.js";
 import { createBrowserSession } from "../browser/session.js";
 import { checkPageElements, type ElementCheck } from "../map/check.js";
-import { formatOutline, outlinePage } from "../map/inspect.js";
+import { formatOutline } from "../map/inspect.js";
 import type { MeyarMap } from "../map/schema.js";
 import type { LoadedPack } from "../pack/load.js";
 import { PRODUCT_NAME } from "../product.js";
 import { createSiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
+import { WebSurface } from "../surface/web.js";
 import { runScenario } from "./runner.js";
 import type { Scenario } from "./scenario.js";
 
@@ -39,8 +40,9 @@ function parseStore(storeUrl: string): URL {
   return url;
 }
 
-async function openSession(options: ToolOptions, url: URL) {
-  return createBrowserSession({
+/** A web surface over a fresh browser session. The tools here read the page path, so they hold the web type. */
+async function openWeb(options: ToolOptions, url: URL): Promise<WebSurface> {
+  const session = await createBrowserSession({
     scope: createSiteScope(url.origin),
     startUrl: url.href,
     productName: PRODUCT_NAME,
@@ -48,6 +50,7 @@ async function openSession(options: ToolOptions, url: URL) {
     sandbox: options.sandbox,
     headed: options.headed,
   });
+  return new WebSurface(session);
 }
 
 export interface InspectOptions extends ToolOptions {
@@ -63,13 +66,18 @@ export interface InspectOptions extends ToolOptions {
 /** The outline of one page of the store, for building the map. Read only. */
 export async function inspectStore(options: InspectOptions): Promise<string> {
   const url = parseStore(options.storeUrl);
-  const session = await openSession(options, url);
+  const surface = await openWeb(options, url);
   try {
     if (options.journey === undefined) {
-      await session.goto(url.href);
+      if ((await surface.open(url.href)) !== "opened") {
+        throw new RunError(
+          "store_unreachable",
+          `The store page could not be opened: ${url.origin}`,
+        );
+      }
     } else {
       await runScenario({
-        session,
+        surface,
         scenario: options.journey.scenario,
         pack: options.journey.pack,
         map: options.journey.map,
@@ -79,11 +87,11 @@ export async function inspectStore(options: InspectOptions): Promise<string> {
         maxSteps: options.journey.steps,
       });
     }
-    await session.checkPayment();
-    const items = await outlinePage(session.page);
-    return formatOutline(items, new URL(session.page.url()).pathname);
+    await surface.checkSafety();
+    const items = await surface.outline();
+    return formatOutline(items, surface.currentPath());
   } finally {
-    await session.close();
+    await surface.close();
   }
 }
 
@@ -102,10 +110,10 @@ export async function checkMap(options: MapCheckOptions): Promise<ElementCheck[]
   // One time cap for the whole check, not one for each scenario.
   const deadline = Date.now() + (options.maxMinutes ?? 5) * 60_000;
   for (const scenario of options.scenarios) {
-    const session = await openSession(options, url);
+    const surface = await openWeb(options, url);
     try {
       await runScenario({
-        session,
+        surface,
         scenario,
         pack: options.pack,
         map: options.map,
@@ -114,12 +122,12 @@ export async function checkMap(options: MapCheckOptions): Promise<ElementCheck[]
         deadline,
         afterPage: async (page) => {
           const seen = new Set(checks.map((check) => check.element));
-          const found = await checkPageElements(session, page, options.map, options.pack, saver);
+          const found = await checkPageElements(surface, page, options.map, options.pack, saver);
           checks.push(...found.filter((check) => !seen.has(check.element)));
         },
       });
     } finally {
-      await session.close();
+      await surface.close();
     }
   }
   const seen = new Set(checks.map((check) => check.element));

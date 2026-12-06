@@ -1,9 +1,7 @@
 import type { ScreenshotSaver } from "../browser/screenshot.js";
-import type { BrowserSession } from "../browser/session.js";
 import type { LoadedPack } from "../pack/load.js";
 import { resolveElement } from "../run/resolve.js";
 import type { Surface } from "../surface/surface.js";
-import { WebSurface } from "../surface/web.js";
 import type { MeyarMap } from "./schema.js";
 
 export interface ElementCheck {
@@ -23,13 +21,12 @@ export interface ElementCheck {
  * The outline is drawn and removed in the throwaway browser; the store is not changed.
  */
 export async function checkPageElements(
-  session: BrowserSession,
+  surface: Surface,
   page: string,
   map: MeyarMap,
   pack: LoadedPack,
   saver: ScreenshotSaver,
 ): Promise<ElementCheck[]> {
-  const surface: Surface = new WebSurface(session);
   const checks: ElementCheck[] = [];
   for (const [element, mapped] of Object.entries(map.elements)) {
     if (mapped.page !== page) continue;

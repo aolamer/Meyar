@@ -79,3 +79,21 @@ Review findings and differences from the plan:
   belongs to the Android run (T039). `scenarios/approve.ts` and `cli/scenarios.ts` still use the web default; T071
   makes them platform-aware (an Android journey hash differs from a web one by design).
 - T024: a map with only an `android` part loads with an empty `elements` record so web consumers keep compiling.
+
+## Phase 2 Part A, seam finished (2026-12-06)
+
+T017 to T019 built by the same Haiku subagent after the orchestrator settled the conflict it reported: `RunnerInput`
+now carries a `Surface` (callers build `new WebSurface(session)`); `run/run.ts` has `platform` (default `web`) and one
+factory `openSurface` that throws "Android runs are not available yet" for `android` until the Android surface exists
+(T039); the page outline reader moved to `browser/outline.ts` (byte-identical, checked by comparing the function text
+against `HEAD`), and `map/inspect.ts` keeps the types and the formatter and re-exports `outlinePage`, so the hostile-link
+e2e test is unchanged. `checkPageElements` takes a `Surface`.
+
+Orchestrator fixes: an unopenable page in `meyar inspect` now ends with a `store_unreachable` run error naming the
+origin (the subagent had thrown a bare `Error`, which the CLI would have printed as "unexpected error").
+
+Gate after this round: whole suite 49 files, 731 tests green; `tsc -p .` and `biome check` clean; the grep for
+`from "playwright"` in `packages/checks/src` lists only `surface/web.ts`, `browser/*`, `safety/request-filter.ts`,
+`safety/redirect-guard.ts`, `safety/payment-detect.ts` and `run/walls.ts` (the allowed list). No test file was edited in
+the whole seam refactor. `contracts/surface-and-adb.md` now lists `begin` and `enter` and invariant S8 (Enter is never
+sent on Android). `contracts/demo-app.md` gained section 2a, the JSON shapes of the backend API.

@@ -1,4 +1,3 @@
-import type { BrowserSession } from "../browser/session.js";
 import type { Contact } from "../config/schema.js";
 import type { MeyarMap } from "../map/schema.js";
 import type { LoadedPack } from "../pack/load.js";
@@ -6,7 +5,6 @@ import { ActionGate } from "../safety/gate.js";
 import { type ClickIntent, intentAllows } from "../safety/intent.js";
 import { isAtLeast } from "../safety/phases.js";
 import type { Surface } from "../surface/surface.js";
-import { WebSurface } from "../surface/web.js";
 import type { Blocking } from "./evaluate.js";
 import { ADDRESS_PARTS, saudiMobileForms, spellingVariant } from "./forms.js";
 import { type Resolved, resolveElement } from "./resolve.js";
@@ -22,7 +20,8 @@ export interface ScenarioOutcome {
 }
 
 export interface RunnerInput {
-  readonly session: BrowserSession;
+  /** The surface the scenario acts on; the caller opens it and closes it. */
+  readonly surface: Surface;
   readonly scenario: Scenario;
   readonly pack: LoadedPack;
   readonly map: MeyarMap;
@@ -390,9 +389,7 @@ async function runStep(
  * pays or orders; the gate and the detectors enforce that whatever the map says.
  */
 export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> {
-  const { scenario } = input;
-  // The run's surface is the web one over the session the caller opened; nothing else acts.
-  const surface: Surface = new WebSurface(input.session);
+  const { scenario, surface } = input;
   await surface.begin();
   const gate = new ActionGate();
   const steps: StepRecord[] = [];

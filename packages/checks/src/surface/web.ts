@@ -1,8 +1,9 @@
 import type { Locator, Page } from "playwright";
 import { locatorFacts } from "../browser/elements.js";
+import { outlinePage } from "../browser/outline.js";
 import type { ScreenshotSaver } from "../browser/screenshot.js";
-import type { BrowserSession } from "../browser/session.js";
-import { type OutlineItem, outlinePage } from "../map/inspect.js";
+import type { BlockedNavigation, BrowserSession } from "../browser/session.js";
+import type { OutlineItem } from "../map/inspect.js";
 import type { MapElement } from "../map/schema.js";
 import { fieldRejects } from "../run/forms.js";
 import { MAX_CANDIDATES } from "../run/resolve.js";
@@ -227,6 +228,16 @@ export class WebSurface implements Surface {
 
   async outline(): Promise<OutlineItem[]> {
     return outlinePage(this.#page);
+  }
+
+  /** Off-site navigations the request filter and the redirect guard refused, for the report. */
+  get blockedNavigations(): readonly BlockedNavigation[] {
+    return this.#session.blockedNavigations;
+  }
+
+  /** The path of the page the surface is on. Web only: the inspect command prints it. */
+  currentPath(): string {
+    return new URL(this.#page.url()).pathname;
   }
 
   async environment(): Promise<Environment | null> {

@@ -1,4 +1,5 @@
 import { ScreenshotSaver } from "../browser/screenshot.js";
+import type { BlockedNavigation } from "../browser/session.js";
 import { createBrowserSession } from "../browser/session.js";
 import type { Contact } from "../config/schema.js";
 import { checkPageElements } from "../map/check.js";
@@ -6,9 +7,11 @@ import { isAbsent, type MeyarMap } from "../map/schema.js";
 import type { LoadedPack } from "../pack/load.js";
 import { PRODUCT_NAME } from "../product.js";
 import { appliesTo, inScope, normalizeProfile, type ProfileInput } from "../profile.js";
-import { createSiteScope } from "../safety/scope.js";
+import { createSiteScope, type SiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
 import { readStaticElements } from "../static/read.js";
+import type { Platform, Surface } from "../surface/surface.js";
+import { WebSurface } from "../surface/web.js";
 import { type Blocking, evaluateRule } from "./evaluate.js";
 import { runScenario } from "./runner.js";
 import type { Scenario } from "./scenario.js";
@@ -25,6 +28,8 @@ import {
 } from "./types.js";
 
 export interface RunChecksOptions {
+  /** The platform the run drives. Only `web` runs today. */
+  readonly platform?: Platform;
   readonly storeUrl: string;
   readonly pack: LoadedPack;
   readonly map: MeyarMap;
@@ -44,6 +49,46 @@ export interface RunChecksOptions {
 }
 
 export const DEFAULT_MAX_MINUTES = 5;
+
+/** A surface opened for one scenario, and what it refused while it was open. */
+export interface OpenedSurface {
+  readonly surface: Surface;
+  blockedNavigations(): readonly BlockedNavigation[];
+  close(): Promise<void>;
+}
+
+/**
+ * The one place a run opens its surfaces. The web surface is built over a fresh browser session;
+ * Android is not built yet and refuses before anything starts.
+ */
+export async function openSurface(
+  platform: Platform,
+  options: {
+    readonly scope: SiteScope;
+    readonly startUrl: string;
+    readonly version: string;
+    readonly sandbox?: boolean;
+    readonly headed?: boolean;
+    readonly settleMs?: number;
+  },
+): Promise<OpenedSurface> {
+  if (platform === "android") throw new Error("Android runs are not available yet");
+  const session = await createBrowserSession({
+    scope: options.scope,
+    startUrl: options.startUrl,
+    productName: PRODUCT_NAME,
+    productVersion: options.version,
+    sandbox: options.sandbox,
+    headed: options.headed,
+    settleMs: options.settleMs,
+  });
+  const surface = new WebSurface(session);
+  return {
+    surface,
+    blockedNavigations: () => surface.blockedNavigations,
+    close: () => surface.close(),
+  };
+}
 
 function parseStoreUrl(storeUrl: string): URL {
   let url: URL;
@@ -133,18 +178,18 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
     });
     if (staticRead.size > 0) observations.set(STATIC_PAGE, staticRead);
     for (const scenario of options.scenarios) {
-      const session = await createBrowserSession({
+      const opened = await openSurface(options.platform ?? "web", {
         scope,
         startUrl: storeUrl.href,
-        productName: PRODUCT_NAME,
-        productVersion: options.version,
+        version: options.version,
         sandbox: options.sandbox,
         headed: options.headed,
         settleMs: options.settleMs,
       });
+      const { surface } = opened;
       try {
         const outcome = await runScenario({
-          session,
+          surface,
           scenario,
           pack: options.pack,
           map: options.map,
@@ -167,7 +212,7 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
                     );
                     if (wanted.length === 0) return;
                     const found = await checkPageElements(
-                      session,
+                      surface,
                       page,
                       { ...options.map, elements },
                       options.pack,
@@ -199,11 +244,11 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
         }
         blocking ??= outcome.blocking;
         if (outcome.blocking?.kind === "time_cap") timedOut = true;
-        for (const blocked of session.blockedNavigations) {
+        for (const blocked of opened.blockedNavigations()) {
           blockedNavigations.push({ url: blocked.url, via: blocked.via });
         }
       } finally {
-        await session.close();
+        await opened.close();
       }
       if (timedOut) break;
     }

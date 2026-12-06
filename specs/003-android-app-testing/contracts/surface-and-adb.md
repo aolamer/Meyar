@@ -20,6 +20,7 @@ interface Surface {
   readonly phaseController: PhaseController;          // the web's, unchanged
   readonly scope: Scope;
 
+  begin(): Promise<void>;                              // the surface's own timeouts; called once before the first step
   open(target: string): Promise<"opened" | "refused" | "failed">;
   candidates(mapped: FoundMapElement): Promise<
     | { state: "ok"; items: Candidate[]; handleOf(index: number): Handle }
@@ -28,6 +29,7 @@ interface Surface {
   readLayout(handle: Handle): Promise<{ direction?: 0 | 1; overflow?: number; clipped?: number } | null>;
   press(handle: Handle): Promise<void>;
   fill(handle: Handle, text: string): Promise<void>;
+  enter(handle: Handle): Promise<void>;                // the web's search submit; AndroidSurface refuses it: Enter is never sent
   clear(handle: Handle): Promise<void>;
   leaveField(handle: Handle): Promise<void>;
   rejects(handle: Handle, error: FoundMapElement | undefined): Promise<boolean | null>;   // null: cannot be read
@@ -54,6 +56,7 @@ interface Surface {
 | S5 | `settle` is called before every read that becomes a result. A value read while the screen was changing is never used. |
 | S6 | `close` is safe to call again, and the surface releases everything it holds, as the web's does. |
 | S7 | The web results for the demo store are byte-for-byte unchanged by the existence of the seam (SC-006). |
+| S8 | `enter` exists for the web's search step only. `AndroidSurface.enter` throws and no code path calls it: no Enter and no D-pad centre key is ever sent to a device (research 6). |
 
 ## 2. The action gate on Android facts
 
