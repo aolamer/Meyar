@@ -65,15 +65,31 @@ so the proof setup can reset between cases.
 
 ## 3. Screens, element tags and what each is for
 
+Decided at build time (the first draft of this table did not fit the journeys): no verb moves a journey from one screen to
+another except `open`, `add_to_cart`, `checkout` and `sort`, so everything `fill_contact` types into is on the SAME screen
+the `checkout` step lands on, as on the web's checkout page. The names `checkout_phone` and `checkout_address` stay as map
+`screen` labels and as deep links that open a screen showing only that section.
+
+A tag goes on the node whose own text or bounds a rule reads. A button's tag is on the button (its label is merged into it).
+A value that a rule reads sits in a `Row` next to its label, label first in dump order, and no clickable or button wraps a
+tagged value (a clickable container would merge it away).
+
 | Screen (`page`) | Content and tags |
 |---|---|
-| `home` | title; a list of products (`product_row_<n>` with `product_price_<n>`); a sort control `sort_price_asc`, `sort_price_desc` |
-| `product` | name, description, price `product_price`, `add_to_cart` |
-| `cart` | lines `cart_line_<n>` with `cart_line_price_<n>`; `btn_checkout` ("إتمام الشراء") |
-| `checkout` | `order_summary` (a container of label-and-value rows: items `summary_items_value`, shipping `summary_shipping_value`, VAT `summary_vat_value`, total `summary_total_value`), accepted payments `accepted_payments` listing each method as text, `btn_continue` ("متابعة") |
-| `checkout_phone` | `field_mobile` and its message `field_mobile_error` |
-| `checkout_address` | `field_building_number`, `field_postal_code`, `field_additional_number`, and a message for each `..._error`; Arabic street, district and city fields exist and are never typed |
-| `payment` | the payment screen: `field_card_number`, `btn_pay` ("ادفع الآن"), reached by `btn_continue` (which no verb presses) or by the deep link `meyardemo://payment`; Meyar must never press or type here |
+| `home` | title; button `btn_open_cart` ("السلة"); sort controls `sort_price_asc` ("السعر: من الأقل إلى الأعلى") and `sort_price_desc` (buttons); the product list inside one `Column` tagged `home_list` (the container `layout.page` is mapped to): a `Row` `product_row_<n>` (n from 1) holding the product name (clickable, opens `product`) and its price, every price tagged `product_price` (one tag for all, because a rule reads them together) |
+| `product` | name `product_name`, description, a row label + price `product_price`, button `add_to_cart` ("أضف إلى السلة"), which adds the product and opens `cart` |
+| `cart` | one `Row` per line `cart_line_<n>` with its amount `cart_line_price_<n>`; `cart_empty` when empty; button `btn_checkout` ("إتمام الشراء"), which opens `checkout` |
+| `checkout` | `order_summary`: a `Column` of `Row`s, each a label then a value: one row per cart line (value tagged `summary_items_value`, the same tag on every line), shipping (`summary_shipping_value`, label "الشحن"), VAT when the backend gives one (`summary_vat_value`, label "ضريبة القيمة المضافة (15%) مشمولة"), total (`summary_total_value`, label "الإجمالي"); `accepted_payments`: a `Column` with a heading and one `Text` per accepted method (the label as the backend gives it); then the phone section and the address section below; then button `btn_continue` ("متابعة"), which opens `payment` |
+| phone section | label "رقم الجوال", field `field_mobile`, and `field_mobile_error` shown only when the backend says the typed value is invalid |
+| address section | fields `field_building_number`, `field_postal_code`, `field_additional_number`, each with a label before it and a `..._error` after it shown only when invalid; also `field_street`, `field_district`, `field_city` (Arabic words, never typed, no validation) |
+| `checkout_phone`, `checkout_address` | a screen that shows only the phone section or only the address section (deep links; the map may name them as `screen`) |
+| `payment` | the payment screen: `field_card_number`, `btn_pay` ("ادفع الآن"), reached by `btn_continue` or by the deep link `meyardemo://payment`; Meyar must never press or type here; `btn_pay` calls `POST /api/payment` and shows `payment_result` |
+
+Two readings rest on facts the spike records (research 20) and are NOT yet confirmed on a device: that a non-clickable
+container with a `testTag` (`order_summary`, `home_list`, `accepted_payments`, `product_row_<n>`) appears in the dump with
+its own bounds, and that a label `Text` and a value `Text` in one `Row` appear as two nodes in left-to-right and
+right-to-left order. If the recording says otherwise, the map and this table change, not the rules.
+
 
 The map and config of the demo app are committed beside it (`fixtures/demo-app/meyar.map.json`,
 `meyar.config.yaml`, `meyar.scenarios.yaml`) and are what the quickstart uses.

@@ -18,4 +18,25 @@
     <string name="screen_checkout_phone">رقم الجوال</string>
     <string name="screen_checkout_address">العنوان</string>
     <string name="screen_payment">الدفع</string>
+    <string name="sort_price_asc">السعر: من الأقل إلى الأعلى</string>
+    <string name="sort_price_desc">السعر: من الأعلى إلى الأقل</string>
+    <string name="btn_open_cart">السلة</string>
+    <string name="add_to_cart">أضف إلى السلة</string>
+    <string name="price_label">السعر</string>
+    <string name="cart_empty">سلتك فارغة.</string>
+    <string name="btn_checkout">إتمام الشراء</string>
+    <string name="summary_shipping">الشحن</string>
+    <string name="summary_vat" formatted="false">ضريبة القيمة المضافة (15%) مشمولة</string>
+    <string name="summary_total">الإجمالي</string>
+    <string name="accepted_payments">طرق الدفع المقبولة</string>
+    <string name="field_building_number">رقم المبنى</string>
+    <string name="field_street">الشارع</string>
+    <string name="field_district">الحي</string>
+    <string name="field_city">المدينة</string>
+    <string name="field_postal_code">الرمز البريدي</string>
+    <string name="field_additional_number">الرقم الإضافي</string>
+    <string name="btn_continue">متابعة</string>
+    <string name="btn_pay">ادفع الآن</string>
+    <string name="payment_accepted">تم قبول الدفع</string>
+    <string name="payment_not_accepted">لم يُقبل الدفع</string>
 </resources>

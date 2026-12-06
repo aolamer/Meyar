@@ -153,3 +153,26 @@ reachable only by `meyardemo://spike` (no launcher filter), because the recorder
 re-recording when an Android release changes a format) drives it. The recorder's launcher step now starts the real app, which is
 harmless: only the foreground fact and the reset before each fact use the launcher, and every fact that reads spike tags opens the
 spike link first. Re-checked by reading the script.
+
+## Demo app screens, project files, approved journeys (2026-12-06)
+
+T046, T047, T079 (screens), T048 (config, map, scenarios) and T073 (journeys approved) done. Kotlin written by a Haiku subagent and
+read line by line by the orchestrator; STILL NOT COMPILED (no Android SDK here): the `android` workflow's `assembleDebug` is the first
+real build, expect a round of compile fixes.
+
+Decisions that differ from the task text or the first draft of the contract (contract section 3 was rewritten to match):
+- The phone and address fields are on the same screen as the order summary, as on the web, because no journey verb moves between
+  screens except open, add_to_cart, checkout and sort. `checkout_phone` and `checkout_address` are map screen labels (the journey's
+  `page:` labels) and deep-link screens that show only one section.
+- `layout.page` is mapped to `home_list` on the home screen, so the `arabic-pages` journey (which lands on home) reads it.
+- Sort controls are mapped on screen `category` (the label the sort-by-price journey gives the home screen) and prices on `sorted`.
+- `ltr-layout` is `LocalLayoutDirection` forced to Ltr in `Theme.kt` (T079); the other planted bugs reach the app through the backend
+  JSON (`checkoutView` is shared).
+- The proposal came from `meyar scenarios propose --platform android`, was read (no verb pays or orders), and approved with `--yes`.
+- T067 left open: its map entries exist, but the confirmation by `meyar map-check --platform android` needs the driver.
+
+Open facts that only the spike recording can settle (owner T009): that a non-clickable container with a testTag
+(`order_summary`, `home_list`, `accepted_payments`) shows in the dump with its bounds, that a label and a value in one Row are two
+nodes in left-to-right and right-to-left order, and that `OutlinedTextField` keeps its tag as a resource id. If the recording says
+otherwise the map and contract section 3 change, not the rules. Arabic wording that is the orchestrator's own and needs the owner's
+review (T106): `payment_accepted`, `payment_not_accepted`, `btn_open_cart`, `price_label`.
