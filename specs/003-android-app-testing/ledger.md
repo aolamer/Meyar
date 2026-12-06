@@ -307,3 +307,12 @@ Both gaps below were found by these tests on faithful fixtures (shapes taken fro
   the contact form could never be typed into. A text box with none of text, description or child label is now named by the label drawn before it (the same label `fieldKindOf` already reads for its kind). This only
   adds words to what the gate checks for refused wording, so it is stricter, never looser; a password is still never named. Known limit: a field named this way is found by a `name` find only while it is empty
   (once typed, its own text is its name); a map should find a field by its id, which is what the outline offers first.
+
+## Android inspect and map-check, and the approval of Android journeys (T065, T070, T074) (2026-12-06)
+
+`meyar inspect --platform android [--open <slot or deep link>]` and `meyar map-check --platform android` take no address (the app is named by `android.app`), accept `--serial`, `--config`, `--map`, `--scenarios`,
+`--pack` and `--out`, and refuse `--headed`, `--no-sandbox`, `--scenario` and `--steps`. The CLI parses them to their own `android-inspect` / `android-map-check` commands, so the web commands keep their types.
+`inspect` presses and types nothing (a test asserts no `input`, `start` or `force-stop` call without `--open`); `--open` takes a slot of the Android part of the map or a deep link, and names the slot in the outline header.
+`map-check` reuses the shared per-element check with the Android surface, one surface per journey, one time cap for the whole check, and lists every mapped element no journey reached as `not_reached`.
+T070's cases were written with T071 (propose, platform in the fingerprint, status per platform, the run refusing a changed or unapproved journey before any adb call); the one missing case, that `propose` never touches a device,
+is now in `cli-android-tools.test.ts`. Targeted gate: cli-android-tools, scenarios, cli-android, scenario-approval, golden-web (81 passed).

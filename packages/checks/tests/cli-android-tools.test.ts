@@ -195,3 +195,51 @@ describe("meyar inspect --platform android", () => {
     expect(err).toContain("--open takes a slot of the android part of the map");
   });
 });
+
+describe("meyar scenarios propose --platform android", () => {
+  it("writes a proposal of Android journeys and never touches a device", async () => {
+    // No approved journeys yet, so every template that fits Android is proposed.
+    fs.rmSync(path.join(dir, "meyar.scenarios.yaml"));
+    let connected = 0;
+    let err = "";
+    const io: Io = {
+      out: () => {},
+      err: (text) => {
+        err += text;
+      },
+    };
+    const proposed = path.join(dir, "meyar.scenarios.proposed.yaml");
+    const code = await main(
+      [
+        "scenarios",
+        "propose",
+        "--platform",
+        "android",
+        "--config",
+        path.join(dir, "meyar.config.yaml"),
+        "--map",
+        path.join(dir, "meyar.map.json"),
+        "--scenarios",
+        path.join(dir, "meyar.scenarios.yaml"),
+        "--out",
+        proposed,
+      ],
+      io,
+      {
+        connect: () => {
+          connected += 1;
+          return createFakeDevice(loadGraph(MINI)).adb;
+        },
+      },
+    );
+    expect(err).toBe("");
+    expect(connected).toBe(0);
+    expect(code).toBe(0);
+    expect(fs.existsSync(proposed)).toBe(true);
+    const text = fs.readFileSync(proposed, "utf8");
+    // Whatever is proposed is for Android, and none of the web-only templates is.
+    expect(text).toMatch(/platform: android/u);
+    expect(text).not.toMatch(/two-products-to-checkout|search-arabic-spelling/u);
+    expect(text).toMatch(/product-to-checkout/u);
+  });
+});
