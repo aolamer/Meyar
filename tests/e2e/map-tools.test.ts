@@ -155,6 +155,22 @@ describe("meyar inspect and meyar map check", () => {
       ["checkout.discount", "absent"],
       ["payments.mada", "ok"],
       ["layout.page", "not_reached"],
+      // Pages that the one approved demo scenario never opens: searching, sorting and the form fields.
+      ...[
+        "search.input",
+        "search.results",
+        "search.results_variant",
+        "catalogue.sort_price_asc",
+        "catalogue.sort_price_desc",
+        "catalogue.prices",
+        "checkout.mobile",
+        "checkout.building_number",
+        "checkout.street",
+        "checkout.district",
+        "checkout.city",
+        "checkout.postal_code",
+        "checkout.additional_number",
+      ].map((element) => [element, "not_reached"]),
     ]);
     expect(checks.find((check) => check.element === "checkout.vat")?.value).toBe(10.83);
     // The items element matches every price line and reads as their sum.

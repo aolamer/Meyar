@@ -146,7 +146,7 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
     if (command.command === "init") return await init(command.args, io);
     if (command.command === "scenarios") return await runScenarios(command.args, io);
     const { args } = command;
-    const { url, pack, profile } = resolveRun(args);
+    const { url, pack, profile, config } = resolveRun(args);
     const map = loadMap(path.resolve(args.map));
     const scenarios = loadApprovedScenarios(path.resolve(args.scenarios));
     const reportDir = args.reportDir === null ? null : path.resolve(args.reportDir);
@@ -164,6 +164,7 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
       map,
       scenarios,
       profile,
+      contact: config?.contact ?? null,
       version: packageVersion(),
       maxMinutes: args.maxMinutes ?? undefined,
       sandbox: args.sandbox,

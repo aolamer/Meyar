@@ -4,11 +4,16 @@ import { formatSar } from "../money.js";
 
 export function renderCategory(category: Category, products: readonly Product[]): PageContent {
   const cards = products.map((product) => renderProductCard(product)).join("");
+  const base = `/category/${escapeHtml(category.slug)}`;
   return {
     title: category.name,
     body: [
       `<h1>${escapeHtml(category.name)}</h1>`,
       "<p>الأسعار شاملة ضريبة القيمة المضافة.</p>",
+      '<nav class="sort-options" aria-label="ترتيب المنتجات">',
+      `<a href="${base}?sort=price-asc">السعر: من الأقل إلى الأعلى</a>`,
+      `<a href="${base}?sort=price-desc">السعر: من الأعلى إلى الأقل</a>`,
+      "</nav>",
       `<ul class="product-grid">${cards}</ul>`,
     ].join(""),
   };

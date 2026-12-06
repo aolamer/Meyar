@@ -72,6 +72,10 @@ export const REASON_TEXT: Record<Reason, Bilingual> = {
     ar: "قيمة العنصر صفر، ولا تستطيع هذه القاعدة الحكم عليها",
     en: "the element reads zero, which this rule cannot judge",
   },
+  not_supplied: {
+    ar: "لم يقدّم المشروع القيمة التي تحتاجها هذه الخطوة في meyar.config.yaml",
+    en: "the project did not supply, in meyar.config.yaml, the value this step needs",
+  },
   evaluation_error: {
     ar: "تعذّر حساب القيمة المتوقعة",
     en: "the expected value could not be computed",

@@ -1,5 +1,6 @@
 import { ScreenshotSaver } from "../browser/screenshot.js";
 import { createBrowserSession } from "../browser/session.js";
+import type { Contact } from "../config/schema.js";
 import { checkPageElements } from "../map/check.js";
 import { isAbsent, type MeyarMap } from "../map/schema.js";
 import type { LoadedPack } from "../pack/load.js";
@@ -34,6 +35,8 @@ export interface RunChecksOptions {
   readonly sandbox?: boolean;
   readonly headed?: boolean;
   readonly settleMs?: number;
+  /** What the project supplied for steps that fill a checkout form; none when absent. */
+  readonly contact?: Contact | null;
   /** Where to keep a photo of each element the rules read; no photos when absent. */
   readonly evidenceDir?: string;
 }
@@ -122,6 +125,7 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
           map: options.map,
           needsByPage: needs,
           storeUrl,
+          contact: options.contact,
           deadline,
           afterPage:
             saver === null

@@ -324,6 +324,13 @@ input {
   margin-inline-end: 1rem;
 }
 
+.sort-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-block: 0.5rem;
+}
+
 .accepted-payments {
   display: flex;
   flex-wrap: wrap;

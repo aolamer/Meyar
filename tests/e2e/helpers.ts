@@ -24,6 +24,8 @@ export async function approveAll(file: string): Promise<void> {
 const ROOT = path.resolve(import.meta.dirname, "../..");
 export const PACK_DIR = path.join(ROOT, "packs", "sa-commerce");
 export const DEMO_MAP_FILE = path.join(ROOT, "fixtures", "demo-store", "meyar.map.json");
+/** The demo store's profile and the contact details its steps type into the checkout form. */
+export const DEMO_CONFIG_FILE = path.join(ROOT, "fixtures", "demo-store", "meyar.config.yaml");
 
 const scratchDirs: string[] = [];
 process.on("exit", () => {

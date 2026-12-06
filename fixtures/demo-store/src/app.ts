@@ -15,7 +15,13 @@ import {
   serializeCart,
   setQuantity,
 } from "./cart.js";
-import { findCategory, findProduct, productsInCategory, searchProducts } from "./catalogue.js";
+import {
+  findCategory,
+  findProduct,
+  productsInCategory,
+  searchProducts,
+  sortProducts,
+} from "./catalogue.js";
 import type { PageContent } from "./html.js";
 import {
   BodyTooLargeError,
@@ -196,7 +202,12 @@ function getCategory(exchange: Exchange, slug: string): void {
     notFound(exchange);
     return;
   }
-  sendPage(exchange, 200, renderCategory(category, productsInCategory(category.slug)));
+  const ordered = sortProducts(
+    productsInCategory(category.slug),
+    exchange.url.searchParams.get("sort"),
+    exchange.switches.bugs,
+  );
+  sendPage(exchange, 200, renderCategory(category, ordered));
 }
 
 function getProduct(exchange: Exchange, slug: string): void {
@@ -228,7 +239,7 @@ function getSearch(exchange: Exchange): void {
   }
   recordFields(exchange, exchange.url.searchParams);
   const query = exchange.url.searchParams.get("q") ?? "";
-  sendPage(exchange, 200, renderSearch(query, searchProducts(query)));
+  sendPage(exchange, 200, renderSearch(query, searchProducts(query, exchange.switches.bugs)));
 }
 
 async function cartRoute(exchange: Exchange): Promise<void> {

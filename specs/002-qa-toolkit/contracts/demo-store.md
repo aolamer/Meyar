@@ -22,8 +22,8 @@ on another port plays "another site".
 | `vat-on-top` | `checkout.prices-include-vat` (and `checkout.totals`, which it also breaks) |
 | `no-vat-line` | `checkout.vat-shown` (needs the VAT line confirmed absent in the map, and `--flag vat_registered`) |
 | `wrong-totals` | `checkout.totals` |
-| `rejects-966` | `checkout.phone` |
-| `rejects-address` | `checkout.address` |
+| `rejects-966` | `checkout.phone` (the `+966`, `00966` and `966` forms are refused while typing; `05…` is accepted) |
+| `rejects-address` | `checkout.building-number`, `checkout.postal-code`, `checkout.additional-number` (each accepts only a length other than the national address format's) |
 | `broken-arabic-search` | `search.spelling` |
 | `broken-brand-search` | `search.brand` |
 | `broken-sort` | `catalogue.sort` |
@@ -41,6 +41,15 @@ on another port plays "another site".
 | `ltr-layout` | `arabic.direction` |
 | `overflow` | `arabic.overflow` |
 | `clipped-text` | `arabic.clipped` |
+
+Built so far (step 9): `wrong-vat`, `vat-on-top`, `no-vat-line`, `wrong-totals`, `rejects-966`, `rejects-address`,
+`broken-arabic-search`, `broken-sort`, `no-mada`, `ltr-layout`, `overflow`, `clipped-text`. A bug that is listed but
+not built fails nothing yet: asking for it is refused by the demo store.
+
+The two form bugs are caught while typing, by the browser's own validation (`pattern`), because Meyar never
+submits a checkout form. A store that validates only on submit cannot be checked this way, and the report
+says the field could not be tested rather than passing it. The values typed are the project's own, from
+`contact` in `meyar.config.yaml`; Meyar invents none.
 
 A rule added to a pack needs a row here, and a test that fails it on the planted bug and passes it on
 the clean store.

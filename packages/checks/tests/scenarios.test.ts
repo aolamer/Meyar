@@ -186,7 +186,7 @@ describe("what gets proposed", () => {
       ...(first as NonNullable<typeof first>),
       id: `t${index}`,
       slots: [],
-      steps: [{ verb: "checkout" as const, target: null, page: null }],
+      steps: [{ verb: "checkout" as const, target: null, page: null, variant: null }],
     }));
     const { proposals, skipped } = proposeScenarios({
       templates: many,
@@ -204,7 +204,7 @@ describe("what gets proposed", () => {
       ...(first as NonNullable<typeof first>),
       id: "search-journey",
       slots: [],
-      steps: [{ verb: "search" as const, target: null, page: null }],
+      steps: [{ verb: "open_result" as const, target: null, page: null, variant: null }],
     };
     const { proposals, skipped } = proposeScenarios({
       templates: [future],
@@ -213,17 +213,17 @@ describe("what gets proposed", () => {
       existing: new Set(),
     });
     expect(proposals).toEqual([]);
-    expect(skipped[0]?.why).toMatch(/verb search, which is not available yet/u);
+    expect(skipped[0]?.why).toMatch(/verb open_result, which is not available yet/u);
   });
 });
 
 describe("the approval of a scenario", () => {
   it("is a fingerprint of the id and the steps, and a new title does not change it", () => {
-    const steps = [{ verb: "checkout" as const, target: null, page: null }];
+    const steps = [{ verb: "checkout" as const, target: null, page: null, variant: null }];
     expect(scenarioHash("a", steps)).toBe(scenarioHash("a", steps));
     expect(scenarioHash("a", steps)).not.toBe(scenarioHash("b", steps));
     expect(scenarioHash("a", steps)).not.toBe(
-      scenarioHash("a", [{ verb: "open" as const, target: "/", page: "home" }]),
+      scenarioHash("a", [{ verb: "open" as const, target: "/", page: "home", variant: null }]),
     );
     expect(scenarioHash("a", steps)).toMatch(/^sha256:[0-9a-f]{64}$/u);
   });
@@ -361,7 +361,9 @@ describe("meyar scenarios propose", () => {
     expect(result.out).toMatch(/proposed product-to-checkout/u);
     expect(fs.readFileSync(approved, "utf8")).toBe(HAND_WRITTEN);
     const proposal = loadScenarios(path.join(dir, "meyar.scenarios.proposed.yaml"));
+    // Only the templates whose slots the map fills: the category, search and Arabic ones are skipped.
     expect(proposal.map((scenario) => scenario.id)).toEqual([
+      "checkout-contact-forms",
       "product-to-checkout",
       "two-products-to-checkout",
     ]);

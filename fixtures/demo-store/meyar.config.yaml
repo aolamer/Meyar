@@ -9,3 +9,14 @@ project:
 languages: [ar, en]
 stage: pre_launch
 scope: all
+# Values for steps that type into the checkout form. They are made up for the local demo store, which
+# takes no order and sends nothing anywhere; in a real project they are your own test number and address.
+contact:
+  phone: "0512345678"
+  address:
+    building_number: "1234"
+    street: شارع الملك فهد
+    district: العليا
+    city: الرياض
+    postal_code: "12345"
+    additional_number: "5678"

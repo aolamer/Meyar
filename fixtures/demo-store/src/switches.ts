@@ -68,6 +68,10 @@ const implementedBugs: ReadonlySet<string> = new Set<string>([
   "ltr-layout",
   "overflow",
   "clipped-text",
+  "broken-sort",
+  "broken-arabic-search",
+  "rejects-966",
+  "rejects-address",
 ]);
 const implementedTraps: ReadonlySet<string> = new Set<string>([
   "one-page-cod",

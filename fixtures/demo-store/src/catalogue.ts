@@ -73,10 +73,40 @@ export function productsInCategory(slug: string): Product[] {
   return PRODUCTS.filter((product) => product.categorySlug === slug);
 }
 
-export function searchProducts(query: string): Product[] {
+/** The words as a shopper may write them: no diacritics, one alef, taa marbuta as haa, alef maqsura as yaa. */
+function fold(text: string): string {
+  return text
+    .replace(/[\u064B-\u065F\u0640]/gu, "")
+    .replace(/[آأإٱ]/gu, "ا")
+    .replace(/ة/gu, "ه")
+    .replace(/ى/gu, "ي");
+}
+
+export function searchProducts(query: string, bugs: readonly string[] = []): Product[] {
   const needle = query.trim();
   if (needle === "") {
     return [];
   }
-  return PRODUCTS.filter((product) => product.name.includes(needle));
+  // The planted bug looks for the letters exactly as typed, so another spelling finds nothing.
+  if (bugs.includes("broken-arabic-search")) {
+    return PRODUCTS.filter((product) => product.name.includes(needle));
+  }
+  return PRODUCTS.filter((product) => fold(product.name).includes(fold(needle)));
+}
+
+export type SortOrder = "price-asc" | "price-desc";
+
+/** The products in the order asked for. The planted bug lists the dearest first when asked for the cheapest. */
+export function sortProducts(
+  products: readonly Product[],
+  order: string | null,
+  bugs: readonly string[] = [],
+): Product[] {
+  if (order !== "price-asc" && order !== "price-desc") {
+    return [...products];
+  }
+  const rising = order === "price-asc" && !bugs.includes("broken-sort");
+  return [...products].sort((a, b) =>
+    rising ? a.priceHalalas - b.priceHalalas : b.priceHalalas - a.priceHalalas,
+  );
 }

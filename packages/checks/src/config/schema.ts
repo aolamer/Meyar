@@ -27,6 +27,31 @@ const Country = z
   .regex(/^[A-Z]{2}$/u, { message: "a two-letter country code such as SA" });
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u, { message: "a date such as 2026-12-06" });
 
+const AddressValue = z.string().min(1).max(100);
+
+export const ContactSchema = z
+  .object({
+    /** A Saudi mobile in any written form; the step tries each form it can be written in. */
+    phone: z
+      .string()
+      .regex(/^[+\d][\d\s-]{6,20}$/u, { message: "a phone number such as 0512345678" })
+      .optional(),
+    address: z
+      .object({
+        building_number: AddressValue.optional(),
+        street: AddressValue.optional(),
+        district: AddressValue.optional(),
+        city: AddressValue.optional(),
+        postal_code: AddressValue.optional(),
+        additional_number: AddressValue.optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+export type Contact = z.infer<typeof ContactSchema>;
+
 export const ConfigFileSchema = z
   .object({
     version: z.literal(1),
@@ -61,6 +86,11 @@ export const ConfigFileSchema = z
       .optional(),
     /** Rule packs to run: ids of bundled packs, or folders. Empty means the pack of each country. */
     packs: z.array(z.string().min(1).max(200)).max(10).optional(),
+    /**
+     * Contact details the developer supplies for steps that fill a checkout form. Meyar never
+     * invents one: a step that needs a value which is not here is not run.
+     */
+    contact: ContactSchema.optional(),
     /** Audit mode: the developer confirmed they own the store or may test it, on this date. */
     permission: z.object({ confirmed: IsoDate }).strict().optional(),
   })

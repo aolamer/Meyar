@@ -217,6 +217,24 @@ const ADD_TO_CART = list([
   "add to basket",
 ]);
 
+const SORT_CONTROL = list([
+  "ترتيب",
+  "رتب",
+  "السعر",
+  "الأقل",
+  "الأعلى",
+  "الأرخص",
+  "الأغلى",
+  "sort",
+  "order by",
+  "price",
+  "lowest",
+  "highest",
+  "low to high",
+  "high to low",
+  "cheapest",
+]);
+
 export type RefusedCategory = "order" | "pay" | "buy-now" | "express-wallet" | "instalment";
 
 const CATEGORY_PHRASES: [RefusedCategory, string[]][] = [
@@ -246,6 +264,10 @@ function allowedWithoutRefusal(label: string, phrases: string[]): boolean {
 
 export function isProceedToCheckout(label: string): boolean {
   return allowedWithoutRefusal(label, PROCEED_TO_CHECKOUT);
+}
+
+export function isSortControl(label: string): boolean {
+  return allowedWithoutRefusal(label, SORT_CONTROL);
 }
 
 export function isAddToCart(label: string): boolean {

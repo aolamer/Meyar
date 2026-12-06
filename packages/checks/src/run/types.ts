@@ -27,6 +27,7 @@ export type Reason =
   | "unreadable_value"
   | "confirmed_absent"
   | "zero_value"
+  | "not_supplied"
   | "evaluation_error"
   | "step_failed";
 

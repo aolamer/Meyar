@@ -1,0 +1,20 @@
+# Searches for a word, then for the same word as a shopper might spell it: ة as ه, أ and إ as ا, ى as ي.
+# The word is the store's own, so pick one with such a letter in it (for example قهوة).
+id: search-arabic-spelling
+title:
+  ar: البحث عن كلمة ثم عن كتابتها الأخرى
+  en: Search for a word, then for the same word spelled another way
+applies_to:
+  countries: [SA]
+  languages: [ar]
+slots: [search_page, search_term]
+steps:
+  - open: "{search_page}"
+    page: search
+  - search: "{search_term}"
+    page: results
+  - open: "{search_page}"
+    page: search
+  - search: "{search_term}"
+    variant: spelling
+    page: results_variant

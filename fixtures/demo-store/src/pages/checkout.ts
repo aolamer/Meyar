@@ -12,24 +12,59 @@ interface AddressInput {
   readonly inputMode?: "numeric";
   readonly autocomplete?: string;
   readonly placeholder?: string;
+  /** The format the store's own page accepts, as the browser checks it while typing. */
+  readonly pattern?: string;
 }
 
 const ADDRESS_INPUTS: readonly AddressInput[] = [
   { name: "fullName", label: "الاسم الكامل", type: "text", autocomplete: "name" },
-  { name: "buildingNumber", label: "رقم المبنى", type: "text", inputMode: "numeric" },
+  {
+    name: "buildingNumber",
+    label: "رقم المبنى",
+    type: "text",
+    inputMode: "numeric",
+    pattern: "[0-9]{4}",
+  },
   { name: "street", label: "اسم الشارع", type: "text" },
   { name: "district", label: "الحي", type: "text" },
   { name: "city", label: "المدينة", type: "text" },
-  { name: "postalCode", label: "الرمز البريدي", type: "text", inputMode: "numeric" },
-  { name: "additionalNumber", label: "الرقم الإضافي", type: "text", inputMode: "numeric" },
+  {
+    name: "postalCode",
+    label: "الرمز البريدي",
+    type: "text",
+    inputMode: "numeric",
+    pattern: "[0-9]{5}",
+  },
+  {
+    name: "additionalNumber",
+    label: "الرقم الإضافي",
+    type: "text",
+    inputMode: "numeric",
+    pattern: "[0-9]{4}",
+  },
   {
     name: "mobile",
     label: "رقم الجوال",
     type: "tel",
     autocomplete: "tel",
     placeholder: "05XXXXXXXX",
+    pattern: "(\\+966|00966|966|0)?5[0-9]{8}",
   },
 ];
+
+/** What the planted bugs change about the formats the page accepts. */
+function patternFor(input: AddressInput, bugs: readonly string[]): string | undefined {
+  if (input.name === "mobile" && bugs.includes("rejects-966")) {
+    // Only the local written form passes: +966, 00966 and 966 are refused while typing.
+    return "0?5[0-9]{8}";
+  }
+  if (bugs.includes("rejects-address")) {
+    if (input.name === "buildingNumber") return "[0-9]{5}";
+    if (input.name === "postalCode") return "[0-9]{6}";
+    if (input.name === "additionalNumber") return "[0-9]{3}";
+  }
+  return input.pattern;
+}
 
 export function renderCheckout(
   priced: PricedCart,
@@ -69,7 +104,7 @@ export function renderCheckout(
       errorBox,
       '<form method="post" action="/payment">',
       '<div class="form-grid">',
-      ADDRESS_INPUTS.map((input) => renderField(input, form)).join(""),
+      ADDRESS_INPUTS.map((input) => renderField(input, form, patternFor(input, bugs))).join(""),
       "</div>",
       '<p><button type="submit">متابعة</button></p>',
       "</form>",
@@ -79,13 +114,16 @@ export function renderCheckout(
   };
 }
 
-function renderField(input: AddressInput, form: AddressForm): string {
+function renderField(input: AddressInput, form: AddressForm, pattern?: string): string {
   const attributes = [
     `type="${input.type}"`,
     `name="${input.name}"`,
     `value="${escapeHtml(form[input.name])}"`,
     "required",
   ];
+  if (pattern !== undefined) {
+    attributes.push(`pattern="${escapeHtml(pattern)}"`);
+  }
   if (input.inputMode !== undefined) {
     attributes.push(`inputmode="${input.inputMode}"`);
   }

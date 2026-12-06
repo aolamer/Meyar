@@ -78,13 +78,13 @@ severity: blocker
   });
 
   it("refuses an order reading of an element that is not a list", () => {
-    const elements = `${fs.readFileSync(path.join(REAL_PACK, "elements.yaml"), "utf8")}  catalogue.prices:\n    type: money\n`;
+    const elements = `${fs.readFileSync(path.join(REAL_PACK, "elements.yaml"), "utf8")}  catalogue.shelf:\n    type: money\n`;
     const rule = `id: catalogue.sort
 title:
   ar: ترتيب
   en: Sort
-needs: [catalogue.prices]
-measure: { element: catalogue.prices, as: order }
+needs: [catalogue.shelf]
+measure: { element: catalogue.shelf, as: order }
 expect:
   equals: 1
 severity: blocker

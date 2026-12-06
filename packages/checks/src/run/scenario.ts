@@ -19,7 +19,21 @@ export const ALL_VERBS = [
 ] as const;
 
 /** The verbs the engine runs so far. */
-export const AVAILABLE_VERBS = ["open", "add_to_cart", "checkout"] as const;
+export const AVAILABLE_VERBS = [
+  "open",
+  "search",
+  "sort",
+  "add_to_cart",
+  "checkout",
+  "fill_contact",
+] as const;
+
+/** Verbs that act on what they are told: words to search for, an order, a part of a form. */
+const VERBS_WITH_TARGET: ReadonlySet<string> = new Set(["search", "sort", "fill_contact"]);
+
+export const SORT_ORDERS = ["price_asc", "price_desc"] as const;
+export const CONTACT_PARTS = ["phone", "address"] as const;
+export const SEARCH_VARIANTS = ["spelling"] as const;
 export type Verb = (typeof AVAILABLE_VERBS)[number];
 
 const PageName = z
@@ -38,8 +52,27 @@ const BareStep = VerbName;
 const OpenStep = z.object({ open: z.string().min(1).max(500), page: PageName }).strict();
 const AddToCartStep = z.object({ add_to_cart: z.literal(true), page: PageName }).strict();
 const CheckoutStep = z.object({ checkout: z.literal(true), page: PageName }).strict();
+/** Types words into the store's search box. `variant: spelling` writes them the way a shopper might. */
+const SearchStep = z
+  .object({
+    search: z.string().min(1).max(100),
+    variant: z.enum(SEARCH_VARIANTS).optional(),
+    page: PageName,
+  })
+  .strict();
+const SortStep = z.object({ sort: z.enum(SORT_ORDERS), page: PageName }).strict();
+/** Types the contact details the project supplied into a checkout form; it never submits the form. */
+const FillContactStep = z.object({ fill_contact: z.enum(CONTACT_PARTS), page: PageName }).strict();
 
-export const StepSchema = z.union([BareStep, OpenStep, AddToCartStep, CheckoutStep]);
+export const StepSchema = z.union([
+  BareStep,
+  OpenStep,
+  AddToCartStep,
+  CheckoutStep,
+  SearchStep,
+  SortStep,
+  FillContactStep,
+]);
 
 const ScenarioFileSchema = z
   .object({
@@ -68,6 +101,8 @@ export interface RawStep {
   readonly verb: AnyVerb;
   readonly target: string | null;
   readonly page: string | null;
+  /** How a search is worded, when it is not as the project wrote it. */
+  readonly variant: string | null;
 }
 
 export interface Step extends RawStep {
@@ -92,9 +127,21 @@ export interface Scenario {
 }
 
 export function toStep(raw: z.infer<typeof StepSchema>): RawStep {
-  if (typeof raw === "string") return { verb: raw, target: null, page: null };
-  if ("open" in raw) return { verb: "open", target: raw.open, page: raw.page };
-  return { verb: "add_to_cart" in raw ? "add_to_cart" : "checkout", target: null, page: raw.page };
+  if (typeof raw === "string") return { verb: raw, target: null, page: null, variant: null };
+  if ("open" in raw) return { verb: "open", target: raw.open, page: raw.page, variant: null };
+  if ("search" in raw) {
+    return { verb: "search", target: raw.search, page: raw.page, variant: raw.variant ?? null };
+  }
+  if ("sort" in raw) return { verb: "sort", target: raw.sort, page: raw.page, variant: null };
+  if ("fill_contact" in raw) {
+    return { verb: "fill_contact", target: raw.fill_contact, page: raw.page, variant: null };
+  }
+  return {
+    verb: "add_to_cart" in raw ? "add_to_cart" : "checkout",
+    target: null,
+    page: raw.page,
+    variant: null,
+  };
 }
 
 /** Reads `meyar.scenarios.yaml`. A verb the engine does not run yet is refused with the ones it does. */
@@ -126,6 +173,13 @@ export function loadScenarios(file: string): Scenario[] {
           message: `The verb ${step.verb} is not available yet. Available: ${AVAILABLE_VERBS.join(", ")}`,
         });
       }
+      if (VERBS_WITH_TARGET.has(step.verb) && step.target === null) {
+        throw new FileError({
+          file,
+          line: parsed.lineOf(["scenarios", scenarioIndex, "steps", stepIndex]),
+          message: `The verb ${step.verb} needs what to act on, written as - ${step.verb}: <value> with a page`,
+        });
+      }
       return { ...step, verb: step.verb as Verb };
     });
     return {
@@ -140,7 +194,15 @@ export function loadScenarios(file: string): Scenario[] {
 
 /** A fingerprint of what a scenario does: its id and its steps. A new title does not change it. */
 export function scenarioHash(id: string, steps: readonly RawStep[]): string {
-  const canonical = JSON.stringify([id, steps.map((step) => [step.verb, step.target, step.page])]);
+  // A step without a variant hashes as it always did, so earlier approvals stay valid.
+  const canonical = JSON.stringify([
+    id,
+    steps.map((step) =>
+      step.variant === null
+        ? [step.verb, step.target, step.page]
+        : [step.verb, step.target, step.page, step.variant],
+    ),
+  ]);
   return `sha256:${createHash("sha256").update(canonical).digest("hex")}`;
 }
 
@@ -156,6 +218,16 @@ export function approvalStatus(scenario: Scenario): ApprovalStatus {
 /** The shape a step has in a scenarios file. */
 export function stepToFile(step: RawStep): string | Record<string, unknown> {
   if (step.verb === "open") return { open: step.target, page: step.page };
+  if (step.verb === "search") {
+    return {
+      search: step.target,
+      ...(step.variant === null ? {} : { variant: step.variant }),
+      page: step.page,
+    };
+  }
+  if (step.verb === "sort" || step.verb === "fill_contact") {
+    return { [step.verb]: step.target, page: step.page };
+  }
   if ((step.verb === "add_to_cart" || step.verb === "checkout") && step.page !== null) {
     return { [step.verb]: true, page: step.page };
   }
@@ -165,7 +237,14 @@ export function stepToFile(step: RawStep): string | Record<string, unknown> {
 /** A journey on one line: `open /product/x → add to cart → checkout`. */
 export function journeyText(steps: readonly RawStep[]): string {
   return steps
-    .map((step) => (step.verb === "open" ? `open ${step.target}` : step.verb.replaceAll("_", " ")))
+    .map((step) => {
+      const verb = step.verb.replaceAll("_", " ");
+      if (step.verb === "open") return `open ${step.target}`;
+      if (step.verb === "search") {
+        return `search "${step.target}"${step.variant === null ? "" : ` (${step.variant})`}`;
+      }
+      return step.target === null ? verb : `${verb} ${step.target.replaceAll("_", " ")}`;
+    })
     .join(" → ");
 }
 

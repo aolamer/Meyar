@@ -1,0 +1,16 @@
+id: search.spelling
+title:
+  ar: البحث بكتابة أخرى للكلمة نفسها (ة بدل ه، أ بدل ا) يجد المنتجات نفسها
+  en: Searching the same word spelled another way finds the same products
+needs:
+  # If the exact words find nothing there is nothing to compare, so the rule does not apply.
+  - element: search.results
+    if_zero: not_applicable
+  - search.results_variant
+measure: search.results_variant
+expect:
+  at_least: search.results
+severity: advice
+applies_to:
+  countries: [SA]
+  languages: [ar]
