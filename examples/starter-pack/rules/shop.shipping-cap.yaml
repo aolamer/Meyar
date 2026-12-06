@@ -1,0 +1,13 @@
+# A rule that is the store's own business decision: delivery never costs more than max_shipping (pack.yaml).
+id: shop.shipping-cap
+title:
+  ar: الشحن لا يتجاوز 50 ريالًا
+  en: Shipping costs at most 50 SAR
+needs:
+  # A checkout the developer confirmed has no shipping line has nothing to cap, so the rule does not apply.
+  - element: checkout.shipping
+    if_absent: not_applicable
+measure: checkout.shipping
+expect:
+  at_most: max_shipping
+severity: advice

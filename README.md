@@ -65,7 +65,7 @@ Meyar needs three things about your store, none of which it guesses:
    **map stale**, never a pass.
 3. **Approved journeys**, `meyar.scenarios.yaml`: the pages a run walks (open a product, add it to the cart,
    go to checkout). Meyar proposes them from the pack and your map; **you** approve them, and a journey you
-   changed after approving is not run until you approve it again.
+   changed after approving is not run until you approve it again. See [Scenarios](#scenarios-the-journeys-a-run-walks).
 
 Building the map by hand is slow. That is what the agent surfaces are for.
 
@@ -78,6 +78,96 @@ Building the map by hand is slow. That is what the agent surfaces are for.
 
 Details, and what each surface will not do, are in [`agents/README.md`](agents/README.md). In every one of
 them the agent maps and explains; **code decides every result**, and approving journeys stays yours.
+
+## Scenarios: the journeys a run walks
+
+A rule reads a page, and a **scenario** is the short, fixed journey that gets a shopper to that page: open a
+product, add it to the cart, go to the checkout. With no journey that reaches the checkout there is no VAT
+line to measure, so those rules say _could not test_, never _pass_. A run walks only the journeys you approved.
+
+The `sa-commerce` pack ships six. `meyar scenarios propose` fills them in with your store's own paths, which
+you give once under `slots` in `meyar.map.json` (`"slots": { "product": "/product/dates-sukkari", ... }`).
+
+| Journey                    | What it walks                                                    | Rules it feeds                                                                                          |
+| -------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `product-to-checkout`      | a product, add to cart, the checkout                             | `checkout.vat`, `checkout.vat-shown`, `checkout.prices-include-vat`, `checkout.totals`, `payments.mada` |
+| `two-products-to-checkout` | two products, then the checkout                                  | the same, with two price lines on the order summary, where a total that adds them wrongly shows up      |
+| `checkout-contact-forms`   | the same, then your test phone and address typed into the fields | `checkout.phone`, `checkout.building-number`, `checkout.postal-code`, `checkout.additional-number`      |
+| `arabic-pages`             | the Arabic home page, nothing clicked                            | `arabic.direction`, `arabic.overflow`, `arabic.clipped`                                                 |
+| `search-arabic-spelling`   | a search for a word, then for the same word spelled another way  | `search.spelling`                                                                                       |
+| `sort-by-price`            | a category, sorted from the lowest price                         | `catalogue.sort`                                                                                        |
+
+A journey is a list of steps. These are the steps there are, and none of them pays, orders or takes a card number:
+
+| Step                               | What Meyar does                                                                                                                                             |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open: /path`                      | go to a page of your store                                                                                                                                  |
+| `search: words`                    | type in the store's search box and press Enter; `variant: spelling` writes the words another way                                                            |
+| `sort: price_asc` or `price_desc`  | sort the list on the page                                                                                                                                   |
+| `add_to_cart: true`                | press the add-to-cart button                                                                                                                                |
+| `checkout`                         | press the checkout button in the cart                                                                                                                       |
+| `fill_contact: phone` or `address` | type your test phone, or national address, from `contact` in `meyar.config.yaml` into the checkout fields, then empty them again. It never submits the form |
+
+### Approving them
+
+```bash
+npx meyar scenarios propose           # writes meyar.scenarios.proposed.yaml; nothing runs
+# read it: edit a step, delete a journey, or add your own
+npx meyar scenarios approve --from meyar.scenarios.proposed.yaml   # shows each journey and asks
+npx meyar scenarios status            # approved, NOT APPROVED, or CHANGED
+```
+
+Approving copies a journey into `meyar.scenarios.yaml` with the date and a fingerprint of its steps. Change a
+step later and a run refuses it ("changed after it was approved") until you approve it again. `--yes`
+approves everything without asking: use it for a file you wrote yourself, not for one you have not read. Your
+coding agent can propose journeys; it cannot approve them.
+
+### Writing your own
+
+A journey you write goes in `meyar.scenarios.yaml`, or in any file you give to `approve --from`. A step that
+leaves the shopper on a page a rule reads names it with `page:`. A rule reads each element on the page its
+entry in your map names, so the two must agree: the map says `checkout.vat` is on `checkout`, and the journey
+puts the shopper on `checkout`. A bare `checkout` step reads the page `checkout`.
+
+```yaml
+version: 1
+scenarios:
+  - id: full-checkout
+    title: Two products to the checkout, then the phone and address fields
+    steps:
+      - open: /product/dates-sukkari
+        page: product
+      - add_to_cart: true
+        page: cart
+      - open: /product/dates-medjool
+        page: product
+      - add_to_cart: true
+        page: cart
+      - checkout
+      - fill_contact: phone
+        page: checkout_phone
+      - fill_contact: address
+        page: checkout_address
+```
+
+That one walks the checkout once and reads every checkout rule in a single browser session. With
+`arabic-pages`, `search-arabic-spelling` and `sort-by-price`, four journeys measure all fourteen applicable
+rules of the pack. A rule whose page no approved journey reaches says _could not test_: that is a gap in the
+journeys, not a finding about your store. The file is in [`examples/journeys/`](examples/journeys).
+
+## Examples
+
+| I want to...                                    | Do this                                                                                  | Example                                           |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| see a whole project, and try Meyar safely       | run the demo store with a bug switched on, as [above](#try-it-on-the-demo-store)         | [`fixtures/demo-store/`](fixtures/demo-store)     |
+| walk fewer pages in a run                       | write one journey that does the work of three                                            | [`examples/journeys/`](examples/journeys)         |
+| add a check the store sets for itself           | write a rule pack of your own: one YAML file for the rule, one for the number it uses    | [`examples/starter-pack/`](examples/starter-pack) |
+| stop a pull request that breaks the checkout    | run Meyar in CI; exit code 1 fails the job, and the report is kept                       | [`examples/ci/`](examples/ci)                     |
+| have my coding agent map the store and run it   | install the skill for it (the table above)                                               | [`agents/README.md`](agents/README.md)            |
+| check a store that is not mine, with permission | `npx meyar init --mode audit --confirm-permission` records that you said you may test it | [`agents/README.md`](agents/README.md)            |
+
+Each example is run by a test. [`examples/README.md`](examples/README.md) has the commands to try them on the
+demo store.
 
 ## How a result is decided
 

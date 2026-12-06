@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { HELP_TEXT, parseCommand } from "../src/cli/args.js";
+import { AVAILABLE_VERBS } from "../src/run/scenario.js";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 const read = (...parts: string[]): string => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
@@ -14,6 +15,7 @@ const DOCS = [
   "CONTRIBUTING.ar.md",
   path.join("docs", "rule-guide.md"),
   path.join("agents", "README.md"),
+  path.join("examples", "README.md"),
 ];
 
 /** Things the documents name as not built yet: a command shown to say it does not exist. */
@@ -182,6 +184,95 @@ describe("the animation in the README", () => {
     );
     // checkout.vat is named again in the finding and in the second run; the ledger names each once.
     expect(shown.sort()).toEqual(rules);
+  });
+});
+
+describe("scenarios and examples in the README", () => {
+  const readme = read("README.md");
+  const between = (from: string, to: string): string =>
+    readme.slice(readme.indexOf(from), readme.indexOf(to));
+  const scenarios = between("## Scenarios", "## Examples");
+  const examples = between("## Examples", "## How a result is decided");
+
+  it("lists every journey the bundled pack ships, and no other", () => {
+    const shipped = fs
+      .readdirSync(path.join(ROOT, "packs", "sa-commerce", "scenarios"))
+      .map((file) => file.replace(/\.yaml$/u, ""))
+      .sort();
+    const table = scenarios.slice(0, scenarios.indexOf("A journey is a list of steps"));
+    const mentioned = [...table.matchAll(/^\| `([a-z-]+)`/gmu)].map((m) => m[1] as string).sort();
+    expect(mentioned).toEqual(shipped);
+    expect(table).toContain(`ships ${shipped.length === 6 ? "six" : "NUMBER"}`);
+  });
+
+  it("names, for each journey, the rules it feeds, and every rule is fed by one of them", () => {
+    const rules = fs
+      .readdirSync(path.join(ROOT, "packs", "sa-commerce", "rules"))
+      .map((file) => file.replace(/\.yaml$/u, ""))
+      // trust.returns is read from the served HTML; no journey is needed for it.
+      .filter((id) => id !== "trust.returns")
+      .sort();
+    const table = scenarios.slice(0, scenarios.indexOf("A journey is a list of steps"));
+    const fed = [...table.matchAll(/`([a-z]+\.[a-z-]+)`/gu)].map((m) => m[1] as string);
+    expect([...new Set(fed)].sort()).toEqual(rules);
+  });
+
+  it("describes every step the engine runs, and only those", () => {
+    const table = scenarios.slice(
+      scenarios.indexOf("A journey is a list of steps"),
+      scenarios.indexOf("### Approving them"),
+    );
+    const named = [...table.matchAll(/^\| `([a-z_]+)/gmu)].map((m) => m[1] as string).sort();
+    expect(named).toEqual([...AVAILABLE_VERBS].sort());
+  });
+
+  it("shows the journey of examples/journeys, step for step", () => {
+    const block = /```yaml\n([\s\S]*?)```/u.exec(scenarios)?.[1] ?? "";
+    const shown = parse(block) as { scenarios: { id: string; steps: unknown[] }[] };
+    const file = parse(read("examples", "journeys", "full-checkout.yaml")) as typeof shown;
+    expect(shown.scenarios[0]?.id).toBe("full-checkout");
+    expect(shown).toEqual({
+      ...file,
+      scenarios: [{ ...file.scenarios[0], title: expect.any(String) }],
+    });
+  });
+
+  it("gives every folder of examples/ a row, and every row's link a folder", () => {
+    const folders = fs
+      .readdirSync(path.join(ROOT, "examples"), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+    for (const folder of folders) expect(examples, folder).toContain(`(examples/${folder})`);
+    for (const link of examples.matchAll(/\]\((examples\/[^)#\s]+)\)/gu)) {
+      expect(fs.existsSync(path.join(ROOT, link[1] as string)), link[1]).toBe(true);
+    }
+  });
+});
+
+describe("the examples", () => {
+  it("print what examples/README.md says they print", () => {
+    const text = read("examples", "README.md");
+    expect(text).toContain("measured 22.20 SAR, expected 19.30 SAR");
+    expect(text).toContain("measured 25.00 SAR, expected at most 50.00 SAR");
+  });
+
+  it("run the same commands the CI example does", () => {
+    const workflow = parse(read("examples", "ci", "github-actions.yml")) as {
+      jobs: Record<string, { steps: { run?: string; with?: { path?: string } }[] }>;
+    };
+    const steps = Object.values(workflow.jobs).flatMap((job) => job.steps);
+    const run = steps.find((step) => step.run?.includes("npx meyar run"));
+    const reportDir = /--report-dir (\S+)/u.exec(run?.run ?? "")?.[1];
+    expect(reportDir).toBeDefined();
+    // The folder the report is written to is the folder that is kept.
+    expect(steps.some((step) => step.with?.path === reportDir)).toBe(true);
+    const options = new Set(HELP_TEXT.match(/--[a-z][a-z-]*/gu));
+    for (const command of commandsIn(read("examples", "ci", "github-actions.yml"))) {
+      expect(parseCommand(command).command, command.join(" ")).not.toBe("error");
+      for (const word of command.filter((w) => w.startsWith("--")))
+        expect(options.has(word)).toBe(true);
+    }
   });
 });
 

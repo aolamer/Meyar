@@ -1,0 +1,34 @@
+# A journey of your own: everything the checkout rules read, in one browser session.
+#
+# The bundled pack proposes three separate journeys that end at the checkout (one product, two products,
+# and one that types into the forms). Each is a browser session, and a run has a time cap. This one walks
+# the checkout once and reads the VAT, the total, the payment methods and both contact forms there.
+#
+# It is written for the demo store (npm run demo). For your store, change the two product paths to two of
+# your own products; the rest stays. Then approve it like any proposal:
+#
+#   npx meyar scenarios approve --from examples/journeys/full-checkout.yaml
+#
+# Meyar shows each journey and asks. Approval copies it into meyar.scenarios.yaml with today's date and a
+# fingerprint of its steps; change a step later and a run refuses it until you approve again.
+#
+# No verb pays or places an order. fill_contact types the phone and address from `contact` in
+# meyar.config.yaml into the fields and empties them again; it never submits the form.
+version: 1
+scenarios:
+  - id: full-checkout
+    title: Two products to the checkout, then the phone and address fields
+    steps:
+      - open: /product/dates-sukkari
+        page: product
+      - add_to_cart: true
+        page: cart
+      - open: /product/dates-medjool
+        page: product
+      - add_to_cart: true
+        page: cart
+      - checkout
+      - fill_contact: phone
+        page: checkout_phone
+      - fill_contact: address
+        page: checkout_address
