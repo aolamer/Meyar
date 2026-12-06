@@ -1,0 +1,2 @@
+# Run only these proof files (see ci-android.sh); the file is removed when the whole proof is wanted again.
+tests/e2e/android/map.test.ts

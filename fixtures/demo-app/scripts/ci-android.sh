@@ -87,8 +87,19 @@ TEST_STATUS=0
 if find tests/e2e/android -name '*.test.ts' 2>/dev/null | grep -q .; then
   # The output is kept in the report folder, so a failed proof can be read without signing in to the Actions log.
   set +e
+  # A file named only.txt in tests/e2e/android lists test files (one per line) to run instead of all of them: a way to
+  # look at one failing file without the forty minutes of the whole proof. It is kept out of the repository when done.
+  RUN=(npm run test:android)
+  ONLY_FILE="tests/e2e/android/only.txt"
+  if [[ -s "$ONLY_FILE" ]]; then
+    mapfile -t ONLY < <(grep -v '^#' "$ONLY_FILE" | grep .)
+    if ((${#ONLY[@]} > 0)); then
+      RUN=(npx vitest run "${ONLY[@]}")
+      echo "::notice::Only these proof files run: ${ONLY[*]}"
+    fi
+  fi
   # MEYAR_DEBUG=1 makes the engine say, on the error output, why a step failed or a list was judged whole.
-  MEYAR_DEBUG=1 MEYAR_ANDROID=1 MEYAR_ANDROID_MODE="$MODE" npm run test:android 2>&1 | tee "$REPORT_DIR/proof-output.txt"
+  MEYAR_DEBUG=1 MEYAR_ANDROID=1 MEYAR_ANDROID_MODE="$MODE" "${RUN[@]}" 2>&1 | tee "$REPORT_DIR/proof-output.txt"
   TEST_STATUS=${PIPESTATUS[0]}
   set -e
 else

@@ -110,6 +110,14 @@ describe("the map on the emulator", () => {
         outDir,
       });
 
+      console.log(
+        `[proof] map check\n${checks
+          .map(
+            (item) =>
+              `  ${item.element} on ${item.page}: ${item.status}${item.why === null ? "" : ` (${item.why})`}, photo ${item.screenshot === null ? "none" : "yes"}`,
+          )
+          .join("\n")}`,
+      );
       const elements = committedMap.android?.elements ?? {};
       const required = Object.entries(elements)
         .filter(([, entry]) => !("state" in entry))
