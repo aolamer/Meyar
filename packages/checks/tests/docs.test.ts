@@ -276,6 +276,34 @@ describe("the examples", () => {
   });
 });
 
+describe("the Android CI example", () => {
+  const file = read("examples", "ci", "github-actions-android.yml");
+
+  it("keeps the folder Meyar writes to, and uses only flags that exist", () => {
+    const workflow = parse(file) as {
+      jobs: Record<string, { steps: { with?: { path?: string; script?: string } }[] }>;
+    };
+    const steps = Object.values(workflow.jobs).flatMap((job) => job.steps);
+    const script = steps.find((step) => step.with?.script?.includes("npx meyar run"))?.with?.script;
+    const reportDir = /--report-dir (\S+)/u.exec(script ?? "")?.[1];
+    expect(reportDir).toBeDefined();
+    expect(steps.some((step) => step.with?.path === reportDir)).toBe(true);
+    const options = new Set(HELP_TEXT.match(/--[a-z][a-z-]*/gu));
+    for (const command of commandsIn(file)) {
+      for (const word of command.filter((w) => w.startsWith("--"))) {
+        expect(options.has(word), word).toBe(true);
+      }
+    }
+  });
+
+  it("installs the app before Meyar runs, and names the emulator image the proof uses", () => {
+    const script = /script: \|\n([\s\S]*?)\n\n/u.exec(file)?.[1] ?? "";
+    expect(script.indexOf("adb install")).toBeGreaterThanOrEqual(0);
+    expect(script.indexOf("adb install")).toBeLessThan(script.indexOf("meyar run"));
+    expect(file).toMatch(/api-level: 36/u);
+  });
+});
+
 describe("links between the documents", () => {
   for (const file of DOCS) {
     it(`${file}: every relative link points at a file that exists`, () => {

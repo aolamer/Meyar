@@ -3,6 +3,13 @@ name: android
 # The Android proof lives in its own workflow so that ci.yml stays unchanged. It needs a hardware-accelerated emulator,
 # which the owner's own server cannot run, so the record mode pushes its result to a branch that the owner reads
 # through the public API. Pushes and pull requests run only when Android paths change.
+#
+# Modes (MEYAR_ANDROID_MODE, read by fixtures/demo-app/scripts/ci-android.sh):
+#   record  captures what Android reports (the spike) and pushes it to a new branch.
+#   quick   every case of the proof once. Pull requests and branch pushes always run this.
+#   full    the five-run cases of SC-001 as well. Started by hand (workflow_dispatch) before landing.
+# An emulator that fails to boot is retried once, and the retry is reported as a warning. A failure after the
+# proof started is a real failure and is never retried.
 
 on:
   workflow_dispatch:
@@ -45,7 +52,8 @@ jobs:
   emulator:
     name: Android emulator proof
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # The five-run cases take longer than one pass.
+    timeout-minutes: ${{ inputs.mode == 'full' && 120 || 60 }}
     # Only the record mode pushes a branch, and the default token needs write access for that push.
     permissions:
       contents: write
@@ -88,9 +96,43 @@ jobs:
         working-directory: fixtures/demo-app
         run: ./gradlew assembleDebug
 
+      # The system image is large; the SDK manager would download it on every run. A cache miss only costs time.
+      - name: Cache the system image
+        uses: actions/cache@v4
+        with:
+          path: /usr/local/lib/android/sdk/system-images/android-36/google_apis/x86_64
+          key: android-system-image-36-google_apis-x86_64-v1
+
+      # The first boot of a new AVD is slow and fails more often. Booting once and saving the snapshot lets later runs
+      # start from it. The cache holds the AVD and the adb keys; a miss creates them here.
+      - name: Cache the emulator device
+        id: avd-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-api36-google_apis-x86_64-pixel_6-v1
+
+      - name: Create the emulator snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-window -gpu auto -noaudio -no-boot-anim
+          disable-animations: false
+          script: echo "Generated the AVD snapshot for caching."
+
       # The emulator runs the script file below. The script installs the APK, then runs the chosen mode.
       # x86_64 and google_apis are set explicitly because the action defaults to x86.
+      # continue-on-error: whether this was a boot failure (the script never started) is decided below.
       - name: Boot the emulator and run the proof
+        id: emulator
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -98,9 +140,37 @@ jobs:
           arch: x86_64
           profile: pixel_6
           # swiftshader is the action's default and is listed as deprecated by the emulator, so it is not used.
-          emulator-options: -no-window -gpu auto -no-snapshot -no-audio -no-boot-anim
+          emulator-options: -no-window -gpu auto -no-snapshot-save -noaudio -no-boot-anim
           disable-animations: true
           force-avd-creation: false
+          script: bash fixtures/demo-app/scripts/ci-android.sh
+
+      # The script writes this marker the moment the proof starts. A failure without it means the emulator never
+      # came up, so the whole step is tried once more. A failure with it is a real failure and is not retried.
+      - name: Was it a boot failure?
+        id: boot
+        if: steps.emulator.outcome == 'failure'
+        run: |
+          if [ -f reports/android/proof-started ]; then
+            echo "retry=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "retry=yes" >> "$GITHUB_OUTPUT"
+            echo "::warning::The emulator did not come up on the first try. Trying once more."
+          fi
+
+      - name: Boot the emulator and run the proof (retry after a boot failure)
+        id: emulator-retry
+        if: steps.boot.outputs.retry == 'yes'
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu auto -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          force-avd-creation: true
           script: bash fixtures/demo-app/scripts/ci-android.sh
 
       # Only the record mode produces a recording. It is pushed to a new branch, never to an existing one.
@@ -143,3 +213,21 @@ jobs:
             fixtures/demo-app/recorded/
           if-no-files-found: ignore
           retention-days: 14
+
+      # The emulator steps above do not fail the job on their own, so the verdict is given here, after the reports and
+      # the recording have been uploaded: the job fails when the proof failed, or when both boot attempts failed.
+      - name: Verdict
+        if: always()
+        run: |
+          first="${{ steps.emulator.outcome }}"
+          retry="${{ steps.emulator-retry.outcome }}"
+          if [ "$first" = "success" ]; then
+            echo "The proof passed."
+            exit 0
+          fi
+          if [ "$retry" = "success" ]; then
+            echo "::warning::The proof passed after one emulator boot retry."
+            exit 0
+          fi
+          echo "::error::The Android proof failed (first attempt: ${first}, retry: ${retry})."
+          exit 1

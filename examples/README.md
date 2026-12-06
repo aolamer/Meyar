@@ -6,7 +6,7 @@ Four things to copy from. Each one is run by a test, so it keeps working as Meya
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | [`journeys/`](journeys)                             | A journey of your own: `full-checkout.yaml` reads every checkout rule in one browser session       | write your own scenario instead of using the proposed ones             |
 | [`starter-pack/`](starter-pack)                     | A rule pack of your own: one rule, one constant, one journey                                       | add a check the store sets for itself, with no change to the engine    |
-| [`ci/`](ci)                                         | A GitHub Actions workflow                                                                          | fail a pull request when a rule fails                                  |
+| [`ci/`](ci)                                         | Two GitHub Actions workflows: one for a store's address, one for an Android app on an emulator     | fail a pull request when a rule fails                                  |
 | [`../fixtures/demo-store/`](../fixtures/demo-store) | A small Arabic store with bugs you can switch on, and a working profile, map and approved journeys | see a whole project (the three files Meyar needs) and try Meyar safely |
 
 The README's [Scenarios](../README.md#scenarios-the-journeys-a-run-walks) section explains the steps a journey

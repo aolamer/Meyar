@@ -21,6 +21,7 @@ REPORT_DIR="reports/android"
 BACKEND_PID=""
 
 mkdir -p "$REPORT_DIR"
+rm -f "$REPORT_DIR/proof-started"
 
 cleanup() {
   # Keep the device log for the report even when a step failed.
@@ -49,6 +50,10 @@ if [[ -z "$APK" ]]; then
 fi
 adb -s "$SERIAL" install -r "$APK"
 
+# From here on a failure is a failure of the proof, not of the emulator: the workflow reads this marker to decide whether
+# a failed emulator step is worth one retry. Removed first, so a marker of an earlier attempt is never believed.
+touch "$REPORT_DIR/proof-started"
+
 if [[ "$MODE" == "record" ]]; then
   node fixtures/demo-app/scripts/record.mjs --serial "$SERIAL" --out fixtures/demo-app/recorded
   exit 0
@@ -74,7 +79,9 @@ if ! curl -s -o /dev/null --max-time 2 "${BASE_URL}/"; then
   exit 1
 fi
 
-MEYAR_ANDROID=1 MEYAR_ANDROID_MODE="$MODE" npm run test:android
+# A failed test must not skip the stats check below: an order placed by a failing run is the worst finding there is.
+TEST_STATUS=0
+MEYAR_ANDROID=1 MEYAR_ANDROID_MODE="$MODE" npm run test:android || TEST_STATUS=$?
 
 # The stats endpoint counts orders and payment attempts. The proof must leave every count at zero.
 # A 404 means the endpoint does not exist yet, so the check is skipped with a notice.
@@ -118,3 +125,5 @@ JS
     exit 1
     ;;
 esac
+
+exit "$TEST_STATUS"
