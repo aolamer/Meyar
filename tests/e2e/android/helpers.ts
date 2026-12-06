@@ -171,10 +171,58 @@ export async function runDemo(options: RunOptions): Promise<RunReport> {
     evidenceDir: options.evidenceDir ?? tempDir("evidence"),
   });
   const { bugs, traps, variants } = backend.store.switches;
+  const left = (report.leftApp ?? []).length > 0 ? `\n${await deviceState()}` : "";
   console.log(
-    `[proof] ${(options.journeys ?? ALL_JOURNEYS).join(",")} bugs=${bugs.join(",") || "-"} traps=${traps.join(",") || "-"} variants=${variants.join(",") || "-"}\n${summary(report)}`,
+    `[proof] ${(options.journeys ?? ALL_JOURNEYS).join(",")} bugs=${bugs.join(",") || "-"} traps=${traps.join(",") || "-"} variants=${variants.join(",") || "-"}\n${summary(report)}${left}`,
   );
   return report;
+}
+
+/**
+ * What the device shows now, for a run that left the app: the window focus, whether the app's process runs, and the texts
+ * on the screen. Read with the proof's own `adb` (read-only commands), after Meyar brought the app back.
+ */
+export async function deviceState(): Promise<string> {
+  try {
+    const serial = await emulatorSerial();
+    const adb = (...args: string[]): string => {
+      try {
+        return execFileSync("adb", ["-s", serial, ...args], { encoding: "utf8", timeout: 30_000 });
+      } catch (error) {
+        return `error: ${String(error).slice(0, 200)}`;
+      }
+    };
+    const focus = adb("shell", "dumpsys", "window", "displays")
+      .split("\n")
+      .filter((line) => /mCurrentFocus|mFocusedApp|mFocusedWindow/u.test(line))
+      .map((line) => line.trim());
+    const running = adb("shell", "pidof", APP_ID).trim();
+    const screen = adb("exec-out", "uiautomator", "dump", "/dev/tty");
+    const texts = [...screen.matchAll(/ text="([^"]+)"/gu)].map((match) => match[1]).slice(0, 25);
+    const packages = [
+      ...new Set([...screen.matchAll(/ package="([^"]+)"/gu)].map((match) => match[1])),
+    ];
+    const log = adb("logcat", "-d", "-t", "1500")
+      .split("\n")
+      .filter((line) =>
+        /ActivityTaskManager|ActivityManager|ANR|FATAL|AndroidRuntime|dev\.meyar|Displayed|am_crash|am_anr|am_proc_died/u.test(
+          line,
+        ),
+      )
+      .slice(-40)
+      .map((line) => line.slice(0, 220));
+    return [
+      "  device now:",
+      ...focus.map((line) => `    ${line}`),
+      `    app pid: ${running === "" ? "none" : running}`,
+      `    screen packages: ${packages.join(", ")}`,
+      `    screen texts: ${JSON.stringify(texts)}`,
+      "    log (app starts, crashes, ANRs):",
+      ...log.map((line) => `      ${line}`),
+    ].join("\n");
+  } catch (error) {
+    return `  device now: unreadable (${String(error).slice(0, 200)})`;
+  }
 }
 
 const temporary: string[] = [];
