@@ -4,12 +4,29 @@ import { escapeHtml, type PageContent } from "./html.js";
 export interface LayoutOptions {
   readonly cartCount: number;
   readonly showConsent: boolean;
+  /** Planted bugs that change how every page looks. */
+  readonly bugs?: readonly string[];
+}
+
+/** Planted layout bugs: a strip wider than the screen, and a line cut off by a box too small for it. */
+function layoutBugs(bugs: readonly string[]): string {
+  const parts: string[] = [];
+  if (bugs.includes("overflow")) {
+    parts.push(
+      '<div class="promo-strip">عروض نهاية الأسبوع على القهوة العربية والتمور الفاخرة، اطلب الآن</div>',
+    );
+  }
+  if (bugs.includes("clipped-text")) {
+    parts.push('<p class="tagline">شحن مجاني على الطلبات التي تزيد عن مئتي ريال سعودي</p>');
+  }
+  return parts.join("");
 }
 
 export function renderPage(content: PageContent, options: LayoutOptions): string {
+  const bugs = options.bugs ?? [];
   return [
     "<!DOCTYPE html>",
-    '<html lang="ar" dir="rtl">',
+    `<html lang="ar" dir="${bugs.includes("ltr-layout") ? "ltr" : "rtl"}">`,
     "<head>",
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -19,7 +36,7 @@ export function renderPage(content: PageContent, options: LayoutOptions): string
     "<body>",
     options.showConsent ? cookieBanner() : "",
     header(options.cartCount),
-    `<main class="content">${content.body}</main>`,
+    `<main class="content">${layoutBugs(bugs)}${content.body}</main>`,
     footer(),
     "</body>",
     "</html>",

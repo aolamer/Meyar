@@ -1,5 +1,6 @@
 import { evaluateExpression } from "../expr/expr.js";
 import { isAbsent, type MeyarMap } from "../map/schema.js";
+import type { Measure } from "../measure.js";
 import type { LoadedRule } from "../pack/load.js";
 import { appliesTo, inScope, type Profile, severityFor } from "../profile.js";
 import type { Observation, Reason, RuleResult, StaleWhy } from "./types.js";
@@ -94,6 +95,7 @@ export function evaluateRule(rule: LoadedRule, context: EvaluationContext): Rule
   const measuredElement = rule.measure.element;
   const presence = rule.measure.as === "present";
   const found = new Map<string, number>();
+  const readings = new Map<string, Readonly<Partial<Record<Measure, number>>>>();
   const present = new Set<string>();
   let stale: { element: string; why: StaleWhy } | null = null;
   let notMapped: string | null = null;
@@ -126,6 +128,7 @@ export function evaluateRule(rule: LoadedRule, context: EvaluationContext): Rule
       continue;
     }
     present.add(id);
+    readings.set(id, observation.readings);
     if (observation.value !== null) {
       found.set(id, observation.value);
       if (observation.value === 0 && need.ifZero === "not_applicable") {
@@ -173,7 +176,14 @@ export function evaluateRule(rule: LoadedRule, context: EvaluationContext): Rule
   }
 
   const values = new Map<string, number>([...context.constants, ...found]);
-  const measured = presence ? (present.has(measuredElement) ? 1 : 0) : found.get(measuredElement);
+  const as = rule.measure.as;
+  const measured = presence
+    ? present.has(measuredElement)
+      ? 1
+      : 0
+    : as === "value"
+      ? found.get(measuredElement)
+      : readings.get(measuredElement)?.[as];
   if (measured === undefined) {
     return resultFor(rule, profile, {
       status: "could_not_test",

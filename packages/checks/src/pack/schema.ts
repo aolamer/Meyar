@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ElementIdSchema } from "../map/schema.js";
+import { ELEMENT_TYPES, MEASURES } from "../measure.js";
 import {
   type AppliesTo,
   BUSINESS_TYPES,
@@ -37,7 +38,7 @@ export const PackFileSchema = z
   })
   .strict();
 
-export const ELEMENT_TYPES = ["money", "text", "action"] as const;
+export { ELEMENT_TYPES };
 
 const ElementDefinitionSchema = z
   .object({
@@ -58,10 +59,14 @@ const ElementDefinitionSchema = z
       .optional(),
   })
   .strict()
-  .refine((definition) => definition.many !== true || definition.type !== "action", {
-    message: "an action is one control: many applies to money and text",
-    path: ["many"],
-  });
+  .refine(
+    (definition) =>
+      definition.many !== true || definition.type === "money" || definition.type === "text",
+    {
+      message: "many applies to money and text elements; the other types read one node or count",
+      path: ["many"],
+    },
+  );
 
 export const ElementsFileSchema = z
   .object({
@@ -95,10 +100,13 @@ const NeedSchema = z.union([
     .strict(),
 ]);
 
-/** What a rule measures: the value of an element, or whether the element is on the page (1 or 0). */
+/**
+ * What a rule measures: an element's own reading (what the bare id means for its type), or a named
+ * reading of it, such as whether it is on the page (1 or 0), how many there are, or its direction.
+ */
 const MeasureSchema = z.union([
   ElementIdSchema,
-  z.object({ element: ElementIdSchema, as: z.literal("present") }).strict(),
+  z.object({ element: ElementIdSchema, as: z.enum(MEASURES) }).strict(),
 ]);
 
 export const AppliesToSchema = z

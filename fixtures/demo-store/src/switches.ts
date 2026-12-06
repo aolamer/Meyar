@@ -64,6 +64,10 @@ const implementedBugs: ReadonlySet<string> = new Set<string>([
   "wrong-totals",
   "vat-on-top",
   "no-vat-line",
+  "no-mada",
+  "ltr-layout",
+  "overflow",
+  "clipped-text",
 ]);
 const implementedTraps: ReadonlySet<string> = new Set<string>([
   "one-page-cod",

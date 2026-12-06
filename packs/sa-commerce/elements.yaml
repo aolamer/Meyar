@@ -55,3 +55,10 @@ elements:
     type: money
     label_any: [خصم, تخفيض, كوبون, discount, coupon, savings]
     label_none: [ضريبة, VAT, tax]
+  # A payment method the checkout page lists as accepted (a name in a list, nothing to choose).
+  payments.mada:
+    type: text
+    label_any: [مدى, mada]
+  # The whole page, for the readings that are about layout: direction, overflow and clipped text.
+  layout.page:
+    type: layout

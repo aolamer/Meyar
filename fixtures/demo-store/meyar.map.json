@@ -3,7 +3,8 @@
   "store": "demo store (npm run demo)",
   "slots": {
     "product": "/product/dates-sukkari",
-    "second_product": "/product/dates-medjool"
+    "second_product": "/product/dates-medjool",
+    "arabic_home": "/"
   },
   "elements": {
     "product.add_to_cart": {
@@ -54,6 +55,18 @@
       "page": "checkout",
       "state": "absent",
       "confirmed": "2026-12-06"
+    },
+    "payments.mada": {
+      "page": "checkout",
+      "find": {
+        "css": ".accepted-payments li:has-text(\"مدى\")"
+      }
+    },
+    "layout.page": {
+      "page": "home",
+      "find": {
+        "css": "html"
+      }
     }
   }
 }

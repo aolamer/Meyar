@@ -1,3 +1,4 @@
+import type { Measure } from "../measure.js";
 import type { Profile, Severity } from "../profile.js";
 
 export const RESULT_STATUSES = [
@@ -37,7 +38,13 @@ export type StaleWhy =
 
 /** What the code saw at a mapped element when its page was reached. */
 export type Observation =
-  | { readonly state: "found"; readonly value: number | null }
+  | {
+      readonly state: "found";
+      /** The element's own number: an amount, a count or the values a field rejected. */
+      readonly value: number | null;
+      /** The other readings taken of it, by name. */
+      readonly readings: Readonly<Partial<Record<Measure, number>>>;
+    }
   | { readonly state: "stale"; readonly why: StaleWhy };
 
 export interface RuleResult {
@@ -51,7 +58,7 @@ export interface RuleResult {
     readonly element: string;
     readonly value: number | null;
     /** `present` means the value is 1 when the element is on the page and 0 when it is not. */
-    readonly as: "value" | "present";
+    readonly as: Measure;
   } | null;
   readonly expected: {
     readonly comparison: "equals" | "not_equals" | "at_least" | "at_most";

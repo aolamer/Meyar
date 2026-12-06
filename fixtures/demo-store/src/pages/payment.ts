@@ -2,7 +2,7 @@ import { ADDRESS_FIELD_NAMES, type AddressForm } from "../address.js";
 import type { PricedCart } from "../cart.js";
 import { escapeHtml, type PageContent } from "../html.js";
 import { formatSar } from "../money.js";
-import { findPaymentMethod, PAYMENT_METHODS } from "../payment-methods.js";
+import { findPaymentMethod, offeredMethods } from "../payment-methods.js";
 import type { PlacedOrder } from "../state.js";
 import type { VariantId } from "../switches.js";
 import { renderOrderSummary } from "./components.js";
@@ -13,6 +13,7 @@ export function renderPayment(
   errors: readonly string[],
   vatHalalas: number | null,
   variants: readonly VariantId[] = [],
+  bugs: readonly string[] = [],
 ): PageContent {
   const errorBox =
     errors.length === 0
@@ -23,10 +24,12 @@ export function renderPayment(
   const hiddenAddress = ADDRESS_FIELD_NAMES.map(
     (name) => `<input type="hidden" name="${name}" value="${escapeHtml(form[name])}">`,
   ).join("");
-  const options = PAYMENT_METHODS.map(
-    (method) =>
-      `<label class="payment-option"><input type="radio" name="paymentMethod" value="${method.id}"><span>${escapeHtml(method.label)}</span></label>`,
-  ).join("");
+  const options = offeredMethods(bugs)
+    .map(
+      (method) =>
+        `<label class="payment-option"><input type="radio" name="paymentMethod" value="${method.id}"><span>${escapeHtml(method.label)}</span></label>`,
+    )
+    .join("");
 
   return {
     title: "طريقة الدفع",

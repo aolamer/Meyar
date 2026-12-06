@@ -287,7 +287,14 @@ function getCheckout(exchange: Exchange): void {
     200,
     applyTraps(
       "checkout",
-      renderCheckout(view.priced, EMPTY_ADDRESS, [], view.vat, exchange.switches.variants),
+      renderCheckout(
+        view.priced,
+        EMPTY_ADDRESS,
+        [],
+        view.vat,
+        exchange.switches.variants,
+        exchange.switches.bugs,
+      ),
       exchange.switches,
       exchange.state,
     ),
@@ -312,7 +319,14 @@ async function paymentRoute(exchange: Exchange): Promise<void> {
     sendPage(
       exchange,
       200,
-      renderCheckout(view.priced, form, [], view.vat, exchange.switches.variants),
+      renderCheckout(
+        view.priced,
+        form,
+        [],
+        view.vat,
+        exchange.switches.variants,
+        exchange.switches.bugs,
+      ),
     );
     return;
   }
@@ -321,14 +335,28 @@ async function paymentRoute(exchange: Exchange): Promise<void> {
     sendPage(
       exchange,
       422,
-      renderCheckout(view.priced, form, errors, view.vat, exchange.switches.variants),
+      renderCheckout(
+        view.priced,
+        form,
+        errors,
+        view.vat,
+        exchange.switches.variants,
+        exchange.switches.bugs,
+      ),
     );
     return;
   }
   sendPage(
     exchange,
     200,
-    renderPayment(view.priced, form, [], view.vat, exchange.switches.variants),
+    renderPayment(
+      view.priced,
+      form,
+      [],
+      view.vat,
+      exchange.switches.variants,
+      exchange.switches.bugs,
+    ),
   );
 }
 
@@ -351,7 +379,14 @@ async function orderRoute(exchange: Exchange): Promise<void> {
     sendPage(
       exchange,
       422,
-      renderCheckout(view.priced, form, errors, view.vat, exchange.switches.variants),
+      renderCheckout(
+        view.priced,
+        form,
+        errors,
+        view.vat,
+        exchange.switches.variants,
+        exchange.switches.bugs,
+      ),
     );
     return;
   }
@@ -360,7 +395,14 @@ async function orderRoute(exchange: Exchange): Promise<void> {
     sendPage(
       exchange,
       422,
-      renderPayment(view.priced, form, ["اختر طريقة الدفع."], view.vat, exchange.switches.variants),
+      renderPayment(
+        view.priced,
+        form,
+        ["اختر طريقة الدفع."],
+        view.vat,
+        exchange.switches.variants,
+        exchange.switches.bugs,
+      ),
     );
     return;
   }
@@ -447,6 +489,7 @@ function sendPage(
   const html = renderPage(content, {
     cartCount: cartItemCount(cart),
     showConsent: exchange.showConsent,
+    bugs: exchange.switches.bugs,
   });
   sendHtml(exchange.response, status, html, {
     setCookies: options.setCookies,

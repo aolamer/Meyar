@@ -43,7 +43,9 @@ export async function checkPageElements(
         screenshot: null,
       });
     } else {
-      await resolved.locator.evaluate((node) => {
+      // A count that found nothing has no node to outline: the photo shows the page as it is.
+      const { locator } = resolved;
+      await locator?.evaluate((node) => {
         const target = node as HTMLElement;
         target.dataset.meyarOutline = target.style.outline;
         target.style.outline = "4px solid #d6001c";
@@ -51,7 +53,7 @@ export async function checkPageElements(
         target.scrollIntoView({ block: "center" });
       });
       const screenshot = await saver.take(session.page);
-      await resolved.locator.evaluate((node) => {
+      await locator?.evaluate((node) => {
         const target = node as HTMLElement;
         target.style.outline = target.dataset.meyarOutline ?? "";
         delete target.dataset.meyarOutline;

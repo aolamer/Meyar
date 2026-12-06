@@ -1,6 +1,7 @@
 import type { AddressFieldName, AddressForm } from "../address.js";
 import type { PricedCart } from "../cart.js";
 import { escapeHtml, type PageContent } from "../html.js";
+import { acceptedMethods } from "../payment-methods.js";
 import type { VariantId } from "../switches.js";
 import { renderOrderSummary } from "./components.js";
 
@@ -36,6 +37,7 @@ export function renderCheckout(
   errors: readonly string[],
   vatHalalas: number | null,
   variants: readonly VariantId[] = [],
+  bugs: readonly string[] = [],
 ): PageContent {
   if (priced.lines.length === 0) {
     return {
@@ -61,6 +63,7 @@ export function renderCheckout(
       "<h1>إتمام الشراء</h1>",
       '<div class="checkout-layout">',
       renderOrderSummary(priced, vatHalalas, variants),
+      renderAcceptedPayments(bugs),
       '<section class="address-section" aria-labelledby="address-heading">',
       '<h2 id="address-heading">عنوان التوصيل</h2>',
       errorBox,
@@ -93,4 +96,17 @@ function renderField(input: AddressInput, form: AddressForm): string {
     attributes.push(`placeholder="${escapeHtml(input.placeholder)}"`);
   }
   return `<label class="field"><span>${escapeHtml(input.label)}</span><input ${attributes.join(" ")}></label>`;
+}
+
+/** What the store says it accepts, as a plain list: nothing here can be chosen or paid with. */
+function renderAcceptedPayments(bugs: readonly string[]): string {
+  const items = acceptedMethods(bugs)
+    .map((method) => `<li>${escapeHtml(method.label)}</li>`)
+    .join("");
+  return [
+    '<section class="accepted-payments-section" aria-labelledby="accepted-payments-heading">',
+    '<h2 id="accepted-payments-heading">طرق الدفع المقبولة</h2>',
+    `<ul class="accepted-payments">${items}</ul>`,
+    "</section>",
+  ].join("");
 }

@@ -107,6 +107,11 @@ describe("a run chosen by meyar.config.yaml", () => {
     ]);
     expect(code).toBe(0);
     for (const result of (report as RunReport).results) {
+      if (result.ruleId.startsWith("payments.")) {
+        // The one group the project chose is still run.
+        expect(result.status).toBe("pass");
+        continue;
+      }
       expect(result.status).toBe("not_applicable");
       expect(result.reason).toBe("out_of_scope");
     }

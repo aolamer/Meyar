@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { type Expr, ExpressionError, namesIn, parseExpression } from "../expr/expr.js";
 import { FileError, type ParsedFile, parseStructured, validateFile } from "../files.js";
+import { HAS_VALUE, HAS_ZERO, type Measure, READINGS } from "../measure.js";
 import type { AppliesTo, Severity, Stage } from "../profile.js";
 import { loadTemplates, type ScenarioTemplate } from "../scenarios/template.js";
 import {
@@ -34,7 +35,7 @@ export interface LoadedRule {
   readonly file: string;
   readonly title: RuleFile["title"];
   readonly needs: readonly LoadedNeed[];
-  readonly measure: { readonly element: string; readonly as: "value" | "present" };
+  readonly measure: { readonly element: string; readonly as: Measure };
   readonly expect: ParsedExpect;
   readonly severity: Severity;
   readonly severityByStage: Readonly<Partial<Record<Stage, Severity>>>;
@@ -137,12 +138,27 @@ function loadRule(
     if (ids.indexOf(need.element) !== index)
       fail(["needs", index], `${need.element} is listed twice`);
   }
-  const measure =
-    typeof rule.measure === "string"
-      ? { element: rule.measure, as: "value" as const }
-      : { element: rule.measure.element, as: "present" as const };
-  if (!ids.includes(measure.element)) {
-    fail(["measure"], `measure ${measure.element} is not in needs`);
+  const measuredId = typeof rule.measure === "string" ? rule.measure : rule.measure.element;
+  if (!ids.includes(measuredId)) {
+    fail(["measure"], `measure ${measuredId} is not in needs`);
+  }
+  const measuredDefinition = elements.get(measuredId);
+  if (measuredDefinition === undefined) {
+    fail(["measure"], `${measuredId} is not defined in elements.yaml`);
+  }
+  const allowed = READINGS[(measuredDefinition as ElementDefinition).type];
+  const measure: { element: string; as: Measure } = {
+    element: measuredId,
+    as: typeof rule.measure === "string" ? (allowed[0] as Measure) : rule.measure.as,
+  };
+  if (!allowed.includes(measure.as)) {
+    fail(
+      ["measure"],
+      `${measuredId} has type ${(measuredDefinition as ElementDefinition).type}; it can be measured as ${allowed.join(", ")}`,
+    );
+  }
+  if (measure.as === "order" && (measuredDefinition as ElementDefinition).many !== true) {
+    fail(["measure"], "order reads the prices of a list: the element needs many: true");
   }
 
   const { expect, sources } = parseExpect(file, parsed, rule);
@@ -164,14 +180,14 @@ function loadRule(
     }
     const valued =
       (measure.as === "value" && need.element === measure.element) || named.has(need.element);
-    if (valued && definition.type !== "money") {
+    if (valued && !HAS_VALUE.has(definition.type)) {
       fail(
         ["needs", index],
-        `${need.element} has type ${definition.type}; rules can only read the value of a money element`,
+        `${need.element} has type ${definition.type}; rules can only use the number of a money, count or field element`,
       );
     }
-    if (definition.type !== "money" && (need.ifZero !== null || need.ifAbsent === "zero")) {
-      fail(["needs", index], `${need.element} is not money, so it has no zero reading`);
+    if (!HAS_ZERO.has(definition.type) && (need.ifZero !== null || need.ifAbsent === "zero")) {
+      fail(["needs", index], `${need.element} is not money or a count, so it has no zero reading`);
     }
     if (measure.as === "present" && need.element === measure.element && need.ifAbsent !== "fail") {
       fail(

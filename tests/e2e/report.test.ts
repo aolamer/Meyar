@@ -86,7 +86,13 @@ describe("the reports of a run", () => {
     );
     const photographed = json.evidence.map((item) => item.element).sort();
     expect(photographed).toEqual(
-      ["checkout.items", "checkout.shipping", "checkout.total", "checkout.vat"].sort(),
+      [
+        "checkout.items",
+        "checkout.shipping",
+        "checkout.total",
+        "checkout.vat",
+        "payments.mada",
+      ].sort(),
     );
     for (const item of json.evidence) {
       expect(fs.statSync(path.join(dir, item.file)).size).toBeGreaterThan(1000);

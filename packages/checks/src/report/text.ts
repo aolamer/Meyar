@@ -1,3 +1,4 @@
+import { MEASURE_LABEL } from "../measure.js";
 import type { Profile } from "../profile.js";
 import type { Reason, ResultStatus, RuleResult } from "../run/types.js";
 
@@ -113,12 +114,29 @@ export function amountText(value: number | null, currency: string, lang: Lang): 
   return `${value.toFixed(2)} ${unit}`;
 }
 
-function comparisonText(
-  expected: NonNullable<RuleResult["expected"]>,
+/** A number that is not money: whole numbers as they are, others to two decimals. */
+export function numberText(value: number | null, lang: Lang): string {
+  if (value === null) return lang === "ar" ? "لا شيء" : "nothing";
+  return Number.isInteger(value) ? String(value) : value.toFixed(2);
+}
+
+/** How a reading is written: an amount of money for a value, a plain number for any other kind. */
+export function readingValueText(
+  as: NonNullable<RuleResult["measured"]>["as"],
+  value: number | null,
   currency: string,
   lang: Lang,
 ): string {
-  const value = amountText(expected.value, currency, lang);
+  return as === "value" ? amountText(value, currency, lang) : numberText(value, lang);
+}
+
+function comparisonText(
+  expected: NonNullable<RuleResult["expected"]>,
+  as: NonNullable<RuleResult["measured"]>["as"],
+  currency: string,
+  lang: Lang,
+): string {
+  const value = readingValueText(as, expected.value, currency, lang);
   const tolerance =
     expected.tolerance > 0
       ? lang === "ar"
@@ -168,10 +186,10 @@ export function describeResult(result: RuleResult, currency: string, lang: Lang)
           : `${result.measured.element} is ${shown(result.measured.value)}, expected ${shown(result.expected.value)}`,
       );
     } else {
+      const { as } = result.measured;
+      const label = as === "value" ? MEASURE_LABEL.value[lang] : `${MEASURE_LABEL[as][lang]}:`;
       lines.push(
-        lang === "ar"
-          ? `القيمة المقروءة ${amountText(result.measured.value, currency, lang)}، ${comparisonText(result.expected, currency, lang)}`
-          : `measured ${amountText(result.measured.value, currency, lang)}, ${comparisonText(result.expected, currency, lang)}`,
+        `${label} ${readingValueText(as, result.measured.value, currency, lang)}${lang === "ar" ? "،" : ","} ${comparisonText(result.expected, as, currency, lang)}`,
       );
     }
   }

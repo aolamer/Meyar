@@ -115,6 +115,7 @@ describe("from a profile and a map to a run", () => {
     expect(propose.code).toBe(0);
     expect(propose.out).toMatch(/proposed product-to-checkout/u);
     expect(propose.out).toMatch(/proposed two-products-to-checkout/u);
+    expect(propose.out).toMatch(/proposed arabic-pages/u);
     // Proposing wrote only the proposal, so a run is still refused.
     expect(fs.existsSync(path.join(dir, "meyar.scenarios.yaml"))).toBe(false);
 
@@ -125,13 +126,15 @@ describe("from a profile and a map to a run", () => {
       "meyar.scenarios.proposed.yaml",
       "--yes",
     ]);
-    expect(approve.out).toMatch(/Approved: product-to-checkout, two-products-to-checkout/u);
+    expect(approve.out).toMatch(
+      /Approved: arabic-pages, product-to-checkout, two-products-to-checkout/u,
+    );
 
     const run = await cli(dir, ["run", store.address, "--json"]);
     const report = JSON.parse(run.out) as RunReport;
     expect(run.code).toBe(0);
     expect(resultOf(report, "checkout.vat")?.status).toBe("pass");
-    // Both approved journeys were walked.
+    // Both checkout journeys were walked, and the Arabic page was opened.
     expect(report.steps.filter((step) => step.verb === "checkout")).toHaveLength(2);
   });
 });

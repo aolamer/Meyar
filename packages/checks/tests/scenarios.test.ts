@@ -76,15 +76,15 @@ scenarios:
 describe("scenario templates in a pack", () => {
   it("the Saudi pack carries its templates", () => {
     const pack = loadPack(REAL_PACK);
-    expect(pack.templates.map((template) => template.id)).toEqual([
-      "product-to-checkout",
-      "two-products-to-checkout",
-    ]);
-    expect(pack.templates[0]?.slots).toEqual(["product"]);
+    expect(pack.templates.map((template) => template.id)).toEqual(
+      expect.arrayContaining(["product-to-checkout", "two-products-to-checkout", "arabic-pages"]),
+    );
+    expect(pack.templates.find((t) => t.id === "product-to-checkout")?.slots).toEqual(["product"]);
+    expect(pack.templates.find((t) => t.id === "arabic-pages")?.slots).toEqual(["arabic_home"]);
   });
 
   it("fills the blanks from the store's slots, or refuses when one is missing", () => {
-    const [template] = loadPack(REAL_PACK).templates;
+    const template = loadPack(REAL_PACK).templates.find((t) => t.id === "product-to-checkout");
     expect(template).toBeDefined();
     const steps = fillTemplate(template as never, { product: "/product/x" });
     expect(steps?.[0]).toMatchObject({ verb: "open", target: "/product/x", page: "product" });
@@ -115,7 +115,10 @@ describe("scenario templates in a pack", () => {
 });
 
 describe("what gets proposed", () => {
-  const templates = loadPack(REAL_PACK).templates;
+  // The two checkout journeys: the pack's other templates need slots of their own.
+  const templates = loadPack(REAL_PACK).templates.filter((template) =>
+    ["product-to-checkout", "two-products-to-checkout"].includes(template.id),
+  );
   const profile = normalizeProfile({ countries: ["SA"], languages: ["ar", "en"] });
   const slots = { product: "/product/a", second_product: "/product/b" };
 

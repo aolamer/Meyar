@@ -2,19 +2,25 @@ import type { Locator, Page } from "playwright";
 import { locatorFacts } from "../browser/elements.js";
 import { parseAmount } from "../checks/amounts.js";
 import { isAbsent, type MapElement } from "../map/schema.js";
+import { type Measure, orderOf } from "../measure.js";
 import type { ElementDefinition } from "../pack/schema.js";
 import type { ElementFacts } from "../safety/gate.js";
 import { containsAny } from "../text/fold.js";
 import type { StaleWhy } from "./types.js";
 
+export type Readings = Readonly<Partial<Record<Measure, number>>>;
+
 export type Resolved =
   | {
       readonly state: "ok";
-      readonly locator: Locator;
+      /** Null only for a count that found nothing: there is no node to point at. */
+      readonly locator: Locator | null;
       /** The text the element shows, as the store wrote it. */
       readonly text: string;
-      /** For a money amount, riyals; otherwise null. */
+      /** An amount in riyals, a count, or null for an element that has no number of its own. */
       readonly value: number | null;
+      /** The other readings of the element, by name. */
+      readonly readings: Readings;
       /** Present for an action: the live facts the action gate decides on. */
       readonly facts: ElementFacts | null;
     }
@@ -54,6 +60,36 @@ function readCandidates(elements: Element[]): CandidateInfo[] {
 }
 
 const MAX_CANDIDATES = 100;
+
+/** Runs inside the page: must stay self-contained. Reads direction, overflow and clipped text under a node. */
+function readLayout(node: Element): { direction: number; overflow: number; clipped: number } {
+  const root = node as HTMLElement;
+  const direction = getComputedStyle(root).direction === "rtl" ? 1 : 0;
+  const overflow = Math.max(0, root.scrollWidth - root.clientWidth);
+  let clipped = 0;
+  const all = Array.from(root.querySelectorAll("*")).slice(0, 4000);
+  for (const element of all) {
+    const box = element as HTMLElement;
+    if (box.clientWidth === 0 || box.clientHeight === 0) continue;
+    const hasOwnText = Array.from(box.childNodes).some(
+      (child) => child.nodeType === 3 && (child.textContent ?? "").trim() !== "",
+    );
+    if (!hasOwnText) continue;
+    const style = getComputedStyle(box);
+    if (style.visibility === "hidden" || style.display === "none") continue;
+    const cutAcross =
+      (style.overflowX === "hidden" || style.overflowX === "clip") &&
+      style.textOverflow !== "ellipsis" &&
+      box.scrollWidth > box.clientWidth + 1;
+    const clamp = (style as unknown as { webkitLineClamp?: string }).webkitLineClamp;
+    const cutDown =
+      (style.overflowY === "hidden" || style.overflowY === "clip") &&
+      (clamp === undefined || clamp === "none") &&
+      box.scrollHeight > box.clientHeight + 1;
+    if (cutAcross || cutDown) clipped += 1;
+  }
+  return { direction, overflow, clipped };
+}
 
 /** The label guards of the pack: a node must carry one accepted word and none of the ruled-out ones. */
 function guardFailure(definition: ElementDefinition, labelled: string): "guard_failed" | null {
@@ -102,14 +138,35 @@ export async function resolveElement(
       ? [{ info, index }]
       : [],
   );
+
+  if (definition.type === "count") {
+    // Nothing found is a reading of zero, not a stale map. Nodes the guards rule out are not counted,
+    // and nodes that all fail them mean the locator points at the wrong thing.
+    const counted = matching.filter(
+      ({ info }) => guardFailure(definition, `${info.label} ${info.text}`) === null,
+    );
+    if (matching.length > 0 && counted.length === 0) return { state: "stale", why: "guard_failed" };
+    const first = counted[0];
+    return {
+      state: "ok",
+      locator: first === undefined ? null : candidates.nth(first.index),
+      text: "",
+      value: counted.length,
+      readings: { count: counted.length },
+      facts: null,
+    };
+  }
+
   const only = matching[0];
   if (only === undefined) return { state: "stale", why: "element_not_found" };
-  const many = definition.many === true && definition.type !== "action";
+  const many =
+    definition.many === true && (definition.type === "money" || definition.type === "text");
   if (!many && matching.length > 1) return { state: "stale", why: "element_ambiguous" };
 
   if (many) {
     // Every node must pass the guards and read; a money element is the sum of its nodes.
     let halalas = 0;
+    const amounts: number[] = [];
     for (const { info } of matching) {
       const why = guardFailure(definition, `${info.label} ${info.text}`);
       if (why !== null) return { state: "stale", why };
@@ -117,13 +174,16 @@ export async function resolveElement(
         const amount = parseAmount(info.text);
         if (amount === null) return { state: "stale", why: "unreadable_value" };
         halalas += amount.halalas;
+        amounts.push(amount.halalas / 100);
       }
     }
+    const order = orderOf(amounts);
     return {
       state: "ok",
       locator: candidates.nth(only.index),
       text: matching.map(({ info }) => info.text).join(" "),
       value: definition.type === "money" ? halalas / 100 : null,
+      readings: order === null ? {} : { order },
       facts: null,
     };
   }
@@ -144,7 +204,7 @@ export async function resolveElement(
     if (definition.label_none !== undefined && containsAny(wording, definition.label_none)) {
       return { state: "stale", why: "guard_failed" };
     }
-    return { state: "ok", locator, text: facts.visibleText, value: null, facts };
+    return { state: "ok", locator, text: facts.visibleText, value: null, readings: {}, facts };
   }
 
   const labelWhy = guardFailure(definition, labelled);
@@ -152,7 +212,35 @@ export async function resolveElement(
   if (definition.type === "money") {
     const amount = parseAmount(only.info.text);
     if (amount === null) return { state: "stale", why: "unreadable_value" };
-    return { state: "ok", locator, text: only.info.text, value: amount.halalas / 100, facts: null };
+    return {
+      state: "ok",
+      locator,
+      text: only.info.text,
+      value: amount.halalas / 100,
+      readings: {},
+      facts: null,
+    };
   }
-  return { state: "ok", locator, text: only.info.text, value: null, facts: null };
+  if (definition.type === "layout") {
+    try {
+      const layout = await locator.evaluate(readLayout);
+      return {
+        state: "ok",
+        locator,
+        text: "",
+        value: null,
+        readings: layout,
+        facts: null,
+      };
+    } catch {
+      return { state: "stale", why: "element_not_found" };
+    }
+  }
+  if (definition.type === "field") {
+    // Typed into by a step; its own reading comes from that step, and the gate decides on these facts.
+    const facts = await locatorFacts(locator);
+    if (facts === null) return { state: "stale", why: "element_not_found" };
+    return { state: "ok", locator, text: "", value: null, readings: {}, facts };
+  }
+  return { state: "ok", locator, text: only.info.text, value: null, readings: {}, facts: null };
 }

@@ -82,13 +82,15 @@ async function observe(
   const ids = input.needsByPage.get(page) ?? [];
   const seen = observations.get(page) ?? new Map<string, Observation>();
   for (const id of ids) {
-    const resolved = await resolveElement(
-      input.session.page,
-      input.map.elements[id],
-      input.pack.elements.get(id),
-    );
-    if (resolved.state === "ok") seen.set(id, { state: "found", value: resolved.value });
-    else if (resolved.state === "stale") seen.set(id, { state: "stale", why: resolved.why });
+    const definition = input.pack.elements.get(id);
+    // A field is read by the step that fills it, not by arriving on its page.
+    if (definition?.type === "field") continue;
+    const resolved = await resolveElement(input.session.page, input.map.elements[id], definition);
+    if (resolved.state === "ok") {
+      seen.set(id, { state: "found", value: resolved.value, readings: resolved.readings });
+    } else if (resolved.state === "stale") {
+      seen.set(id, { state: "stale", why: resolved.why });
+    }
   }
   observations.set(page, seen);
 }
@@ -126,7 +128,7 @@ async function clickMapped(
       blocking: { kind: "stale", element: id, why: resolved.why },
     };
   }
-  if (resolved.facts === null) {
+  if (resolved.facts === null || resolved.locator === null) {
     return {
       ok: false,
       record: { outcome: "stale", element: id, reason: "element_not_found" },

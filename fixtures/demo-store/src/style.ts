@@ -324,6 +324,33 @@ input {
   margin-inline-end: 1rem;
 }
 
+.accepted-payments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.accepted-payments li {
+  border: 1px solid #d8c8b4;
+  border-radius: 0.25rem;
+  padding: 0.25rem 0.6rem;
+}
+
+/* Planted bugs: a strip wider than the screen, and a line cut off by a box too small for it. */
+.promo-strip {
+  width: 720px;
+  white-space: nowrap;
+}
+
+.tagline {
+  width: 9rem;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
 @media (min-width: 600px) {
   .form-grid {
     grid-template-columns: 1fr 1fr;

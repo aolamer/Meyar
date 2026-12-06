@@ -67,7 +67,7 @@ function decide(rule: LoadedRule, scene: Scene, pack = PACK): RuleResult {
     seen.set(
       id,
       why === undefined
-        ? { state: "found", value: scene.read?.[id] ?? null }
+        ? { state: "found", value: scene.read?.[id] ?? null, readings: {} }
         : { state: "stale", why },
     );
   }
@@ -302,7 +302,9 @@ severity: advice
       observations: new Map([
         [
           "home",
-          new Map<string, Observation>([["trust.returns", { state: "found", value: null }]]),
+          new Map<string, Observation>([
+            ["trust.returns", { state: "found", value: null, readings: {} }],
+          ]),
         ],
       ]),
       blocking: null,
@@ -357,7 +359,7 @@ severity: advice
       "cart.checkout:\n    type: action",
       "cart.checkout:\n    type: action\n    many: true",
     );
-    expect(failure(BASE, action).message).toMatch(/one control/u);
+    expect(failure(BASE, action).message).toMatch(/many applies to money and text/u);
     expect(failure(`${BASE}applies_to: {}\n`).message).toMatch(/at least one of/u);
     expect(failure(`${BASE}severity_by_stage:\n  someday: advice\n`).message).toMatch(
       /someday|stage/u,

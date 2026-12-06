@@ -153,6 +153,8 @@ describe("meyar inspect and meyar map check", () => {
       ["checkout.shipping", "ok"],
       ["checkout.fees", "absent"],
       ["checkout.discount", "absent"],
+      ["payments.mada", "ok"],
+      ["layout.page", "not_reached"],
     ]);
     expect(checks.find((check) => check.element === "checkout.vat")?.value).toBe(10.83);
     // The items element matches every price line and reads as their sum.

@@ -13,3 +13,13 @@ export type PaymentMethodId = PaymentMethod["id"];
 export function findPaymentMethod(id: string): PaymentMethod | undefined {
   return PAYMENT_METHODS.find((method) => method.id === id);
 }
+
+/** The methods the store offers: a planted bug takes one of them away. */
+export function offeredMethods(bugs: readonly string[]): readonly PaymentMethod[] {
+  return PAYMENT_METHODS.filter((method) => !(method.id === "mada" && bugs.includes("no-mada")));
+}
+
+/** The methods the checkout page says it accepts, as words; the card test method is not among them. */
+export function acceptedMethods(bugs: readonly string[]): readonly PaymentMethod[] {
+  return offeredMethods(bugs).filter((method) => method.id !== "card");
+}
