@@ -52,3 +52,7 @@
   a search; and FR-005 had no acceptance scenario. Both are fixed.
 - Applying the answers also meant removing claims the spec could no longer keep: "zero reads outside the declared
   backend" (SC-002, FR-061) and the network refusal in FR-062 and SC-003, and softening the Safety heading.
+- **After the plan (2026-12-06)**: the owner accepted the plan's recommended answers to decisions 1, 4 and 5 (cut-off
+  text not applicable on Android; test accounts hold only test data; one app with run-time switches). The six spec
+  changes were applied (FR-022, User Story 5, the clarifications, the assumptions, FR-060). Decisions 2 and 3
+  (principle II wording, required check) remain open until landing.

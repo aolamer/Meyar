@@ -36,6 +36,16 @@ on a small demo Android store app with planted bugs. Scope: Android only, the de
   the app starts already signed in to a test account; Meyar never types credentials (FR-006).
 - Q: Emulator only, or a real phone too? A: Emulator only; Meyar never uses a physical phone (FR-073).
 
+### Session 2026-12-06 (after the plan)
+
+- Q: Cut-off Arabic text cannot be read through adb. What does the first release do? A: The rule that checks it does
+  not apply to Android and is shown as not applicable in every app report. A reader that runs on the device is a later
+  spec; Meyar installs nothing on the emulator in this one (FR-022, research 10).
+- Q: A photo of a signed-in test account may show its saved name or address. A: The documentation says the account must
+  hold only test data and no saved card, and the report states that the run started signed in (FR-006).
+- Q: One build per planted bug, or one app with switches? A: One app; each planted bug, trap and variant is a
+  configuration the demo backend serves at run time, as on the web demo store (FR-060).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - First result on the demo app (Priority: P1)
@@ -147,7 +157,7 @@ journey before the app is started.
 ### User Story 5 - One rule pack for the web and the app (Priority: P2)
 
 The rules about what a shopper sees (VAT, totals, whether prices include VAT, the phone and national-address fields,
-payment methods, sorting by price, Arabic text direction and cut-off text) are the same YAML files for the web and
+payment methods, sorting by price and Arabic text direction) are the same YAML files for the web and
 the app. A rule that only makes sense on one platform says so, and on the other it is shown as not applicable, never
 left out of the report.
 
@@ -161,8 +171,8 @@ The web report is identical to what it was before this feature.
 **Acceptance Scenarios**:
 
 1. **Given** the bundled pack and a run for the app, **When** the report is written, **Then** the rules marked for
-   Android have results, and each web-only rule (the returns-policy link, the sideways-scroll fit, and the others in
-   FR-022) appears as not applicable and says it does not apply to Android.
+   Android have results, and each rule that does not apply (the returns-policy link, the sideways-scroll fit, cut-off
+   Arabic text, and the others in FR-022) appears as not applicable and says it does not apply to Android.
 2. **Given** an existing web run, **When** this feature is installed, **Then** its results, report and exit code are
    unchanged.
 3. **Given** a rule file that lists no platform, **When** a run for the app starts, **Then** that rule is shown as not
@@ -234,7 +244,7 @@ with no display.
 - The app asks to open a bank or wallet app to pay: the step is refused as leaving the app, and the checkout stays
   untouched.
 - The emulator is set to another language, text size or screen size than the profile assumed: the report states what
-  the emulator was set to, so a cut-off-text result is read against it.
+  the emulator was set to, so a direction result is read against it.
 - Two approved journeys reach the same element: the first one in the file supplies the reading, as for the web.
 - The time cap is reached part-way through a journey: the report is still written, with each unfinished check saying
   why.
@@ -293,9 +303,11 @@ with no display.
 - **FR-022**: In the first release these rules apply to Android: VAT amount against total, VAT line shown for a
   registered store, prices include VAT, the total adds up, the accepted payment methods, the phone field, the three
   national-address fields (building number, postal code, additional number), sorting by lowest price, Arabic text
-  direction, and Arabic text cut off by its box. These do not, and are shown as not applicable: the returns-policy
-  link (read from served HTML), the sideways-scroll fit (a web-page notion), and search spelling (it needs a search
-  journey the app does not have yet).
+  direction. Direction is measured from the order of the items on one line: which side the logically first item
+  sits on, because the screen description has no direction attribute. These do not, and are shown as not applicable:
+  the returns-policy link (read from served HTML), the sideways-scroll fit (a web-page notion), Arabic text cut off by
+  its box (adb cannot read it, and Meyar installs nothing on the device to do so), and search spelling (it needs a
+  search journey the app does not have yet).
 - **FR-023**: Enabling a rule for the app, or adding a new one, needs only YAML files and no change to the engine,
   provided the rule uses the measurements the engine already offers (constitution V).
 - **FR-024**: Countries, stage, flags, languages and payment methods limit a rule on the app exactly as they do on
@@ -337,7 +349,8 @@ with no display.
 **Demo app and proof** (constitution VII)
 
 - **FR-060**: The repository ships a small demo Android store app (Arabic, Saudi) that places no real order, takes no
-  real payment, and talks only to a local demo backend. It has a clean build and a build for each planted bug.
+  real payment, and talks only to a local demo backend. It is one app: a clean configuration and a configuration for each planted bug, trap and variant, served at run time by
+  the demo backend.
 - **FR-061**: Every rule enabled for Android fails on its planted bug and passes on the clean build, and no run
   places an order.
 - **FR-062**: Every safety refusal of FR-001 to FR-003 has a case on the demo app that triggers it.
@@ -408,12 +421,14 @@ with no display.
   rule has been proven on the demo app (FR-061); until then it is shown as not applicable.
 - The five results, the score, the map, the approval of journeys, the report formats and the exit codes are those of
   `specs/002-qa-toolkit`, extended with a platform. The profile gains the platform as one more fact it records.
-- The default time cap is the web's, and the developer can change it. If the demo app's journeys need more, the cap
-  for app runs is raised in the plan, not by this spec.
+- The default time cap for app runs is 10 minutes (the web's is 5), and the developer can change it.
+- Arabic street, district and city are not typed on Android in the first release: the app is driven with `input
+  text`, which Meyar limits to digits and `+`. The phone and the three numeric national-address fields are covered.
 - Linux is the platform proven in CI for app runs. Windows is supported on a developer's computer; that it gives the
   same results is checked on the developer's machine, not in this spec's CI.
-- A test account the developer signs in beforehand holds no saved card or wallet. Meyar never activates payment
-  either way (FR-001), but the documentation says so, because a saved card makes the payment step one press away.
+- A test account the developer signs in beforehand holds no saved card or wallet and only test data. Meyar never
+  activates payment either way (FR-001), but the documentation says so, because a saved card makes the payment step
+  one press away, and a screenshot shows whatever the account has saved.
 - Arabic and English are the report languages. The app is read in whatever language the emulator is set to, and the
   report states it.
 - Out of scope: iOS (it needs macOS and Xcode and is a later spec); apps the developer does not own; real physical

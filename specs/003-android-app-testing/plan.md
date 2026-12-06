@@ -158,7 +158,7 @@ The order below keeps the repository working at each step (constitution workflow
 Stories map onto this: US1 needs steps 1 to 5 and 7; US2 is built with step 4 and proved in step 7; US3 is step 5; US4
 reuses the approval code and needs the templates from step 3; US5 is step 3; US6 is step 6; US7 is step 8.
 
-## Spec changes this plan needs (owner to approve; none made yet)
+## Spec changes this plan needs (approved 2026-12-06 and applied to spec.md)
 
 | # | Where | Change | Reason |
 |---|---|---|---|
