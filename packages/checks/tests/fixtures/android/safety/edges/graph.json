@@ -18,6 +18,9 @@
     },
     "longcart_bottom": {
       "xml": "../screens/longcart_bottom.xml"
+    },
+    "longcart_scrolled": {
+      "xml": "../screens/longcart_scrolled.xml"
     }
   },
   "transitions": [
@@ -39,6 +42,20 @@
       "from": "*",
       "on": {
         "link": "meyardemo://longcart"
+      },
+      "to": "longcart"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://longcart-scrolled"
+      },
+      "to": "longcart_scrolled"
+    },
+    {
+      "from": "longcart_scrolled",
+      "on": {
+        "swipe": true
       },
       "to": "longcart"
     },

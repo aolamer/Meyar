@@ -59,6 +59,9 @@
     },
     "small": {
       "xml": "small.xml"
+    },
+    "list_scrolled": {
+      "xml": "list_scrolled.xml"
     }
   },
   "transitions": [
@@ -75,6 +78,13 @@
         "swipe": true
       },
       "to": "list_bottom"
+    },
+    {
+      "from": "list_scrolled",
+      "on": {
+        "swipe": true
+      },
+      "to": "list_top"
     },
     {
       "from": "chain_0",
@@ -180,6 +190,13 @@
         "link": "meyardemo://small"
       },
       "to": "small"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://scrolled"
+      },
+      "to": "list_scrolled"
     },
     {
       "from": "*",

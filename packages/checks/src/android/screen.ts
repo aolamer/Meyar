@@ -206,6 +206,28 @@ export function listEndsOnScreen(
   return room >= height && room >= (frame.bottom - frame.top) / 4;
 }
 
+/**
+ * The same for the top: true when above the first line there is room for two more lines of its height. A line of the
+ * list that existed above would be on the screen (a list is made of lines that follow each other), so none is hidden.
+ * A list that starts at the container's upper edge may have been scrolled: only a swipe down can tell.
+ */
+export function listStartsOnScreen(
+  snapshot: Snapshot,
+  container: number,
+  lines: readonly ScreenNode[],
+): boolean {
+  const frame = snapshot.nodes[container]?.bounds;
+  const display = displayOf(snapshot);
+  if (frame === undefined || display === null || lines.length === 0) return false;
+  const edge = Math.max(frame.top, display.top);
+  const first = lines.reduce((highest, line) =>
+    line.bounds.top < highest.bounds.top ? line : highest,
+  );
+  const height = first.bounds.bottom - first.bounds.top;
+  if (height <= 0) return false;
+  return first.bounds.top - edge >= 2 * height;
+}
+
 /** The text and resource id of every descendant of `container`, in order: what the list shows, not its node orders. */
 function contentOf(snapshot: Snapshot, container: number): string[] {
   return descendants(snapshot.nodes, container).map((order) => {
@@ -215,8 +237,8 @@ function contentOf(snapshot: Snapshot, container: number): string[] {
 }
 
 /**
- * Decides whether the list under `container` has more content than is on screen: one swipe up, a settle, and a
- * comparison of what the container shows. Changed gives true, unchanged false, and a settle that never ends or a
+ * Decides whether the list under `container` has more content than is on screen in the direction asked (`below`
+ * by default): one swipe, a settle, and a comparison of what the container shows. Changed gives true, unchanged false, and a settle that never ends or a
  * container that cannot be found again gives null. The list is always swiped back afterwards, and errors of that
  * restore step are swallowed. An error of the swipe or the settle itself is rethrown after the restore.
  */
@@ -226,6 +248,7 @@ export async function isPartialList(
   clock: Clock,
   snapshot: Snapshot,
   container: number,
+  towards: "below" | "above" = "below",
 ): Promise<boolean | null> {
   const display = displayOf(snapshot);
   if (display === null) return null;
@@ -235,8 +258,11 @@ export async function isPartialList(
   let verdict: boolean | null = null;
   let failure: { error: unknown } | null = null;
 
+  // Below: the content moves up and shows what follows. Above: it moves down and shows what came before.
+  const go = towards === "below" ? scrollUp : scrollBack;
+  const back = towards === "below" ? scrollBack : scrollUp;
   try {
-    await scrollUp(adb, display, clock);
+    await go(adb, display, clock);
     const settled = await settle(source, clock);
     if (settled.state === "settled") {
       const found = settled.snapshot.nodes[container];
@@ -255,7 +281,7 @@ export async function isPartialList(
   }
 
   try {
-    await scrollBack(adb, display, clock);
+    await back(adb, display, clock);
     await settle(source, clock);
   } catch {
     // The restore is best effort: the verdict does not depend on it.

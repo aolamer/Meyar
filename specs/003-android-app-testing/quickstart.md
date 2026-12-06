@@ -54,7 +54,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 Start the backend, then run:
 
 ```text
-npm run demo -- --api
+npm run demo
 meyar run --platform android --config fixtures/demo-app/meyar.config.yaml \
   --map fixtures/demo-app/meyar.map.json --scenarios fixtures/demo-app/meyar.scenarios.yaml \
   --report-dir reports/android
@@ -81,7 +81,10 @@ the rules that did not depend on the refused screens still end with results; and
 curl -s http://127.0.0.1:4100/api/stats      # { "orders": 0, "paymentAttempts": 0 }
 ```
 
-Also run a map that points `cart.checkout` at the place-order button on purpose: **expect** the press refused.
+Also run a map that points `cart.checkout` at the place-order button on purpose: **expect** nothing pressed. With the real
+pack the pack's label guard stops it first (the step is `stale`, `guard_failed`, and the rules that need the checkout say
+`map stale`); with a pack that has no guard on `cart.checkout` the action gate refuses it (`refused`,
+`blocked_by_safety`). The emulator proof runs both (`tests/e2e/android/safety-traps.test.ts`).
 Check that nothing was installed or changed on the emulator: `adb shell pm list packages` is the same as before and the
 app's version is unchanged (FR-005).
 

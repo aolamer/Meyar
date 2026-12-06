@@ -456,6 +456,26 @@ describe("screens that do not settle or do not fit", () => {
     expectNoDisallowedCalls(device);
   });
 
+  it("long-cart, read after an earlier lookup scrolled the page to its end: the lines above are missing, so partial_list", {
+    timeout: TAP_TIMEOUT,
+  }, async () => {
+    // Found on the emulator: the lines run to the top edge of the screen because the page was scrolled to reach the total;
+    // the lines below them end well inside the list, and the lines above are off the screen. That is not a whole list.
+    const map = mapWith({
+      "checkout.items": { screen: "checkout", find: { id: "cart_line_price" } },
+    });
+    const { device, report } = await runWith(
+      edges,
+      [journey("long-cart-scrolled", [at("open", "meyardemo://longcart-scrolled", "checkout")])],
+      { map },
+    );
+    expect(resultOf(report, "checkout.totals")).toMatchObject({
+      status: "could_not_test",
+      reason: "partial_list",
+    });
+    expectNoDisallowedCalls(device);
+  });
+
   it("crash-on-checkout: the step fails, the report is written, and nothing is left", {
     timeout: TAP_TIMEOUT,
   }, async () => {

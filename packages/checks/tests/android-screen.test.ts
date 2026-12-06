@@ -5,6 +5,7 @@ import {
   displayOf,
   isPartialList,
   listEndsOnScreen,
+  listStartsOnScreen,
   SnapshotSource,
   sameScreen,
   scrollables,
@@ -370,6 +371,56 @@ describe("listEndsOnScreen", () => {
   });
 });
 
+describe("listStartsOnScreen", () => {
+  /** A scrolling list in [0,200][1080,2000] with one line at each of the given [top, bottom] pairs. */
+  function listWith(lines: ReadonlyArray<readonly [number, number]>): Snapshot {
+    const rows = lines.map(([top, bottom]) =>
+      node({ text: "10.00", "resource-id": "line", bounds: `[0,${top}][1080,${bottom}]` }),
+    );
+    const list = node(
+      { scrollable: "true", "resource-id": "list", bounds: "[0,200][1080,2000]" },
+      rows,
+    );
+    return snapshotOf(dump(node({}, [list])));
+  }
+
+  function linesOf(snapshot: Snapshot): Snapshot["nodes"] {
+    return snapshot.nodes.filter((item) => item.resourceId === "line");
+  }
+
+  it("is true when there is room for two more lines of that height above the first line", () => {
+    const snapshot = listWith([
+      [500, 600],
+      [600, 700],
+    ]);
+    expect(listStartsOnScreen(snapshot, 1, linesOf(snapshot))).toBe(true);
+  });
+
+  it("is false when the first line is at the container's upper edge, or has less room than two lines", () => {
+    const atEdge = listWith([[200, 300]]);
+    expect(listStartsOnScreen(atEdge, 1, linesOf(atEdge))).toBe(false);
+    const close = listWith([[350, 450]]);
+    expect(listStartsOnScreen(close, 1, linesOf(close))).toBe(false);
+    const scrolledUp = listWith([[-40, 60]]);
+    expect(listStartsOnScreen(scrolledUp, 1, linesOf(scrolledUp))).toBe(false);
+  });
+
+  it("looks at the highest line, not the first in the dump", () => {
+    const snapshot = listWith([
+      [900, 1000],
+      [210, 310],
+    ]);
+    expect(listStartsOnScreen(snapshot, 1, linesOf(snapshot))).toBe(false);
+  });
+
+  it("cannot tell with no lines, a line with no height, or no container", () => {
+    const snapshot = listWith([[500, 500]]);
+    expect(listStartsOnScreen(snapshot, 1, [])).toBe(false);
+    expect(listStartsOnScreen(snapshot, 1, linesOf(snapshot))).toBe(false);
+    expect(listStartsOnScreen(snapshot, 99, linesOf(snapshot))).toBe(false);
+  });
+});
+
 describe("isPartialList", () => {
   const rows = ["Apple", "Pear"];
   const original = snapshotOf(listScreen(rows));
@@ -391,6 +442,26 @@ describe("isPartialList", () => {
     expect(swipes.calls).toEqual([
       [540, 1680, 540, 720],
       [540, 720, 540, 1680],
+    ]);
+  });
+
+  it("swipes down first when asked about what is above, and back up to restore", async () => {
+    const { clock } = fakeClock();
+    const scrolled = listScreen(["Cherry", "Apple"]);
+    const { adb } = scripted([scrolled], clock.now);
+    const swipes = swipeStub();
+    const verdict = await isPartialList(
+      swipes.adb,
+      new SnapshotSource(adb, clock),
+      clock,
+      original,
+      listOrder,
+      "above",
+    );
+    expect(verdict).toBe(true);
+    expect(swipes.calls).toEqual([
+      [540, 720, 540, 1680],
+      [540, 1680, 540, 720],
     ]);
   });
 

@@ -143,6 +143,7 @@ async function observe(
   surface: Surface,
   page: string,
   observations: Map<string, Map<string, Observation>>,
+  clock: StepClock,
 ): Promise<void> {
   const ids = input.needsByPage.get(page) ?? [];
   const seen = observations.get(page) ?? new Map<string, Observation>();
@@ -158,6 +159,8 @@ async function observe(
     } else if (resolved.state === "blocked") {
       seen.set(id, { state: "blocked", reason: resolved.why });
     }
+    // Reading one element is a part of the step that finished: the limit starts again for the next.
+    clock.renew();
   }
   observations.set(page, seen);
 }
@@ -546,7 +549,7 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
             }
             observations.set(result.page, seen);
           }
-          await observe(input, surface, result.page, observations);
+          await observe(input, surface, result.page, observations, clock);
         }
       }
       return result;

@@ -454,6 +454,26 @@ describe("listIsPartial", () => {
     expectNoDisallowedCalls(device);
   });
 
+  it("is true when the lines run to the container's upper edge and a swipe down shows more: the list was scrolled", async () => {
+    const { device, surface } = rig(surfaceGraph);
+    await surface.open("meyardemo://scrolled");
+    const row = await look(surface, { id: "row_z" });
+    expect(await surface.listIsPartial(row.handleOf(0), [row.handleOf(0)])).toBe(true);
+    expect(swipes(device)).toBeGreaterThan(0);
+    expectNoDisallowedCalls(device);
+  });
+
+  it("is false when the lines run close to the upper edge and a swipe down shows nothing more", async () => {
+    const { device, surface } = rig(surfaceGraph);
+    await surface.open("meyardemo://stuck");
+    const row = await look(surface, { id: "row_a" });
+    expect(await surface.listIsPartial(row.handleOf(0), [row.handleOf(0)])).toBe(false);
+    // Only the side that is not proven is swiped, once, and swiped back.
+    expect(swipes(device)).toBe(2);
+    expect(await surface.facts(row.handleOf(0))).not.toBeNull();
+    expectNoDisallowedCalls(device);
+  });
+
   it("is false for a node that is in no list", async () => {
     const { device, surface } = rig(surfaceGraph);
     await surface.open("meyardemo://plain");

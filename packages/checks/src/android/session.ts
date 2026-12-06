@@ -28,6 +28,7 @@ import {
   displayOf,
   isPartialList,
   listEndsOnScreen,
+  listStartsOnScreen,
   realClock,
   SnapshotSource,
   sameScreen,
@@ -44,6 +45,8 @@ const DEFAULT_SCROLL_LIMIT = 4;
 /** An unknown focus is looked at up to this many times, in all, before it is believed. */
 const FOCUS_LOOKS = 3;
 const FOCUS_WAIT_MS = 700;
+/** The pause before a dump that could not be read is taken again. */
+const READ_RETRY_MS = 500;
 
 const NO_DETECTION: DetectionResult = { paymentControls: false, checkoutPage: false, findings: [] };
 
@@ -121,6 +124,16 @@ function nearest(nodes: readonly ScreenNode[], bounds: Bounds): ScreenNode | und
     }
   }
   return best;
+}
+
+/** The part of `inner` that lies inside `outer`; no area when they do not meet. */
+function clip(inner: Bounds, outer: Bounds): Bounds {
+  return {
+    left: Math.max(inner.left, outer.left),
+    top: Math.max(inner.top, outer.top),
+    right: Math.min(inner.right, outer.right),
+    bottom: Math.min(inner.bottom, outer.bottom),
+  };
 }
 
 function within(inner: Bounds, outer: Bounds): boolean {
@@ -296,7 +309,20 @@ export class AndroidSurface implements Surface {
     await this.#requireInFront();
     const at = centre(target.bounds);
     await this.#adb.tap(at.x, at.y);
-    const field = await this.#freshField(target);
+    let field = await this.#freshField(target);
+    if (!field.focused) {
+      // The screen may have moved since the handle was read (the focus left the field above and the list scrolled): the
+      // field is tapped once more, where the fresh dump shows it, inside the display.
+      const display = displayOf(await this.#takeAgain());
+      const visible = display === null ? field.bounds : clip(field.bounds, display);
+      debugLog(
+        `fill: ${target.resourceId} did not take the focus; it was at ${JSON.stringify(target.bounds)}, now ${JSON.stringify(field.bounds)}, display ${JSON.stringify(display)}`,
+      );
+      if (!hasArea(visible)) throw new Error("the field is not on the display");
+      const now = centre(visible);
+      await this.#adb.tap(now.x, now.y);
+      field = await this.#freshField(target);
+    }
     if (!field.focused) throw new Error("the field did not take the focus");
     if (field.text !== "") {
       await this.#adb.clearField(field.text.length);
@@ -385,36 +411,43 @@ export class AndroidSurface implements Surface {
       );
       return false;
     }
-    // A list that ends well inside the container needs no swipe: a further line would be on the screen.
-    // Only when the caller names all the lines of the list: one line alone says nothing about the rest.
+    // A list that starts and ends well inside the container needs no swipe: a further line, above or below, would be on
+    // the screen. Only when the caller names all the lines on the screen: one line alone says nothing about the rest.
     const nodes = (lines ?? []).flatMap((line) => {
       const read = this.#lookup(line);
       return read === null ? [] : [read.node];
     });
+    const below = nodes.length > 0 && listEndsOnScreen(found.snapshot, container, nodes);
+    const above = nodes.length > 0 && listStartsOnScreen(found.snapshot, container, nodes);
     const frame = found.snapshot.nodes[container];
-    const ends = nodes.length > 0 && listEndsOnScreen(found.snapshot, container, nodes);
     debugLog(
-      `listIsPartial: container ${frame?.className ?? "?"} ${frame?.resourceId ?? ""} ${JSON.stringify(frame?.bounds)}, ${nodes.length} lines, last line bottom ${Math.max(0, ...nodes.map((node) => node.bounds.bottom))}, ends on screen ${ends}`,
+      `listIsPartial: container ${frame?.className ?? "?"} ${frame?.resourceId ?? ""} ${JSON.stringify(frame?.bounds)}, ${nodes.length} lines from ${Math.min(...nodes.map((node) => node.bounds.top))} to ${Math.max(0, ...nodes.map((node) => node.bounds.bottom))}, whole below ${below}, whole above ${above}`,
     );
-    const siblings = found.snapshot.nodes.filter(
-      (node) => node.package === this.#app && node.resourceId === found.node.resourceId,
-    );
-    debugLog(
-      `listIsPartial: ${found.snapshot.nodes.length} nodes in the dump, ${siblings.length} like this line, tops ${siblings
-        .map((node) => node.bounds.top)
-        .join(",")}`,
-    );
-    if (ends) return false;
+    if (below && above) return false;
+    // The list has been scrolled by an earlier lookup, or runs to an edge: swipe towards each side that is not proven.
+    const sides: Array<"below" | "above"> = [
+      ...(below ? [] : (["below"] as const)),
+      ...(above ? [] : (["above"] as const)),
+    ];
     const before = found.snapshot;
-    let verdict: boolean | null;
-    try {
-      verdict = await isPartialList(this.#adb, this.#source, this.#clock, before, container);
-    } catch (error) {
-      if (isReadError(error)) {
-        this.#input(false);
-        return null;
+    let verdict: boolean | null = false;
+    for (const side of sides) {
+      let one: boolean | null;
+      try {
+        one = await isPartialList(this.#adb, this.#source, this.#clock, before, container, side);
+      } catch (error) {
+        if (isReadError(error)) {
+          this.#input(false);
+          return null;
+        }
+        throw error;
       }
-      throw error;
+      debugLog(`listIsPartial: the swipe towards ${side} says ${String(one)}`);
+      if (one === true) {
+        verdict = true;
+        break;
+      }
+      if (one === null) verdict = null;
     }
     let after: Snapshot | null;
     try {
@@ -425,7 +458,6 @@ export class AndroidSurface implements Surface {
       after = null;
     }
     if (after === null || !sameScreen(before, after)) this.#input(false);
-    debugLog(`listIsPartial: the swipe test says ${String(verdict)}`);
     return verdict;
   }
 
@@ -622,8 +654,19 @@ export class AndroidSurface implements Surface {
 
   /** The field a handle names, read from a fresh dump: refused when it is gone, not the app's, a password or not text. */
   async #freshField(target: NodeHandle): Promise<ScreenNode> {
-    const snapshot = await this.#source.take();
-    return this.#fieldIn(snapshot, target);
+    return this.#fieldIn(await this.#takeAgain(), target);
+  }
+
+  /** One dump. A dump that could not be read is taken again, twice at most: a screen is often busy just after an input. */
+  async #takeAgain(): Promise<Snapshot> {
+    for (let tries = 1; ; tries += 1) {
+      try {
+        return await this.#source.take();
+      } catch (error) {
+        if (!isReadError(error) || tries >= 3) throw error;
+        await this.#wait(READ_RETRY_MS);
+      }
+    }
   }
 
   #fieldIn(snapshot: Snapshot, target: NodeHandle): ScreenNode {

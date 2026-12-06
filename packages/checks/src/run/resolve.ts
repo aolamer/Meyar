@@ -96,9 +96,10 @@ export async function resolveElement(
   if (many) {
     // A list that has to be read in full is never summed from a screen that shows only part of it.
     const lines = matching.map(({ index }) => handleOf(index));
-    if ((await surface.listIsPartial(handleOf(only.index), lines)) === true) {
-      return { state: "blocked", why: "partial_list" };
-    }
+    const partial = await surface.listIsPartial(handleOf(only.index), lines);
+    if (partial === true) return { state: "blocked", why: "partial_list" };
+    // A list that could not be read to its ends is not summed either: the screen would not settle for the swipe.
+    if (partial === null) return { state: "blocked", why: "not_settled" };
     // Every node must pass the guards and read; a money element is the sum of its nodes.
     let halalas = 0;
     const amounts: number[] = [];
