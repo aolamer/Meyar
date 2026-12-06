@@ -1,0 +1,18 @@
+{
+  "fact": "00-preflight",
+  "ok": true,
+  "files": [
+    "00-preflight/adb-version.txt",
+    "00-preflight/adb-devices-l.txt",
+    "00-preflight/properties.json",
+    "00-preflight/wm-size.txt",
+    "00-preflight/settings-system-font_scale.txt",
+    "00-preflight/settings-global-window_animation_scale.txt",
+    "00-preflight/settings-global-transition_animation_scale.txt",
+    "00-preflight/settings-global-animator_duration_scale.txt"
+  ],
+  "notes": [
+    "serial state in adb devices: device",
+    "qemu: 1; sdk 36"
+  ]
+}

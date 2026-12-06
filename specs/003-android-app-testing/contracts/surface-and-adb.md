@@ -90,7 +90,8 @@ interface Adb {
   back(): Promise<void>;
   swipe(x1: number, y1: number, x2: number, y2: number): Promise<void>;
   openDeepLink(uri: string, pkg: string): Promise<StartResult>;   // validated, package named
-  startApp(pkg: string): Promise<StartResult>;
+  // There is no startApp: the app is started only by openDeepLink (spike.md, fact 6: the LAUNCHER form does not resolve).
+  processRunning(pkg: string): Promise<boolean | null>;  // pidof PKG: exit 1 = no process (a crash), null = unreadable
   stopApp(pkg: string): Promise<void>;                   // am force-stop
   property(name: AllowedProperty): Promise<string | null>;
   displaySize(): Promise<{ width: number; height: number } | null>;

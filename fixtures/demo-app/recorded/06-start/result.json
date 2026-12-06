@@ -1,0 +1,13 @@
+{
+  "fact": "06-start",
+  "ok": true,
+  "files": [
+    "06-start/am-start-launcher.txt",
+    "06-start/am-start-view.txt",
+    "06-start/am-force-stop.txt"
+  ],
+  "notes": [
+    "launcher start exit 1",
+    "view start exit 0"
+  ]
+}

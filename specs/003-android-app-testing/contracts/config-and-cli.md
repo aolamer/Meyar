@@ -40,7 +40,7 @@ New options: `--platform <web\|android>` (default `web`) and `--serial <emulator
 run; overrides `android.serial`). Shared options are unchanged: `--config`, `--map`, `--scenarios`, `--pack`,
 `--report-dir`, `--json`, `--max-minutes`.
 
-`--max-minutes` default: 5 for the web, **10 for Android**. Range 1 to 120 as now.
+`--max-minutes` default: 5 for the web, **15 for Android** (measured: a dump takes 2 s on the CI emulator, `spike.md`). Range 1 to 120 as now.
 
 `--no-sandbox` and `--headed` have no meaning on Android and are refused with a message.
 

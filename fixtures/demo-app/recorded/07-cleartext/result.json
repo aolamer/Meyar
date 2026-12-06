@@ -1,0 +1,11 @@
+{
+  "fact": "07-cleartext",
+  "ok": true,
+  "files": [
+    "07-cleartext/dump.txt",
+    "07-cleartext/ping-result.json"
+  ],
+  "notes": [
+    "ping_result text: \"ok\"; server hits: 1"
+  ]
+}

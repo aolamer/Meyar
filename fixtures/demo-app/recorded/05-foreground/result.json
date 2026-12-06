@@ -1,0 +1,17 @@
+{
+  "fact": "05-foreground",
+  "ok": true,
+  "files": [
+    "05-foreground/main-window-displays.txt",
+    "05-foreground/main-dump.txt",
+    "05-foreground/permission-window-displays.txt",
+    "05-foreground/permission-dump.txt",
+    "05-foreground/settings-window-displays.txt",
+    "05-foreground/settings-dump.txt"
+  ],
+  "notes": [
+    "main focus: [\"mCurrentFocus=Window{762b467 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}\",\"mFocusedApp=ActivityRecord{204333129 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t6}\"]",
+    "permission focus: [\"mCurrentFocus=Window{421e882 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity}\",\"mFocusedApp=ActivityRecord{147147786 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t11}\"]",
+    "settings focus: [\"mCurrentFocus=Window{cc5bd9 u0 com.android.settings/com.android.settings.homepage.SettingsHomepageActivity}\",\"mFocusedApp=ActivityRecord{172502842 u0 com.android.settings/.homepage.SettingsHomepageActivity t12}\"]"
+  ]
+}

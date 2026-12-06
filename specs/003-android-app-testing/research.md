@@ -153,11 +153,13 @@ outside the checkout contact placeholders.
 **Rationale**: reusing `ElementFacts` means `ActionGate`, `intentAllows`, the phase rules and every refusal test run
 unchanged on Android. Nothing about safety is re-decided for the app.
 
-**Compose merging** (official Compose semantics page): a `Button` merges its descendants into one node, so a button
-dumps as one node with its text. A clickable container with several texts also merges. The map entries and the demo
-app's tags are written with that in mind. The class names Compose gives (`android.widget.TextView` for text,
-`android.widget.EditText` for editable, role-based classes such as `android.widget.Button`) come from androidx source
-and a search summary of an older commit: the spike confirms them on API 36.
+**Compose merging, as recorded** (`spike.md`, fact 2): the first draft of this section said a `Button` dumps as one node with
+its text. **It does not.** A tagged `Button { Text(..) }` dumps as a clickable `android.view.View` that carries the tag and has
+an empty `text`, with a `TextView` child holding the label and an `android.widget.Button` child with no text and no id. So a
+clickable node whose own text and content description are empty takes its `name` and `visibleText` from the joined text of
+its descendants, in dump order, and is a `button` because it is clickable. A text is `android.widget.TextView`, a field
+`android.widget.EditText`, a container `android.view.View` (confirmed on API 36); a tagged container is in the dump with the
+bounds of its children.
 
 ## 6. Input: one sink, an allowlist, digits only
 
@@ -176,9 +178,9 @@ operations and nothing else. There is no function that runs a caller-supplied co
 | scroll | `adb -s S shell input swipe X1 Y1 X2 Y2 300` | in the middle of the display; a bounded number of times |
 | back | `adb -s S shell input keyevent KEYCODE_BACK` | only to return to the app after a departure, or to leave a keyboard that Meyar opened |
 | open a screen | `adb -s S shell am start -W -a android.intent.action.VIEW -d URI PKG` | the package is always named, so only the app can answer; URI validated |
-| start the app | `adb -s S shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p PKG` | |
+| start the app | the deep link of the first `open` (the form below); there is **no `MAIN`/`LAUNCHER` start**: `am start` could not resolve it on API 36 (`spike.md`, fact 6) | |
 | restart the app | `adb -s S shell am force-stop PKG`, then start | |
-| read facts | `adb -s S shell getprop ...`, `wm size`, `settings get system font_scale`, `dumpsys window displays`, `dumpsys package PKG` | read only |
+| read facts | `adb -s S shell getprop ...`, `wm size`, `settings get system font_scale`, `dumpsys window displays`, `dumpsys package PKG`, `pidof PKG` | read only; `pidof` tells a crash from a departure (exit 1: no process) |
 
 Never called, and a test proves the module cannot call them: `install`, `install-multiple`, `uninstall`, `sideload`,
 `pm clear`, `pm install`, `pm uninstall`, `settings put`, `setprop`, `wm size` or `density` with arguments,
@@ -237,10 +239,11 @@ phase only "continue" wording is allowed (the web gate, reused). The foreground 
 anything unexpected. Constitution I says "when it is unclear whether an action could place an order, the tool MUST
 NOT take it"; the gate's default is to refuse, and the demo app's traps (section 14) prove each refusal.
 
-A crash is not a visit elsewhere. If the app dies, the focused window becomes the launcher or a system dialog that says the
-app stopped. The spike records what that looks like, so Meyar can tell a crash (the step is `failed`, reason `step_failed`,
-the app is started again for the next journey, and the report says the app stopped) from a departure (the step is
-refused). Until the spike has recorded it, both end the journey and leave the rules behind it as could not test.
+A crash is not a visit elsewhere. **Recorded** (`spike.md`, fact 13): on API 36 `google_apis` there is no "has stopped" dialog; the
+focused window becomes whatever was below the app and `pidof PKG` exits 1. So when the focused package is not the app, Meyar
+asks `pidof PKG`: no process is a crash (the step is `failed`, reason `step_failed`, the app is started again for the next
+journey, and the report says the app stopped); a process is a departure (the step is refused). If `pidof` itself cannot be
+read, both end the journey and leave the rules behind it as could not test.
 
 `dumpsys window displays` output is not a stable format (**not in official docs**; AOSP's own harness greps the
 same two fields on API 29 and later). If neither field can be read, Meyar treats the foreground as unknown and stops
@@ -372,9 +375,9 @@ the preflight warns if they are on.
 
 ## 13. Time cap and cost
 
-**Decision**: the default time cap for Android runs is **10 minutes** (the web's is 5; the spec leaves the number to
-the plan), and the per-step limit is 20 s (the web's is 15 s). The numbers are estimates until the spike measures a
-dump and a screenshot on the CI emulator.
+**Decision, after the spike** (`spike.md`): the default time cap for Android runs is **15 minutes** (the web's is 5; the spec
+leaves the number to the plan), and the per-step limit is **30 s** (the web's is 15 s). The first draft said 10 minutes and 20 s,
+before a dump was measured at 2.0 s and a settle check at 4.5 s on the CI emulator.
 
 **Estimate**: a dump plus a settle check is two dumps, each 1 to 3 s on an emulator; a foreground check about 0.5 s;
 each evidence photo about 1 s. The four first-release journeys on the demo app are about 8 steps each, plus about
@@ -412,7 +415,7 @@ app reads from the backend at start**, not separate builds. Details in [contract
 was released on 2 December 2026, four days before this plan, and is avoided for now), the Kotlin Compose compiler
 plugin at the Kotlin version, Compose BOM `2026.12.00`, `compileSdk` 37 (Compose 1.12 and later require it),
 `targetSdk` 36, `minSdk` 26. AGP 9 has Kotlin built in: the `org.jetbrains.kotlin.android` plugin must not be applied.
-`platforms;android-37` is not named verbatim in an official page: the spike confirms it with `sdkmanager --list`.
+`platforms;android-37` is not a name: the spike's `sdkmanager --list` shows `platforms;android-37.0`, `37.1` and `37.2`, and Compose 1.13 needs 37.1.
 
 **Cleartext to the local backend**: Android 9 and later block it by default. The demo app allows it for `10.0.2.2`
 (the emulator's alias for the host) through a network security configuration placed in `src/debug/` only, so the
@@ -510,7 +513,8 @@ not merge into `main` while the constitution and the shipped behaviour disagree.
 
 ## 20. Facts the first spike must confirm on a real emulator
 
-None of the tasks may rely on these until the spike has recorded them.
+None of the tasks may rely on these until the spike has recorded them. **Recorded 2026-12-06: results and the corrections they
+force are in [`spike.md`](spike.md).**
 
 | # | Fact | Why it matters |
 |---|---|---|
@@ -519,11 +523,11 @@ None of the tasks may rely on these until the spike has recorded them.
 | 3 | A Compose `testTag` with `testTagsAsResourceId` dumps as a bare `resource-id` | `find.id` |
 | 4 | `input text` accepts digits and `+`; Tab moves focus; `KEYCODE_MOVE_END` then `KEYCODE_DEL` empties a field in Compose and in a View | typing and clearing |
 | 5 | The exact text of `mCurrentFocus` and `mFocusedApp` in `dumpsys window displays` for the app, a permission dialog, and another app | the foreground guard |
-| 6 | `am start -W -a MAIN -c LAUNCHER -p PKG` starts the app; `-d URI PKG` opens a deep link; the output lines | start and open |
+| 6 | ~~`am start -W -a MAIN -c LAUNCHER -p PKG` starts the app~~ (**did not resolve**); `-d URI PKG` opens a deep link; the output lines | start and open |
 | 7 | An IP literal (`10.0.2.2`) is accepted in `<domain>` of a network security configuration | demo cleartext |
 | 8 | The direction-by-order reading gives 1 with RTL and 0 with the app forcing LTR, in Compose | section 10 |
 | 9 | Time per dump, per screenshot and per settle check on the CI emulator | section 13 |
-| 10 | `platforms;android-37` and `system-images;android-36;google_apis;x86_64` appear in `sdkmanager --list` | toolchain |
+| 10 | ~~`platforms;android-37`~~ (**it is `android-37.0`, `37.1`, `37.2`**) and `system-images;android-36;google_apis;x86_64` appear in `sdkmanager --list` | toolchain |
 | 11 | Whether `emulator -accel-check` works on the project's own server (a KVM guest) | whether local runs are possible there |
 | 12 | `versionName=` line in `dumpsys package PKG`; `ro.boot.qemu` on the emulator image | readings in the report |
 | 13 | What `dumpsys window displays` shows after the app crashes, and for the "app has stopped" dialog | tell a crash from a departure (section 7) |

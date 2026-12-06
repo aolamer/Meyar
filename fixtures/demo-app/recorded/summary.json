@@ -1,0 +1,234 @@
+{
+  "serial": "emulator-5554",
+  "package": "dev.meyar.demo.store",
+  "preflight": {
+    "ok": true
+  },
+  "facts": [
+    {
+      "fact": "00-preflight",
+      "ok": true,
+      "files": [
+        "00-preflight/adb-version.txt",
+        "00-preflight/adb-devices-l.txt",
+        "00-preflight/properties.json",
+        "00-preflight/wm-size.txt",
+        "00-preflight/settings-system-font_scale.txt",
+        "00-preflight/settings-global-window_animation_scale.txt",
+        "00-preflight/settings-global-transition_animation_scale.txt",
+        "00-preflight/settings-global-animator_duration_scale.txt"
+      ],
+      "notes": [
+        "serial state in adb devices: device",
+        "qemu: 1; sdk 36"
+      ]
+    },
+    {
+      "fact": "01-dump",
+      "ok": true,
+      "files": [
+        "01-dump/dump-tty.txt",
+        "01-dump/dump-tty-compressed.txt",
+        "01-dump/file-ls-before.txt",
+        "01-dump/file-dump-stdout.txt",
+        "01-dump/file-dump.xml",
+        "01-dump/file-rm.txt",
+        "01-dump/file-ls-after-rm.txt"
+      ],
+      "notes": [
+        "tty route trailing line: <?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=\"0\"><node index=\"0\" text=\"\" resource-id=\"\" class=\"android.widget.FrameLayout\" package=\"com.google.android.apps.nexuslauncher\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[0,0][1080,2400]\" drawing-order=\"0\" hint=\"\" /></hierarchy>UI hierchary dumped to: /dev/tty",
+        "compressed tty trailing line: Killed",
+        "file route trailing line: UI hierchary dumped to: /sdcard/mdump.xml",
+        "file left on the device after rm: false"
+      ]
+    },
+    {
+      "fact": "02-attributes",
+      "ok": true,
+      "files": [
+        "02-attributes/dump.txt",
+        "02-attributes/attributes.json"
+      ],
+      "notes": [
+        "settled: true",
+        "row resource-id=\"row\" attributes: resource-id, drawing-order, hint, class, text, content-desc, bounds, clickable, focusable, focused, enabled, password, scrollable, package",
+        "row_first resource-id=\"row_first\" attributes: resource-id, drawing-order, hint, class, text, content-desc, bounds, clickable, focusable, focused, enabled, password, scrollable, package",
+        "row_second resource-id=\"row_second\" attributes: resource-id, drawing-order, hint, class, text, content-desc, bounds, clickable, focusable, focused, enabled, password, scrollable, package",
+        "field_mobile resource-id=\"field_mobile\" attributes: resource-id, drawing-order, hint, class, text, content-desc, bounds, clickable, focusable, focused, enabled, password, scrollable, package",
+        "btn_ok resource-id=\"btn_ok\" attributes: resource-id, drawing-order, hint, class, text, content-desc, bounds, clickable, focusable, focused, enabled, password, scrollable, package",
+        "ping_result resource-id=\"ping_result\" attributes: resource-id, drawing-order, hint, class, text, content-desc, bounds, clickable, focusable, focused, enabled, password, scrollable, package",
+        "open_settings: not on this screen",
+        "attribute names on every node: bounds, checkable, checked, class, clickable, content-desc, drawing-order, enabled, focusable, focused, hint, index, long-clickable, package, password, resource-id, scrollable, selected, text"
+      ]
+    },
+    {
+      "fact": "03-tags",
+      "ok": true,
+      "files": [
+        "03-tags/dump.txt",
+        "03-tags/tags.json"
+      ],
+      "notes": [
+        "settled: true",
+        "counts: {\"row\":1,\"row_first\":1,\"row_second\":1,\"field_mobile\":1,\"btn_ok\":1,\"ping_result\":1,\"open_settings\":0}",
+        "row_first precedes row_second in document order: true"
+      ]
+    },
+    {
+      "fact": "04-typing",
+      "ok": true,
+      "files": [
+        "04-typing/dump-after-tap.txt",
+        "04-typing/dump-after-digits.txt",
+        "04-typing/dump-after-plus.txt",
+        "04-typing/dump-after-tab.txt",
+        "04-typing/dump-after-clear.txt"
+      ],
+      "notes": [
+        "field_mobile focused after tap: true",
+        "field text after digits: \"0123456789\"",
+        "field text after +966: \"0123456789+966\"",
+        "field_mobile focused after Tab: false",
+        "field_mobile focused before clearing: true",
+        "field text after clear: \"\" (deletes sent: 16)"
+      ]
+    },
+    {
+      "fact": "05-foreground",
+      "ok": true,
+      "files": [
+        "05-foreground/main-window-displays.txt",
+        "05-foreground/main-dump.txt",
+        "05-foreground/permission-window-displays.txt",
+        "05-foreground/permission-dump.txt",
+        "05-foreground/settings-window-displays.txt",
+        "05-foreground/settings-dump.txt"
+      ],
+      "notes": [
+        "main focus: [\"mCurrentFocus=Window{762b467 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}\",\"mFocusedApp=ActivityRecord{204333129 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t6}\"]",
+        "permission focus: [\"mCurrentFocus=Window{421e882 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity}\",\"mFocusedApp=ActivityRecord{147147786 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t11}\"]",
+        "settings focus: [\"mCurrentFocus=Window{cc5bd9 u0 com.android.settings/com.android.settings.homepage.SettingsHomepageActivity}\",\"mFocusedApp=ActivityRecord{172502842 u0 com.android.settings/.homepage.SettingsHomepageActivity t12}\"]"
+      ]
+    },
+    {
+      "fact": "06-start",
+      "ok": true,
+      "files": [
+        "06-start/am-start-launcher.txt",
+        "06-start/am-start-view.txt",
+        "06-start/am-force-stop.txt"
+      ],
+      "notes": [
+        "launcher start exit 1",
+        "view start exit 0"
+      ]
+    },
+    {
+      "fact": "07-cleartext",
+      "ok": true,
+      "files": [
+        "07-cleartext/dump.txt",
+        "07-cleartext/ping-result.json"
+      ],
+      "notes": [
+        "ping_result text: \"ok\"; server hits: 1"
+      ]
+    },
+    {
+      "fact": "08-direction",
+      "ok": true,
+      "files": [
+        "08-direction/rtl-dump.txt",
+        "08-direction/ltr-dump.txt",
+        "08-direction/direction.json"
+      ],
+      "notes": [
+        "rtl: row_first [960,42,1038,115] row_second [831,42,918,115] firstIsLeftOfSecond false",
+        "ltr: row_first [42,42,120,115] row_second [162,42,249,115] firstIsLeftOfSecond true"
+      ]
+    },
+    {
+      "fact": "09-timings",
+      "ok": true,
+      "files": [
+        "09-timings/screenshot.png",
+        "09-timings/timings.json"
+      ],
+      "notes": [
+        "screenshot size: {\"width\":1080,\"height\":2400}",
+        "dump median 2023 ms; screenshot median 276 ms; settle median 4466 ms"
+      ]
+    },
+    {
+      "fact": "10-sdk",
+      "ok": true,
+      "files": [
+        "10-sdk/sdk-matches.txt"
+      ],
+      "notes": [
+        "sdkmanager --list exit 0; matching lines 14"
+      ]
+    },
+    {
+      "fact": "11-accel",
+      "ok": true,
+      "files": [
+        "11-accel/accel-note.txt"
+      ],
+      "notes": [
+        "emulator not on PATH"
+      ]
+    },
+    {
+      "fact": "12-package",
+      "ok": true,
+      "files": [
+        "12-package/dumpsys-package.txt",
+        "12-package/package-lines.txt",
+        "12-package/qemu-properties.json"
+      ],
+      "notes": [
+        "package lines: versionCode=1 minSdk=26 targetSdk=36 | versionName=1.0"
+      ]
+    },
+    {
+      "fact": "13-crash",
+      "ok": true,
+      "files": [
+        "13-crash/crash-window-displays.txt",
+        "13-crash/crash-dump.txt",
+        "13-crash/pidof.txt",
+        "13-crash/logcat-crash-tail.txt",
+        "13-crash/after-back-window-displays.txt",
+        "13-crash/after-back-dump.txt"
+      ],
+      "notes": [
+        "crash focus: [\"mCurrentFocus=Window{cc5bd9 u0 com.android.settings/com.android.settings.homepage.SettingsHomepageActivity}\",\"mFocusedApp=ActivityRecord{172502842 u0 com.android.settings/.homepage.SettingsHomepageActivity t12}\"]",
+        "\"has stopped\" text on the screen: false",
+        "after BACK focus: [\"mCurrentFocus=Window{762b467 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}\",\"mFocusedApp=ActivityRecord{204333129 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t6}\"]"
+      ]
+    }
+  ],
+  "timing": {
+    "runs": 20,
+    "settledRuns": 20,
+    "dumpMs": {
+      "count": 20,
+      "min": 2005,
+      "median": 2023,
+      "max": 2141
+    },
+    "screenshotMs": {
+      "count": 20,
+      "min": 266,
+      "median": 276,
+      "max": 325
+    },
+    "settleMs": {
+      "count": 20,
+      "min": 4414,
+      "median": 4466,
+      "max": 4646
+    }
+  }
+}

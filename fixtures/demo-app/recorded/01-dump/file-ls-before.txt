@@ -1,0 +1,2 @@
+exit 1
+ls: /sdcard/mdump.xml: No such file or directory

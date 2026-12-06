@@ -1,0 +1,4 @@
+Android Debug Bridge version 1.0.41
+Version 37.0.3-16887417
+Installed as <redacted>
+Running on Linux 7.0.0-1020-azure (x86_64)

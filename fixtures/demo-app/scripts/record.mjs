@@ -325,19 +325,8 @@ function createSession({ serial, pkg, outDir, deadline }) {
     }
     return { ok: false, xml: previous };
   };
-  const startLauncher = () =>
-    shellText(
-      "am start (launcher)",
-      "am",
-      "start",
-      "-W",
-      "-a",
-      "android.intent.action.MAIN",
-      "-c",
-      "android.intent.category.LAUNCHER",
-      "-p",
-      pkg,
-    );
+  // The MAIN/LAUNCHER form did not resolve on API 36 (recorded in fact 06), so the app is started by its deep link.
+  const startLauncher = () => openUri(SPIKE_URI);
   const openUri = (uri) => {
     if (!isSafeUri(uri)) {
       throw new Error("refused: deep link failed the URI check");
@@ -695,9 +684,12 @@ async function runMain(args) {
     save("settings-window-displays.txt", settingsWindows);
     save("settings-dump.txt", settings.xml);
     note(`settings focus: ${JSON.stringify(focusLines(settingsWindows))}`);
+    const alive = await shell("pidof", pkg);
+    save("pidof-while-away.txt", `exit ${alive.code}\n${textOf(alive)}${alive.stderr}`);
+    note(`pidof ${pkg} while Settings is in front: exit ${alive.code}`);
   });
 
-  // 06 start: the launcher start, the deep link start and force-stop, verbatim.
+  // 06 start: the launcher form (expected to fail on API 36), the deep link start and force-stop, verbatim.
   await runFact("06", "start", async ({ save, note }) => {
     const launcher = await shell(
       "am",

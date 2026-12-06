@@ -1,0 +1,10 @@
+{
+  "fact": "10-sdk",
+  "ok": true,
+  "files": [
+    "10-sdk/sdk-matches.txt"
+  ],
+  "notes": [
+    "sdkmanager --list exit 0; matching lines 14"
+  ]
+}

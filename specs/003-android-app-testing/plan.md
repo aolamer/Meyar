@@ -46,7 +46,7 @@ emulator. Proven on API 36 (x86_64, Google APIs image); the report states the ve
 first-release journeys on the demo app inside the time cap (SC-008).
 
 **Constraints**: adb only; no helper on the device; `input text` carries digits and `+` only; Meyar reads the device
-and never changes its settings; time cap default 10 minutes for Android (web stays 5), per-step 20 s, every adb call has
+and never changes its settings; time cap default 15 minutes for Android (web stays 5, changed from 10 after the spike), per-step 30 s, every adb call has
 its own timeout.
 
 **Scale/Scope**: about 20 mapped elements; 4 first-release journeys; at most 8 proposals; at most 4 scrolls per lookup;
@@ -65,7 +65,7 @@ Version checked: constitution 2.0.0.
 | **III. Report Only What Was Observed** | **Pass** | Same five results, one reading per result, evidence screenshot or value. Anything not observable is could not test or map stale: new reasons `not_settled` and `partial_list` exist so a moving value or a partial list is never a failure. Cut-off text, which cannot be observed through adb, is not applicable on Android and is not guessed. The report states the profile, the platform, the app and the emulator. |
 | **IV. Code Decides; an Agent Only Maps** | **Pass** | No AI request anywhere. An agent proposes map entries from the labelled outline (research 18); the developer confirms. |
 | **V. One Engine, Rules as Data** | **Pass** | One engine behind `Surface`. Rules and templates stay YAML, one rule per file, with `platforms`. The pack keeps one copy of each rule. SC-005 is a test: enabling a rule for Android changes no engine file. An invalid file stops the run before the device is touched. |
-| **VI. Bounded Time** | **Pass** | Default cap 10 minutes for Android, settable; per-step and per-call limits; the report is written at the cap with each unfinished check saying why. |
+| **VI. Bounded Time** | **Pass** | Default cap 15 minutes for Android (10 before the spike measured a dump at 2 s), settable; per-step and per-call limits; the report is written at the cap with each unfinished check saying why. |
 | **VII. Proven on the Demo Store** | **Pass** | Every enabled rule has a planted bug and a clean pass on the demo app; every safety limit has a trap; the map is tested on `redesign` and `look-alike`; nothing touches a real store or a real device. |
 | Technology and Platform | **Departures recorded** | The demo app is Kotlin (an Android app cannot be TypeScript), kept in `fixtures/` and not shipped. "Same results on both systems" is proven for the driver on Windows by the fake-device layer, and for the demo app on Linux only (Complexity Tracking). |
 | Development Workflow | **Pass with one addition** | Routine suite includes the fake-device safety traps. The emulator proof job is recommended as a required check. Release verification on Windows is an owner walk for Android. |
@@ -165,7 +165,7 @@ reuses the approval code and needs the templates from step 3; US5 is step 3; US6
 | 1 | FR-022 | Remove "Arabic text cut off by its box" from the rules that apply to Android; add `arabic.clipped` to the rules shown as not applicable, with `arabic.overflow`, `trust.returns` and `search.spelling` | adb alone cannot read cut-off text (research 10) |
 | 2 | User Story 5, scenario 1 | The list of web-only rules includes the cut-off rule | same |
 | 3 | FR-022 (wording) | State how direction is measured: from the order of items on one line | the dump has no direction attribute (research 10) |
-| 4 | Assumptions | Add: the default time cap for app runs is 10 minutes | the spec left the number to the plan |
+| 4 | Assumptions | Add: the default time cap for app runs is 15 minutes (10 in the first draft) | the spec left the number to the plan |
 | 5 | Assumptions | Add: Arabic street, district and city are not typed on Android in the first release | `input text` is digits only (research 6) |
 | 6 | FR-060 | Read "a build for each planted bug" as "a configuration for each", one APK with runtime switches | research 14; the owner may prefer separate APKs |
 

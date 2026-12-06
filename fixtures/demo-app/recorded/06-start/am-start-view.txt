@@ -1,0 +1,8 @@
+exit 0
+Starting: Intent { act=android.intent.action.VIEW dat=meyardemo://spike/... pkg=dev.meyar.demo.store }
+Status: ok
+LaunchState: COLD
+Activity: dev.meyar.demo.store/.SpikeActivity
+TotalTime: 1406
+WaitTime: 1589
+Complete

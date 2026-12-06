@@ -421,7 +421,7 @@ with no display.
   rule has been proven on the demo app (FR-061); until then it is shown as not applicable.
 - The five results, the score, the map, the approval of journeys, the report formats and the exit codes are those of
   `specs/002-qa-toolkit`, extended with a platform. The profile gains the platform as one more fact it records.
-- The default time cap for app runs is 10 minutes (the web's is 5), and the developer can change it.
+- The default time cap for app runs is 15 minutes (the web's is 5), and the developer can change it. (The first draft said 10; the spike measured a dump at 2 s.)
 - Arabic street, district and city are not typed on Android in the first release: the app is driven with `input
   text`, which Meyar limits to digits and `+`. The phone and the three numeric national-address fields are covered.
 - Linux is the platform proven in CI for app runs. Windows is supported on a developer's computer; that it gives the

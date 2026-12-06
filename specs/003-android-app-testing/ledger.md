@@ -216,3 +216,17 @@ First green build (run 47661039124, commit 40565f9): the demo app's Kotlin compi
 x86_64 google_apis) booted from a fresh AVD, `adb install` accepted the APK, the demo backend answered on 4100 and `/api/stats` was zero.
 It proved NOTHING about the rules: `tests/e2e/android` is empty and vitest passes when it finds no files. `ci-android.sh` now says so in
 a warning and fails the `full` mode in that case.
+
+## The spike is recorded (T009, T010) (2026-12-06)
+
+Tag `android-record-1` started run 47661649512; the recording branch `ci/android-recorded-47661649512` was copied unchanged into
+`fixtures/demo-app/recorded/` (excluded from the formatter). `spike.md` has the thirteen facts: eleven confirmed, fact 6 and 13
+corrected, fact 5 partly open, fact 11 not answerable from CI. Corrections made in `research.md`, `plan.md`, `spec.md` and the
+contracts, each marked at the place: a tagged Button dumps as a clickable View with an empty text and the label in a child (the old text
+said one node with its text), the app is started only by deep link (`MAIN`/`LAUNCHER` does not resolve), a crash is told from a departure
+by `pidof` (no "has stopped" dialog on this image), `platforms;android-37.1` (not `android-37`), `pidof` joins the read allowlist, and
+**the Android default time cap is 15 minutes with a 30 s per-step limit** (a dump takes 2.0 s, a settle check 4.5 s, so 10 minutes and
+20 s did not fit; the owner reviews this in T107). Decision for the plan: the `full` proof runs the journeys a bug's rule needs, not
+all four journeys for every bug five times, because the measured costs would not fit the 120-minute job. `record.mjs` now starts the
+spike by deep link and records `pidof` while Settings is in front, for the second recording (T092).
+Part B is unblocked: no recording contradicts a core assumption.

@@ -1,0 +1,33 @@
+{
+  "rtl": {
+    "first": [
+      960,
+      42,
+      1038,
+      115
+    ],
+    "second": [
+      831,
+      42,
+      918,
+      115
+    ],
+    "firstIsLeftOfSecond": false
+  },
+  "ltr": {
+    "first": [
+      42,
+      42,
+      120,
+      115
+    ],
+    "second": [
+      162,
+      42,
+      249,
+      115
+    ],
+    "firstIsLeftOfSecond": true
+  },
+  "firstIsLeftOfSecond": false
+}

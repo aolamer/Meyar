@@ -1,0 +1,22 @@
+{
+  "runs": 20,
+  "settledRuns": 20,
+  "dumpMs": {
+    "count": 20,
+    "min": 2005,
+    "median": 2023,
+    "max": 2141
+  },
+  "screenshotMs": {
+    "count": 20,
+    "min": 266,
+    "median": 276,
+    "max": 325
+  },
+  "settleMs": {
+    "count": 20,
+    "min": 4414,
+    "median": 4466,
+    "max": 4646
+  }
+}
