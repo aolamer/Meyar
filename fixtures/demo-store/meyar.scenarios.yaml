@@ -1,0 +1,11 @@
+# One shopper journey: add a product to the cart and reach the checkout. It stops there:
+# no verb pays or places an order.
+version: 1
+scenarios:
+  - id: checkout-vat
+    title: Add a product to the cart and open the checkout
+    steps:
+      - open: /product/dates-sukkari
+        page: product
+      - add_to_cart
+      - checkout

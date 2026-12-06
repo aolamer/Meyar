@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "store": "demo store (npm run demo)",
+  "elements": {
+    "product.add_to_cart": {
+      "page": "product",
+      "find": { "role": "button", "name": "أضف إلى السلة" }
+    },
+    "cart.checkout": {
+      "page": "cart",
+      "find": { "css": "main a[href='/checkout']" }
+    },
+    "checkout.vat": {
+      "page": "checkout",
+      "find": { "role": "definition", "after": "ضريبة القيمة المضافة" }
+    },
+    "checkout.total": {
+      "page": "checkout",
+      "find": { "role": "definition", "after": "الإجمالي" }
+    }
+  }
+}

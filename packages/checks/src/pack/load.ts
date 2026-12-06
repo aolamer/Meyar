@@ -1,0 +1,207 @@
+import fs from "node:fs";
+import path from "node:path";
+import { type Expr, ExpressionError, namesIn, parseExpression } from "../expr/expr.js";
+import { FileError, type ParsedFile, parseStructured, validateFile } from "../files.js";
+import {
+  type ElementDefinition,
+  ElementsFileSchema,
+  type PackFile,
+  PackFileSchema,
+  type RuleFile,
+  RuleFileSchema,
+} from "./schema.js";
+
+export type ParsedExpect =
+  | { readonly kind: "equals"; readonly expr: Expr; readonly within: number }
+  | { readonly kind: "at_least"; readonly expr: Expr }
+  | { readonly kind: "at_most"; readonly expr: Expr };
+
+export interface LoadedRule {
+  readonly id: string;
+  readonly file: string;
+  readonly title: RuleFile["title"];
+  readonly needs: readonly string[];
+  readonly measure: string;
+  readonly expect: ParsedExpect;
+  readonly severity: RuleFile["severity"];
+  readonly countries: readonly string[] | null;
+  readonly legal: boolean;
+  readonly source: string | null;
+}
+
+export interface LoadedPack {
+  readonly dir: string;
+  readonly id: string;
+  readonly version: string;
+  readonly countries: readonly string[];
+  readonly currency: string;
+  readonly constants: ReadonlyMap<string, number>;
+  readonly elements: ReadonlyMap<string, ElementDefinition>;
+  readonly rules: readonly LoadedRule[];
+}
+
+function readText(file: string): string {
+  try {
+    return fs.readFileSync(file, "utf8");
+  } catch {
+    throw new FileError({ file, line: 0, message: "The file cannot be read" });
+  }
+}
+
+function parseExpect(
+  file: string,
+  parsed: ParsedFile,
+  rule: RuleFile,
+): { expect: ParsedExpect; sources: { path: string[]; expr: Expr }[] } {
+  const compile = (key: string, text: string): Expr => {
+    try {
+      return parseExpression(text);
+    } catch (error) {
+      const detail =
+        error instanceof ExpressionError
+          ? `${error.message} (at character ${error.offset + 1})`
+          : "Invalid";
+      throw new FileError({
+        file,
+        ruleId: rule.id,
+        line: parsed.lineOf(["expect", key]),
+        message: `expect.${key}: ${detail}`,
+      });
+    }
+  };
+  const expect = rule.expect;
+  if ("equals" in expect) {
+    const expr = compile("equals", expect.equals);
+    return {
+      expect: { kind: "equals", expr, within: expect.within ?? 0 },
+      sources: [{ path: ["expect", "equals"], expr }],
+    };
+  }
+  if ("at_least" in expect) {
+    const expr = compile("at_least", expect.at_least);
+    return {
+      expect: { kind: "at_least", expr },
+      sources: [{ path: ["expect", "at_least"], expr }],
+    };
+  }
+  const expr = compile("at_most", expect.at_most);
+  return { expect: { kind: "at_most", expr }, sources: [{ path: ["expect", "at_most"], expr }] };
+}
+
+function loadRule(
+  file: string,
+  elements: ReadonlyMap<string, ElementDefinition>,
+  constants: ReadonlyMap<string, number>,
+): LoadedRule {
+  const parsed = parseStructured(file, readText(file));
+  const rule = validateFile(file, parsed, RuleFileSchema);
+  const fail = (key: PropertyKey[], message: string): never => {
+    throw new FileError({ file, ruleId: rule.id, line: parsed.lineOf(key), message });
+  };
+
+  const expectedName = `${rule.id}.yaml`;
+  if (path.basename(file) !== expectedName) {
+    fail(["id"], `one rule per file, and the file is named after the rule: ${expectedName}`);
+  }
+  if (!rule.needs.includes(rule.measure))
+    fail(["measure"], `measure ${rule.measure} is not in needs`);
+  for (const [index, need] of rule.needs.entries()) {
+    const definition = elements.get(need);
+    if (definition === undefined) {
+      fail(["needs", index], `${need} is not defined in elements.yaml`);
+    } else if (definition.type !== "money") {
+      fail(
+        ["needs", index],
+        `${need} has type ${definition.type}; rules can only measure money so far`,
+      );
+    }
+  }
+
+  const { expect, sources } = parseExpect(file, parsed, rule);
+  for (const source of sources) {
+    for (const name of namesIn(source.expr)) {
+      if (!rule.needs.includes(name) && !constants.has(name)) {
+        fail(source.path, `${name} is neither in needs nor a constant of pack.yaml`);
+      }
+    }
+  }
+
+  return {
+    id: rule.id,
+    file,
+    title: rule.title,
+    needs: rule.needs,
+    measure: rule.measure,
+    expect,
+    severity: rule.severity,
+    countries: rule.applies_to?.countries ?? null,
+    legal: rule.legal === true,
+    source: rule.source ?? null,
+  };
+}
+
+/**
+ * Loads a pack folder: pack.yaml, elements.yaml and rules/*.yaml, one rule per file. Any problem
+ * stops the run before a store is visited and names the file, the rule and the line.
+ */
+export function loadPack(dir: string): LoadedPack {
+  const packFile = path.join(dir, "pack.yaml");
+  const pack: PackFile = validateFile(
+    packFile,
+    parseStructured(packFile, readText(packFile)),
+    PackFileSchema,
+  );
+  const constants = new Map(Object.entries(pack.constants ?? {}));
+
+  const elementsFile = path.join(dir, "elements.yaml");
+  const elementsData = validateFile(
+    elementsFile,
+    parseStructured(elementsFile, readText(elementsFile)),
+    ElementsFileSchema,
+  );
+  const elements = new Map(Object.entries(elementsData.elements));
+  for (const name of elements.keys()) {
+    if (constants.has(name)) {
+      throw new FileError({ file: elementsFile, line: 0, message: `${name} is also a constant` });
+    }
+  }
+
+  const rulesDir = path.join(dir, "rules");
+  let names: string[];
+  try {
+    names = fs.readdirSync(rulesDir).sort();
+  } catch {
+    throw new FileError({ file: rulesDir, line: 0, message: "The rules folder cannot be read" });
+  }
+  const rules: LoadedRule[] = [];
+  const seen = new Map<string, string>();
+  for (const name of names) {
+    const file = path.join(rulesDir, name);
+    if (!name.endsWith(".yaml")) {
+      throw new FileError({ file, line: 0, message: "Rule files end in .yaml" });
+    }
+    const rule = loadRule(file, elements, constants);
+    const earlier = seen.get(rule.id);
+    if (earlier !== undefined) {
+      throw new FileError({
+        file,
+        ruleId: rule.id,
+        line: 1,
+        message: `The rule is already defined in ${earlier}`,
+      });
+    }
+    seen.set(rule.id, file);
+    rules.push(rule);
+  }
+
+  return {
+    dir,
+    id: pack.id,
+    version: pack.version,
+    countries: pack.countries,
+    currency: pack.currency,
+    constants,
+    elements,
+    rules,
+  };
+}

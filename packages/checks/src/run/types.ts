@@ -1,0 +1,107 @@
+export const RESULT_STATUSES = [
+  "pass",
+  "fail",
+  "not_applicable",
+  "could_not_test",
+  "map_stale",
+] as const;
+export type ResultStatus = (typeof RESULT_STATUSES)[number];
+
+export type Severity = "blocker" | "advice";
+
+/** Fixed codes only: a reason never carries text from a store, a map or a model. */
+export type Reason =
+  | "not_in_profile"
+  | "not_mapped"
+  | "page_not_reached"
+  | "blocked_by_safety"
+  | "time_cap"
+  | "element_not_found"
+  | "element_ambiguous"
+  | "guard_failed"
+  | "unreadable_value"
+  | "confirmed_absent"
+  | "evaluation_error"
+  | "step_failed";
+
+export type StaleWhy =
+  | "element_not_found"
+  | "element_ambiguous"
+  | "guard_failed"
+  | "unreadable_value";
+
+/** What the code saw at a mapped element when its page was reached. */
+export type Observation =
+  | { readonly state: "found"; readonly value: number | null }
+  | { readonly state: "stale"; readonly why: StaleWhy };
+
+export interface RuleResult {
+  readonly ruleId: string;
+  readonly title: { readonly ar: string; readonly en: string };
+  readonly severity: Severity;
+  readonly status: ResultStatus;
+  readonly reason: Reason | null;
+  /** The element whose value was measured and the number read from it, never the store's own text. */
+  readonly measured: { readonly element: string; readonly value: number | null } | null;
+  readonly expected: {
+    readonly comparison: "equals" | "at_least" | "at_most";
+    readonly value: number;
+    readonly tolerance: number;
+  } | null;
+  /** The mapped elements the result rests on; the stale one when the map is stale. */
+  readonly elements: readonly string[];
+  readonly legal: boolean;
+  readonly source: string | null;
+}
+
+export interface StepRecord {
+  readonly scenario: string;
+  readonly index: number;
+  readonly verb: string;
+  readonly outcome: "done" | "stale" | "refused" | "failed" | "time_cap" | "skipped";
+  readonly element: string | null;
+  readonly reason: Reason | null;
+}
+
+export interface BlockedNavigationRecord {
+  readonly url: string;
+  readonly via: "request-filter" | "redirect-guard";
+}
+
+export interface RunReport {
+  readonly tool: { readonly name: string; readonly version: string };
+  readonly pack: { readonly id: string; readonly version: string };
+  readonly store: string;
+  readonly profile: { readonly countries: readonly string[] };
+  readonly results: readonly RuleResult[];
+  readonly steps: readonly StepRecord[];
+  readonly blockedNavigations: readonly BlockedNavigationRecord[];
+  readonly counts: Readonly<Record<ResultStatus, number>>;
+  /** Passed weight over passed plus failed weight (blocker 3, advice 1), 0 to 100; null with no pass or fail. */
+  readonly score: number | null;
+  readonly timedOut: boolean;
+}
+
+const WEIGHT: Record<Severity, number> = { blocker: 3, advice: 1 };
+
+export function countResults(results: readonly RuleResult[]): Record<ResultStatus, number> {
+  const counts: Record<ResultStatus, number> = {
+    pass: 0,
+    fail: 0,
+    not_applicable: 0,
+    could_not_test: 0,
+    map_stale: 0,
+  };
+  for (const result of results) counts[result.status] += 1;
+  return counts;
+}
+
+export function scoreOf(results: readonly RuleResult[]): number | null {
+  let passed = 0;
+  let failed = 0;
+  for (const result of results) {
+    if (result.status === "pass") passed += WEIGHT[result.severity];
+    if (result.status === "fail") failed += WEIGHT[result.severity];
+  }
+  return passed + failed === 0 ? null : Math.round((100 * passed) / (passed + failed));
+}

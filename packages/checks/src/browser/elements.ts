@@ -480,6 +480,14 @@ function refLocator(page: Page, ref: string): Locator | null {
 export async function elementFacts(page: Page, ref: string): Promise<ElementFacts | null> {
   const locator = refLocator(page, ref);
   if (locator === null) return null;
+  return locatorFacts(locator);
+}
+
+/**
+ * The same facts for a locator the caller resolved itself, such as an element of the store map.
+ * A locator that is not exactly one visible element gives null, so the caller refuses the action.
+ */
+export async function locatorFacts(locator: Locator): Promise<ElementFacts | null> {
   let visible = false;
   try {
     if ((await locator.count()) !== 1) return null;

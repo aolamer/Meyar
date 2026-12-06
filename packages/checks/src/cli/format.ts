@@ -1,0 +1,76 @@
+import type { LoadedPack } from "../pack/load.js";
+import type { Reason, ResultStatus, RuleResult, RunReport } from "../run/types.js";
+
+const LABEL: Record<ResultStatus, string> = {
+  pass: "PASS",
+  fail: "FAIL",
+  not_applicable: "N/A",
+  could_not_test: "COULD NOT TEST",
+  map_stale: "MAP STALE",
+};
+
+const REASON: Record<Reason, string> = {
+  not_in_profile: "the rule is for other countries than the profile",
+  not_mapped: "the element is not in the map",
+  page_not_reached: "the page was never reached",
+  blocked_by_safety: "a safety limit stopped the run before the page",
+  time_cap: "the time cap ended the run before the page",
+  element_not_found: "the mapped element is not on the page",
+  element_ambiguous: "the mapped element matches more than one place",
+  guard_failed: "the mapped element does not look like what the pack expects",
+  unreadable_value: "the mapped element holds no readable value",
+  confirmed_absent: "the developer confirmed the element is absent, so the rule fails",
+  evaluation_error: "the expected value could not be computed",
+  step_failed: "a scenario step failed",
+};
+
+function amount(value: number | null, currency: string): string {
+  return value === null ? "nothing" : `${value.toFixed(2)} ${currency}`;
+}
+
+function describe(result: RuleResult, currency: string): string[] {
+  const lines: string[] = [];
+  if (result.measured !== null && result.expected !== null) {
+    const comparison =
+      result.expected.comparison === "equals"
+        ? `expected ${amount(result.expected.value, currency)}${result.expected.tolerance > 0 ? ` (within ${result.expected.tolerance.toFixed(2)})` : ""}`
+        : `expected ${result.expected.comparison === "at_least" ? "at least" : "at most"} ${amount(result.expected.value, currency)}`;
+    lines.push(`measured ${amount(result.measured.value, currency)}, ${comparison}`);
+  }
+  if (result.reason !== null) {
+    const element = result.elements.length > 0 ? ` (${result.elements.join(", ")})` : "";
+    lines.push(`${REASON[result.reason]}${element}`);
+  }
+  return lines;
+}
+
+/** Plain text for a terminal. It holds rule wording, fixed reasons and numbers, never store text. */
+export function formatReport(report: RunReport, pack: LoadedPack): string {
+  const lines = [
+    `Meyar ${report.tool.version} · pack ${report.pack.id} ${report.pack.version} · profile ${report.profile.countries.join(", ")}`,
+    `Store ${report.store}`,
+    "",
+  ];
+  for (const result of report.results) {
+    const label = LABEL[result.status];
+    const severity =
+      result.status === "pass" || result.status === "not_applicable" ? "" : ` [${result.severity}]`;
+    lines.push(`${label.padEnd(15)} ${result.ruleId}${severity}  ${result.title.en}`);
+    for (const detail of describe(result, pack.currency)) lines.push(`${"".padEnd(16)}${detail}`);
+  }
+  const { counts } = report;
+  lines.push(
+    "",
+    `${counts.pass} passed, ${counts.fail} failed, ${counts.not_applicable} not applicable, ` +
+      `${counts.could_not_test} could not test, ${counts.map_stale} map stale` +
+      `${report.score === null ? "" : ` · score ${report.score}`}`,
+  );
+  if (report.timedOut) lines.push("The time cap ended the run early.");
+  if (report.blockedNavigations.length > 0) {
+    lines.push(`${report.blockedNavigations.length} navigation(s) outside the store were refused.`);
+  }
+  if (counts.map_stale > 0)
+    lines.push("The store map is stale for some rules: repair the map and run again.");
+  lines.push("Not legal advice. Rules that rest on a legal duty cite their source in the pack.");
+  return `${lines.join("\n")}\n`;
+}

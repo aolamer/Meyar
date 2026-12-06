@@ -1,0 +1,21 @@
+version: 1
+elements:
+  # Where a customer adds the product to the cart.
+  product.add_to_cart:
+    type: action
+    roles: [button, link]
+    label_any: [أضف إلى السلة, أضف للسلة, أضف الى السلة, add to cart, add to bag]
+  # Where a customer leaves the cart for the checkout.
+  cart.checkout:
+    type: action
+    roles: [link, button]
+    label_any: [إتمام الشراء, اتمام الشراء, إتمام الطلب, اتمام الطلب, checkout, check out]
+  # The VAT amount the order summary shows.
+  checkout.vat:
+    type: money
+    label_any: [ضريبة, VAT, tax]
+  # The total the customer pays.
+  checkout.total:
+    type: money
+    label_any: [الإجمالي, المجموع, total, amount due]
+    label_none: [ضريبة, VAT, tax, subtotal, فرعي]
