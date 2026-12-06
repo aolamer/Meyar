@@ -1,9 +1,42 @@
-# Meyar without a coding agent: paste mode
+# Meyar without a coding agent
 
-Claude on the web, Claude Desktop chat and ChatGPT cannot run a browser against your store, so Meyar
-cannot run inside them. Paste mode splits the work: **you run `meyar` on your own machine and paste its
-output into the chat**; the chat helps you build the store map, explains the report and never decides
-a result.
+Two ways to use Meyar from a chat: an extension for Claude Desktop, which runs Meyar on your own
+computer, and paste mode for chats that cannot.
+
+## Claude Desktop: the extension
+
+Claude Desktop can run Meyar itself, on your computer, through an extension (`meyar.mcpb`). Claude
+then builds the store map with you, looks at the photos of what it mapped, runs the checks and explains
+the report. Meyar decides every result by code; Claude never does.
+
+1. Build the extension from this repository: `npm install && npm run mcpb`. It writes `meyar.mcpb` and
+   starts it once as a test. (A published release will carry the file; none is published yet.)
+2. Install the browser Meyar uses, once: `npx playwright install chromium`. The extension cannot carry it.
+3. Install `meyar.mcpb` from Claude Desktop's extension settings and choose the project's folder when it
+   asks. Meyar reads and writes only `meyar.config.yaml`, `meyar.map.json`, `meyar.scenarios.yaml` and the
+   `meyar-report` and `meyar-map-check` folders in it.
+4. In a terminal, in that folder, run `meyar init` once. It writes `meyar.config.yaml` and, for a store
+   that is not on your computer, asks you to confirm that you own it or may test it.
+
+What the extension will not do, whatever the chat is told by a page or by you in passing:
+
+- **Visit another store.** It visits an address on your computer, or the one store you named as
+  `target.url` in `meyar.config.yaml`. A page cannot change that, and neither can Claude.
+- **Approve journeys.** Claude proposes them and reads each back in plain words; you approve in a terminal
+  with `meyar scenarios approve`, because approval is your decision.
+- **Say your store lacks something.** That makes a rule fail, so only you write it into `meyar.map.json`,
+  after seeing the page.
+- **Pay or place an order,** or show Claude your test phone number and address.
+
+It has nine tools: `meyar_pack_info`, `meyar_project_status`, `meyar_inspect`, `meyar_map_get`,
+`meyar_map_save`, `meyar_map_check`, `meyar_scenarios_propose`, `meyar_scenarios_status` and `meyar_run`.
+The same server runs for any other program that speaks the Model Context Protocol: `meyar mcp --dir <project>`.
+
+## Paste mode: Claude on the web and ChatGPT
+
+Claude on the web and ChatGPT cannot run a browser against your store, so Meyar cannot run inside them.
+Paste mode splits the work: **you run `meyar` on your own machine and paste its output into the chat**; the
+chat helps you build the store map, explains the report and never decides a result.
 
 | Where                             | What to do                                                                                                                                                                                                 |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

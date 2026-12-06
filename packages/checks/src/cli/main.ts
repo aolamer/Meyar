@@ -25,6 +25,7 @@ import {
 } from "./args.js";
 import { formatMapCheck, formatReport } from "./format.js";
 import type { Io } from "./io.js";
+import { serveMcp } from "./mcp.js";
 import { packCheck } from "./pack.js";
 import { resolveRun } from "./resolve.js";
 import { runScenarios } from "./scenarios.js";
@@ -149,6 +150,26 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
     if (command.command === "scenarios") return await runScenarios(command.args, io);
     if (command.command === "pack-check") return packCheck(command.args, io);
     if (command.command === "skill") return runSkill(command.args, io);
+    if (command.command === "mcp") {
+      return await serveMcp(command.args, {
+        input: process.stdin,
+        output: process.stdout,
+        version: packageVersion(),
+        run: async (argv) => {
+          let out = "";
+          let err = "";
+          const code = await main(argv, {
+            out: (text) => {
+              out += text;
+            },
+            err: (text) => {
+              err += text;
+            },
+          });
+          return { code, out, err };
+        },
+      });
+    }
     const { args } = command;
     const { url, pack, profile, config } = resolveRun(args);
     const map = loadMap(path.resolve(args.map));
@@ -199,15 +220,27 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const lines = readline.createInterface({ input: process.stdin, output: process.stderr });
+  // The question reader is made only when a command asks something: `meyar mcp` owns standard input.
+  const reader: { lines: readline.Interface | null; closed: boolean } = {
+    lines: null,
+    closed: false,
+  };
   process.exitCode = await main(process.argv.slice(2), {
     out: (text) => process.stdout.write(text),
     err: (text) => process.stderr.write(text),
     ask: (prompt) =>
       new Promise((resolve) => {
-        lines.question(prompt, resolve);
-        lines.once("close", () => resolve(""));
+        if (reader.lines === null) {
+          reader.lines = readline.createInterface({ input: process.stdin, output: process.stderr });
+          reader.lines.once("close", () => {
+            reader.closed = true;
+          });
+        }
+        // Once input has ended nobody can answer: an empty answer takes the default.
+        if (reader.closed) return resolve("");
+        reader.lines.question(prompt, resolve);
+        reader.lines.once("close", () => resolve(""));
       }),
   });
-  lines.close();
+  reader.lines?.close();
 }

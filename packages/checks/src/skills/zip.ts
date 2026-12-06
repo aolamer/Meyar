@@ -19,18 +19,23 @@ function u32(value: number): Buffer {
   return buffer;
 }
 
+export interface ZipEntry {
+  /** The path inside the archive, with forward slashes. */
+  readonly name: string;
+  readonly data: Buffer;
+}
+
 /**
- * A zip of one skill folder, with the folder as the root of the archive (`check/SKILL.md`), which is
- * the layout claude.ai takes. Files are deflated; names are UTF-8; times are fixed. No other tool is
- * needed to make it, so it works the same on Windows and Linux.
+ * A zip of these files, in the order given. Files are deflated; names are UTF-8; times are fixed, so
+ * the same files always make the same bytes. No other tool is needed, so it works the same on
+ * Windows and Linux.
  */
-export function zipSkill(skillDir: string, name: string): Buffer {
+export function zipFiles(entries: readonly ZipEntry[]): Buffer {
   const locals: Buffer[] = [];
   const centrals: Buffer[] = [];
   let offset = 0;
-  for (const relative of filesUnder(skillDir)) {
-    const entryName = Buffer.from(`${name}/${relative}`, "utf8");
-    const data = fs.readFileSync(path.join(skillDir, relative));
+  for (const { name, data } of entries) {
+    const entryName = Buffer.from(name, "utf8");
     const packed = zlib.deflateRawSync(data, { level: 9 });
     const crc = zlib.crc32(data);
     const common = [
@@ -74,4 +79,14 @@ export function zipSkill(skillDir: string, name: string): Buffer {
     u16(0),
   ]);
   return Buffer.concat([...locals, central, end]);
+}
+
+/** A zip of one skill folder, with the folder as the root of the archive (`check/SKILL.md`), which is the layout claude.ai takes. */
+export function zipSkill(skillDir: string, name: string): Buffer {
+  return zipFiles(
+    filesUnder(skillDir).map((relative) => ({
+      name: `${name}/${relative}`,
+      data: fs.readFileSync(path.join(skillDir, relative)),
+    })),
+  );
 }

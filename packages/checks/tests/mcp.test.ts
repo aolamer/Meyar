@@ -1,0 +1,573 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { PassThrough } from "node:stream";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
+import type { JSONRPCMessage } from "@modelcontextprotocol/sdk/types.js";
+import { afterEach, describe, expect, it } from "vitest";
+import { type Io, main } from "../src/cli/main.js";
+import { serveMcp } from "../src/cli/mcp.js";
+import { checkAddress, newAbsences, PolicyError } from "../src/mcp/policy.js";
+import { createServer } from "../src/mcp/protocol.js";
+import { createMcpHandlers, type RunCli } from "../src/mcp/tools.js";
+
+const ROOT = path.resolve(import.meta.dirname, "../../..");
+const DEMO = path.join(ROOT, "fixtures", "demo-store");
+
+const created: string[] = [];
+afterEach(() => {
+  for (const dir of created.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+});
+function project(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "meyar-mcp-"));
+  created.push(dir);
+  return dir;
+}
+
+/** What a fake runner was asked, so a test can see the exact command a tool built. */
+function recorder(reply: { code?: number; out?: string; err?: string } = {}) {
+  const calls: string[][] = [];
+  const run: RunCli = async (argv) => {
+    calls.push([...argv]);
+    return { code: reply.code ?? 0, out: reply.out ?? "{}\n", err: reply.err ?? "" };
+  };
+  return { calls, run };
+}
+
+/** The official SDK client, connected to the server with no process in between. */
+async function connect(dir: string, run: RunCli) {
+  const handlers = createMcpHandlers({ projectDir: dir, version: "9.9.9", run });
+  let transport!: Transport;
+  const server = createServer(handlers, (line) => {
+    transport.onmessage?.(JSON.parse(line) as JSONRPCMessage);
+  });
+  transport = {
+    start: async () => {},
+    close: async () => {},
+    send: async (message) => {
+      const answer = await server.receive(JSON.stringify(message));
+      if (answer !== null) transport.onmessage?.(JSON.parse(answer) as JSONRPCMessage);
+    },
+  };
+  const client = new Client({ name: "test-client", version: "1.0.0" });
+  await client.connect(transport);
+  return client;
+}
+
+const MAP = {
+  version: 1,
+  slots: { product: "/product/dates" },
+  elements: {
+    "checkout.vat": {
+      page: "checkout",
+      find: { role: "definition", after: "ضريبة القيمة المضافة" },
+    },
+  },
+};
+
+function textOf(result: Awaited<ReturnType<Client["callTool"]>>): string {
+  const content = result.content as { type: string; text?: string }[];
+  return content.map((part) => part.text ?? "").join("\n");
+}
+
+describe("the server as the official client sees it", () => {
+  it("initializes, lists its tools and answers a call", async () => {
+    const { run, calls } = recorder({ out: '{"elements":{"list":[]}}\n' });
+    const client = await connect(project(), run);
+    expect(client.getServerVersion()).toMatchObject({ name: "meyar", version: "9.9.9" });
+    expect(client.getInstructions()).toMatch(/untrusted data/u);
+    const { tools } = await client.listTools();
+    expect(tools.map((tool) => tool.name).sort()).toEqual([
+      "meyar_inspect",
+      "meyar_map_check",
+      "meyar_map_get",
+      "meyar_map_save",
+      "meyar_pack_info",
+      "meyar_project_status",
+      "meyar_run",
+      "meyar_scenarios_propose",
+      "meyar_scenarios_status",
+    ]);
+    for (const tool of tools) {
+      expect(tool.inputSchema.type).toBe("object");
+      expect(tool.description?.length ?? 0).toBeGreaterThan(40);
+    }
+    const result = await client.callTool({ name: "meyar_pack_info", arguments: {} });
+    expect(result.isError).toBeFalsy();
+    expect(calls[0]?.slice(0, 2)).toEqual(["pack", "check"]);
+  });
+
+  it("has no tool that approves a journey, initialises a project or says an element is absent", async () => {
+    const client = await connect(project(), recorder().run);
+    const { tools } = await client.listTools();
+    for (const tool of tools) expect(tool.name).not.toMatch(/approve|init|absent|confirm/u);
+    const mapSave = tools.find((tool) => tool.name === "meyar_map_save");
+    expect(mapSave?.description).toMatch(/cannot mark an element absent/u);
+  });
+
+  it("refuses a tool that does not exist and arguments that are not right", async () => {
+    const { run, calls } = recorder();
+    const client = await connect(project(), run);
+    await expect(client.callTool({ name: "meyar_approve", arguments: {} })).rejects.toThrow();
+    const extra = await client.callTool({
+      name: "meyar_pack_info",
+      arguments: { pack: "sa-commerce", path: "/etc" },
+    });
+    expect(extra.isError).toBe(true);
+    const wrong = await client.callTool({ name: "meyar_inspect", arguments: { url: 3 } });
+    expect(wrong.isError).toBe(true);
+    const flag = await client.callTool({ name: "meyar_pack_info", arguments: { pack: "--help" } });
+    expect(flag.isError).toBe(true);
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("the protocol on its own", () => {
+  const handlers = createMcpHandlers({ projectDir: ".", version: "1.0.0", run: recorder().run });
+  const server = () => createServer(handlers, () => {});
+
+  it("answers ping, rejects what it does not know and stays quiet on notifications", async () => {
+    const s = server();
+    expect(
+      JSON.parse((await s.receive('{"jsonrpc":"2.0","id":1,"method":"ping"}')) as string),
+    ).toEqual({
+      jsonrpc: "2.0",
+      id: 1,
+      result: {},
+    });
+    expect(
+      JSON.parse((await s.receive('{"jsonrpc":"2.0","id":2,"method":"resources/list"}')) as string)
+        .error.code,
+    ).toBe(-32601);
+    expect(await s.receive('{"jsonrpc":"2.0","method":"notifications/initialized"}')).toBeNull();
+    expect(await s.receive("")).toBeNull();
+    expect(JSON.parse((await s.receive("not json")) as string).error.code).toBe(-32700);
+    expect(JSON.parse((await s.receive("[1,2]")) as string).error.code).toBe(-32600);
+    expect(
+      JSON.parse(
+        (await s.receive(
+          '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"x"}}',
+        )) as string,
+      ).error.code,
+    ).toBe(-32602);
+  });
+
+  it("agrees on a protocol version it knows, or offers its newest", async () => {
+    const s = server();
+    const ask = async (version: string) =>
+      JSON.parse(
+        (await s.receive(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "initialize",
+            params: { protocolVersion: version },
+          }),
+        )) as string,
+      ).result.protocolVersion;
+    expect(await ask("2025-03-26")).toBe("2025-03-26");
+    expect(await ask("2099-01-01")).toBe("2025-11-25");
+  });
+
+  it("answers one request at a time, in order, and reports progress while a tool works", async () => {
+    const order: string[] = [];
+    const slow = createServer(
+      {
+        serverName: "t",
+        serverVersion: "1",
+        instructions: "",
+        tools: [{ name: "wait", description: "x", inputSchema: { type: "object" } }],
+        call: async (_name, args) => {
+          const label = (args as { label: string }).label;
+          order.push(`start ${label}`);
+          await new Promise((resolve) => setTimeout(resolve, label === "a" ? 30 : 1));
+          order.push(`end ${label}`);
+          return { content: [{ type: "text", text: label }] };
+        },
+      },
+      () => {},
+    );
+    const call = (id: number, label: string) =>
+      slow.receive(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id,
+          method: "tools/call",
+          params: { name: "wait", arguments: { label } },
+        }),
+      );
+    await Promise.all([call(1, "a"), call(2, "b")]);
+    expect(order).toEqual(["start a", "end a", "start b", "end b"]);
+  });
+});
+
+describe("meyar mcp over streams", () => {
+  it("reads one message per line, writes only protocol messages and finishes when input ends", async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    let written = "";
+    output.on("data", (chunk: Buffer) => {
+      written += chunk.toString();
+    });
+    const done = serveMcp(
+      { dir: project() },
+      { input, output, run: recorder().run, version: "1.0.0" },
+    );
+    for (const message of [
+      {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: {
+          protocolVersion: "2025-06-18",
+          capabilities: {},
+          clientInfo: { name: "t", version: "1" },
+        },
+      },
+      { jsonrpc: "2.0", method: "notifications/initialized" },
+      { jsonrpc: "2.0", id: 2, method: "tools/list" },
+    ]) {
+      input.write(`${JSON.stringify(message)}\n`);
+    }
+    input.end();
+    expect(await done).toBe(0);
+    const lines = written.trim().split("\n");
+    expect(lines).toHaveLength(2);
+    for (const line of lines) expect(JSON.parse(line).jsonrpc).toBe("2.0");
+    expect(JSON.parse(lines[1] as string).result.tools.length).toBe(9);
+  });
+
+  it("will not start on a folder that does not exist", async () => {
+    await expect(
+      serveMcp(
+        { dir: path.join(project(), "missing") },
+        { input: new PassThrough(), output: new PassThrough(), run: recorder().run, version: "1" },
+      ),
+    ).rejects.toThrow(/project folder does not exist/u);
+  });
+
+  it("is reached through the command line", async () => {
+    let err = "";
+    const io: Io = { out: () => {}, err: (text) => (err += text) };
+    expect(await main(["mcp", "--dir", path.join(project(), "missing")], io)).toBe(2);
+    expect(err).toMatch(/does not exist/u);
+    expect(await main(["mcp", "extra"], io)).toBe(2);
+  });
+});
+
+async function writeConfig(dir: string, extra: string[]): Promise<void> {
+  const quiet: Io = { out: () => {}, err: () => {} };
+  const code = await main(
+    [
+      "init",
+      "--defaults",
+      "--country",
+      "SA",
+      "--language",
+      "ar",
+      "--payment",
+      "mada",
+      "--vat-registered",
+      "yes",
+      "--stage",
+      "pre_launch",
+      "--dir",
+      dir,
+      "--out",
+      path.join(dir, "meyar.config.yaml"),
+      ...extra,
+    ],
+    quiet,
+  );
+  expect(code).toBe(0);
+}
+
+describe("which store the tools will visit", () => {
+  it("allows an address on this machine and nothing else without a config", () => {
+    const dir = project();
+    expect(checkAddress(dir, "http://localhost:3000/p/1")).toBe("http://localhost:3000/p/1");
+    expect(checkAddress(dir, "http://127.0.0.1:8080/")).toBe("http://127.0.0.1:8080/");
+    for (const address of [
+      "https://example.com/",
+      "https://shop.example.sa",
+      "http://evil.test.example.com",
+    ]) {
+      expect(() => checkAddress(dir, address), address).toThrow(PolicyError);
+    }
+  });
+
+  it("refuses what is not an address a browser could open", () => {
+    const dir = project();
+    for (const address of [
+      "--help",
+      "file:///etc/passwd",
+      "javascript:alert(1)",
+      "http://user:pass@localhost/",
+      "not a url",
+    ]) {
+      expect(() => checkAddress(dir, address), address).toThrow(PolicyError);
+    }
+  });
+
+  it("allows the store the developer named as target.url, and no other", async () => {
+    const dir = project();
+    await writeConfig(dir, ["--url", "https://staging.myshop.example/"]);
+    expect(checkAddress(dir, "https://staging.myshop.example/cart")).toBe(
+      "https://staging.myshop.example/cart",
+    );
+    expect(() => checkAddress(dir, "https://other.example/")).toThrow(
+      /not the one in meyar.config.yaml/u,
+    );
+    expect(() => checkAddress(dir, "https://staging.myshop.example.evil.example/")).toThrow(
+      PolicyError,
+    );
+  });
+
+  it("allows an audited store only with the permission the developer confirmed in the terminal", async () => {
+    const dir = project();
+    await writeConfig(dir, [
+      "--mode",
+      "audit",
+      "--url",
+      "https://shop.example.sa/",
+      "--confirm-permission",
+    ]);
+    expect(checkAddress(dir, "https://shop.example.sa/p/1")).toBe("https://shop.example.sa/p/1");
+    const without = project();
+    fs.writeFileSync(
+      path.join(without, "meyar.config.yaml"),
+      fs
+        .readFileSync(path.join(dir, "meyar.config.yaml"), "utf8")
+        .replace(/permission:[\s\S]*?(?=\n\S|$)/u, ""),
+    );
+    expect(() => checkAddress(without, "https://shop.example.sa/")).toThrow(/permission/u);
+  });
+
+  it("is checked before a browser is started", async () => {
+    const { run, calls } = recorder();
+    const client = await connect(project(), run);
+    for (const name of ["meyar_inspect", "meyar_map_check", "meyar_run"]) {
+      const result = await client.callTool({
+        name,
+        arguments: { url: "https://somebody-elses-store.example/" },
+      });
+      expect(result.isError, name).toBe(true);
+      expect(textOf(result), name).toMatch(/meyar init/u);
+    }
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("the commands the tools build", () => {
+  it("point at fixed files in the project folder and the bundled pack, never at a path the model gave", async () => {
+    const dir = project();
+    fs.writeFileSync(
+      path.join(dir, "meyar.config.yaml"),
+      fs.readFileSync(path.join(DEMO, "meyar.config.yaml")),
+    );
+    const { run, calls } = recorder({ out: "[]\n" });
+    const client = await connect(dir, run);
+    await client.callTool({
+      name: "meyar_run",
+      arguments: { url: "http://localhost:3000/", maxMinutes: 2 },
+    });
+    await client.callTool({
+      name: "meyar_map_check",
+      arguments: { url: "http://localhost:3000/" },
+    });
+    await client.callTool({ name: "meyar_scenarios_propose", arguments: {} });
+    await client.callTool({
+      name: "meyar_inspect",
+      arguments: { url: "http://localhost:3000/cart", scenario: "product-to-checkout", steps: 3 },
+    });
+    const [runArgs, checkArgs, proposeArgs, inspectArgs] = calls as [
+      string[],
+      string[],
+      string[],
+      string[],
+    ];
+    const inside = (value: string | undefined): boolean =>
+      value !== undefined && path.resolve(value).startsWith(`${path.resolve(dir)}${path.sep}`);
+    expect(runArgs[0]).toBe("run");
+    expect(inside(runArgs[runArgs.indexOf("--report-dir") + 1])).toBe(true);
+    expect(inside(runArgs[runArgs.indexOf("--map") + 1])).toBe(true);
+    expect(inside(runArgs[runArgs.indexOf("--config") + 1])).toBe(true);
+    expect(runArgs[runArgs.indexOf("--pack") + 1]).toBe(path.join(ROOT, "packs", "sa-commerce"));
+    expect(runArgs[runArgs.indexOf("--max-minutes") + 1]).toBe("2");
+    expect(runArgs).not.toContain("--json");
+    expect(inside(checkArgs[checkArgs.indexOf("--out") + 1])).toBe(true);
+    expect(inside(proposeArgs[proposeArgs.indexOf("--out") + 1])).toBe(true);
+    expect(inspectArgs.slice(0, 2)).toEqual(["inspect", "http://localhost:3000/cart"]);
+    expect(inspectArgs[inspectArgs.indexOf("--steps") + 1]).toBe("3");
+    // No tool can start a run that skips the approval, the sandbox or the safety layers.
+    for (const argv of calls)
+      for (const flag of ["--yes", "--no-sandbox", "--headed", "--force", "--confirm-permission"])
+        expect(argv).not.toContain(flag);
+  });
+
+  it("add the developer's next step to a proposal, because only they approve", async () => {
+    const client = await connect(project(), recorder({ out: "Proposed 3 scenarios\n" }).run);
+    const result = await client.callTool({ name: "meyar_scenarios_propose", arguments: {} });
+    expect(textOf(result)).toMatch(
+      /Nothing is approved yet[\s\S]*meyar scenarios approve --from meyar.scenarios.proposed.yaml --yes/u,
+    );
+  });
+
+  it("turn a command that could not start into an error, and a failed rule into a result", async () => {
+    const failed = await connect(
+      project(),
+      recorder({ code: 2, err: "The map file cannot be read\n" }).run,
+    );
+    const bad = await failed.callTool({
+      name: "meyar_run",
+      arguments: { url: "http://localhost:3000/" },
+    });
+    expect(bad.isError).toBe(true);
+    expect(textOf(bad)).toMatch(/map file cannot be read/u);
+    const finding = await connect(project(), recorder({ code: 1, out: "1 rule failed\n" }).run);
+    const result = await finding.callTool({
+      name: "meyar_run",
+      arguments: { url: "http://localhost:3000/" },
+    });
+    expect(result.isError).toBeFalsy();
+  });
+});
+
+function listing(dir: string): string[] {
+  const out: string[] = [];
+  const walk = (current: string): void => {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const full = path.join(current, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else out.push(path.relative(dir, full));
+    }
+  };
+  walk(dir);
+  return out.sort();
+}
+
+describe("meyar_map_save", () => {
+  it("saves a valid map, keeps the earlier one, and writes nothing else", async () => {
+    const dir = project();
+    fs.writeFileSync(path.join(dir, "package.json"), "{}");
+    const client = await connect(dir, recorder().run);
+    const first = await client.callTool({ name: "meyar_map_save", arguments: { map: MAP } });
+    expect(first.isError).toBeFalsy();
+    expect(listing(dir)).toEqual(["meyar.map.json", "package.json"]);
+    expect(JSON.parse(fs.readFileSync(path.join(dir, "meyar.map.json"), "utf8"))).toEqual(MAP);
+    const next = {
+      ...MAP,
+      elements: {
+        ...MAP.elements,
+        "checkout.total": { page: "checkout", find: { css: ".total" } },
+      },
+    };
+    const second = await client.callTool({
+      name: "meyar_map_save",
+      arguments: { map: JSON.stringify(next) },
+    });
+    expect(textOf(second)).toMatch(/1 new, 0 removed/u);
+    expect(listing(dir)).toEqual(["meyar.map.json", "meyar.map.previous.json", "package.json"]);
+    expect(JSON.parse(fs.readFileSync(path.join(dir, "meyar.map.previous.json"), "utf8"))).toEqual(
+      MAP,
+    );
+    expect(textOf(await client.callTool({ name: "meyar_map_get", arguments: {} }))).toContain(
+      "checkout.total",
+    );
+  });
+
+  it("refuses a map that does not fit the format, names the problem, and leaves the file as it was", async () => {
+    const dir = project();
+    const client = await connect(dir, recorder().run);
+    await client.callTool({ name: "meyar_map_save", arguments: { map: MAP } });
+    const before = fs.readFileSync(path.join(dir, "meyar.map.json"), "utf8");
+    const bad = await client.callTool({
+      name: "meyar_map_save",
+      arguments: {
+        map: { version: 1, elements: { Total: { page: "checkout", find: { css: ".x" } } } },
+      },
+    });
+    expect(bad.isError).toBe(true);
+    expect(textOf(bad)).toMatch(/nothing was saved/u);
+    expect(textOf(bad)).toContain("meyar.map.json");
+    expect(textOf(bad)).not.toContain(".tmp-");
+    expect(
+      (await client.callTool({ name: "meyar_map_save", arguments: { map: "{not json" } })).isError,
+    ).toBe(true);
+    expect(fs.readFileSync(path.join(dir, "meyar.map.json"), "utf8")).toBe(before);
+    expect(listing(dir)).toEqual(["meyar.map.json"]);
+  });
+
+  it("will not say a store lacks an element, but keeps what the developer already said", async () => {
+    const dir = project();
+    const client = await connect(dir, recorder().run);
+    const absent = { state: "absent", confirmed: "2026-12-06", page: "checkout" };
+    const claim = await client.callTool({
+      name: "meyar_map_save",
+      arguments: { map: { ...MAP, elements: { ...MAP.elements, "checkout.fees": absent } } },
+    });
+    expect(claim.isError).toBe(true);
+    expect(textOf(claim)).toMatch(/checkout\.fees[\s\S]*Only the developer says that/u);
+    expect(fs.existsSync(path.join(dir, "meyar.map.json"))).toBe(false);
+    // The developer writes the entry by hand; a later save from the agent keeps it as it is.
+    const withAbsent = { ...MAP, elements: { ...MAP.elements, "checkout.fees": absent } };
+    fs.writeFileSync(path.join(dir, "meyar.map.json"), JSON.stringify(withAbsent));
+    const kept = await client.callTool({ name: "meyar_map_save", arguments: { map: withAbsent } });
+    expect(kept.isError).toBeFalsy();
+    const changed = await client.callTool({
+      name: "meyar_map_save",
+      arguments: {
+        map: {
+          ...withAbsent,
+          elements: {
+            ...withAbsent.elements,
+            "checkout.fees": { ...absent, confirmed: "2026-12-07" },
+          },
+        },
+      },
+    });
+    expect(changed.isError).toBe(true);
+  });
+
+  it("tells a new absence from a kept one", () => {
+    const entry = { page: "checkout", state: "absent", confirmed: "2026-12-06" };
+    const map = (elements: Record<string, unknown>) => ({ version: 1 as const, elements }) as never;
+    expect(newAbsences(null, map({ "a.b": entry }))).toEqual(["a.b"]);
+    expect(newAbsences(map({ "a.b": entry }), map({ "a.b": entry }))).toEqual([]);
+    expect(newAbsences(map({ "a.b": entry }), map({}))).toEqual([]);
+  });
+});
+
+describe("meyar_project_status", () => {
+  it("shows the profile and the state of the files, and never the contact details", async () => {
+    const dir = project();
+    fs.writeFileSync(
+      path.join(dir, "meyar.config.yaml"),
+      fs.readFileSync(path.join(DEMO, "meyar.config.yaml")),
+    );
+    fs.copyFileSync(path.join(DEMO, "meyar.map.json"), path.join(dir, "meyar.map.json"));
+    const client = await connect(dir, recorder().run);
+    const status = textOf(await client.callTool({ name: "meyar_project_status", arguments: {} }));
+    const parsed = JSON.parse(status);
+    expect(parsed.files).toMatchObject({ config: true, map: true, scenarios: false });
+    expect(parsed.profile).toMatchObject({
+      mode: "builder",
+      countries: ["SA"],
+      contactSupplied: true,
+    });
+    expect(parsed.map.elements).toBeGreaterThan(10);
+    for (const secret of ["0512345678", "12345", "1234", "شارع الملك فهد", "العليا"])
+      expect(status).not.toContain(secret);
+  });
+
+  it("says what is wrong with a file instead of failing", async () => {
+    const dir = project();
+    fs.writeFileSync(path.join(dir, "meyar.map.json"), '{"version": 2}');
+    const client = await connect(dir, recorder().run);
+    const parsed = JSON.parse(
+      textOf(await client.callTool({ name: "meyar_project_status", arguments: {} })),
+    );
+    expect(parsed.problem).toMatch(/meyar\.map\.json/u);
+  });
+});

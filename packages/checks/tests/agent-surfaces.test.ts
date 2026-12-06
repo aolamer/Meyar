@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { HELP_TEXT } from "../src/cli/args.js";
+import { createMcpHandlers } from "../src/mcp/tools.js";
 import { ELEMENT_TYPES, MEASURES } from "../src/measure.js";
 import { REASON_TEXT } from "../src/report/text.js";
 import { ALL_VERBS, AVAILABLE_VERBS } from "../src/run/scenario.js";
@@ -180,6 +181,67 @@ describe("the paste-mode files", () => {
       expect(text, file).toMatch(/approv/u);
       expect(text, file).toMatch(/absent/u);
       expect(text, file).toMatch(/never claim/u);
+    }
+  });
+});
+
+describe("the Claude Desktop extension", () => {
+  const manifest = json(ROOT, "mcpb", "manifest.json") as {
+    version: string;
+    name: string;
+    license: string;
+    long_description: string;
+    tools: { name: string; description: string }[];
+    server: { type: string; entry_point: string; mcp_config: { command: string; args: string[] } };
+    user_config: Record<string, { type: string; required?: boolean }>;
+    compatibility: { runtimes: { node: string } };
+  };
+
+  it("is the same version as the package, and the same licence", () => {
+    expect(manifest.version).toBe(PACKAGE_VERSION);
+    expect(manifest.license).toBe("MIT");
+    expect(fs.existsSync(path.join(ROOT, "mcpb", "icon.png"))).toBe(true);
+  });
+
+  it("lists exactly the tools the server serves, with the wording the server gives them", () => {
+    const handlers = createMcpHandlers({
+      projectDir: ".",
+      version: PACKAGE_VERSION,
+      run: async () => ({ code: 0, out: "", err: "" }),
+    });
+    expect(manifest.tools.map((tool) => tool.name).sort()).toEqual(
+      handlers.tools.map((tool) => tool.name).sort(),
+    );
+    for (const tool of manifest.tools) {
+      const served = handlers.tools.find((candidate) => candidate.name === tool.name);
+      expect(served?.description.length).toBeGreaterThan(tool.description.length - 1);
+    }
+  });
+
+  it("starts the packaged command with the folder the developer chose, and needs the Node the package needs", () => {
+    const { command, args } = manifest.server.mcp_config;
+    expect(manifest.server.type).toBe("node");
+    expect(command).toBe("node");
+    expect(args).toEqual([
+      `\${__dirname}/${manifest.server.entry_point}`,
+      "mcp",
+      "--dir",
+      `\${user_config.project_dir}`,
+    ]);
+    expect(manifest.user_config.project_dir).toMatchObject({ type: "directory", required: true });
+    const engines = (json(ROOT, "package.json") as { engines: { node: string } }).engines.node;
+    expect(manifest.compatibility.runtimes.node.replace(/\.0$/u, "")).toBe(engines);
+  });
+
+  it("tells the developer about the one thing the bundle cannot carry, and about the permission", () => {
+    expect(manifest.long_description).toContain("npx playwright install chromium");
+    expect(manifest.long_description).toMatch(/never pays or places an order/u);
+    expect(manifest.long_description).toMatch(/meyar init/u);
+    for (const text of [
+      manifest.long_description,
+      ...manifest.tools.map((tool) => tool.description),
+    ]) {
+      expect(text).not.toMatch(/approve[sd]? (it|them|for you)/iu);
     }
   });
 });

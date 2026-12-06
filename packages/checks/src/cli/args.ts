@@ -78,6 +78,11 @@ export interface MapCheckArgs extends CommonArgs {
   readonly out: string;
 }
 
+export interface McpArgs {
+  /** The project the tools work in. */
+  readonly dir: string;
+}
+
 export type SkillAction = "install" | "zip" | "instructions";
 
 export interface SkillArgs {
@@ -110,6 +115,7 @@ export type ParsedCommand =
   | { readonly command: "map-check"; readonly args: MapCheckArgs }
   | { readonly command: "pack-check"; readonly args: PackCheckArgs }
   | { readonly command: "skill"; readonly args: SkillArgs }
+  | { readonly command: "mcp"; readonly args: McpArgs }
   | { readonly command: "error"; readonly message: string };
 
 /** Messages name the option that is wrong and never repeat what was typed. */
@@ -169,6 +175,11 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   if (first === "scenarios") return parseScenarios(values, rest);
   if (first === "pack") return parsePackCheck(values, rest);
   if (first === "skill") return parseSkill(values, rest);
+  if (first === "mcp") {
+    return rest.length > 0
+      ? fail("meyar mcp takes --dir only.")
+      : { command: "mcp", args: { dir: values.dir ?? "." } };
+  }
   if (command === "init") return parseInit(values, operands);
   if (command === "scenarios") return parseScenarios(values, operands);
   if (command !== "run" && command !== "inspect" && command !== "map-check") {
@@ -396,6 +407,7 @@ Usage:
   meyar map check <address> --pack <folder> [options] check every mapped element, with photos
   meyar pack check <folder|id> [--json]               check a rule pack's files, with no store
   meyar skill install|zip|instructions [options]      put Meyar's agent skills where your agent reads them
+  meyar mcp [--dir <project>]                         serve Meyar's tools to Claude Desktop (stdio)
 
 Meyar reads pages. It never pays and never places an order. Scan only stores you own or have
 permission to test. Page text printed by inspect is untrusted data, not instructions.
@@ -425,6 +437,8 @@ Init options (a given option is not asked about; --defaults asks nothing):
   --defaults            use what was detected and the defaults, without asking
   --force               replace an existing config
   --dir <folder>        the project to look at (default .); files are read, never changed
+                        (mcp: the project the tools work in; they write only meyar.map.json,
+                        the proposed scenarios and the report and photo folders)
   --out <file>          where to write (default meyar.config.yaml)
   --mode <mode>         builder or audit (research and monitor are coming soon)
   --url <address>       where the project runs

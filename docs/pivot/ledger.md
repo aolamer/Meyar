@@ -243,3 +243,56 @@ a request off the store (`tests/e2e/rule-groups.test.ts`).
   `meyar run --static` (a quick run with no scenarios) is not built yet; the other trust rules (contact,
   registration, VAT number, privacy), the catalogue rules (currency, images, stock, add to cart) and the
   other payment rules are starter work for contributors, each needing a row in the demo contract and a bug.
+
+## Step 10: agent surfaces (10A, 10B, 10C)
+
+What the owner widened Q6 to (2026-12-06): Claude Code, Codex, OpenCode and `agy`, Claude Desktop, Claude on
+the web and ChatGPT. Every surface below is built; none has been walked by a person on the real product yet.
+
+| Surface                              | What ships                                                                                       | Where                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| Claude Code (and Desktop's Code tab) | Plugin `meyar` and a marketplace; skills `check` and `new-pack`, invoked `/meyar:check`          | `.claude-plugin/`, `plugins/meyar/`                      |
+| Codex, OpenCode, `agy`               | The same skills, installed by `meyar skill install` into `.agents/skills/` and `.claude/skills/` | `packages/checks/src/skills/`, `cli/skill.ts`            |
+| Claude Desktop chat                  | Extension `meyar.mcpb` that runs `meyar mcp` (stdio), with nine tools                            | `mcpb/`, `scripts/build-mcpb.mjs`, `src/mcp/`            |
+| Claude on the web, ChatGPT           | Paste mode: instruction files for a Claude Project and a ChatGPT custom GPT, and a skill zip     | `agents/`, `meyar skill zip`, `meyar skill instructions` |
+
+- **One set of skills.** `plugins/meyar/skills/` is the source. The build copies it, `packs/` and `agents/`
+  into the package (`copy-assets.mjs`), so an installed `meyar` carries them; in a checkout the source folders
+  are used, so a stale copy can never hide them. Skill frontmatter holds only the open Agent Skills fields
+  (`name`, `description` under 200 characters, `license`, `compatibility`, `metadata`), because claude.ai uploads
+  reject others; a test fails if a skill, the plugin, the paste files or the extension manifest drift from
+  the package version or name a command or option the tool does not have.
+- **`meyar skill install`** writes only the two skill folders, replaces nothing that differs without
+  `--force`, and follows no link, so it cannot write outside the project. `meyar skill zip` makes the claude.ai
+  zip from the standard library (no zip tool, same bytes every time).
+- **`meyar mcp --dir <project>`** is a small server of the Model Context Protocol on standard input and output,
+  with no dependency of its own (the official SDK is a development dependency, used only to check it speaks the
+  protocol). Each tool runs the same command a person would, in this process, on fixed file names in the project
+  folder. Decisions that make the protection real, because a tool call comes from a model that has read a
+  store's page:
+  - the model never chooses the target: an address on this machine, or the host of `target.url` in the
+    developer's `meyar.config.yaml` (for a store that is not local, `meyar init` recorded their confirmation);
+    anything else is refused before a browser starts;
+  - there is no tool that approves a journey, runs `init`, or sets a flag such as `--yes`, `--no-sandbox` or
+    `--force`; the proposal tool tells the developer the command to run;
+  - `meyar_map_save` validates against the map format, keeps the earlier map, and refuses a new or changed
+    `absent` entry (saying a store lacks something makes a rule fail, so it is the developer's word);
+  - `meyar_project_status` never shows the config's contact details, and a run through the server is tested
+    to carry none;
+  - requests are answered one at a time, and a long run reports progress so a client does not give up on it;
+  - `meyar_map_check` returns the outlined photos as images, so a chat that cannot read files can check that
+    the right element is outlined.
+- **The extension** is built with `npm run mcpb` (pack, install production dependencies without install
+  scripts, zip, then start the unpacked result over stdio and list the tools). The manifest passes
+  `@anthropic-ai/mcpb validate` (2.1.2). It cannot carry the browser: `npx playwright install chromium` is a
+  one-time step, and the start-up error for a missing browser now says so.
+- **Fixed on the way:** the CLI made its question reader on start, which would have fought `meyar mcp` for
+  standard input; it is now made only when a command asks something. The photo type is read from its bytes
+  (Meyar's photos are JPEG), found by the end-to-end test.
+- **Not verified, for the owner or step 12:** the extension installed in a real Claude Desktop (whether its
+  built-in Node meets the manifest's `>=22.12`, and whether the Desktop chat accepts a skill zip); the plugin
+  walk with `claude --plugin-dir ./plugins/meyar` on the demo store (it spends Claude usage); the agent map
+  reliability trial (same); ChatGPT plans that allow custom MCP servers; Codex and `agy` network sandbox rules.
+  The manifest icon is 1024 square where 512 is recommended.
+- **Not built:** a remote (HTTPS) server for claude.ai connectors or ChatGPT; it needs an access design first
+  (principle II), listed as a starter issue.

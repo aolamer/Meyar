@@ -39,7 +39,8 @@ const SANDBOX_UNAVAILABLE =
   "--init --ipc=host and --security-opt seccomp=docker/seccomp_profile.json (research.md R8), " +
   "or pass sandbox:false (--no-sandbox) explicitly. The browser is never restarted without the sandbox.";
 
-const BROWSER_UNAVAILABLE = "The browser failed to start, so no page was visited.";
+const BROWSER_UNAVAILABLE =
+  "The browser failed to start, so no page was visited. If Chromium is not installed yet, run this once in a terminal: npx playwright install chromium";
 
 const SAFETY_INSTALL_UNAVAILABLE =
   "The browser safety layers could not be installed, so no page was visited.";
