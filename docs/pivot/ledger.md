@@ -378,10 +378,12 @@ package is not on npm.
    process is in. Fixed in `745adc1`: the test reads the folder first and asserts `serveMcp` leaves it where it
    found it, so the mistake now fails on Linux too. The run for `562636b` (47637807271) is green on all four jobs:
    typecheck, lint and tests on Ubuntu and on Windows, and the Claude Desktop extension on both. The Windows paths
-   of `scripts/build-mcpb.mjs`, the symlink tests and the end-to-end tests now run on a real runner. Still open:
-   GitHub warns that `actions/checkout@v4` and `actions/setup-node@v4` run on Node 20, which is deprecated; newer
-   major versions would silence it. GitHub does not serve job logs without admin rights, so per-OS test counts
-   were not read.
+   of `scripts/build-mcpb.mjs`, the symlink tests and the end-to-end tests now run on a real runner. GitHub warned
+   that `actions/checkout@v4` and `actions/setup-node@v4` run on Node 20, which is deprecated; both moved to v5 in
+   `be638d8`, and that run (47641785317) is green on all four jobs with no annotations left. One leftover:
+   `examples/ci/github-actions.yml`, which this repository's CI does not run, still uses
+   `actions/upload-artifact@v4`. GitHub does not serve job logs without admin rights, so per-OS test counts were
+   not read.
 3. Publish `meyar@0.1.0` to npm (the name returned 404 on 2026-12-06 and is not reserved). Run `npm run mcpb`
    and attach `meyar.mcpb` to a release.
 4. Walk the plugin: `claude --plugin-dir ./plugins/meyar` on the demo store (spends Claude usage), and the agent
