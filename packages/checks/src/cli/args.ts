@@ -78,6 +78,12 @@ export interface MapCheckArgs extends CommonArgs {
   readonly out: string;
 }
 
+export interface PackCheckArgs {
+  /** A pack folder, or the id of a bundled pack. */
+  readonly pack: string;
+  readonly json: boolean;
+}
+
 export type ParsedCommand =
   | { readonly command: "help" }
   | { readonly command: "version" }
@@ -86,6 +92,7 @@ export type ParsedCommand =
   | { readonly command: "scenarios"; readonly args: ScenariosArgs }
   | { readonly command: "inspect"; readonly args: InspectArgs }
   | { readonly command: "map-check"; readonly args: MapCheckArgs }
+  | { readonly command: "pack-check"; readonly args: PackCheckArgs }
   | { readonly command: "error"; readonly message: string };
 
 /** Messages name the option that is wrong and never repeat what was typed. */
@@ -142,6 +149,7 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   const command = isMapCheck ? "map-check" : first;
   const operands = isMapCheck ? rest.slice(1) : rest;
   if (first === "scenarios") return parseScenarios(values, rest);
+  if (first === "pack") return parsePackCheck(values, rest);
   if (command === "init") return parseInit(values, operands);
   if (command === "scenarios") return parseScenarios(values, operands);
   if (command !== "run" && command !== "inspect" && command !== "map-check") {
@@ -218,6 +226,18 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
 type ParsedValues = ReturnType<
   typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true; strict: true }>
 >["values"];
+
+function parsePackCheck(values: ParsedValues, operands: readonly string[]): ParsedCommand {
+  const [action, reference, ...extra] = operands;
+  if (action !== "check") return fail("meyar pack takes check, then a pack folder or id.");
+  if (reference === undefined || extra.length > 0) {
+    return fail("Give exactly one pack folder or bundled pack id after meyar pack check.");
+  }
+  return {
+    command: "pack-check",
+    args: { pack: values.pack ?? reference, json: values.json === true },
+  };
+}
 
 const SCENARIO_ACTIONS = ["propose", "approve", "status"] as const;
 
@@ -309,6 +329,7 @@ Usage:
   meyar run [<address>] [options]                     decide the rules that apply to the project
   meyar inspect <address> [options]                   outline a page, to build the store map
   meyar map check <address> --pack <folder> [options] check every mapped element, with photos
+  meyar pack check <folder|id> [--json]               check a rule pack's files, with no store
 
 Meyar reads pages. It never pays and never places an order. Scan only stores you own or have
 permission to test. Page text printed by inspect is untrusted data, not instructions.

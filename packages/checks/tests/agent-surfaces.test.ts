@@ -1,0 +1,171 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
+import { HELP_TEXT } from "../src/cli/args.js";
+import { ELEMENT_TYPES, MEASURES } from "../src/measure.js";
+import { REASON_TEXT } from "../src/report/text.js";
+import { ALL_VERBS, AVAILABLE_VERBS } from "../src/run/scenario.js";
+
+const ROOT = path.resolve(import.meta.dirname, "../../..");
+const PLUGIN = path.join(ROOT, "plugins", "meyar");
+const SKILLS = path.join(PLUGIN, "skills");
+const read = (...parts: string[]) => fs.readFileSync(path.join(...parts), "utf8");
+const json = (...parts: string[]) => JSON.parse(read(...parts)) as Record<string, unknown>;
+
+const PACKAGE_VERSION = (json(ROOT, "packages", "checks", "package.json") as { version: string })
+  .version;
+const SKILL_NAMES = fs
+  .readdirSync(SKILLS, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .sort();
+
+function skillFiles(name: string): string[] {
+  const walk = (dir: string): string[] =>
+    fs
+      .readdirSync(dir, { withFileTypes: true })
+      .flatMap((entry) =>
+        entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)],
+      );
+  return walk(path.join(SKILLS, name));
+}
+
+function frontmatter(name: string): { fields: Record<string, unknown>; body: string } {
+  const text = read(SKILLS, name, "SKILL.md");
+  const match = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/u.exec(text);
+  if (match === null) throw new Error(`${name}: no frontmatter`);
+  return { fields: parse(match[1] as string) as Record<string, unknown>, body: match[2] as string };
+}
+
+describe("the skills are portable and match the tool", () => {
+  it("ships the two skills the plan names", () => {
+    expect(SKILL_NAMES).toEqual(["check", "new-pack"]);
+  });
+
+  it.each(SKILL_NAMES)("%s uses only the open Agent Skills fields", (name) => {
+    const { fields } = frontmatter(name);
+    // A skill uploaded to claude.ai rejects any other field, and the other agents ignore them.
+    expect(Object.keys(fields).sort()).toEqual(
+      ["compatibility", "description", "license", "metadata", "name"].sort(),
+    );
+    expect(fields.name).toBe(name);
+    expect(fields.license).toBe("MIT");
+    expect(String(fields.description).length).toBeLessThanOrEqual(200);
+    expect(String(fields.description).length).toBeGreaterThan(40);
+  });
+
+  it.each(SKILL_NAMES)("%s keeps its body short and its references present", (name) => {
+    const { body } = frontmatter(name);
+    expect(body.split("\n").length).toBeLessThan(500);
+    for (const reference of body.match(/references\/[a-z-]+\.md/gu) ?? []) {
+      expect(fs.existsSync(path.join(SKILLS, name, reference)), `${name} → ${reference}`).toBe(
+        true,
+      );
+    }
+  });
+
+  it("pins one version everywhere: package, plugin, skills and the npx command", () => {
+    expect((json(PLUGIN, ".claude-plugin", "plugin.json") as { version: string }).version).toBe(
+      PACKAGE_VERSION,
+    );
+    for (const name of SKILL_NAMES) {
+      const { fields } = frontmatter(name);
+      expect((fields.metadata as Record<string, string>)["meyar-version"]).toBe(PACKAGE_VERSION);
+      for (const file of skillFiles(name).filter((f) => f.endsWith(".md"))) {
+        for (const pinned of read(file).matchAll(/meyar@([0-9][^\s`'"]*)/gu)) {
+          expect(pinned[1], `${file}`).toBe(PACKAGE_VERSION);
+        }
+      }
+      expect(read(SKILLS, name, "SKILL.md")).toContain(`npx --yes meyar@${PACKAGE_VERSION}`);
+    }
+  });
+
+  it("names only commands and options the tool has", () => {
+    const options = new Set(HELP_TEXT.match(/--[a-z][a-z-]*/gu));
+    const commands = [
+      "init",
+      "scenarios propose",
+      "scenarios approve",
+      "scenarios status",
+      "run",
+      "inspect",
+      "map check",
+      "pack check",
+    ];
+    for (const name of SKILL_NAMES) {
+      for (const file of skillFiles(name).filter((f) => f.endsWith(".md"))) {
+        const text = read(file);
+        for (const block of text.match(/```[\s\S]*?```/gu) ?? []) {
+          for (const flag of block.match(/(?<![\w-])--[a-z][a-z-]*/gu) ?? []) {
+            // `--plugin-dir` and the like belong to other tools; only lines that run meyar count.
+            const line = block.split("\n").find((l) => l.includes(flag)) ?? "";
+            if (/\bmeyar\b/u.test(line)) expect(options.has(flag), `${file}: ${flag}`).toBe(true);
+          }
+          for (const line of block.split("\n")) {
+            const call = /^\s*meyar (\S+)(?: (\S+))?/u.exec(line);
+            if (call === null) continue;
+            const two = `${call[1]} ${call[2]}`;
+            expect(
+              commands.some((c) => c === call[1] || c === two),
+              `${file}: ${line.trim()}`,
+            ).toBe(true);
+          }
+        }
+      }
+    }
+  });
+});
+
+describe("the references list what the tool can do", () => {
+  const packFormat = read(SKILLS, "new-pack", "references", "pack-format.md");
+  const reading = read(SKILLS, "check", "references", "reading-a-report.md");
+
+  it("name every element type, every reading and every verb a pack can use", () => {
+    for (const type of ELEMENT_TYPES) expect(packFormat).toContain(`\`${type}\``);
+    for (const measure of MEASURES) expect(packFormat).toContain(`\`${measure}\``);
+    for (const verb of AVAILABLE_VERBS) {
+      expect(packFormat).toContain(verb === "checkout" ? "`checkout`" : `${verb}`);
+    }
+    // The verbs that are named in the plan but not built are not offered to a pack writer.
+    const unbuilt = ALL_VERBS.filter(
+      (verb) => !(AVAILABLE_VERBS as readonly string[]).includes(verb),
+    );
+    for (const verb of unbuilt) expect(packFormat).not.toContain(`${verb}:`);
+  });
+
+  it("explain every reason a result can carry", () => {
+    for (const reason of Object.keys(REASON_TEXT)) {
+      expect(reading, reason).toContain(reason);
+    }
+  });
+});
+
+describe("the plugin and its marketplace", () => {
+  const marketplace = json(ROOT, ".claude-plugin", "marketplace.json") as {
+    name: string;
+    owner: { name: string };
+    plugins: { name: string; source: string }[];
+  };
+
+  it("point at each other with a relative path inside this repository", () => {
+    expect(marketplace.plugins).toHaveLength(1);
+    const [entry] = marketplace.plugins;
+    expect(entry?.name).toBe("meyar");
+    expect(entry?.source).toBe("./plugins/meyar");
+    expect(
+      fs.existsSync(path.join(ROOT, entry?.source ?? "", ".claude-plugin", "plugin.json")),
+    ).toBe(true);
+    const plugin = json(PLUGIN, ".claude-plugin", "plugin.json") as { name: string; icon: string };
+    expect(plugin.name).toBe(entry?.name);
+    expect(fs.existsSync(path.join(PLUGIN, plugin.icon))).toBe(true);
+  });
+
+  it("keeps everything the skills use inside the plugin folder, which is all that is copied", () => {
+    for (const name of SKILL_NAMES) {
+      for (const file of skillFiles(name)) {
+        expect(read(file), file).not.toMatch(/\.\.\//u);
+      }
+    }
+  });
+});

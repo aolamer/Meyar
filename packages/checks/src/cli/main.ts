@@ -25,6 +25,7 @@ import {
 } from "./args.js";
 import { formatMapCheck, formatReport } from "./format.js";
 import type { Io } from "./io.js";
+import { packCheck } from "./pack.js";
 import { resolveRun } from "./resolve.js";
 import { runScenarios } from "./scenarios.js";
 
@@ -145,6 +146,7 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
     if (command.command === "map-check") return await mapCheck(command.args, io);
     if (command.command === "init") return await init(command.args, io);
     if (command.command === "scenarios") return await runScenarios(command.args, io);
+    if (command.command === "pack-check") return packCheck(command.args, io);
     const { args } = command;
     const { url, pack, profile, config } = resolveRun(args);
     const map = loadMap(path.resolve(args.map));

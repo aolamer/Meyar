@@ -1,0 +1,15 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "meyar",
+  "owner": { "name": "Meyar contributors" },
+  "description": "Deterministic QA checks for web projects built with AI coding tools, starting with Saudi e-commerce.",
+  "plugins": [
+    {
+      "name": "meyar",
+      "source": "./plugins/meyar",
+      "description": "Check a Saudi e-commerce store with Meyar's fixed rules, and add rules or country packs as YAML.",
+      "category": "testing",
+      "tags": ["qa", "testing", "e-commerce", "saudi", "arabic"]
+    }
+  ]
+}
