@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { Document, isMap, isSeq, parse, parseDocument, stringify } from "yaml";
 import { z } from "zod";
+import { loadRuleText } from "../pack/load.js";
+import type { ElementDefinition } from "../pack/schema.js";
 import { writeFileAtomic } from "../report/files.js";
 import { readProposalSummaries } from "../report/proposals-read.js";
 import {
@@ -13,6 +15,7 @@ import {
 } from "../run/scenario.js";
 import { cleanNote } from "./clean.js";
 import type { ProjectView } from "./project-view.js";
+import type { DefinedElement } from "./regress.js";
 import { MAX_JOURNEY_STEPS } from "./schema.js";
 
 /*
@@ -78,6 +81,7 @@ export type AcceptResult =
         | "unsupported_kind"
         | "needs_map_entry"
         | "already_in_scenarios"
+        | "already_in_rules"
         | "invalid";
       readonly names?: readonly string[];
     };
@@ -417,6 +421,98 @@ function resolveSteps(
   return { steps: resolved, names: [...names].sort(), unsafe };
 }
 
+/** The rules folder of a project, where an accepted check is written. */
+export const RULES_DIR = "meyar-rules/rules";
+const RULE_HEADER =
+  "# A rule a model helped to propose. It does NOT run until you approve it: meyar rules approve";
+
+/** The keys of a check rule the engine reads from a payload. Any other key of a payload is never copied. */
+const CHECK_RULE_KEYS = [
+  "id",
+  "title",
+  "needs",
+  "measure",
+  "expect",
+  "severity",
+  "applies_to",
+  "regression",
+] as const;
+
+/** The defined elements as the loader reads them: only the kind and whether the element may match many nodes. */
+function elementMapOf(
+  defined: ReadonlyMap<string, DefinedElement>,
+): ReadonlyMap<string, ElementDefinition> {
+  return new Map(
+    [...defined].map(([id, element]): [string, ElementDefinition] => [
+      id,
+      { type: element.type, many: element.many },
+    ]),
+  );
+}
+
+/**
+ * The text of a check rule for these fields, stamped with the given proposed_by, checked by the loader the run uses.
+ * Throws when the rule is not valid. Only the listed keys are copied; the stamp is the one given, never a key of the fields.
+ */
+export function checkRuleBody(
+  fields: Readonly<Record<string, unknown>>,
+  proposedBy: ProposedBy,
+  defined: ReadonlyMap<string, DefinedElement>,
+  constants: ReadonlyMap<string, number>,
+): string {
+  if (typeof fields.id !== "string") throw new Error("a check rule has an id");
+  const rule: Record<string, unknown> = {};
+  for (const key of CHECK_RULE_KEYS) {
+    if (fields[key] !== undefined) rule[key] = fields[key];
+  }
+  const body = stringify({ ...rule, proposed_by: proposedBy });
+  loadRuleText(`${RULES_DIR}/${fields.id}.yaml`, body, elementMapOf(defined), constants, "project");
+  return body;
+}
+
+/** The element a check measures, from its payload, or null when the payload does not say. */
+function measuredOf(payload: Readonly<Record<string, unknown>>): string | null {
+  const measure = payload.measure;
+  if (typeof measure !== "object" || measure === null || Array.isArray(measure)) return null;
+  const element: unknown = "element" in measure ? measure.element : undefined;
+  return typeof element === "string" ? element : null;
+}
+
+/**
+ * Writes an accepted check to meyar-rules/rules/regress.<id>.yaml with no approval: the run stops on it until a reviewer
+ * approves it. The rule is built from the payload's listed keys and checked by the loader; nothing else is written.
+ */
+async function acceptCheck(
+  projectDir: string,
+  proposal: ProposalFile,
+  view: ProjectView,
+  rules: {
+    readonly defined: ReadonlyMap<string, DefinedElement>;
+    readonly constants: ReadonlyMap<string, number>;
+  },
+): Promise<AcceptResult> {
+  const id = proposal.id;
+  const element = measuredOf(proposal.payload);
+  if (element === null) return { ok: false, why: "invalid" };
+  if (!view.elements.some((item) => item.id === element)) {
+    return { ok: false, why: "needs_map_entry", names: [`elements.${element}`] };
+  }
+  const ruleId = `regress.${id}`;
+  if (proposal.payload.id !== ruleId) return { ok: false, why: "invalid" };
+
+  let body: string;
+  try {
+    body = checkRuleBody(proposal.payload, proposal.proposed_by, rules.defined, rules.constants);
+  } catch {
+    return { ok: false, why: "invalid" };
+  }
+  const file = path.join(projectDir, RULES_DIR, `${ruleId}.yaml`);
+  if (fs.existsSync(file)) return { ok: false, why: "already_in_rules" };
+  await fs.promises.mkdir(path.dirname(file), { recursive: true });
+  await writeFileAtomic(file, `${RULE_HEADER} ${ruleId}\n${body}`);
+  return { ok: true, id, file: `${RULES_DIR}/${ruleId}.yaml` };
+}
+
 /**
  * Appends one journey from a proposal to the scenarios file, unapproved. Nothing else of the file changes, and nothing is
  * written when any check fails. The journey is built only from the proposal's id, reason and steps, checked as the loader checks.
@@ -426,10 +522,20 @@ export async function acceptProposal(input: {
   readonly id: string;
   readonly scenariosFile: string;
   readonly view: ProjectView;
+  /** What a check is checked against: the pack's elements and constants, with the project's own rules. */
+  readonly rules?: {
+    readonly defined: ReadonlyMap<string, DefinedElement>;
+    readonly constants: ReadonlyMap<string, number>;
+  };
 }): Promise<AcceptResult> {
   const { projectDir, id, scenariosFile, view } = input;
   const proposal = await readProposal(projectDir, id);
   if (proposal === null) return { ok: false, why: "not_found" };
+  if (proposal.kind === "check") {
+    return input.rules === undefined
+      ? { ok: false, why: "unsupported_kind" }
+      : acceptCheck(projectDir, proposal, view, input.rules);
+  }
   if (proposal.kind !== "journey") return { ok: false, why: "unsupported_kind" };
 
   const resolved = resolveSteps(proposal.payload.steps, view);

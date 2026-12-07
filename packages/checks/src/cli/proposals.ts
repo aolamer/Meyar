@@ -10,6 +10,7 @@ import {
 import type { ProposalsArgs } from "./args.js";
 import type { Io } from "./io.js";
 import { buildProjectView } from "./project-view.js";
+import { resolveProject } from "./resolve.js";
 
 /** The state a proposal shows in `list`: invalid, accepted (its id is in the scenarios file), needs a map entry, or proposed. */
 function stateOf(item: ProposalSummary, accepted: ReadonlySet<string>): string {
@@ -83,13 +84,32 @@ async function accept(args: ProposalsArgs, io: Io): Promise<number> {
     map: args.map,
     scenarios: args.scenarios,
   });
+  // A check is measured against the pack's elements and constants, with the project's own rules.
+  const { pack } = resolveProject(
+    { config: args.config, pack: null, countries: null, stage: null, flags: [] },
+    dir,
+  );
+  const defined = new Map(
+    [...pack.elements].map(([name, definition]) => [
+      name,
+      { type: definition.type, many: definition.many === true },
+    ]),
+  );
   const result = await acceptProposal({
     projectDir: dir,
     id,
     scenariosFile: path.resolve(dir, args.scenarios),
     view,
+    rules: { defined, constants: pack.constants },
   });
   if (result.ok) {
+    if (result.file.startsWith("meyar-rules/")) {
+      const rule = path.basename(result.file, ".yaml");
+      io.out(
+        `Added ${result.file} as NOT approved. Every run stops until you approve it: meyar rules approve ${rule}\n`,
+      );
+      return 0;
+    }
     io.out(
       `Added ${id} to ${args.scenarios} as NOT approved. Review it, then: meyar scenarios approve ${id}\n`,
     );
@@ -99,12 +119,14 @@ async function accept(args: ProposalsArgs, io: Io): Promise<number> {
     result.why === "not_found"
       ? "No such proposal."
       : result.why === "unsupported_kind"
-        ? "Only a journey proposal can be accepted here."
+        ? "Only a journey or a check proposal can be accepted here."
         : result.why === "needs_map_entry"
           ? `Not added: needs map entry: ${(result.names ?? []).join(", ")}.`
           : result.why === "already_in_scenarios"
             ? "Not added: already in the scenarios file."
-            : "Not added: the proposal is not valid as a journey.";
+            : result.why === "already_in_rules"
+              ? `Not added: meyar-rules/rules/regress.${id}.yaml already exists.`
+              : "Not added: the proposal is not valid.";
   io.err(`${reason}\n`);
   return 2;
 }

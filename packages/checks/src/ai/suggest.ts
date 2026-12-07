@@ -115,6 +115,8 @@ const ANALYSIS_SCHEMA = z
       .object({ written: COUNT, dropped: z.record(z.string(), z.number().int().min(1)) })
       .strict(),
     instructionsSha256: z.string().regex(/^[0-9a-f]{64}$/u),
+    command: z.enum(["suggest", "regress"]).optional(),
+    notCoverable: z.string().optional(),
   })
   .strict();
 
@@ -131,10 +133,14 @@ export interface AnalysisFile {
     readonly dropped: Readonly<Record<string, number>>;
   };
   readonly instructionsSha256: string;
+  /** Which command wrote the file; absent for a journey suggestion. */
+  readonly command?: "suggest" | "regress";
+  /** Set by a check request whose model said the bug cannot be observed by code: the measurement it lacks. */
+  readonly notCoverable?: string;
 }
 
-/** The user text of one call: fixed English headings, one item per line, built from the view only. */
-export function analysisRequest(view: ProjectView): AnalysisRequest {
+/** The lists of one call, as analysisRequest prints them, before its closing sentence. Built from the view only. */
+export function analysisLists(view: ProjectView): { lines: string[]; counts: AnalysisCounts } {
   const counts: AnalysisCounts = {
     rules: view.rules.length,
     pages: view.pages.length,
@@ -165,9 +171,14 @@ export function analysisRequest(view: ProjectView): AnalysisRequest {
     ...itemsOr(view.personas.map((persona) => `- ${persona.id}`)),
     "Verbs:",
     ...itemsOr(view.verbs.length > 0 ? [`- ${view.verbs.join(", ")}`] : []),
-    SENTENCE,
   ];
-  return { text: lines.join("\n"), counts };
+  return { lines, counts };
+}
+
+/** The user text of one journey suggestion call: the lists, then the sentence that asks for journeys. */
+export function analysisRequest(view: ProjectView): AnalysisRequest {
+  const { lines, counts } = analysisLists(view);
+  return { text: [...lines, SENTENCE].join("\n"), counts };
 }
 
 /** Runs one suggestion call: nothing is sent when the map has no page; with dryRun nothing is called or written. */
@@ -265,10 +276,7 @@ export async function suggestJourneys(input: SuggestInput): Promise<SuggestOutco
     proposals: { written: written.length, dropped: droppedCounts },
     instructionsSha256: suggestInstructionsSha256(),
   };
-  await writeFileAtomic(
-    path.join(projectDir, PROPOSALS_DIR, ANALYSIS_FILE),
-    `${JSON.stringify(analysis, null, 2)}\n`,
-  );
+  await writeAnalysisFile(projectDir, analysis);
 
   return {
     kind: "done",
@@ -280,6 +288,14 @@ export async function suggestJourneys(input: SuggestInput): Promise<SuggestOutco
     failure,
     exit: answerUnusable ? 3 : 0,
   };
+}
+
+/** Writes analysis.json in the proposals folder, atomically. The only writer of that file. */
+export async function writeAnalysisFile(projectDir: string, analysis: AnalysisFile): Promise<void> {
+  await writeFileAtomic(
+    path.join(projectDir, PROPOSALS_DIR, ANALYSIS_FILE),
+    `${JSON.stringify(analysis, null, 2)}\n`,
+  );
 }
 
 /** The file's content if it is a valid analysis.json, else null. */

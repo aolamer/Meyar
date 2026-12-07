@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parse as parseYaml, stringify } from "yaml";
 import type { AskRequest, ModelClient } from "../src/ai/client/client.js";
+import { contentHash } from "../src/approval/stamp.js";
 import { type Io, type MainDeps, main } from "../src/cli/main.js";
 import { buildProjectView } from "../src/cli/project-view.js";
 import { createMcpHandlers } from "../src/mcp/tools.js";
@@ -458,6 +459,51 @@ describe("meyar proposals", () => {
     const result = await cli(["proposals", "accept", "product-to-checkout"]);
     expect(result.code).toBe(2);
     expect(result.err).toContain("already in the scenarios file");
+  });
+
+  it("accept writes a check to meyar-rules/rules as NOT approved, and refuses it a second time", async () => {
+    const rule = {
+      id: "regress.vat-line",
+      title: { ar: "سطر الضريبة موجود", en: "The VAT line is on the page" },
+      needs: ["checkout.vat"],
+      measure: { element: "checkout.vat", as: "present" },
+      expect: { equals: 1 },
+      severity: "advice",
+      applies_to: { platforms: ["web"] },
+      regression: { from: "note", bug_present: true, on: "2026-12-07" },
+    };
+    fs.mkdirSync("meyar-proposals", { recursive: true });
+    fs.writeFileSync(
+      "meyar-proposals/vat-line.yaml",
+      stringify({
+        kind: "check",
+        id: "vat-line",
+        proposed_by: {
+          model: "llava:13b",
+          interface: "chat",
+          on: "2026-12-07",
+          from: { report: null, pictures: [] },
+        },
+        reason: "The VAT line is missing",
+        needs_map_entry: [],
+        payload: rule,
+      }),
+    );
+    const accepted = await cli(["proposals", "accept", "vat-line"]);
+    expect(accepted.code).toBe(0);
+    expect(accepted.out).toContain(
+      "Added meyar-rules/rules/regress.vat-line.yaml as NOT approved. Every run stops until you approve it: meyar rules approve regress.vat-line",
+    );
+    const text = fs.readFileSync("meyar-rules/rules/regress.vat-line.yaml", "utf8");
+    expect(text).not.toContain("approved:");
+
+    // Once a reviewer has approved the rule, the project's rules load and a second accept finds the file.
+    const data = parseYaml(text) as Record<string, unknown>;
+    data.approved = { on: "2026-12-07", hash: contentHash(data, ["regression", "approved"]) };
+    fs.writeFileSync("meyar-rules/rules/regress.vat-line.yaml", stringify(data));
+    const again = await cli(["proposals", "accept", "vat-line"]);
+    expect(again.code).toBe(2);
+    expect(again.err).toContain("meyar-rules/rules/regress.vat-line.yaml already exists");
   });
 
   it("refuses a bad id at the argument stage, before any file is touched", async () => {

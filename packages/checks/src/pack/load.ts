@@ -143,7 +143,18 @@ export function loadRule(
   constants: ReadonlyMap<string, number>,
   origin: RuleOrigin = "pack",
 ): LoadedRule {
-  const parsed = parseStructured(file, readText(file));
+  return loadRuleText(file, readText(file), elements, constants, origin);
+}
+
+/** Loads one rule from its text; `file` names it for the messages and for the one-rule-per-file check. Reads nothing. */
+export function loadRuleText(
+  file: string,
+  text: string,
+  elements: ReadonlyMap<string, ElementDefinition>,
+  constants: ReadonlyMap<string, number>,
+  origin: RuleOrigin = "pack",
+): LoadedRule {
+  const parsed = parseStructured(file, text);
   const rule = validateFile(file, parsed, RuleFileSchema);
   const fail = (key: PropertyKey[], message: string): never => {
     throw new FileError({ file, ruleId: rule.id, line: parsed.lineOf(key), message });

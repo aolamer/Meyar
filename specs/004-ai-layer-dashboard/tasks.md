@@ -212,7 +212,7 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 
 - [X] T082 [P] [US5] `packages/checks/tests/pack-overlay.test.ts`: `meyar-rules/` rules load after the pack's; a duplicate rule id, an element neither file defines, or an unknown measure stops the run before anything is touched, naming the file; a bundled pack with no overlay behaves as before.
 - [X] T083 [P] [US5] `packages/checks/tests/rules-approval.test.ts`: a rule file with `proposed_by` runs only with a stamp whose hash matches its content (without `regression` and `approved`); a changed rule is refused until approved again; changing `regression.bug_present` does not break the stamp.
-- [ ] T084 [P] [US5] `packages/checks/tests/ai-regress.test.ts`: a coverable draft becomes a valid rule file with the expected value stated; "not coverable by code yet" writes no file, prints the sentence naming the missing measurement and records it in the disclosure; an invented measure is rejected; the model is never called for an approved rule.
+- [X] T084 [P] [US5] `packages/checks/tests/ai-regress.test.ts`: a coverable draft becomes a valid rule file with the expected value stated; "not coverable by code yet" writes no file, prints the sentence naming the missing measurement and records it in the disclosure; an invented measure is rejected; the model is never called for an approved rule.
 - [ ] T085 [P] [US5] `tests/e2e/regression-check.test.ts`: the rule from the `clipped-text` finding fails on the buggy demo and passes on the clean demo, five runs each, with the layer off (FR-053, SC-007); a pass on a rule with `bug_present: true` reports that it does not catch the bug.
 
 ### Implementation for User Story 5

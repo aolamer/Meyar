@@ -1,3 +1,4 @@
+import { MEASURES } from "../measure.js";
 import type { JsonSchema } from "./client/client.js";
 
 /** The review schema of contracts/model-interface.md section 4. Plain on purpose: vendors limit ranges and lengths, so code does. */
@@ -97,5 +98,82 @@ export function draftsOf(json: unknown): unknown[] {
     return list.slice(0, MAX_SUGGESTED_JOURNEYS);
   } catch {
     return [];
+  }
+}
+
+/**
+ * The schema of one check request: a check that observes one bug with one number, or the answer that the bug cannot be
+ * observed. Every property is required, as the contract asks; lengths and ranges are checked by code (regress.ts).
+ */
+export function regressSchema(verbs: readonly string[]): JsonSchema {
+  return {
+    type: "object",
+    additionalProperties: false,
+    required: ["coverable", "missing_measurement", "check", "journey"],
+    properties: {
+      coverable: { type: "boolean" },
+      missing_measurement: { type: "string" },
+      check: {
+        type: "object",
+        additionalProperties: false,
+        required: [
+          "id",
+          "title_en",
+          "title_ar",
+          "severity",
+          "element",
+          "measure",
+          "expect_kind",
+          "expect_value",
+          "reason",
+        ],
+        properties: {
+          id: { type: "string" },
+          title_en: { type: "string" },
+          title_ar: { type: "string" },
+          severity: { type: "string", enum: ["blocker", "advice"] },
+          element: { type: "string" },
+          measure: { type: "string", enum: [...MEASURES] },
+          expect_kind: { type: "string", enum: ["equals", "not_equals", "at_least", "at_most"] },
+          expect_value: { type: "number" },
+          reason: { type: "string" },
+        },
+      },
+      journey: {
+        type: "object",
+        additionalProperties: false,
+        required: ["id", "reason", "steps"],
+        properties: {
+          id: { type: "string" },
+          reason: { type: "string" },
+          steps: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["verb", "target", "page"],
+              properties: {
+                verb: { type: "string", enum: [...verbs] },
+                target: { type: "string" },
+                page: { type: "string" },
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
+/** The check draft of an answer, as it is, or null when the answer has none. Never throws. */
+export function checkDraftOf(json: unknown): Record<string, unknown> | null {
+  try {
+    if (typeof json !== "object" || json === null || Array.isArray(json)) return null;
+    const check: unknown = "check" in json ? json.check : undefined;
+    return typeof check === "object" && check !== null && !Array.isArray(check)
+      ? (check as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
   }
 }
