@@ -308,7 +308,19 @@ Linux. One round fixed all of it (d1a19bb, ac64a09):
   the name was really two folders. The markup is now written as character references and the test checks that the page
   shows them as they are.
 
-CI of ac64a09 (`CI` workflow, Linux and Windows, and the extension build on both): green.
+CI on the branch, read from the public run pages (T116):
+
+| Head | Workflow | Result |
+|---|---|---|
+| ac64a09 | `CI` (Linux, Windows, extension build on both) | green (run 47799349166) |
+| ac64a09 | `android`, `quick` | green (run 47799349562): the 003 proof, `path-record` (T026) and `persona` (T100) |
+| fd41898 | `CI`, `android` `quick` | both green (runs 47805399737, 47805399672) |
+| 9fb8265 | `CI` | green (run 47812246718) |
+| 9fb8265 | `android`, `full` (tag `android-full-2`, five runs of each case) | green (run 47812252373, about 1 h 40 min) |
+
+The GitHub API's limit for a caller with no token (60 an hour) ran out while I polled every 30 seconds from two scripts, so
+the results above were read from the run pages and the workflow badges; the jobs of the first failed Windows run were read
+from the API before that.
 
 ## Android: what was done, what waits for the demo app (T009 to T011, T026, T100)
 
