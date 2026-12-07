@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { parseNightMode } from "../src/android/adb.js";
 import { confirmEmulator, parseDevices, readEnvironment } from "../src/android/device.js";
 import { hasArea, parseDump } from "../src/android/dump.js";
 import { parseForeground } from "../src/android/foreground.js";
@@ -154,4 +155,34 @@ describe("the fake device speaks the recorded format", () => {
       expect(existsSync(path.join(RECORDED_DIR, folder))).toBe(true);
     }
   });
+});
+
+describe("the night mode the emulator printed (spec 004, T009)", () => {
+  it("reads the words `cmd uimode night` prints, and nothing else", () => {
+    expect(parseNightMode("Night mode: yes\n")).toBe("yes");
+    expect(parseNightMode("Night mode: no\n")).toBe("no");
+    expect(parseNightMode("Night mode: auto\n")).toBe("auto");
+    expect(parseNightMode("Night mode: custom_schedule\n")).toBe("auto");
+    expect(parseNightMode("Unknown command: night\n")).toBeNull();
+    expect(parseNightMode("")).toBeNull();
+  });
+
+  // The emulator job records fact 14 (T010); until a recording is committed there is nothing to read, and the test says so
+  // by not running instead of passing on an empty folder.
+  const folder = path.join(RECORDED_DIR, "14-night-mode");
+  const readings = existsSync(folder)
+    ? readdirSync(folder).filter((name) => /^read-.*\.txt$/u.test(name))
+    : [];
+
+  it.skipIf(readings.length === 0)(
+    "reads every recorded `cmd uimode night` output with the real parser",
+    () => {
+      for (const name of readings) {
+        const text = readRecorded(`14-night-mode/${name}`);
+        const exit = /^exit (\d+)\n/u.exec(text);
+        expect(exit, name).not.toBeNull();
+        expect(parseNightMode(text.slice(exit?.[0].length ?? 0)), name).not.toBeNull();
+      }
+    },
+  );
 });

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Spike recorder (research.md section 20). Runs the thirteen checks against ONE running Android emulator that already
 // has the spike app installed, with raw adb, and writes every raw output under --out. It is a fixture script, not the
-// product: it installs nothing, reboots nothing, clears nothing and types only digits and `+`.
+// product: it installs nothing, reboots nothing, clears nothing and types only digits and `+`. The one setting it
+// changes is the night mode, in fact 14, and it puts it back: the product's sink has no setter, so this is the only
+// way to see every word the device prints for it.
 //
 //   node fixtures/demo-app/scripts/record.mjs --serial emulator-5554 [--out DIR] [--package PKG] [--ping-port 4199] [--runs 20]
 //   node fixtures/demo-app/scripts/record.mjs --self-test
@@ -915,6 +917,46 @@ async function runMain(args) {
     save("after-back-dump.txt", afterBackDump);
     note(`after BACK focus: ${JSON.stringify(focusLines(afterBack))}`);
     await forceStop();
+  });
+
+  // 14 night mode (spec 004, T009): what `cmd uimode night` and the settings print in each state the emulator can be in,
+  // which the Android persona's dark-mode check reads, and one plain full-screen capture of the app with no outline.
+  await runFact("14", "night-mode", async ({ save, note }) => {
+    const raw = (result) => `exit ${result.code}\n${textOf(result)}${result.stderr}`;
+    const readNight = async (label) => {
+      const read = await shell("cmd", "uimode", "night");
+      save(`read-${label}.txt`, raw(read));
+      const setting = await shell("settings", "get", "secure", "ui_night_mode");
+      save(`setting-${label}.txt`, raw(setting));
+      note(
+        `${label}: cmd uimode night -> ${JSON.stringify(textOf(read).trim())}; ui_night_mode -> ${JSON.stringify(textOf(setting).trim())}`,
+      );
+      return textOf(read);
+    };
+    const original = await readNight("original");
+    const uimode = await shell("dumpsys", "uimode");
+    save("dumpsys-uimode.txt", raw(uimode));
+    const originalMode =
+      /Night mode:\s*(yes|no|auto)/iu.exec(original)?.[1]?.toLowerCase() ?? "auto";
+    try {
+      for (const mode of ["yes", "no", "auto"]) {
+        const set = await shell("cmd", "uimode", "night", mode);
+        save(`set-${mode}.txt`, raw(set));
+        await sleep(1500);
+        await readNight(`after-${mode}`);
+      }
+    } finally {
+      const back = await shell("cmd", "uimode", "night", originalMode);
+      save("restore.txt", raw(back));
+      note(`night mode put back to ${originalMode}: exit ${back.code}`);
+    }
+    await openUri(SPIKE_URI);
+    await waitSettled();
+    const shot = await adbWith(["exec-out", "screencap", "-p"]);
+    requireRun(shot, "screencap");
+    save("plain-screen.png", shot.stdout);
+    note(`plain capture size: ${JSON.stringify(pngSize(shot.stdout))}`);
+    save("wm-size.txt", await shellText("wm size", "wm", "size"));
   });
 
   summary.facts = records;

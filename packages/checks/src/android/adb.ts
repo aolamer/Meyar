@@ -6,6 +6,7 @@ import {
   ALLOWED_PROPERTIES,
   ALLOWED_SETTINGS,
   type AllowedProperty,
+  type NightMode,
   REFUSED_SCHEMES,
   type StartResult,
 } from "./types.js";
@@ -208,6 +209,14 @@ export const defaultRunner: Runner = (file, args, options) =>
     );
   });
 
+/** What `cmd uimode night` (no argument) printed, as the dark theme it names: `custom...` schedules count as auto; null when it names none. */
+export function parseNightMode(text: string): NightMode | null {
+  const match = /Night mode:\s*(yes|no|auto|custom\w*)/iu.exec(text);
+  if (match === null) return null;
+  const word = (match[1] ?? "").toLowerCase();
+  return word === "yes" || word === "no" ? word : "auto";
+}
+
 /** Builds the sink. Every operation that touches a device needs an emulator serial, or it refuses before a process starts. */
 export function createAdb(options: AdbOptions): Adb {
   const adbPath = options.adbPath ?? "adb";
@@ -372,10 +381,7 @@ export function createAdb(options: AdbOptions): Adb {
       // With no argument this only reads. The forms that take an argument (yes, no, auto) change the device and are never sent.
       const result = await execute(shellArgs(["cmd", "uimode", "night"]), timeoutMs);
       if (result.code !== 0) return null;
-      const match = /Night mode:\s*(yes|no|auto|custom\w*)/iu.exec(decode(result.stdout));
-      if (match === null) return null;
-      const word = (match[1] ?? "").toLowerCase();
-      return word === "yes" || word === "no" ? word : "auto";
+      return parseNightMode(decode(result.stdout));
     },
 
     async windows() {
