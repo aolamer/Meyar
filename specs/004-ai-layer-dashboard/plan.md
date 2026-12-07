@@ -66,9 +66,9 @@ Five categories, two surfaces, so 10 planted visual problems, each with its clea
 
 *GATE: passed before Phase 0 with the readings below; re-checked after Phase 1 design (second table).*
 
-Version checked: constitution **3.0.0**. The check is made against the constitution **as the owner will be asked to amend
-it** (research section 12) because the feature is not allowed by 3.0.0 as it stands (spec FR-070). That is a recorded
-departure, not a pass.
+Version checked: constitution **4.0.0** (amended on 2026-12-07 with the owner's approval, task T004; research section 12 holds
+the reasoning). The feature was not allowed by 3.0.0, so the rows below that say "departure" describe what the amendment
+changed and now rest on the amended text.
 
 | Principle | Result | How the plan meets it |
 |---|---|---|

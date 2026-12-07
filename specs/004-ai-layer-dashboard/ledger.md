@@ -7,7 +7,7 @@ one-gate rule. Tasks are in `tasks.md`.
 
 | Phase | State |
 |---|---|
-| 1 Setup, decisions, spike | T001 to T003 done (2026-12-07). T004 (the amendment) waits for the owner's approval of the wording. T005 to T011 not started. |
+| 1 Setup, decisions, spike | T001 to T004 done (2026-12-07; the owner approved the wording "as recommended" and T004 applied it as constitution 4.0.0). T005 to T011 not started. |
 | 2 to 12 | not started |
 
 ## Owner decisions, 2026-12-07 (T002)

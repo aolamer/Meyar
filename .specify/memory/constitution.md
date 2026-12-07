@@ -1,25 +1,37 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 2.0.0 → 3.0.0 (MAJOR: Principle II is weakened for runs against an Android app, which the Governance
-section counts as a major change)
+Version change: 3.0.0 → 4.0.0 (MAJOR: the owner reads the extension of Principle II, that pictures a run saved may go to
+a model the developer names, as a change to Principle II, which the Governance section counts as a major change)
 
 Modified principles:
-- II. Stay in Bounds and Protect People: for a run against an Android app, "the store" is the one app under test. The tool
-  presses and reads only that app's own screens, refuses any step that leaves it, returns to it and records the event, and
-  does not use a physical device. It does not observe or limit the app's network traffic: the developer declares the test
-  backend and confirms it is not production, and every report says so. The web guarantees are unchanged.
+- II. Stay in Bounds and Protect People: one added bullet. When the optional AI layer is on, the tool sends a model only
+  the pictures a run saved, taken before any contact detail was typed, and only to the model the developer named; never page
+  text, page source, cookies, keys or contact details. What a model returns is untrusted text, shown as plain text and never
+  passed to a coding agent, a prompt, a file name or a command. All earlier bullets are kept as they were.
+- III. Report Only What Was Observed: one added bullet. An advisory finding of the optional layer is not a check and has
+  none of the five results; it is shown apart from the results, labelled as an opinion, and never changes, hides or replaces
+  a result, the score or the exit status.
+- IV. Code Decides; an Agent Only Maps: bullets one and three replaced. The engine that runs journeys, decides rules and
+  writes reports makes no AI request and needs no AI credential. An optional AI layer may exist outside the engine, off by
+  default, started only by the developer's own command, working only on files a run already wrote, with no way to open a
+  page, start an app, press, type or approve, never deciding a result, sending nothing until the developer names the model,
+  and stating in the report which model saw what. What it proposes is validated like a hand-written file and takes effect
+  only after the developer approves it. Bullet two (an agent maps and proposes, the developer confirms) is unchanged.
+- Technology and Platform Constraints: "no AI service dependency" becomes "no AI service is needed to run Meyar; the
+  optional layer reaches a model the developer names over plain HTTP, with no SDK".
 
 Added sections: none
 Removed sections: none
-Removed requirements: none (the web text of Principle II is kept as it was)
-Reason: spec 003 (Android app testing). An app has no URL to allow and Meyar installs nothing on the device, so the web's
-blocking of requests and redirects has no Android counterpart; the owner decided on 2026-12-06 that Meyar does not fence the
-app's network.
-Sources: specs/003-android-app-testing/research.md section 19 (draft wording), the owner's approval of 2026-12-07
+Removed requirements: Principle IV's "The library MUST make no AI requests" is narrowed to the engine, and its "outside this
+version" sentence is replaced by the bounds above
+Reason: spec 004 (the optional AI layer and the screen map dashboard). Principle IV reserved a judgment layer for later; this
+brings it in with bounds so that code still decides every result.
+Sources: specs/004-ai-layer-dashboard/research.md section 12 (draft wording), the owner's decisions and approval of 2026-12-07
 Deferred placeholders: none
-Previous report: 1.0.0 → 2.0.0 (MAJOR: principles III, IV and VI redefined, test mode removed; the owner's approval of
-2026-12-06 and docs/pivot/2026-12-05-migration-plan.md)
+Previous report: 2.0.0 → 3.0.0 (MAJOR: Principle II weakened for runs against an Android app; specs/003-android-app-testing/
+research.md section 19, the owner's approval of 2026-12-07), and 1.0.0 → 2.0.0 (MAJOR: principles III, IV and VI redefined,
+test mode removed; the owner's approval of 2026-12-06 and docs/pivot/2026-12-05-migration-plan.md)
 -->
 
 # Meyar Constitution
@@ -63,6 +75,11 @@ an agent, so a wrong entry must never be able to click "Place order".
 - Text taken from a store MUST NOT reach a coding agent except through the trimmed page outline
   built for map building, which is labelled untrusted. Prompts and summaries built for an agent hold
   rule wording and parsed numbers only.
+- *When the optional AI layer is on, the tool MUST send a model only the pictures a run saved, taken
+  before any contact detail was typed, and only to the model the developer named. It MUST NOT send
+  page text, page source, cookies, keys or contact details. What a model returns is untrusted text:
+  it MUST be shown to people as plain text and MUST NOT reach a coding agent, a prompt, a file name
+  or a command.*
 - Users MUST be told to scan only stores they own or have permission to test.
 - A rule pack MAY add words to a safety word list and MUST NOT remove or weaken one.
 
@@ -81,18 +98,28 @@ and a hostile page can try to instruct the coding agent that reads what the tool
 - Rules based on a legal duty MUST cite their source, and reports MUST state that they are not legal
   advice.
 - Every report MUST state the profile it was tested against.
+- An advisory finding of the optional AI layer is not a check and has none of the five results. It
+  MUST be shown apart from the results, labelled as an opinion, and MUST NOT change, hide or replace
+  a result, the score or the exit status.
 
 **Rationale**: A developer who is told a working project is broken will not read a second report.
 
 ### IV. Code Decides; an Agent Only Maps
 
 - Every rule MUST be decided by deterministic code from measured values.
-- The library MUST make no AI requests and need no AI credential. A coding agent MAY build and
-  repair the store map and propose scenarios, and the developer MUST confirm them before they run.
-- A judgment layer that asks a model is opt-in, off by default and outside this version.
+- The engine that runs journeys, decides rules and writes reports MUST make no AI request and need
+  no AI credential. A coding agent MAY build and repair the store map and propose scenarios, and the
+  developer MUST confirm them before they run.
+- An optional AI layer MAY exist outside the engine. It MUST be off by default; MUST be started only
+  by the developer's own command; MUST work only on files a run already wrote, with no way to open a
+  page, start an app, press, type or approve; MUST NOT decide, change or hide a result; MUST send
+  nothing until the developer names the model; and MUST state in the report which model saw what.
+  What it proposes MUST be validated like a hand-written file and takes effect only after the
+  developer approves it.
 
 **Rationale**: Code gives the same answer twice, costs nothing to repeat and cannot be argued into a
-different verdict by page text.
+different verdict by page text. An optional layer can read what code cannot measure, but only as an
+opinion that people see labelled and that never changes a verdict.
 
 ### V. One Engine, Rules as Data
 
@@ -127,7 +154,8 @@ different verdict by page text.
 ## Technology and Platform Constraints
 
 - The project is written in TypeScript on Node.js and drives the browser with Playwright. It has no
-  .NET dependencies and no AI service dependency.
+  .NET dependencies, and no AI service is needed to run it; the optional AI layer reaches a model the
+  developer names over plain HTTP, with no SDK.
 - Models and APIs of any vendor surface (plugins, skills, MCP) MUST be taken from current official
   documentation, not from memory, and the date checked MUST be recorded.
 - The tool MUST run on Windows and Linux and give the same results on the demo store on both.
@@ -159,4 +187,4 @@ different verdict by page text.
 - Principles I and II cannot be waived by justifying complexity in a plan. Any other departure MUST
   be recorded in the plan with its reason and the simpler option that was rejected.
 
-**Version**: 3.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-07
+**Version**: 4.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-07
