@@ -510,3 +510,5 @@ T107 (the six spec changes, the signed-in account guidance, the one-APK reading 
 
 **T103, landed (2026-12-07).** After the owner's "approved, merge and push" and a green CI on `4d21a1a` (run 47751357740: Ubuntu and Windows gate, extension build), `main` was fast-forwarded from `5a4baef` to `4d21a1a` (`git merge --ff-only 003-android-app-testing`) and pushed. Nothing was force-pushed, rebased or amended. No deploy and no release: the repository is a toolkit and this landing ships nothing by itself. The branch `003-android-app-testing` stays on the remote. This line was added afterwards on the branch and `main` was fast-forwarded to it.
 
+**T107 approved (2026-12-07).** The owner replied "t107 approved": the six spec changes, the wording of Principle II as it stands in constitution 3.0.0, the choice not to make the `android` workflow a required check, the signed-in account guidance and the one-APK reading of FR-060 are approved as written in the spec, the plan and this ledger. Open for the owner: T104 (their own app on their own emulator), T105 (the same on Windows) and T106 (the new Arabic strings).
+

@@ -249,7 +249,7 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 - [ ] T104 OWNER TASK — Walk Meyar on your own store app: your debug build on your own emulator, against your staging backend, with a test account that holds only test data and no saved card. Map the screens with `meyar inspect`, approve the journeys, run, and read the report (constitution VII: real stores only with their owner's permission, and only after the safety traps pass); write what you found in `specs/003-android-app-testing/ledger.md`.
 - [ ] T105 OWNER TASK — Walk the same run on a Windows machine (platform-tools on PATH, an emulator) and compare the results with Linux; record any difference in `specs/003-android-app-testing/ledger.md`.
 - [ ] T106 OWNER TASK — Review the new Arabic strings: the reason texts (`not_on_platform`, `not_settled`, `partial_list`), the declared-backend and signed-in statements, and the Android sections of the report and `docs/android.md`.
-- [ ] T107 OWNER TASK — Approve or change, for the record in `ledger.md`: the six spec changes, the principle II wording, the required-check choice, the signed-in account guidance and the one-APK interpretation of FR-060.
+- [X] T107 OWNER TASK — Approve or change, for the record in `ledger.md`: the six spec changes, the principle II wording, the required-check choice, the signed-in account guidance and the one-APK interpretation of FR-060.
 
 
 ---
