@@ -220,7 +220,7 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 - [X] T086 [US5] `packages/checks/src/approval/stamp.ts`: the stamp and hash helpers shared by personas and rules, with the same method as `scenarioHash` (the scenario code is not changed, to keep the risk down; record that in `ledger.md`).
 - [X] T087 [US5] The overlay in `packages/checks/src/pack/load.ts` and the folder passed from `packages/checks/src/cli/resolve.ts`; the `proposed_by` stamp check (depends on T082, T083, T086).
 - [X] T088 [US5] `meyar rules approve <id>` in `packages/checks/src/cli/rules.ts`, `cli/args.ts`, `cli/main.ts`; the optional `regression` field on a result in `run/types.ts` and its Arabic and English text in `report/text.ts`; document it in `contracts/files.md` section 8 (additive: only rules that carry `regression` have it).
-- [ ] T089 [US5] `packages/checks/src/ai/regress.ts`, the check draft schema and kind in `ai/proposals.ts`, and the command `ai regress <report-dir> <finding-id>` or `--note "…" --picture <name>` in `cli/ai.ts` (depends on T076, T084, T087).
+- [X] T089 [US5] `packages/checks/src/ai/regress.ts`, the check draft schema and kind in `ai/proposals.ts`, and the command `ai regress <report-dir> <finding-id>` or `--note "…" --picture <name>` in `cli/ai.ts` (depends on T076, T084, T087).
 - [ ] T090 [US5] `tests/e2e/android/regression-check.test.ts` (emulator, gated): the Android half of FR-053 with a rule over a measurement the Android surface offers, and the "not coverable by code yet" answer for cut-off text there.
 - [ ] T091 [US5] Story check: the targeted tests, the goldens, typecheck, lint; commit; push the branch.
 

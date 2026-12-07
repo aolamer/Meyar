@@ -4,12 +4,15 @@ import { createModelClient } from "../ai/client/index.js";
 import { keyFromEnv, readAiSettings } from "../ai/config.js";
 import { dismissFinding, readDismissedFile } from "../ai/dismiss.js";
 import { PROPOSALS_DIR } from "../ai/proposals.js";
+import { regressCheck } from "../ai/regress.js";
 import { type ModelSummary, reviewReport } from "../ai/review.js";
 import { ANALYSIS_FILE, type AnalysisCounts, suggestJourneys } from "../ai/suggest.js";
 import type { AiSettings } from "../ai/types.js";
-import type { AiArgs, AiDismissArgs, AiReviewArgs, AiSuggestArgs } from "./args.js";
+import type { AiArgs, AiDismissArgs, AiRegressArgs, AiReviewArgs, AiSuggestArgs } from "./args.js";
 import type { Io } from "./io.js";
 import { buildProjectView } from "./project-view.js";
+import { regressTarget } from "./regress-target.js";
+import { rulesContextOf } from "./rules-context.js";
 
 export interface AiDeps {
   /** A test passes a stand-in here; the real run uses `createModelClient`. */
@@ -22,6 +25,7 @@ export interface AiDeps {
 export async function runAi(args: AiArgs, io: Io, deps: AiDeps): Promise<number> {
   if (args.action === "dismiss") return dismiss(args, io);
   if (args.action === "suggest") return suggest(args, io, deps);
+  if (args.action === "regress") return regress(args, io, deps);
   return review(args, io, deps);
 }
 
@@ -112,6 +116,102 @@ async function suggest(args: AiSuggestArgs, io: Io, deps: AiDeps): Promise<numbe
   }
   for (const item of outcome.needsMapEntry) {
     out.push(`Needs a map entry: ${item.id} (${item.names.join(", ")})`);
+  }
+  out.push(`${PROPOSALS_DIR}/${ANALYSIS_FILE}`);
+  io.out(`${out.join("\n")}\n`);
+  return outcome.exit;
+}
+
+/**
+ * `meyar ai regress`: one call asks for one check for one bug, and writes its proposal into meyar-proposals/. The bug
+ * is resolved first, so a refusal about the report sends nothing.
+ */
+async function regress(args: AiRegressArgs, io: Io, deps: AiDeps): Promise<number> {
+  const settings = layerSettings(args.config, io);
+  if (settings === null) return 2;
+  const projectDir = process.cwd();
+  const view = await buildProjectView({
+    dir: projectDir,
+    config: args.config,
+    pack: args.pack,
+    map: args.map,
+    scenarios: args.scenarios,
+  });
+  const { defined, constants } = rulesContextOf({
+    config: args.config,
+    pack: args.pack,
+    dir: projectDir,
+  });
+  const resolved = await regressTarget({ args, cwd: projectDir });
+  if (!resolved.ok) {
+    io.err(`${resolved.message}\n`);
+    return 2;
+  }
+  const makeClient = deps.makeAiClient ?? createModelClient;
+  const client = makeClient(settings, () => keyFromEnv(settings));
+  const outcome = await regressCheck({
+    view,
+    defined,
+    constants,
+    target: resolved.target,
+    settings,
+    client,
+    projectDir,
+    dryRun: args.dryRun,
+    layerVersion: deps.layerVersion,
+    maxMinutes: args.maxMinutes ?? undefined,
+  });
+
+  if (outcome.kind === "stopped") {
+    io.err(`${outcome.message}\n`);
+    return 2;
+  }
+  if (outcome.kind === "dry_run") {
+    io.out(
+      `${[
+        modelLine(outcome.model),
+        askedLine(outcome.counts),
+        `Request: ${outcome.requestBytes} bytes, sha256 ${outcome.requestSha256.slice(0, 12)}`,
+        "Nothing was sent.",
+      ].join("\n")}\n`,
+    );
+    return 0;
+  }
+
+  const out = [modelLine(outcome.model), askedLine(outcome.counts)];
+  if (outcome.exit === 3) {
+    out.push(
+      outcome.failure === null
+        ? "The model's answer could not be used. Nothing was written except analysis.json."
+        : `The model's answer could not be used (${outcome.failure}). Nothing was written except analysis.json.`,
+    );
+  }
+  if (outcome.check !== null) {
+    const { id, file, needsMapEntry } = outcome.check;
+    out.push(`Check proposed: ${file}`);
+    out.push(
+      `Accept it: meyar proposals accept ${id}  then approve it: meyar rules approve regress.${id}`,
+    );
+    if (needsMapEntry.length > 0)
+      out.push(`Needs a map entry: ${id} (${needsMapEntry.join(", ")})`);
+  }
+  if (outcome.journey !== null) {
+    const { id, file, needsMapEntry } = outcome.journey;
+    out.push(`Journey proposed: ${file}`);
+    out.push(
+      `Accept it: meyar proposals accept ${id}  then approve it: meyar scenarios approve ${id}`,
+    );
+    if (needsMapEntry.length > 0)
+      out.push(`Needs a map entry: ${id} (${needsMapEntry.join(", ")})`);
+  }
+  if (outcome.notCoverable !== null) {
+    out.push(`Not coverable by code yet. Missing: ${outcome.notCoverable}`);
+  }
+  out.push(`Dropped: ${outcome.dropped.length}.`);
+  const byReason = new Map<string, number>();
+  for (const item of outcome.dropped) byReason.set(item.why, (byReason.get(item.why) ?? 0) + 1);
+  for (const reason of [...byReason.keys()].sort()) {
+    out.push(`  ${reason} ${byReason.get(reason)}`);
   }
   out.push(`${PROPOSALS_DIR}/${ANALYSIS_FILE}`);
   io.out(`${out.join("\n")}\n`);

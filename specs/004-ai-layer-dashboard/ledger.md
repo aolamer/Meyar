@@ -134,6 +134,53 @@ one-gate rule. Tasks are in `tasks.md`.
   option for now, and `from.pictures` is written empty. It is not needed for any story's independent test. Revisit with US5, whose
   `ai regress` is the command that really does send one picture.
 
+- **An `open` step names a page, code finds its slot.** A draft's `open` target is a page name. Code reads it as a slot name of the map
+  and writes that slot's path; with no such slot the proposal says `needs_map_entry: slots.<name>` and cannot be accepted until the
+  map has it. A model never types an address.
+- **Where the commands read the project.** `meyar ai suggest` and `meyar ai regress` read the project in the current folder; the
+  `proposals` commands take `--dir`. Both build the project view through `resolveProject`, so they need the config (or `--pack`) a
+  run needs. Because that also loads the project's own rules, an unapproved rule in `meyar-rules/` stops these commands with the
+  loader's message ("not approved ... meyar rules approve"), as it stops a run. That is the same refusal on purpose: the commands read
+  the pack a run would read. A developer who accepts two checks approves the first before accepting the second.
+
+### User Story 5 (a bug becomes a check), decisions made while building
+
+- **The rule is the project's own and carries the model's name.** `regress.<id>` is written to `meyar-rules/rules/regress.<id>.yaml`
+  from a fixed list of keys (id, title, needs, measure, expect, severity, applies_to, regression) with `proposed_by` stamped by code
+  and NO `approved` key. A run stops on it until `meyar rules approve regress.<id>`. `needs` is derived from the one element measured
+  and `applies_to.platforms` from the project, so the model names neither; `regression.bug_present` is written `true` by code.
+- **The model's words cannot make a rule the loader would refuse.** The draft is a fixed form (id, two titles, severity, element,
+  measure, expect kind and value, reason). The measure must be a reading of the element's type (the `READINGS` table), the value a
+  finite number below 1e9, the id strict (`[a-z][a-z0-9-]{0,39}`, not slugged: a bad id is dropped, as a bad journey id is), and the
+  built rule is checked by `loadRuleText`, the loader a run uses. A title is cleaned like a note; a title that is empty after
+  cleaning is dropped. An accepted payload must carry the id `regress.<proposal id>`, and a hand-edited `approved` or `proposed_by`
+  in it is never copied.
+- **`analysis.json` gains two optional keys**, `command` (`regress`) and `notCoverable` (the missing measurement, cleaned), and the
+  newest analysis replaces the older one: it describes the last call, not a history.
+- **A journey is written only for a page no approved journey reaches**, and a dropped check does not stop a valid journey (nor the
+  reverse).
+- **`meyar rules approve`** shows a summary (title, severity, needs, measure, expectation, who proposed it, status), asks, and stamps
+  only on `yes`, `y` or `نعم`; an empty answer leaves the rule as it is. It writes nothing unless every named id is found and was
+  proposed with a model's help; it checks the file name equals the rule id (the loader's own rule); it keeps comments, key order and
+  the developer's own flow lists byte for byte; it does not load the pack, so an element the pack lacks is still refused later by the
+  loader, at the next run. The `regression` note and the stamp are outside the hash, so changing `bug_present` after the bug is fixed
+  does not need a new approval.
+- **The clock.** `askedAt` uses `new Date().getTime()` with a `biome-ignore` (the static test forbids the literal `Date.now` in the
+  `ai` modules, and the proposal itself never reads the clock). Tests pass `now` and `today`.
+
+### User Story 6 (personas), decisions made while building
+
+- **Presets.** `phone-small` 360x640 at 2, `phone` 360x800 at 3, `tablet` 800x1280 at 2; an explicit screen takes width 240 to 2560,
+  height 320 to 2560 and a scale of 1, 1.5, 2, 2.5, 3 or 3.5. The physical sizes are chosen to match the emulator the Android run is
+  compared with; the Android half (T098) checks that on the real emulator.
+- **Text size.** Web default text size 14, 16, 18, 21 pixels; Android `font_scale` 0.85, 1, 1.15, 1.3 with a tolerance of 0.01.
+- **The hash** covers `id`, the RESOLVED screen (so a change to a preset invalidates approvals made with it), `language`,
+  `text_size` and `dark_mode`; not the title and not the stamp. No `direction` key exists (it follows the language and is verified
+  by the existing rule); a file that has one is refused.
+- **What a web run records.** `applied` lists the conditions set (viewport, language, dark mode, and the text size when it is not
+  `normal`, since only then is the launch argument used); `verified` lists every condition read back from the blank page before any
+  page is visited, the text size included for `normal`.
+
 ## Exceptions to the one-gate rule
 
 None.

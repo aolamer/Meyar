@@ -10,7 +10,7 @@ import {
 import type { ProposalsArgs } from "./args.js";
 import type { Io } from "./io.js";
 import { buildProjectView } from "./project-view.js";
-import { resolveProject } from "./resolve.js";
+import { rulesContextOf } from "./rules-context.js";
 
 /** The state a proposal shows in `list`: invalid, accepted (its id is in the scenarios file), needs a map entry, or proposed. */
 function stateOf(item: ProposalSummary, accepted: ReadonlySet<string>): string {
@@ -85,22 +85,13 @@ async function accept(args: ProposalsArgs, io: Io): Promise<number> {
     scenarios: args.scenarios,
   });
   // A check is measured against the pack's elements and constants, with the project's own rules.
-  const { pack } = resolveProject(
-    { config: args.config, pack: null, countries: null, stage: null, flags: [] },
-    dir,
-  );
-  const defined = new Map(
-    [...pack.elements].map(([name, definition]) => [
-      name,
-      { type: definition.type, many: definition.many === true },
-    ]),
-  );
+  const rules = rulesContextOf({ config: args.config, pack: null, dir });
   const result = await acceptProposal({
     projectDir: dir,
     id,
     scenariosFile: path.resolve(dir, args.scenarios),
     view,
-    rules: { defined, constants: pack.constants },
+    rules,
   });
   if (result.ok) {
     if (result.file.startsWith("meyar-rules/")) {
