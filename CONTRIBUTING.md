@@ -154,9 +154,10 @@ The AI layer is optional, off by default, and sits outside the engine. Five rule
    row in the bug table of `specs/002-qa-toolkit/contracts/demo-store.md`, and try it with
    `npm run demo -- --bugs <id>`.
 
-   The visual switches of the demo app are not built yet: tasks T048 and T049 in
-   `specs/004-ai-layer-dashboard/tasks.md` add them. They will be runtime switches of the one APK, served by the demo
-   backend, so a switch needs no new build.
+   The visual switches of the demo app are runtime switches of the one APK, served by the demo backend, so a switch needs
+   no new build: `fixtures/demo-app/README.md` lists them, and the Kotlin is in
+   `fixtures/demo-app/app/src/main/kotlin/dev/meyar/demo/store/screens/VisualBugs.kt`. The Kotlin is compiled only by the
+   `android` workflow; there is no Android SDK on most machines.
 5. **The one-gate rule for this spec.** On the spec's branch a task is closed when its targeted tests pass, and then it
    is committed and pushed. The full gate (`npm run typecheck`, `npm run lint`, `npm test`), the merge into `main` and
    any release happen once, when every task an agent can do is built (`specs/004-ai-layer-dashboard/tasks.md`). A defect

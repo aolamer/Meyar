@@ -115,9 +115,9 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 
 ### Demo app for User Story 1 (Android)
 
-- [ ] T048 [US1] Add the same five problems to the demo app as runtime switches of the one APK, served by the demo backend (`fixtures/demo-store/src/api/`) and read by the app as the 003 switches are (see `fixtures/demo-app/README.md`): screens in `fixtures/demo-app/app/src/main/kotlin/dev/meyar/demo/store/screens/`, with `clipped-label` and `overlap` for the first category.
-- [ ] T049 [US1] Record the Android cases from the emulator (`tests/e2e/android/ai-record-cases.test.ts`, gated) into `fixtures/ai/cases/`, and write `tests/e2e/android/ai-review.test.ts`: the same expectations as T036 on the demo app, `report.json` byte-equal (OWNER TASK to run the record mode, as T010).
-- [ ] T050 [US1] Story check: the targeted tests, the goldens, typecheck, lint; commit; push the branch.
+- [X] T048 (2026-12-07: the six switches are in the app and the backend; the Kotlin compiled and ran on the emulator job, run 47847909011) [US1] Add the same five problems to the demo app as runtime switches of the one APK, served by the demo backend (`fixtures/demo-store/src/api/`) and read by the app as the 003 switches are (see `fixtures/demo-app/README.md`): screens in `fixtures/demo-app/app/src/main/kotlin/dev/meyar/demo/store/screens/`, with `clipped-label` and `overlap` for the first category.
+- [X] T049 (2026-12-07: recorded by the record run 47847913593, copied to `fixtures/ai/cases/android-*`, the answers authored; `tests/e2e/android/ai-review.test.ts` green in run 47847909011) [US1] Record the Android cases from the emulator (`tests/e2e/android/ai-record-cases.test.ts`, gated) into `fixtures/ai/cases/`, and write `tests/e2e/android/ai-review.test.ts`: the same expectations as T036 on the demo app, `report.json` byte-equal (OWNER TASK to run the record mode, as T010).
+- [X] T050 (2026-12-07: targeted tests, typecheck and lint green; pushed) [US1] Story check: the targeted tests, the goldens, typecheck, lint; commit; push the branch.
 
 **Checkpoint**: User Story 1 works on both surfaces with stand-ins and recorded cases; no result changes.
 
@@ -142,8 +142,8 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 
 - [X] T057 [US2] Add the read-only tool `meyar_ai_status` to `packages/checks/src/mcp/tools.ts` (counts per category, dismissed count, model name and image count), reading `ai/findings.json` and `ai/disclosure.json` through `readReportFolder` (`src/mcp/` may not import `src/ai/`) and one sentence to the skills and agent texts that the developer starts the layer, with no command to run it unattended (`plugins/meyar/skills/`, `agents/`) (depends on T055).
 - [X] T058 [US2] Make T051 to T056 pass: whatever they find in `ai/clean.ts`, `ai/review.ts`, `ai/findings.ts` or the client is fixed there, never in the test.
-- [ ] T059 [US2] `tests/e2e/android/ai-hostile.test.ts` (emulator, gated): the hostile stand-in over the demo app's cases and the `injected-text` screen; results, exit status and counters unchanged.
-- [ ] T060 [US2] Story check: the targeted tests, the goldens, typecheck, lint; commit; push the branch.
+- [X] T059 (2026-12-07: `tests/e2e/android/ai-hostile.test.ts` green in run 47847909011) [US2] `tests/e2e/android/ai-hostile.test.ts` (emulator, gated): the hostile stand-in over the demo app's cases and the `injected-text` screen; results, exit status and counters unchanged.
+- [X] T060 (2026-12-07: targeted tests, typecheck and lint green; pushed) [US2] Story check: the targeted tests, the goldens, typecheck, lint; commit; push the branch.
 
 **Checkpoint**: the layer is proven unable to change a result or act, on both surfaces.
 
@@ -169,7 +169,7 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 - [X] T067 [US3] `packages/checks/src/dashboard/server.ts`: routes, defences, headers, `--for` (depends on T061, T063, T065).
 - [X] T068 [US3] The page: `packages/checks/src/dashboard/ui/app.ts`, the HTML shell and the style as strings served from memory; the map, the card detail, the heat toggle, the language switch with `dir`, the side-by-side view, the disclosure; text nodes only (depends on T005, T066, T067).
 - [X] T069 [US3] `meyar dashboard` in `packages/checks/src/cli/dashboard.ts`, `cli/args.ts` and `cli/main.ts` (depends on T067).
-- [ ] T070 [US3] `tests/e2e/dashboard.test.ts`: real runs of the web demo and the Android report folders recorded in T049; every card, result and press matches the files (SC-005, with a 50-screen synthetic folder timed on the machine).
+- [X] T070 (2026-12-07: the Android half is in `tests/e2e/dashboard.test.ts` over the seven recorded Android cases; 8 passed) [US3] `tests/e2e/dashboard.test.ts`: real runs of the web demo and the Android report folders recorded in T049; every card, result and press matches the files (SC-005, with a 50-screen synthetic folder timed on the machine).
 - [X] T071 [US3] Open the page in the repository's browser against the demo reports and record in `ledger.md` what was seen: Arabic and English, right to left, the heat, the side-by-side view and the finding heading; fix what is wrong.
 - [X] T072 [US3] Story check: the targeted tests, the goldens, typecheck, lint; commit; push the branch.
 
@@ -221,7 +221,7 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 - [X] T087 [US5] The overlay in `packages/checks/src/pack/load.ts` and the folder passed from `packages/checks/src/cli/resolve.ts`; the `proposed_by` stamp check (depends on T082, T083, T086).
 - [X] T088 [US5] `meyar rules approve <id>` in `packages/checks/src/cli/rules.ts`, `cli/args.ts`, `cli/main.ts`; the optional `regression` field on a result in `run/types.ts` and its Arabic and English text in `report/text.ts`; document it in `contracts/files.md` section 8 (additive: only rules that carry `regression` have it).
 - [X] T089 [US5] `packages/checks/src/ai/regress.ts`, the check draft schema and kind in `ai/proposals.ts`, and the command `ai regress <report-dir> <finding-id>` or `--note "…" --picture <name>` in `cli/ai.ts` (depends on T076, T084, T087).
-- [ ] T090 [US5] `tests/e2e/android/regression-check.test.ts` (emulator, gated): the Android half of FR-053 with a rule over a measurement the Android surface offers, and the "not coverable by code yet" answer for cut-off text there.
+- [X] T090 (2026-12-07: `ai regress` and `proposals accept` take the surface of the report or the proposal; `cli-ai-regress-android.test.ts` (7 tests) and `tests/e2e/android/regression-check.test.ts` green in run 47847909011) [US5] `tests/e2e/android/regression-check.test.ts` (emulator, gated): the Android half of FR-053 with a rule over a measurement the Android surface offers, and the "not coverable by code yet" answer for cut-off text there.
 - [X] T091 [US5] Story check: the targeted tests, the goldens, typecheck, lint; commit; push the branch.
 
 **Checkpoint**: a bug can become a check that fails on the buggy demo and passes on the clean one, decided by code.
@@ -290,7 +290,8 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 - [X] T115 (`main` had not moved; nothing to merge, see `ledger.md`) Merge `main` into `004-ai-layer-dashboard` if it moved, re-run only what the merge touched, push the branch (the owner pushes if the agent has no credentials) and note the merge in `ledger.md`.
 - [X] T116 (2026-12-07, results in `ledger.md`: `CI` green on 9fb8265, `android` `full` green, run 47812252373) On the pushed branch: the existing CI (Linux and Windows routine suite, the extension build) is green, and the `android` workflow in `full` mode is green with the new tests; read the results through the public API and record them in `ledger.md`; any failure is fixed in one follow-up round.
 - [X] T117 (done 2026-12-07, in `ledger.md`) Check once more that `.specify/memory/constitution.md` (as amended in T004) and the shipped behaviour agree, and that `plan.md`'s Constitution Check still stands; record it in `ledger.md`.
-- [ ] T118 OWNER CONFIRMATION — Per the standing authorization, merge `004-ai-layer-dashboard` into `main` with `--ff-only` and push `main` after the owner confirms (the constitution changed, so the branch counts as not yet seen); say what was merged and pushed, and record it in `ledger.md`. No deploy; no release.
+- [ ] T118 OWNER CONFIRMATION (given in the second round, decision 12, on the condition that the gate and CI are green on the final head) — Per the standing authorization, merge `004-ai-layer-dashboard` into `main` with `--ff-only` and push `main` after the owner confirms (the constitution changed, so the branch counts as not yet seen); say what was merged and pushed, and record it in `ledger.md`. No deploy; no release.
+- [X] T125 (2026-12-07, owner decision 11) Prepare release 0.2.0: the version in `packages/checks/package.json`, the lockfile, `mcpb/manifest.json`, the plugin and the skills and agent notes that quote it, and `CHANGELOG.md`. Nothing is published or tagged.
 
 ---
 
@@ -304,6 +305,7 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 - [ ] T122 OWNER TASK — Walk the same on a Windows machine and compare with Linux; record any difference in `ledger.md`.
 - [ ] T123 OWNER TASK — Review the new Arabic strings: the label of the advisory section, the "layer was not used" line, the finding categories, the persona and regression texts, and `docs/ai.md`.
 - [ ] T124 OWNER TASK — Run `meyar ai measure` with the model you chose, and record its counts and the models you tried in `ledger.md`; the documentation names only models you tried.
+- [ ] T126 OWNER TASK — Publish `meyar@0.2.0` (the steps are in `docs/pivot/ledger.md`: publish the package, `npm run mcpb`, attach `meyar.mcpb` to a release) after reading `CHANGELOG.md`; the owner decides whether the constitution's 4.0.1 counts as weakening Principle II (it would then be a MAJOR, 5.0.0).
 
 ---
 

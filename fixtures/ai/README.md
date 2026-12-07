@@ -36,8 +36,9 @@ the clean app plus one more picture, taken with the problem on, of the screen no
   `MEYAR_RECORD_AI_CASES=fixtures/ai/cases npx vitest run tests/e2e/ai-record-cases.test.ts`
   (add nothing to the command for a machine that can start Chromium; on a VPS without a sandbox the recorder already
   passes `--no-sandbox`, to pages it starts itself).
-- **Authored:** `answers.json`. A person looked at the planted picture and wrote what a model that saw the problem would
-  answer. It says `"authored": true`, names the picture and its sha256, and says nothing about any model. The routine
+- **Authored:** `answers.json`. Someone looked at the planted picture and wrote what a model that saw the problem would
+  answer (here the coding agent that recorded the case, on the owner's decision 10 in `specs/004-ai-layer-dashboard/ledger.md`;
+  anyone may rewrite them). It says `"authored": true`, names the picture and its sha256, and says nothing about any model. The routine
   tests use it as a stand-in model, so they prove the layer (a real run's pictures to the report, nothing changed in any
   result), not that a model finds a problem. A re-recording that changes a picture fails the test until a person looks
   again.

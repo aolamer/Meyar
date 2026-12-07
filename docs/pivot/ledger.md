@@ -438,7 +438,14 @@ send it screenshots; the constitution is amended to 4.0.0 (Principle II now allo
 names); the web text size is the browser's own setting, not a zoom; project rules live in `meyar-rules/`, approved like
 journeys.
 
-Not verified: no real model has been walked on a project yet (T119, T120), and the emulator proof of the Android
-additions has not run (T049, T059, T070, T090, T100). The Arabic strings of the layer and the dashboard are drafts for the
-owner's review (T123). What is next: the full gate, the merge into the branch and the owner's confirmation before `main`
-(T114 to T118). No deploy and no release are planned in this spec.
+Added the same day, after the owner's second round of decisions: the constitution is at 4.0.1 (the wording about keys: the
+one key the layer sends is the developer's own, only to the host they named); six planted visual problems on the demo app as
+runtime switches; the Android cases recorded on the emulator (`fixtures/ai/cases/android-*`, run 47847913593) with answers
+authored by the coding agent, labelled as such; the regression check on Android (`ai regress` takes the surface from the
+report folder); and release 0.2.0 prepared (version numbers, `CHANGELOG.md`), nothing published. The emulator proof ran green
+on the branch (run 47847909011) after one failure that did not come back (`safety-traps` "long-cart", run 47840462930; the
+cause was not found).
+
+Not verified: no real model has been walked on a project yet (T119, T120, T124), so nothing says that any model finds a
+planted problem. `ai suggest` reads only the web part of the map. The Arabic strings of the layer and the dashboard are
+drafts for the owner's review (T123). Still to publish: `meyar@0.2.0` (the steps in "Landing" above, with 0.2.0 for 0.1.0).

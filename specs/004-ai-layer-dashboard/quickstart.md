@@ -148,9 +148,11 @@ Android, an emulator set to different conditions stops the run before any press 
 ## 9. Android (the emulator job)
 
 The `android` workflow in `quick` and `full` modes runs every file of `tests/e2e/android/`, which includes the `ai-*`,
-`persona` and `regression-check` tests once they are written (T026, T049, T059, T070, T090, T100: they need the demo app's
-visual switches, T048, and the recorded cases, T049): the path record and screen pictures of the demo app, `ai review`
-with the recorded stand-in, the persona refusal, and the regression check on the buggy and the clean app, five runs each.
+`persona` and `regression-check` tests (T026, T049, T059, T090, T100): the path record and screen pictures of the demo app,
+`ai review` with the authored stand-in over the demo app's recorded cases, the hostile stand-in, the persona refusal, and
+the regression check on the buggy and the clean app, five runs each in `full`. The demo app's visual switches (T048) are
+runtime switches of the one APK: `fixtures/demo-app/README.md` lists them. The Android cases are recorded by the record
+mode (push a tag `android-record-N`), and the dashboard test reads them without an emulator (T070).
 
 ## 10. A real model (manual, never a gate)
 
@@ -162,7 +164,7 @@ meyar ai measure
 ```
 
 `ai measure` reads `fixtures/ai/cases` of a checkout, or the folder `--cases <folder>` names; the recorded cases of the demo
-are committed (the web ones, T039; the Android ones when the emulator job has recorded them, T049), and without a cases folder the command says "No case was found" and exits 2. A case is a
+are committed (the web ones, T039, and the Android ones, T049), and without a cases folder the command says "No case was found" and exits 2. A case is a
 report folder with an `expected.json` (`{ "planted": null }` or `{ "planted": { "category": "...", "picture": "evidence/..." } }`).
 
 Expected: a table of planted, caught, missed and falsely flagged for each category, then the sentence that the counts

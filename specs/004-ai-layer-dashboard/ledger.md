@@ -12,9 +12,10 @@ one-gate rule. Tasks are in `tasks.md`.
 | 3 Review pipeline and commands (web) | T028 to T038, T040 to T047 done (2026-12-07): the settings, the two adapters, the cleaning, the stand-ins, the disclosure, the findings file and the advisory block, `reviewReport`, `meyar ai review` and `meyar ai dismiss`, the planted visual problems in the demo store. Waiting: T039 (the recorded web cases need a real model and `MEYAR_RECORD_AI_CASES`), T048 and T049 (Android, with T009 to T011 and T026), T050 (story check; web halves checked, see below). |
 | 4 Hostile model, no way in (web) | T051 to T058 done: `ai-hostile`, `contact-guard`, `run-has-no-ai-option`, `agent-tools`, the e2e hostile and no-model-request proofs, `meyar_ai_status`. T059 (Android) waits for the Android phase; T060 (story check) as T050. |
 | 5 Dashboard (web) | T061 to T069 and T071 done (2026-12-07): the runs and the shapes the API returns, the layout (card order, the line of each run, the heat, the colours), the server and its defences, `meyar dashboard`, the page. T070 waits for the Android report folders (T049); the web half is `tests/e2e/dashboard.test.ts` (real runs of the demo store, Chromium). T072 below. |
-| 6 US5 regression check, 7 US6 personas, 8 `ai measure` | Built on the web and the fake device (2026-12-07): `ai regress`, `meyar rules approve`, `meyar personas approve`, `meyar run --persona` (web sets the browser's default text size and reads it back; Android reads the emulator and compares, never sets), the persona sentence in every report, `meyar ai measure`. T100 passed on the emulator (run 47799349562). Waiting: T090 (emulator, needs a measurement of the Android surface and a stand-in answer), T039 (recorded web cases). |
-| 9 Polish | T105 to T111 and T113 done; T112 walked by hand on the web (sections 2 to 8 and 10, see below); section 9 of the quickstart is the emulator job. |
-| 10 to 12 | T114 the gate: run (see "The gate" below). T115 to T118 (merge of `main`, CI, constitution recheck, the owner's confirmation to land) and the owner's walks T119 to T124: not started. |
+| 6 US5 regression check, 7 US6 personas, 8 `ai measure` | Built on the web and the fake device (2026-12-07): `ai regress`, `meyar rules approve`, `meyar personas approve`, `meyar run --persona` (web sets the browser's default text size and reads it back; Android reads the emulator and compares, never sets), the persona sentence in every report, `meyar ai measure`. T100 passed on the emulator (run 47799349562). T090 is built and green on the emulator job (third round, below); T039 is built with authored answers (decision 10). |
+| 9 Polish | T105 to T111 and T113 done; T112 walked by hand on the web (sections 2 to 8 and 10, see below); section 9 of the quickstart is the emulator job, green in run 47847909011. |
+| Third round (2026-12-07) | T039, T048, T049, T050, T059, T060, T070, T090 and T125 (release 0.2.0 prepared) done; see "Third round" below. |
+| 10 to 12 | T114 the gate: run (see "The gate" below). T115 to T117 done. T118 (the landing) and the owner's walks T119 to T124 and T126: see "Third round". |
 
 ## Owner decisions, 2026-12-07 (T002)
 
@@ -229,13 +230,13 @@ targeted runs on 2026-12-07 on Linux; the one gate (T114) repeats them.
 
 | SC | Proved by | Runs | Last result |
 |----|-----------|------|-------------|
-| 001 layer off: same results, no model request | `tests/e2e/run-makes-no-model-request.test.ts`, `packages/checks/tests/run-has-no-ai-option.test.ts`, `tests/e2e/golden-web.test.ts`; Android: the existing `tests/e2e/android/` proof, unchanged | routine; emulator | 107 passed (web). Android half not run here. |
-| 002 hostile stand-in changes nothing, counters stay 0 | `tests/e2e/ai-hostile.test.ts`, `packages/checks/tests/ai-hostile.test.ts`, `packages/checks/tests/contact-guard.test.ts` | routine; Android half (T059) emulator | 25 passed (web). **Android half not built.** |
-| 003 recorded answers give exactly the planted findings, five of five | `tests/e2e/ai-review.test.ts` proves the path from a run's pictures to the report with a scripted answer | routine | 5 passed. **Not proved yet:** the recorded set (T039, T040) needs a real model and the owner's walk; Android (T048, T049) needs the emulator. |
+| 001 layer off: same results, no model request | `tests/e2e/run-makes-no-model-request.test.ts`, `packages/checks/tests/run-has-no-ai-option.test.ts`, `tests/e2e/golden-web.test.ts`; Android: the existing `tests/e2e/android/` proof, unchanged | routine; emulator | 107 passed (web). Android: the existing `tests/e2e/android/` proof ran green in run 47847909011 (counts not read: GitHub serves no job logs without a sign-in). |
+| 002 hostile stand-in changes nothing, counters stay 0 | `tests/e2e/ai-hostile.test.ts`, `packages/checks/tests/ai-hostile.test.ts`, `packages/checks/tests/contact-guard.test.ts` | routine; Android half (T059) emulator | 25 passed (web). Android: `tests/e2e/android/ai-hostile.test.ts` green in run 47847909011. |
+| 003 recorded answers give exactly the planted findings, five of five | `tests/e2e/ai-review.test.ts` proves the path from a run's pictures to the report with a scripted answer | routine | 5 passed. **Not proved:** that any model finds a planted problem (the recorded cases carry authored answers; a real model is the owner's walk, T124). Proved on both surfaces: the layer over real pictures with a stand-in (`packages/checks/tests/ai-cases.test.ts`, 31 passed) and, on the emulator, `tests/e2e/android/ai-review.test.ts` (run 47847909011). Original text: needs the emulator. |
 | 004 dry run lists what is sent; disclosure matches, also on failure | `packages/checks/tests/ai-review.test.ts` (dry run, disclosure after a failure), `packages/checks/tests/cli-ai.test.ts` | routine | 56 passed |
 | 005 dashboard: first screen in 5 s for 50 screens, offline, same results as the report | `tests/e2e/dashboard.test.ts` ("50 screens within 5 seconds"), `packages/checks/tests/dashboard-offline.test.ts`, `packages/checks/tests/dashboard-content.test.ts` | routine | 68 passed |
 | 006 proposals pass the same validation, none pays or types a secret, a changed proposal is refused | `packages/checks/tests/proposals.test.ts`, `ai-persona-proposals.test.ts`, `approval-stamp.test.ts`, `rules-approval.test.ts`, `tests/e2e/scenario-approval.test.ts` | routine | 100 passed |
-| 007 a regression check fails on the buggy variant and passes on the clean one, five of five | `tests/e2e/regression-check.test.ts` | routine (web); emulator (T090, T100) | 9 passed (web). **Android half not built.** |
+| 007 a regression check fails on the buggy variant and passes on the clean one, five of five | `tests/e2e/regression-check.test.ts` | routine (web); emulator (T090, T100) | 9 passed (web). Android: `cli-ai-regress-android.test.ts` (7 passed, no device) and `tests/e2e/android/regression-check.test.ts` green in run 47847909011. |
 | 008 500 screenshots: stops at the cap, says how many were read, results unchanged | `packages/checks/tests/ai-review.test.ts` ("reads the first 40 of 500 pictures") | routine | 29 passed |
 | 009 first advisory findings from the docs alone in under 15 minutes | the owner's walk (T119); `packages/checks/tests/docs.test.ts` checks that every command the docs name exists | owner | the check runs in routine; the walk is open |
 | 010 same outcomes on Windows and Linux | the routine suite on both | CI (T116) | not run yet |
@@ -275,7 +276,7 @@ and the files; it is not a model and says nothing about what a model finds.
 | 8 persona | After `personas approve`, the run printed the `Persona` line (screen 360x640 at 2x, Arabic, largest, 21 px) and the report holds `applied` and `verified` for all four conditions. |
 | 10 measure | No cases folder: "No case was found in fixtures/ai/cases ..." and exit 2. With two cases built from the walk's reports: dry run said "60 pictures would be sent"; a silent model gave planted 1, caught 0, missed 1, falsely flagged 0; a model that flags everything gave caught 1, falsely flagged 59; both exit 0 and end with the fixed sentence. |
 
-Not walked: section 1 is the gate (T114); section 9 (Android) waits for the emulator job; a real model (T119, T120); Windows (T122).
+Not walked: section 1 is the gate (T114); section 9 (Android) ran on the emulator job after this walk (third round); a real model (T119, T120); Windows (T122).
 
 Fixed after the walk, in one round:
 
@@ -342,11 +343,41 @@ from the API before that.
 - T026 (`tests/e2e/android/path-record.test.ts`) and T100 (`tests/e2e/android/persona.test.ts`) are written and passed.
   They run only on the emulator: the `android` workflow, `quick` mode, on ac64a09 ran them with the rest of
   `tests/e2e/android/` and passed (run 47799349562). `full` mode (five runs of each case) has not been run on this branch.
-- Not built: T048 (the five visual switches of the demo app are Kotlin and need the Android SDK and the emulator job to
-  compile and see; the SDK is not on this machine), and so T049 (the Android cases), T059 (hostile model over them), T070
-  (the dashboard over them) and T090 (the Android half of the regression check). T039 (the recorded web cases) needs a
-  real model's honest answers and is the owner's walk (T119, T120). The Android halves of the story checks T050 and T060
-  stay open for the same reason.
+- Built later, in the third round (below): T048 (the visual switches of the demo app), T049, T059, T070 and T090, and T039
+  with authored answers. This section keeps what was true when it was written.
+
+## Third round (2026-12-07): the Android visual switches, the Android cases and tests, release 0.2.0
+
+Built after the owner's second round of decisions (8 to 12, above).
+
+- **The switches (T048).** Six planted visual problems on the demo app, as runtime switches of the one APK, served by the demo
+  backend like the 003 switches: `overlap`, `narrow-break` (the cart line), `clipped-label` and `untranslated-label` (the
+  shipping line of the summary), `dead-end` (a help screen reached by `meyardemo://help`) and `vague-error` (the backend
+  answers "Error 17" to the phone check). `clipped-label` is the sixth id, which the web store ignores. With every switch off,
+  the screens draw what they drew before. The Kotlin is compiled only by the `android` workflow (no SDK on the VPS).
+- **The cases (T049).** Recorded by the record mode of the `android` workflow (tag `android-record-5`, run 47847913593, pushed
+  to `ci/android-recorded-47847913593`): seven folders, `fixtures/ai/cases/android-*`, 1080 by 2400 pictures. A person (this
+  session's agent) looked at each planted picture and wrote its `answers.json`, labelled authored (decision 10). The recorded
+  branch also re-recorded the older spike and screen files; only the AI cases were taken.
+- **The tests.** `tests/e2e/android/ai-record-cases`, `ai-review`, `ai-hostile` and `regression-check` (emulator, gated);
+  `packages/checks/tests/ai-cases.test.ts` now lists both surfaces' cases and runs `ai review` and `ai measure` over all
+  fourteen with the authored stand-in; the Android half of `tests/e2e/dashboard.test.ts` opens the seven Android folders in
+  Chromium and compares counts, cards and pictures with the files (8 passed).
+- **The regression check on Android (T090).** `buildProjectView` takes a platform and reads the app's part of the map;
+  `ai regress` takes it from the report folder's `path.json` and `proposals accept` from the proposal. This is a change to
+  the CLI that the spec's task text did not spell out; without it FR-053 could not be met on Android. Not done: `ai suggest`
+  still reads the web part of the map and has no flag for the platform; `docs/ai.md` says so.
+- **Emulator proof.** The quick run on b9f7142 (47840462930) failed one test of 50: `safety-traps` "long-cart" (the `checkout`
+  step went stale, `guard_failed`, in the 40-line cart). The default drawing of a cart line is unchanged, and the run on the
+  next commit (9f78269, run 47847909011) passed every file, so it reads as a flake of the swipe that reveals the button; the
+  cause was not found. If it comes back, it is a defect to look into, not to retry away.
+- **CI.** `CI` (Linux, Windows, the extension) green on 9f78269 (run 47847909010).
+- **Safety review of this round's diff.** The source files changed are `cli/project-view.ts`, `cli/ai.ts` and `cli/proposals.ts`:
+  no new `fetch`, file write, process or dependency (`package.json` differs only in the version). The layer is still
+  read-only toward the map, the scenarios and the app.
+- **Release 0.2.0 (T125).** The version and `CHANGELOG.md` are on the branch; nothing is published or tagged. T126 is the owner's.
+- **Constitution.** 4.0.1 (PATCH) as the owner chose. The owner may decide it counts as weakening Principle II, which would
+  make it a MAJOR (5.0.0): T126.
 
 ## `main` and the constitution, rechecked (T115, T117), 2026-12-07
 
