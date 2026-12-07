@@ -350,6 +350,22 @@ describe("journeyProposal: a draft is checked, and only its id, reason and steps
 });
 
 describe("writeProposal and readProposal", () => {
+  it.each([
+    ["journey", "meyar scenarios approve <id>"],
+    ["persona", "meyar personas approve <id>"],
+    ["check", "meyar rules approve regress.<id>"],
+  ] as const)(
+    "the header of a %s proposal names the command that approves that kind: %s",
+    async (kind, command) => {
+      const dir = project();
+      const written = await writeProposal(dir, { ...fixtureProposal(), kind });
+      const header = fs.readFileSync(path.join(dir, written), "utf8").split("\n")[0] ?? "";
+      expect(header).toBe(
+        `# A proposal made with a model's help. It is NOT approved and nothing runs it. To use it: meyar proposals accept <id>, then ${command}.`,
+      );
+    },
+  );
+
   it("writes meyar-proposals/<id>.yaml with a header that says it is not approved, and reads it back", async () => {
     const dir = project();
     const proposal = fixtureProposal();

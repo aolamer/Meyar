@@ -109,8 +109,16 @@ const SEARCH_BANNED = ["password", "passcode", "otp", "cvv", "pin", "كلمة ا
 const DATE = /^\d{4}-\d{2}-\d{2}$/u;
 const CONTROL_OR_SPACE = /[\s\p{Cc}]/u;
 
-const HEADER =
-  "# A proposal made with a model's help. It is NOT approved and nothing runs it. To use it: meyar proposals accept <id>, then meyar scenarios approve <id>.\n";
+/** The command that approves a proposal once it is accepted: it depends on what the proposal is. */
+const APPROVE_COMMAND: Readonly<Record<"journey" | "check" | "persona", string>> = {
+  journey: "meyar scenarios approve <id>",
+  persona: "meyar personas approve <id>",
+  check: "meyar rules approve regress.<id>",
+};
+
+function headerOf(kind: "journey" | "check" | "persona"): string {
+  return `# A proposal made with a model's help. It is NOT approved and nothing runs it. To use it: meyar proposals accept <id>, then ${APPROVE_COMMAND[kind]}.\n`;
+}
 
 const ProposalSchema = z
   .object({
@@ -418,7 +426,7 @@ export async function writeProposal(projectDir: string, proposal: ProposalFile):
     needs_map_entry: proposal.needs_map_entry,
     payload: proposal.payload,
   });
-  await writeFileAtomic(file, `${HEADER}${body}`);
+  await writeFileAtomic(file, `${headerOf(proposal.kind)}${body}`);
   return `${PROPOSALS_DIR}/${proposal.id}.yaml`;
 }
 

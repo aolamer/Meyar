@@ -246,6 +246,44 @@ Read against `origin/main` on 2026-12-07, before the gate. Mechanical checks wer
 
 Result: no violation found. This is a reading of the diff and the tests, not a proof; the owner's own review is T118.
 
+## Walk of the quickstart (T112), 2026-12-07
+
+Walked by hand on Linux, from the built CLI, in a scratch folder with the demo store's profile and map: two demo stores
+(clean, `--bugs overlap`, `--bugs clipped-text`) and a scripted local model, a 40-line Node server of my own that answers a
+chat-completions request by the schema it carries. It exercised the real HTTP adapter, the settings loader, the disclosure
+and the files; it is not a model and says nothing about what a model finds.
+
+| Section | What was seen |
+|---------|---------------|
+| 2 layer off | `path.json` and 17 plain `screen-N.jpg` beside the 13 element photos; "The AI layer was not used" in the report; no request to the model. |
+| 3 review | `overlap` passes all 14 rules (a visual problem is not a measurement). Dry run lists 30 pictures and "Nothing was sent."; the review read 30, wrote `ai/disclosure.json`, `ai/findings.json` and the advisory block; `report.json` and `report.junit.xml` byte-identical before and after. |
+| 5 dashboard | Two runs, 11 cards, "AI 3" badges, a coloured line for each run, the advisory heading; the browser asked only its own address; `POST` 405, a foreign `Host` 403, a strict CSP. Diff of clean and `clipped-text`: `arabic.clipped` pass to fail, nothing else differs. |
+| 6 suggest | Dry run asked "15 rules, 11 pages, 23 elements, 6 approved journeys, 0 personas", sent nothing; the real run wrote one persona proposal and `analysis.json`; `accept` added it NOT approved; a run before approval stopped with exit 2 and no report. |
+| 7 regress | Check proposed, accepted (NOT approved), a run before approval stopped before the store, approved with `yes`; then five runs on the buggy store all failed `regress.tagline-clipped` and five on the clean store all passed. A "not coverable" answer printed "Not coverable by code yet. Missing: ..." and wrote no file. Across all of it the model received 60 review requests (two reviews of 30), one suggest and one regress: none from a run. |
+| 8 persona | After `personas approve`, the run printed the `Persona` line (screen 360x640 at 2x, Arabic, largest, 21 px) and the report holds `applied` and `verified` for all four conditions. |
+| 10 measure | No cases folder: "No case was found in fixtures/ai/cases ..." and exit 2. With two cases built from the walk's reports: dry run said "60 pictures would be sent"; a silent model gave planted 1, caught 0, missed 1, falsely flagged 0; a model that flags everything gave caught 1, falsely flagged 59; both exit 0 and end with the fixed sentence. |
+
+Not walked: section 1 is the gate (T114); section 9 (Android) waits for the emulator job; a real model (T119, T120); Windows (T122).
+
+Fixed after the walk, in one round:
+
+- The quickstart named commands that do not exist (`--url`, `?bug=clipped-text`, `rules approve <id>` without `regress.`, a
+  "stand-in the repository ships", test files `ai-disclosure` and `approval`). It is rewritten to the commands the walk used.
+- `meyar proposals show` printed an empty `Steps:` line for a persona or a check. It now prints the conditions of a persona
+  and the reading of a check, and only plain words are printed (a control character in a hand-edited file shows as a dash).
+- The header of a proposal file always said `meyar scenarios approve <id>`; it now names the command for its kind
+  (`personas approve`, `rules approve regress.<id>`).
+
+Found, not changed, for the owner:
+
+- **The same picture is sent more than once.** In both reviews 5 of the 30 pictures were byte-identical to another (25 distinct),
+  about 17% of the bytes. For a hosted model that is cost with no gain. Skipping a picture whose hash was already sent, and
+  saying so in the disclosure, would be a small change; it alters "one request for each picture" (FR-004, SC-004), so it is
+  your decision.
+- `meyar ai measure` names the model as `walk-stub (local, 127.0.0.1:11502)` and `ai review` as `walk-stub (chat, local
+  machine)`. Both are true; they could be one line.
+- On a machine whose Chromium sandbox cannot start (this VPS) every `meyar run` needs `--no-sandbox`, as before this spec.
+
 ## Exceptions to the one-gate rule
 
 None.

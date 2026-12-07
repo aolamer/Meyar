@@ -400,6 +400,102 @@ describe("meyar proposals", () => {
     expect(result.out).toContain("slots.cart");
   });
 
+  function writeKind(id: string, kind: string, payload: Record<string, unknown>): void {
+    writeProposal(
+      id,
+      stringify({
+        kind,
+        id,
+        proposed_by: {
+          model: "llava:13b",
+          interface: "chat",
+          on: "2026-12-07",
+          from: { report: null, pictures: [] },
+        },
+        reason: "A reason for the reader",
+        needs_map_entry: [],
+        payload,
+      }),
+    );
+  }
+
+  it("show of a persona proposal prints what it sets and no Steps line", async () => {
+    writeKind("small-phone", "persona", {
+      id: "small-phone",
+      title: "Small phone",
+      screen: "phone-small",
+      language: "ar",
+      text_size: "largest",
+      dark_mode: true,
+    });
+    const result = await cli(["proposals", "show", "small-phone"]);
+    expect(result.code).toBe(0);
+    expect(result.out).not.toContain("Steps:");
+    expect(lines(result.out)).toEqual([
+      "Reason: A reason for the reader",
+      "Proposed by: llava:13b (chat) on 2026-12-07",
+      "Kind: persona",
+      "Screen: phone-small",
+      "Language: ar",
+      "Text size: largest",
+      "Dark mode: yes",
+      "Needs a map entry: none",
+    ]);
+  });
+
+  it("show of a check proposal prints what it measures, what it expects and its severity", async () => {
+    writeKind("clipped", "check", {
+      id: "regress.clipped",
+      measure: { element: "layout.page", as: "clipped" },
+      expect: { equals: 0 },
+      severity: "advice",
+    });
+    const result = await cli(["proposals", "show", "clipped"]);
+    expect(result.code).toBe(0);
+    expect(result.out).not.toContain("Steps:");
+    expect(lines(result.out)).toEqual([
+      "Reason: A reason for the reader",
+      "Proposed by: llava:13b (chat) on 2026-12-07",
+      "Kind: check",
+      "Measures: layout.page, clipped",
+      "Expects: equals 0",
+      "Severity: advice",
+      "Needs a map entry: none",
+    ]);
+  });
+
+  it("show prints a payload value only when it is plain words, never a control character", async () => {
+    writeKind("odd", "persona", {
+      id: "odd",
+      screen: "phone\u001b[31m",
+      language: { nested: true },
+      text_size: "x".repeat(200),
+      dark_mode: "yes",
+    });
+    const result = await cli(["proposals", "show", "odd"]);
+    expect(result.code).toBe(0);
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: the test looks for the escape character itself
+    expect(result.out).not.toMatch(/[\u0000-\u0008\u000b-\u001f]/u);
+    expect(result.out).toContain("Screen: -");
+    expect(result.out).toContain("Language: -");
+    expect(result.out).toContain("Text size: -");
+    expect(result.out).toContain("Dark mode: -");
+  });
+
+  it("show of a check whose expected value is not a number prints a dash for it", async () => {
+    writeKind("odd-check", "check", {
+      id: "regress.odd-check",
+      measure: { element: "layout.page", as: "clipped" },
+      expect: { equals: "0\u001b[2J" },
+      severity: "advice",
+    });
+    const result = await cli(["proposals", "show", "odd-check"]);
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("Expects: equals -\n");
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: the test looks for the escape character itself
+    expect(result.out).not.toMatch(/[\u0000-\u0008\u000b-\u001f]/u);
+  });
+
   it("show of a missing id says so and exits 2", async () => {
     const result = await cli(["proposals", "show", "nope"]);
     expect(result.code).toBe(2);

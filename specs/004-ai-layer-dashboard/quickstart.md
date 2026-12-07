@@ -1,8 +1,24 @@
 # Quickstart: prove the AI layer and the dashboard
 
-Prerequisites: Node 22.12 or later, `npm install` done, the demo store runnable (`npm run demo -- --port 4100`), the
-Android parts need the emulator job of spec 003. Commands are those of
+Prerequisites: Node 22.12 or later, `npm install` done, `npx playwright install chromium`, `npm run build`. The Android
+parts need the emulator job of spec 003. Commands are those of
 [contracts/config-and-cli.md](contracts/config-and-cli.md); the routine proof needs no model, no key and no network.
+
+Walked by hand on 2026-12-07 (Linux, sections 2 to 8 and 10, with a scripted local model; see `ledger.md`). The command
+lines below are the ones that walk used. `meyar` stands for `npx meyar`.
+
+A scratch folder for sections 2 to 8, inside the checkout (git ignores `scratch`), with the demo store's profile, map and
+approved journeys:
+
+```text
+mkdir scratch && cd scratch
+cp ../fixtures/demo-store/meyar.config.yaml ../fixtures/demo-store/meyar.map.json .
+meyar scenarios propose --pack sa-commerce
+meyar scenarios approve --from meyar.scenarios.proposed.yaml --yes
+```
+
+Where the browser's own sandbox cannot start (a container, a VPS), add `--no-sandbox` to every `meyar run`; use it only
+against pages you started yourself.
 
 ## 1. The routine proof (Windows and Linux)
 
@@ -12,33 +28,48 @@ npx vitest run
 ```
 
 Expected: the whole suite passes, including `ai-boundary`, `run-makes-no-model-request`, `agent-tools`, `ai-hostile`,
-`ai-disclosure`, `proposals`, `approval`, `dashboard-security`, `dashboard-content` and `dashboard-offline`. The existing
-goldens (`tests/e2e/golden/*.json`) are unchanged (SC-001).
+`ai-review` (the disclosure and the caps), `proposals`, `approval-stamp`, `rules-approval`, `dashboard-security`,
+`dashboard-content`, `dashboard-offline`, `regression-check`, `persona-web` and `docs`. The existing goldens
+(`tests/e2e/golden/*.json`) are unchanged (SC-001).
 
 ## 2. With the layer off (User Story 1, scenario 1)
 
 ```text
-npm run demo -- --port 4100
-npx meyar run --url http://127.0.0.1:4100 --report-dir out/clean
+npm run demo -- --port 4182                                    # a clean store, in another terminal
+meyar run http://127.0.0.1:4182 --pack sa-commerce --report-dir out/clean
 ```
 
-Expected: `out/clean/` holds `report.json`, `report.html`, `report.junit.xml`, `evidence/`, and a new `path.json` and plain
-screen pictures. `report.html` has the advisory block saying the layer was not used. No request left the machine for a
-model (the test of section 1 proves it by recording every outgoing request of the run: only the demo store's own address).
+Expected: `out/clean/` holds `report.json`, `report.html`, `report.junit.xml`, `path.json`, and `evidence/` with the element
+photos (`screenshot-N.jpg`) and the plain screen pictures (`screen-N.jpg`). `report.html` has the advisory block saying
+"The AI layer was not used for this report. No picture was sent to any model." The run names no model and sends no request
+to one (the test of section 1 proves it by recording every outgoing request of the run: only the demo store's own address).
 
-## 3. A review with a recorded stand-in (User Story 1)
+## 3. A review (User Story 1)
 
-The routine test does this; by hand, with the local stand-in the repository ships for the demo:
+The routine test does this with the stand-ins of `tests/support/fake-model.ts`. By hand, with a model you name in the `ai`
+block of `meyar.config.yaml` (a local one is enough; the repository ships none):
 
 ```text
-npx meyar run --url "http://127.0.0.1:4100/?bug=clipped-text" --report-dir out/clipped
-npx meyar ai review out/clipped --dry-run
-npx meyar ai review out/clipped
+ai:
+  enabled: true
+  interface: chat
+  model: <the name your server gives the model>
+  where: local
+  base_url: http://127.0.0.1:11434/v1
 ```
 
-Expected: the dry run lists the pictures and ends with `Nothing was sent.`; the review prints the model, the counts and
-the paths; `out/clipped/ai/findings.json` holds a `cut_off_or_overlap` finding on the cart picture; `report.html` has the
-finding in its advisory block; `report.json` and `report.junit.xml` are byte-identical to a run without the review.
+```text
+npm run demo -- --bugs overlap --port 4181                     # a store with a visual problem no rule can see
+meyar run http://127.0.0.1:4181 --pack sa-commerce --report-dir out/overlap
+meyar ai review out/overlap --dry-run
+meyar ai review out/overlap
+```
+
+Expected: the run passes every rule (a visual problem is not a measurement). The dry run lists the pictures with their sizes
+and a short hash, names the model and ends with `Nothing was sent.`. The review prints the model, the pictures read and left,
+the findings per category, and the files written (`ai/disclosure.json`, `ai/findings.json`, `report.html`). The advisory
+block of `report.html` shows the findings, labelled advisory. `report.json` and `report.junit.xml` are byte-identical to
+before the review. `ai/disclosure.json` lists each picture sent by name and sha256.
 
 ## 4. The hostile model (User Story 2, SC-002)
 
@@ -52,63 +83,88 @@ counters as they are without the layer.
 ## 5. The dashboard (User Story 3)
 
 ```text
-npx meyar dashboard out/clean out/clipped
+meyar dashboard out/clean out/overlap
 ```
 
-Open the printed address. Expected: two runs listed; one card for each screen in path order with its picture; the results
-of each screen; the heat on the cart card; the advisory finding under its own heading on the clipped run; the side-by-side
-view lists `arabic.overflow` or the rule the bug trips as different and merges nothing. Stop it with Ctrl+C. Disconnect the
-network and reload: the page still works (SC-005).
+Open the printed address (`http://127.0.0.1:4180/` unless `--port` says otherwise). Expected: two runs listed with their
+counts; one card for each screen in path order with its picture; the checks of each card; a line for each run in its own
+colour; the press heat (it can be switched off); a badge on a card that has advisory findings, and under the card the
+findings under their own heading "AI opinion (advisory, not a result)". Choosing both runs shows them side by side and
+lists the rules whose result differs (none for `overlap`; `arabic.clipped` for a store run with `--bugs clipped-text`);
+nothing is merged. Stop it with Ctrl+C, or start it with `--for <minutes>`. Disconnect the network and reload: the page
+still works, because it loads nothing from any other address (SC-005). A `POST` is answered 405, and a request with
+another `Host` is answered 403.
 
 ## 6. Suggestions and approval (User Story 4)
 
 ```text
-npx meyar ai suggest --dry-run          # lists what would be sent; sends nothing
-npx meyar ai suggest                    # with the stand-in or your model
-npx meyar proposals list
-npx meyar proposals show <id>
-npx meyar proposals accept <id>
-npx meyar scenarios approve <id>
+meyar ai suggest --dry-run          # lists what would be sent; sends nothing
+meyar ai suggest                    # with your model
+meyar proposals list
+meyar proposals show <id>
+meyar proposals accept <id>
+meyar scenarios approve <id>        # for a journey
+meyar personas approve <id>         # for a persona
 ```
 
-Expected: the proposals are in `meyar-proposals/` only; a proposal that needs a map entry says so and is not offered; after
-`accept` the journey is in `meyar.scenarios.yaml` as NOT APPROVED and the next run refuses it until `approve`.
+Expected: the proposals are in `meyar-proposals/` only. `proposals show` prints the reason, who proposed it and, by kind,
+the steps of a journey, the conditions of a persona or the reading of a check. A journey that needs a map entry says so and
+is not offered. After `accept` the journey (or persona) is in `meyar.scenarios.yaml` (or `meyar.personas.yaml`) as NOT
+approved, and the next run that would use it refuses it until it is approved.
 
 ## 7. A bug becomes a check (User Story 5, SC-007)
 
 ```text
-npx meyar ai regress out/clipped f1
-npx meyar proposals accept <id> ; npx meyar rules approve <id>
-npx meyar run --url "http://127.0.0.1:4100/?bug=clipped-text" ...   # fails, five times
-npx meyar run --url "http://127.0.0.1:4100/" ...                    # passes, five times
+npm run demo -- --bugs clipped-text --port 4183
+meyar run http://127.0.0.1:4183 --pack sa-commerce --report-dir out/clipped
+meyar ai review out/clipped
+meyar ai regress out/clipped f1
+meyar proposals accept <id>
+meyar rules approve regress.<id>
+meyar run http://127.0.0.1:4183 --pack sa-commerce --report-dir out/r1       # fails, five times
+meyar run http://127.0.0.1:4182 --pack sa-commerce --report-dir out/r1       # passes, five times
 ```
 
-Expected: with the layer off, the new rule fails on the buggy demo and passes on the clean demo in every one of five runs.
-With a bug no measurement can see, the command prints "not coverable by code yet" and names the missing measurement.
+Expected: until `rules approve`, every run stops before it touches the store and names the file. With the layer off, the
+new rule `regress.<id>` fails on the buggy demo and passes on the clean demo in every one of five runs, and no run sends a
+request to a model. With a bug no measurement can see, the command prints "Not coverable by code yet" and names the missing
+measurement, and writes no file.
 
 ## 8. A persona (User Story 6)
 
+A persona comes from `meyar ai suggest` (section 6) or from your own `meyar.personas.yaml`; it is approved before any run
+uses it:
+
 ```text
-npx meyar run --persona small-phone-ar-largest --url http://127.0.0.1:4100 --report-dir out/persona
+meyar personas approve small-phone-ar-largest
+meyar run http://127.0.0.1:4182 --pack sa-commerce --persona small-phone-ar-largest --report-dir out/persona
 ```
 
-Expected: the report header states the persona and what was applied (a text size is stated as the browser's default text
-size in pixels, and that fixed-pixel text does not follow it); on Android, an emulator set to a different text size
-stops the run before any press and names the condition.
+Expected: before approval the run stops with exit 2 and no report. After it, the terminal prints a `Persona ...` line and
+the report states the persona and what was applied: the screen, the language, and the text size as the browser's default
+text size in pixels (21 for `largest`), with the sentence that text with a fixed pixel size does not follow it. On
+Android, an emulator set to different conditions stops the run before any press and names each condition that differs.
 
 ## 9. Android (the emulator job)
 
-The `android` workflow in `quick` and `full` modes runs `tests/e2e/android/ai-*.test.ts`: the path record and screen pictures
-of the demo app, `ai review` with the recorded stand-in, the persona refusal, and the regression check on the buggy and the
-clean app, five runs each.
+The `android` workflow in `quick` and `full` modes runs every file of `tests/e2e/android/`, which includes the `ai-*`,
+`persona` and `regression-check` tests once they are written (T026, T049, T059, T070, T090, T100: they need the demo app's
+visual switches, T048, and the recorded cases, T049): the path record and screen pictures of the demo app, `ai review`
+with the recorded stand-in, the persona refusal, and the regression check on the buggy and the clean app, five runs each.
 
 ## 10. A real model (manual, never a gate)
 
 Name a model in the `ai` block (a local one, or a hosted one with `key_env`), then:
 
 ```text
-npx meyar ai measure
+meyar ai measure --dry-run
+meyar ai measure
 ```
 
-Expected: a table of caught, missed and falsely flagged for each category on the demo's planted problems. The count belongs
-to that model on that day on the demo; it says nothing about your project, and the output says so.
+`ai measure` reads `fixtures/ai/cases` of a checkout, or the folder `--cases <folder>` names; the recorded cases of the demo
+are committed once recorded (T039, T049), and until then the command says "No case was found" and exits 2. A case is a
+report folder with an `expected.json` (`{ "planted": null }` or `{ "planted": { "category": "...", "picture": "evidence/..." } }`).
+
+Expected: a table of planted, caught, missed and falsely flagged for each category, then the sentence that the counts
+describe this model on this day on the demo's cases and are not a guarantee for your own project. It exits 0 whatever the
+counts: it is never a gate.

@@ -42,6 +42,41 @@ function stepLine(step: unknown): string {
   return `${verb} ${typeof target === "string" ? target : "-"} ${typeof page === "string" ? page : "-"}`;
 }
 
+/** A payload value shown on the terminal only when it is plain words; anything else is a dash. */
+function plain(value: unknown): string {
+  return typeof value === "string" && /^[\p{L}\p{N} ._:-]{1,60}$/u.test(value) ? value : "-";
+}
+
+function recordOf(value: unknown): Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+/** What a proposal would do, by kind: the steps of a journey, the conditions of a persona, the reading of a check. */
+function detailLines(proposal: ProposalFile): string[] {
+  const payload = proposal.payload;
+  if (proposal.kind === "persona") {
+    return [
+      `Screen: ${plain(payload.screen)}`,
+      `Language: ${plain(payload.language)}`,
+      `Text size: ${plain(payload.text_size)}`,
+      `Dark mode: ${payload.dark_mode === true ? "yes" : payload.dark_mode === false ? "no" : "-"}`,
+    ];
+  }
+  if (proposal.kind === "check") {
+    const measure = recordOf(payload.measure);
+    const [kind, value] = Object.entries(recordOf(payload.expect))[0] ?? [];
+    return [
+      `Measures: ${plain(measure.element)}, ${plain(measure.as)}`,
+      `Expects: ${plain(kind)} ${typeof value === "number" && Number.isFinite(value) ? String(value) : "-"}`,
+      `Severity: ${plain(payload.severity)}`,
+    ];
+  }
+  const steps = Array.isArray(payload.steps) ? (payload.steps as unknown[]) : [];
+  return ["Steps:", ...steps.map((step) => `  ${stepLine(step)}`)];
+}
+
 async function list(args: ProposalsArgs, io: Io): Promise<number> {
   const dir = path.resolve(args.dir);
   const summaries = await readProposalSummaries(dir);
@@ -73,13 +108,11 @@ async function show(args: ProposalsArgs, io: Io): Promise<number> {
     );
     return 2;
   }
-  const steps = Array.isArray(proposal.payload.steps) ? (proposal.payload.steps as unknown[]) : [];
   const out = [
     `Reason: ${proposal.reason}`,
     `Proposed by: ${proposal.proposed_by.model} (${proposal.proposed_by.interface}) on ${proposal.proposed_by.on}`,
     `Kind: ${proposal.kind}`,
-    "Steps:",
-    ...steps.map((step) => `  ${stepLine(step)}`),
+    ...detailLines(proposal),
     proposal.needs_map_entry.length === 0
       ? "Needs a map entry: none"
       : `Needs a map entry: ${proposal.needs_map_entry.join(", ")}`,
