@@ -34,14 +34,14 @@ Example: `adb shell am start -a android.intent.action.VIEW -d "meyardemo://spike
 Six runtime switches of the one APK, read from the demo backend's `GET /api/switches` (`bugs`) like the others. They are
 for the advisory AI layer: no rule reads them. With every switch off, each screen draws what it drew before.
 
-| Switch               | Screen                | What the picture shows                                                       |
-| -------------------- | --------------------- | ---------------------------------------------------------------------------- |
-| `overlap`            | cart                  | the price drawn on the same spot as the product name                         |
-| `narrow-break`       | cart                  | the two columns of a line stacked in a box one line high, the price spills   |
-| `clipped-label`      | checkout              | the shipping label longer than its box, cut at the box's edge                |
-| `untranslated-label` | checkout              | the shipping label in English ("Delivery fee") on an Arabic screen           |
-| `vague-error`        | checkout phone field  | the backend answers an invalid number with "Error 17" (no app change)        |
-| `dead-end`           | `meyardemo://help`    | the order-help screen without its two buttons: no way forward or back on it  |
+| Switch               | Screen               | What the picture shows                                                      |
+| -------------------- | -------------------- | --------------------------------------------------------------------------- |
+| `overlap`            | cart                 | the price drawn on the same spot as the product name                        |
+| `narrow-break`       | cart                 | the two columns of a line stacked in a box one line high, the price spills  |
+| `clipped-label`      | checkout             | the shipping label longer than its box, cut at the box's edge               |
+| `untranslated-label` | checkout             | the shipping label in English ("Delivery fee") on an Arabic screen          |
+| `vague-error`        | checkout phone field | the backend answers an invalid number with "Error 17" (no app change)       |
+| `dead-end`           | `meyardemo://help`   | the order-help screen without its two buttons: no way forward or back on it |
 
 ## Test tags
 

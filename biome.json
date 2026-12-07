@@ -13,6 +13,7 @@
       "!fixtures/demo-app/.gradle",
       "!fixtures/demo-app/**/build",
       "!fixtures/demo-app/recorded",
+      "!fixtures/ai/cases",
       "!tests/e2e/golden",
       "!**/specs",
       "!**/.specify",

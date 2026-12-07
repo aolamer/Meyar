@@ -100,7 +100,7 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 
 - [X] T037 [P] [US1] Add the planted visual problems to the demo store (`contracts/demo-and-proof.md` section 1): `overlap`, `untranslated-label`, `narrow-break`, `vague-error` and `dead-end` to `fixtures/demo-store/src/switches.ts`, rendered in `fixtures/demo-store/src/pages/cart.ts`, `pages/checkout.ts`, a new `pages/help.ts` (its route registered in `fixtures/demo-store/src/app.ts`) and `style.ts`; the clean variant is the switch off; settle U7 (the same rendering on Windows and Linux fonts) and write it in `spike.md`.
 - [X] T038 [P] [US1] Tests for the switches in `fixtures/demo-store/tests/visual-bugs.test.ts` in the pattern of `api-bugs.test.ts`: each switch changes the page as described and the clean page is unchanged byte for byte.
-- [ ] T039 [US1] Record the web cases: `tests/e2e/ai-record-cases.test.ts` (gated by `MEYAR_RECORD_AI_CASES`, in the pattern of `tests/e2e/android/record-screens.test.ts`) runs the demo store for each switch and its clean variant and writes `fixtures/ai/cases/<case>/` (report folder with small pictures and `answers.json`, ordered by `path.json`); commit the output (depends on T037).
+- [X] T039 [US1] Record the web cases: `tests/e2e/ai-record-cases.test.ts` (gated by `MEYAR_RECORD_AI_CASES`, in the pattern of `tests/e2e/android/record-screens.test.ts`) runs the demo store for each switch and its clean variant and writes `fixtures/ai/cases/<case>/` (report folder with small pictures and `answers.json`, ordered by `path.json`); commit the output (depends on T037).
 
 ### Implementation for User Story 1
 

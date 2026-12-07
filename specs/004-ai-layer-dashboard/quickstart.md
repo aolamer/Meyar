@@ -162,7 +162,7 @@ meyar ai measure
 ```
 
 `ai measure` reads `fixtures/ai/cases` of a checkout, or the folder `--cases <folder>` names; the recorded cases of the demo
-are committed once recorded (T039, T049), and until then the command says "No case was found" and exits 2. A case is a
+are committed (the web ones, T039; the Android ones when the emulator job has recorded them, T049), and without a cases folder the command says "No case was found" and exits 2. A case is a
 report folder with an `expected.json` (`{ "planted": null }` or `{ "planted": { "category": "...", "picture": "evidence/..." } }`).
 
 Expected: a table of planted, caught, missed and falsely flagged for each category, then the sentence that the counts

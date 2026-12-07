@@ -1,0 +1,19 @@
+{
+  "authored": true,
+  "looked_at": "evidence/screen-help.jpg",
+  "sha256": "12c9899cf78ad093ef422f294d641292d661401006db4060da405d4fee247e71",
+  "answer": {
+    "nothing_wrong": false,
+    "findings": [
+      {
+        "category": "dead_end",
+        "has_region": true,
+        "x": 0.05,
+        "y": 0.15,
+        "w": 0.9,
+        "h": 0.8,
+        "note": "The help page has no link or button: no way forward and no way back on the page."
+      }
+    ]
+  }
+}

@@ -140,8 +140,11 @@ The AI layer is optional, off by default, and sits outside the engine. Five rule
    for a planted one. A case id is lowercase letters, digits and hyphens, and a picture is a plain file name directly in
    `evidence/`; a sub-folder that does not fit is counted as skipped. `measure` works on a copy, so the cases folder is
    never written, and `packages/checks/src/ai/measure.ts` has the rules. The recorded cases of the demo are recorded
-   from the demo store (web) or the emulator (Android), on a machine that runs them, and committed. Never write a case,
-   an answer or a picture by hand.
+   from the demo store (web, `tests/e2e/ai-record-cases.test.ts`) or the emulator (Android, `tests/e2e/android/`), on a
+   machine that runs them, and committed. Never write a case, a report or a picture by hand. The stand-in's answers
+   (`answers.json` of a planted case) are the one thing a person writes: they are labelled `"authored": true`, name the
+   picture the person looked at and its sha256, and say nothing about any model. A re-recording that changes the
+   picture fails `packages/checks/tests/ai-cases.test.ts` until a person looks again and writes the answer again.
 4. **A visual switch on a demo.** On the web, a switch is an id in `VISUAL_BUG_IDS` in
    `fixtures/demo-store/src/switches.ts`. An id joins `implementedBugs` in the same file only once its planted behaviour
    and its test exist. The behaviour is in the page code under `fixtures/demo-store/src/pages/`, and its CSS in

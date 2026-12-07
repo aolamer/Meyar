@@ -1,0 +1,19 @@
+{
+  "authored": true,
+  "looked_at": "evidence/screen-1.jpg",
+  "sha256": "ce81313a9315e4195acdc2feb36b119eace6c3da4c5aa61972dd01c28f223e90",
+  "answer": {
+    "nothing_wrong": false,
+    "findings": [
+      {
+        "category": "cut_off_or_overlap",
+        "has_region": true,
+        "x": 0.5,
+        "y": 0.205,
+        "w": 0.47,
+        "h": 0.04,
+        "note": "The line about free shipping is cut off at the edge of its box."
+      }
+    ]
+  }
+}
