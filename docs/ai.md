@@ -142,8 +142,8 @@ as a plain file name under `evidence/`). A check is a rule in `meyar-rules/rules
 `meyar rules approve regress.<id>`. Until it is approved, a run stops before it touches the store and names the file.
 
 The surface is the one the report was made on (the `platform` in the report folder's `path.json`). For a report of an
-Android run, the check is read against the `android` part of your map, applies to Android only, and is run by
-`meyar run --platform android` once approved.
+Android run, the check is read against the `android` part of your map, applies to Android only, and once
+approved it runs in Android runs.
 
 A bug that no existing measurement can see is answered "Not coverable by code yet. Missing: ...", with the measurement
 it would need. No file is written in that case. When a check built from a regression note passes while `bug_present`
