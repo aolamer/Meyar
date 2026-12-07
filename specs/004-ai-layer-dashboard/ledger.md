@@ -441,6 +441,16 @@ Owner decisions 13 to 19 are in "Owner decisions, third round" above. Built on t
   and not the engine's: a new fixture link `meyardemo://edge` collided with a screen of the same name that
   `android-press-point.test.ts` builds for itself, and mine won; the link is now `meyardemo://edge-cut`, and the second run
   was green.
+- **CI and the emulator on `cd85c31` (T131).** `CI` (Linux, Windows, the extension) run 47897797315, green; the `android`
+  workflow, quick mode, run 47897796652, green, with `long-cart`. One green run does not show that the flake of the cut-off
+  button is gone: the failure was seen in two of four earlier runs, so the engine change stays a likely fix until several
+  runs in a row have passed; a recurrence is read with `MEYAR_DEBUG=1`.
+- **The publish steps, checked without publishing (T126, for the owner).** On this head: `npm pack --dry-run` in
+  `packages/checks` lists `meyar-0.2.0.tgz`, 586 files, 501 kB, none of them an env file, key, test or fixture; `npm run mcpb`
+  built `meyar.mcpb` (2060 files, 7.7 MB) and its smoke test said "meyar 0.2.0 serves 11 tools over stdio". The file is
+  git-ignored and was not kept; the owner builds their own. `npm publish` itself was not run.
+- **The second landing.** `main` was fast-forwarded from `331c585` to this round's head (the 8 commits of the third round
+  and this record), nothing force-pushed, no tag, no deploy.
 
 ## `main` and the constitution, rechecked (T115, T117), 2026-12-07
 
