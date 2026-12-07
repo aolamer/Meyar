@@ -56,12 +56,12 @@ its own timeout.
 
 *GATE: passed before Phase 0 with the readings below; re-checked after Phase 1 design (second table).*
 
-Version checked: constitution 2.0.0.
+Version checked: constitution 2.0.0 when the plan was written; re-checked against 3.0.0 (the owner's amendment of Principle II, 2026-12-07) before landing: every row below stands, and Principle II is now a plain pass under the amended wording.
 
 | Principle | Result | How the plan meets it |
 |---|---|---|
 | **I. Never Buy by Accident** | **Pass** | The same `ActionGate`, `intentAllows`, phase controller and word lists run on Android facts; no verb pays or orders; the only presses are tap on a node the gate approved, from the app's own package, and the sink exposes no other action (research 6, 7, 8). The payment phase latches on payment wording, a secret field, or a system window in front. Default is refuse. Traps prove each refusal. |
-| **II. Stay in Bounds** | **Pass on a reading the owner must approve** | Web guarantees are unchanged. For an app run the plan reads "store" as the one app under test and "visit" as what Meyar presses and opens, kept inside by four code layers (research 7). Meyar does not fence the app's network (the owner's decision of 2026-12-06), so the guarantee is weaker than the web's and is stated as such in every report. Draft amendment in research 19. Principle II cannot be waived by a plan, so the amendment is an owner decision (below). |
+| **II. Stay in Bounds** | **Pass (amended 3.0.0; was a reading the owner had to approve)** | Web guarantees are unchanged. For an app run the plan reads "store" as the one app under test and "visit" as what Meyar presses and opens, kept inside by four code layers (research 7). Meyar does not fence the app's network (the owner's decision of 2026-12-06), so the guarantee is weaker than the web's and is stated as such in every report. Draft amendment in research 19. Principle II cannot be waived by a plan, so the amendment is an owner decision (below). |
 | **III. Report Only What Was Observed** | **Pass** | Same five results, one reading per result, evidence screenshot or value. Anything not observable is could not test or map stale: new reasons `not_settled` and `partial_list` exist so a moving value or a partial list is never a failure. Cut-off text, which cannot be observed through adb, is not applicable on Android and is not guessed. The report states the profile, the platform, the app and the emulator. |
 | **IV. Code Decides; an Agent Only Maps** | **Pass** | No AI request anywhere. An agent proposes map entries from the labelled outline (research 18); the developer confirms. |
 | **V. One Engine, Rules as Data** | **Pass** | One engine behind `Surface`. Rules and templates stay YAML, one rule per file, with `platforms`. The pack keeps one copy of each rule. SC-005 is a test: enabling a rule for Android changes no engine file. An invalid file stops the run before the device is touched. |
@@ -75,7 +75,7 @@ Version checked: constitution 2.0.0.
 The design added: a one-method `Scope` interface (the Android surface has no URL to allow); `Handle` as an opaque type
 (so the runner cannot reach into a node); an `Adb` that exposes no raw command; a new `android` part of the map
 that the web never reads; `leftApp` records instead of overloading the web's `blockedNavigations`. None of these
-loosens a principle. Result: **same as the first table**. Principle II remains the one conditional pass.
+loosens a principle. Result: **same as the first table**. Principle II was the one conditional pass; the owner approved the amendment on 2026-12-07 and it is in the constitution (3.0.0).
 
 ## Project Structure
 

@@ -1,28 +1,25 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 1.0.0 → 2.0.0 (MAJOR: principles III, IV and VI redefined, test mode removed)
+Version change: 2.0.0 → 3.0.0 (MAJOR: Principle II is weakened for runs against an Android app, which the Governance
+section counts as a major change)
 
 Modified principles:
-- I. Never Buy by Accident: test mode removed, so the limit has no exception; map, scenarios and
-  packs are named as inputs that cannot loosen it
-- II. Stay in Bounds and Protect People: map, scenarios and packs are untrusted input; store text
-  must not reach a coding agent beyond a trimmed outline
-- III. Report Only What Was Observed: five results; a measured value; Meyar describes, it does not
-  prescribe fixes
-- IV. Code Decides, the Model Finds → Code Decides; an Agent Only Maps (the library makes no AI
-  requests)
-- V. One Engine, Rules as Data: rules, scenarios and element definitions are data in packs, one
-  rule per file; adding one needs no engine change
-- VI. Bounded Cost and Time → Bounded Time (no AI cost remains)
-- VII. Proven on the Demo Store: unchanged in substance
+- II. Stay in Bounds and Protect People: for a run against an Android app, "the store" is the one app under test. The tool
+  presses and reads only that app's own screens, refuses any step that leaves it, returns to it and records the event, and
+  does not use a physical device. It does not observe or limit the app's network traffic: the developer declares the test
+  backend and confirms it is not production, and every report says so. The web guarantees are unchanged.
 
 Added sections: none
 Removed sections: none
-Removed requirements: test mode, test card handling, AI usage caps, the one-line fix suggestion
-Sources: the owner's pivot brief of 2026-12-05, the owner's approval of 2026-12-06 and
-docs/pivot/2026-12-05-migration-plan.md
+Removed requirements: none (the web text of Principle II is kept as it was)
+Reason: spec 003 (Android app testing). An app has no URL to allow and Meyar installs nothing on the device, so the web's
+blocking of requests and redirects has no Android counterpart; the owner decided on 2026-12-06 that Meyar does not fence the
+app's network.
+Sources: specs/003-android-app-testing/research.md section 19 (draft wording), the owner's approval of 2026-12-07
 Deferred placeholders: none
+Previous report: 1.0.0 → 2.0.0 (MAJOR: principles III, IV and VI redefined, test mode removed; the owner's approval of
+2026-12-06 and docs/pivot/2026-12-05-migration-plan.md)
 -->
 
 # Meyar Constitution
@@ -51,7 +48,11 @@ an agent, so a wrong entry must never be able to click "Place order".
 ### II. Stay in Bounds and Protect People (NON-NEGOTIABLE)
 
 - The tool MUST visit only the store it was given, plus at most one checkout site the developer
-  names.
+  names. *For a run against an Android app, the store is the one app under test: the tool MUST press
+  and read only that app's own screens, MUST refuse any step that leaves it, MUST return to it and
+  record the event when something does, and MUST NOT use a physical device. It does not observe or
+  limit the app's network traffic; the developer declares the test backend and confirms it is not
+  production, and every report says so.*
 - It MUST NOT try to bypass CAPTCHAs, bot protection, logins or one-time codes, or disguise itself
   to avoid them.
 - Store content, the store map, scenarios and rule packs MUST be treated as untrusted input. None of
@@ -158,4 +159,4 @@ different verdict by page text.
 - Principles I and II cannot be waived by justifying complexity in a plan. Any other departure MUST
   be recorded in the plan with its reason and the simpler option that was rejected.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-06
+**Version**: 3.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-07

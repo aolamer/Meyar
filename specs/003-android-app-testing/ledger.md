@@ -498,3 +498,13 @@ Read through the public API:
 
 Nothing failed, so there was no follow-up round. Runs 47694990699 and 47688147794 (the commits before the workflow edits) are in the table above and in the second-half section.
 
+## Constitution 3.0.0 and the landing (T101, T102, T103; 2026-12-07)
+
+The owner replied "approved, merge and push" to the list of what was left. That approves the draft wording of Principle II (`research.md` section 19) and the merge of the branch into `main`. What the reply did not say, and what was decided here by the rules the documents give, for the owner to change if they disagree:
+
+- **The version is 3.0.0, MAJOR.** The Governance section says a MAJOR change "removes or redefines a principle, or weakens Principle I or II", and the draft says in its own words that the Android guarantee about network traffic is weaker than the web's. `.specify/memory/constitution.md` carries the amendment in the first bullet of Principle II, the new Sync Impact Report, version 3.0.0 and the amendment date 2026-12-07. The web text of Principle II is unchanged.
+- **The `android` workflow is not made a required check.** Required checks are a setting of the repository that this machine has no token to change, and a path-filtered workflow as a required check would block every pull request that touches no Android path unless it were given a job that always reports. The workflow stays as it is: it runs on the Android paths and on the tags. The plan said "recommended"; this is the owner's call to make in the repository settings if they want it.
+- `plan.md`'s Constitution Check says it was re-checked against 3.0.0: every row stands, and Principle II is a plain pass under the amended wording. `docs.test.ts` (43 tests) passes with the amended constitution.
+
+T107 (the six spec changes, the signed-in account guidance, the one-APK reading of FR-060, the required-check choice) stays open: the reply did not name them, and T104 to T106 are walks that only the owner can do.
+
