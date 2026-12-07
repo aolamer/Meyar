@@ -328,10 +328,14 @@ describe("request filter", () => {
       await sleep(400);
       expect(site.wsUpgrades).toBe(1);
       expect(site.wsMessages).toContain("hello");
-      const messagesAtLatch = site.wsMessages.length;
       phases.advanceTo("payment-latched");
       await filter.latch();
       expect(await Promise.race([site.wsSocketClosed, sleep(3000).then(() => false)])).toBe(true);
+      // The latch first waits for the page to settle, and this page sends every 100 ms, so a message sent
+      // just before the sockets were closed still arrives: the count when `latch()` was called is not a
+      // bound (it failed that way under load, 6 where 5 were expected). From the moment the server has seen
+      // the socket close, nothing on it can arrive, so any later message came through another way.
+      const messagesAtClose = site.wsMessages.length;
       await page.waitForFunction(
         () => (window as { wsClosed?: boolean }).wsClosed === true,
         undefined,
@@ -353,7 +357,7 @@ describe("request filter", () => {
         { timeout: 10_000 },
       );
       expect(site.wsUpgrades).toBe(1);
-      expect(site.wsMessages.length).toBe(messagesAtLatch);
+      expect(site.wsMessages.length).toBe(messagesAtClose);
       expect(filter.blocked.some((b) => b.kind === "latched-socket")).toBe(true);
     } finally {
       await browser.close();

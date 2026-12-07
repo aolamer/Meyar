@@ -311,6 +311,9 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 - [ ] T129 (decision 15; brief written, NOT sent: the only live Mac session was busy with Spec 005, waits for the owner's go) The Mac agent runs T119, T121 and T124 from `walks-brief.md`; this session records what it brings back in `ledger.md`. T120 (hosted) and T122 (Windows) are not started before the owner says so.
 - [ ] T130 (decision 16; sheet written, 106 strings) The owner marks the Arabic sheet `arabic-review.md`; the corrections are applied in one commit (T123).
 - [X] T131 (2026-12-07) One gate, the push, `CI` and the Android quick proof on the head of the third round, then the second landing into `main` (the exception is named in `ledger.md`), then the publish steps are re-checked with `npm publish --dry-run` (T126 stays the owner's).
+- [X] T132 (2026-12-07, decision 23) The WebSocket test of the request filter no longer takes its message baseline before `latch()` (it settles first, and the page keeps sending): `packages/checks/tests/request-filter.test.ts`; reproduced 3 of 30 under load, fixed (see `ledger.md`, "Fourth round"). The eleven old `ci/android-proof-log-*` branches deleted (decision 23).
+- [ ] T133 (decision 20) Send `walks-brief.md` to the Mac agent, which is the session `Spec 005 [979928]` (Remote Control; its own label is `amers-mac-mini-eager-tome`), when the Spec 005 session sends "Mac free". On 2026-12-07 at 20:45 UTC it was given a batch of 8 Simulator e2e files (about 60 to 90 minutes, another batch likely); the Simulator, the demo backend on port 4100 and the Mac's CPU are shared, so the walks do not run in parallel with it. Held until that message; then T129 starts. T120 (hosted model) and T122 (Windows) do not gate the release (decision 22).
+- [X] T134 (2026-12-07, decision 21) `CHANGELOG.md`, `README.md` and `docs/pivot/ledger.md` say that 0.2.0 is the first version on npm (0.1.0 was never published).
 
 ---
 

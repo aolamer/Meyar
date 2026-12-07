@@ -2,6 +2,8 @@
 
 ## 0.2.0 (prepared, not published)
 
+This is the first version to be published on npm: 0.1.0 was only the number in the repository while it was built.
+
 This version adds an optional layer in which a model you choose reads the pictures of a run, and a dashboard that shows
 your reports. Every result of a run is still decided by code: nothing below changes a rule, a measurement or one of the
 five results, and `meyar run` never reaches a model.

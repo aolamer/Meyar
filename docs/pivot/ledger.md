@@ -385,7 +385,8 @@ package is not on npm.
    `actions/upload-artifact@v4`. GitHub does not serve job logs without admin rights, so per-OS test counts were
    not read.
 3. Publish `meyar@0.1.0` to npm (the name returned 404 on 2026-12-06 and is not reserved). Run `npm run mcpb`
-   and attach `meyar.mcpb` to a release.
+   and attach `meyar.mcpb` to a release. _(Note, 2026-12-07: 0.1.0 was never published; the owner confirmed that 0.2.0 is
+   the first version on npm, so this step is done with 0.2.0.)_
 4. Walk the plugin: `claude --plugin-dir ./plugins/meyar` on the demo store (spends Claude usage), and the agent
    map reliability trial from step 2 (5 runs per variant; spends usage). Neither has run.
 5. Install `meyar.mcpb` in a real Claude Desktop: does its built-in Node meet `>=22.12`, does the folder picker

@@ -18,8 +18,8 @@ fixing.
   </picture>
 </p>
 
-> **Status: 0.2.0, not yet published to npm.** Everything below runs from a checkout of this repository. The
-> commands that say `meyar` become `npx meyar@0.2.0` once it is published.
+> **Status: 0.2.0, not yet published to npm.** It will be the first version on npm. Everything below runs from a checkout
+> of this repository. The commands that say `meyar` become `npx meyar@0.2.0` once it is published.
 
 ## Try it on the demo store
 

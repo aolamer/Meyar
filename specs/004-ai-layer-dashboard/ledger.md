@@ -57,6 +57,15 @@ Asked by interview for the open items, after `main` was at `331c585`.
 | 18 | The `long-cart` flake: leave, harden or mark flaky? | **Harden the engine now.** |
 | 19 | The six `ci/android-proof-log-*` branches | **Delete them.** |
 
+## Owner decisions, fourth round, 2026-12-07 (interview after the second landing, `main` at `e64f9a4`)
+
+| # | Question | Answer |
+|---|---|---|
+| 20 | When does the brief for the Mac agent go out? | **When the Spec 005 session is idle**: the only live Mac session is the one running the iOS proofs, so it is not interrupted. The brief is not sent yet. |
+| 21 | Is `meyar@0.1.0` on npm? | **No: 0.2.0 is the first published version.** `CHANGELOG.md` and `README.md` say so; the old step "publish `meyar@0.1.0`" in `docs/pivot/ledger.md` carries a note. The rule pack `sa-commerce` stays at 0.1.0 (its own number). |
+| 22 | Which owner walks gate the release of 0.2.0? | **Neither T120 (hosted model) nor T122 (Windows).** The release waits for the Arabic review (T123) only; T120 and T122 stay open in `tasks.md`. |
+| 23 | Which cleanups now? | **Delete the eleven old `ci/android-proof-log-*` branches** of spec 003 (done) and **harden the `request-filter` WebSocket test** (see "Fourth round" below). Not chosen: three more Android quick proofs for `long-cart`. |
+
 ## Changes to the spec (T003)
 
 | Change | Where | Result |
@@ -451,6 +460,24 @@ Owner decisions 13 to 19 are in "Owner decisions, third round" above. Built on t
   git-ignored and was not kept; the owner builds their own. `npm publish` itself was not run.
 - **The second landing.** `main` was fast-forwarded from `331c585` to this round's head (the 8 commits of the third round
   and this record), nothing force-pushed, no tag, no deploy.
+
+## Fourth round (2026-12-07, decisions 20 to 23): what was done
+
+- **The eleven old proof-log branches** (`ci/android-proof-log-4766...` to `...47693427749`, spec 003's runs) were deleted
+  from the remote (decision 23). No proof-log branch is left; the `ci/android-recorded-*` and the iOS branches are not mine
+  and were not touched.
+- **The WebSocket test of the request filter, understood and fixed (T132).** The test "closes WebSockets that opened before
+  the latch and forwards nothing more" (`packages/checks/tests/request-filter.test.ts`) counted the messages the server had
+  received just before calling `latch()` and then expected the same count at the end. But `latch()` first waits (up to
+  `settleMs`) for the page to settle, and only then closes the sockets, without waiting for the close; the test page sends
+  `spam` every 100 ms; so a message sent just before the close arrived and was counted: 6 where 5 were expected. That is
+  correct behaviour of the filter and a wrong baseline in the test. Reproduced: with the machine's 16 cores busy and three
+  copies of the test at once, **3 of 30 runs failed** before the change. The baseline is now taken when the server has seen
+  the socket close (nothing on that socket can arrive after it), and what remains asserted is that no second upgrade and no
+  further message came through another way (the second socket, a reconnect) and that the filter recorded `latched-socket`.
+  After the change, under the same load: **0 of 90** (30, then 60 more). The two figures are small samples of a timing
+  test: 0 of 30 alone would still happen about one time in twenty-five by chance at the earlier rate, which is why the
+  cause (read in `safety/request-filter.ts`) is given and not only the count. Test code only; no source file changed.
 
 ## `main` and the constitution, rechecked (T115, T117), 2026-12-07
 
