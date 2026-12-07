@@ -157,7 +157,7 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 
 ### Tests for User Story 3
 
-- [ ] T061 [P] [US3] `packages/checks/tests/dashboard-security.test.ts`: the contract's section 3: only `GET` and `HEAD`, 405 otherwise; the host check; the origin and referer check; traversal (`..`, encoded, backslash, absolute) is 400; every response header; no write route; the port in use or not allowed exits 2 and takes no other port; it binds only the loopback addresses.
+- [X] T061 [P] [US3] `packages/checks/tests/dashboard-security.test.ts`: the contract's section 3: only `GET` and `HEAD`, 405 otherwise; the host check; the origin and referer check; traversal (`..`, encoded, backslash, absolute) is 400; every response header; no write route; the port in use or not allowed exits 2 and takes no other port; it binds only the loopback addresses.
 - [X] T062 [P] [US3] `packages/checks/tests/dashboard-content.test.ts`: every result the API returns equals `report.json`; two runs are never merged and the diff lists only differing rules; an older report (no `path.json`) opens and says what is missing; findings and the disclosure appear when present; text with markup is returned as data.
 - [ ] T063 [P] [US3] `packages/checks/tests/dashboard-offline.test.ts`: the server and the page's script make no outgoing connection (a guard that fails on any `net.connect` to a non-loopback address), and every view loads.
 - [X] T064 [P] [US3] `packages/checks/tests/dashboard-layout.test.ts`: pure functions for the card order from a path record, the polyline of each run, and the heat points from `presses`, including null positions and several runs.
@@ -166,9 +166,9 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 
 - [X] T065 [US3] `packages/checks/src/dashboard/runs.ts`: finds report folders (given, or direct children), builds the run list and the API shapes with `readReportFolder`, never importing `src/ai/` (depends on T024, T062).
 - [X] T066 [US3] `packages/checks/src/dashboard/layout.ts` (depends on T064).
-- [ ] T067 [US3] `packages/checks/src/dashboard/server.ts`: routes, defences, headers, `--for` (depends on T061, T063, T065).
+- [X] T067 [US3] `packages/checks/src/dashboard/server.ts`: routes, defences, headers, `--for` (depends on T061, T063, T065).
 - [ ] T068 [US3] The page: `packages/checks/src/dashboard/ui/app.ts`, the HTML shell and the style as strings served from memory; the map, the card detail, the heat toggle, the language switch with `dir`, the side-by-side view, the disclosure; text nodes only (depends on T005, T066, T067).
-- [ ] T069 [US3] `meyar dashboard` in `packages/checks/src/cli/dashboard.ts`, `cli/args.ts` and `cli/main.ts` (depends on T067).
+- [X] T069 [US3] `meyar dashboard` in `packages/checks/src/cli/dashboard.ts`, `cli/args.ts` and `cli/main.ts` (depends on T067).
 - [ ] T070 [US3] `tests/e2e/dashboard.test.ts`: real runs of the web demo and the Android report folders recorded in T049; every card, result and press matches the files (SC-005, with a 50-screen synthetic folder timed on the machine).
 - [ ] T071 [US3] Open the page in the repository's browser against the demo reports and record in `ledger.md` what was seen: Arabic and English, right to left, the heat, the side-by-side view and the finding heading; fix what is wrong.
 - [ ] T072 [US3] Story check: the targeted tests, the goldens, typecheck, lint; commit; push the branch.
