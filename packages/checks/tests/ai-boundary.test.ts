@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 const ENGINE_LAYERS = ["browser", "android", "surface", "safety", "run", "scan", "static", "mcp"];
 const SRC_DIR = fileURLToPath(new URL("../src", import.meta.url));
 // The shape of report.json is the one thing a layer may take from run/, and only as a type.
-const ALLOWED_TYPE_ONLY_TARGET = "run/types.js";
+// The two files that define the shapes of a run's results and of its path record: only their TYPES may cross the boundary (import type).
+const ALLOWED_TYPE_ONLY_TARGETS: readonly string[] = ["run/types.js", "run/path.js"];
 const HTTP_MODULES = ["node:http", "http", "node:https"];
 const CHILD_PROCESS_MODULES = ["node:child_process", "child_process"];
 const FETCH_CALL = /(?<![.\w$])fetch\s*\(/;
@@ -55,7 +56,7 @@ function violations(file: string, source: string): string[] {
     const target = resolveInSrc(file, imp.specifier);
     if (target !== undefined) {
       const targetTop = folderOf(target);
-      const typeOnlyException = imp.typeOnly && target === ALLOWED_TYPE_ONLY_TARGET;
+      const typeOnlyException = imp.typeOnly && ALLOWED_TYPE_ONLY_TARGETS.includes(target);
       if (top === "ai" && ENGINE_LAYERS.includes(targetTop) && !typeOnlyException) {
         out.push(`${file} imports ${imp.specifier}: src/ai must not import ${targetTop}/`);
       }
@@ -167,6 +168,14 @@ describe("ai boundary: the rules catch what they must", () => {
     expect(violations("dashboard/x.ts", `import { a } from "../browser/x.js";`)).toHaveLength(1);
     expect(violations("dashboard/x.ts", `import { a } from "../report/x.js";`)).toEqual([]);
     expect(violations("dashboard/x.ts", `import type { R } from "../run/types.js";`)).toEqual([]);
+    expect(violations("dashboard/x.ts", `import type { P } from "../run/path.js";`)).toEqual([]);
+    // A value import of the same files, or any other run file, is still a violation.
+    expect(
+      violations("dashboard/x.ts", `import { parsePathRecord } from "../run/path.js";`),
+    ).toHaveLength(1);
+    expect(violations("dashboard/x.ts", `import type { R } from "../run/runner.js";`)).toHaveLength(
+      1,
+    );
   });
 });
 
