@@ -1,6 +1,6 @@
 import type { DisclosureFile, FindingsFile } from "../report/ai-files.js";
 import type { ReportFolder } from "../report/read.js";
-import type { ResultStatus, RuleResult } from "../run/types.js";
+import type { EvidenceRecord, ResultStatus, RuleResult } from "../run/types.js";
 
 /** The `path.json` record, taken from the reader so this file imports nothing from run/ but types. */
 export type PathRecord = NonNullable<ReportFolder["path"]>;
@@ -57,6 +57,8 @@ export interface RunDetail {
   disclosure: DisclosureFile | null;
   /** Evidence file names such as "evidence/screen-1.jpg", sorted. */
   evidence: string[];
+  /** The report's own record of each kept photo: the element read, the page it was on and the file. It is how a result is tied to a screen. */
+  evidenceRecords: EvidenceRecord[];
   /** The optional files the folder lacks, from the reader's fixed list. */
   missing: string[];
 }

@@ -81,6 +81,9 @@ export function runDetail(run: Run): RunDetail {
     findings: run.folder.findings,
     disclosure: run.folder.disclosure,
     evidence: [...run.folder.evidence],
+    evidenceRecords: Array.isArray(report.evidence)
+      ? report.evidence.map((item) => ({ ...item }))
+      : [],
     missing: [...run.folder.missing],
   };
 }

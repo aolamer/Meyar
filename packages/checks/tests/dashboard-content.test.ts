@@ -272,6 +272,16 @@ describe("the dashboard's run content: the results", () => {
     expect(detail.evidence).toEqual(["evidence/screen-1.png"]);
   });
 
+  it("returns the report's own record of each kept photo, which ties a result to the page it was read on", async () => {
+    const [run] = await loadRuns([fullFolder(root, "records")]);
+    if (run === undefined) throw new Error("no run loaded");
+    const detail = runDetail(run);
+    expect(detail.evidenceRecords).toEqual(run.folder.report.evidence);
+    // A copy, so a caller cannot change the run it was read from.
+    detail.evidenceRecords.push({ element: "x", page: "y", file: "evidence/z.png" });
+    expect(runDetail(run).evidenceRecords).toEqual(run.folder.report.evidence);
+  });
+
   it("returns text with markup in a note, a model name and a rule title as the same string", async () => {
     const markup = '<script>alert("x")</script>';
     const report = readJson(CLEAN);
