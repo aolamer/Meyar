@@ -89,7 +89,7 @@ export function renderCheckout(
     errors.length === 0
       ? ""
       : `<div class="form-errors" role="alert"><ul>${errors
-          .map((error) => `<li>${escapeHtml(error)}</li>`)
+          .map((error) => `<li>${escapeHtml(shownError(error, bugs))}</li>`)
           .join("")}</ul></div>`;
 
   return {
@@ -97,7 +97,7 @@ export function renderCheckout(
     body: [
       "<h1>إتمام الشراء</h1>",
       '<div class="checkout-layout">',
-      renderOrderSummary(priced, vatHalalas, variants),
+      renderOrderSummary(priced, vatHalalas, variants, bugs),
       renderAcceptedPayments(bugs),
       '<section class="address-section" aria-labelledby="address-heading">',
       '<h2 id="address-heading">عنوان التوصيل</h2>',
@@ -112,6 +112,14 @@ export function renderCheckout(
       "</div>",
     ].join(""),
   };
+}
+
+/** The vague-error bug replaces the phone field's clear message with a code that says nothing. */
+function shownError(error: string, bugs: readonly string[]): string {
+  if (bugs.includes("vague-error") && error.startsWith("أدخل رقم جوال")) {
+    return "Error 17";
+  }
+  return error;
 }
 
 function renderField(input: AddressInput, form: AddressForm, pattern?: string): string {

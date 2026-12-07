@@ -4,7 +4,19 @@ import { formatSar } from "../money.js";
 import type { VariantId } from "../switches.js";
 import { renderOrderSummary, renderQuantitySelect } from "./components.js";
 
-export function renderCart(priced: PricedCart, variants: readonly VariantId[] = []): PageContent {
+/** Planted layout bugs of the cart, as classes on its list; the rules are in the stylesheet (the page may not carry its own). */
+function cartBugClasses(bugs: readonly string[]): string {
+  const classes: string[] = [];
+  if (bugs.includes("overlap")) classes.push("cart-bug-overlap");
+  if (bugs.includes("narrow-break")) classes.push("cart-bug-narrow-break");
+  return classes.length === 0 ? "" : ` ${classes.join(" ")}`;
+}
+
+export function renderCart(
+  priced: PricedCart,
+  variants: readonly VariantId[] = [],
+  bugs: readonly string[] = [],
+): PageContent {
   if (priced.lines.length === 0) {
     return {
       title: "السلة",
@@ -45,8 +57,8 @@ export function renderCart(priced: PricedCart, variants: readonly VariantId[] = 
     title: "السلة",
     body: [
       "<h1>السلة</h1>",
-      `<ul class="cart-lines">${lines.join("")}</ul>`,
-      renderOrderSummary(priced, priced.vatHalalas, variants),
+      `<ul class="cart-lines${cartBugClasses(bugs)}">${lines.join("")}</ul>`,
+      renderOrderSummary(priced, priced.vatHalalas, variants, bugs),
       variants.includes("redesign")
         ? '<aside class="cart-cta"><a class="cta" href="/checkout">إتمام الشراء</a></aside>'
         : '<p><a class="button" href="/checkout">إتمام الشراء</a></p>',

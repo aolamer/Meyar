@@ -358,6 +358,24 @@ input {
   white-space: nowrap;
 }
 
+/* Planted bugs of the cart, as classes on its list: a price drawn over its name, and every column on one cell on a phone. */
+.cart-bug-overlap .cart-line > div {
+  position: relative;
+}
+
+.cart-bug-overlap .cart-line .price {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+}
+
+@media (max-width: 599px) {
+  .cart-bug-narrow-break .cart-line > * {
+    grid-row: 1;
+    grid-column: 1;
+  }
+}
+
 @media (min-width: 600px) {
   .form-grid {
     grid-template-columns: 1fr 1fr;

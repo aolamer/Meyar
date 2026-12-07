@@ -16,7 +16,10 @@ export function renderOrderSummary(
   priced: PricedCart,
   vatHalalas: number | null,
   variants: readonly VariantId[] = [],
+  bugs: readonly string[] = [],
 ): string {
+  // The untranslated-label bug leaves the shipping label in English on an Arabic page.
+  const shippingLabel = bugs.includes("untranslated-label") ? "Delivery fee" : "الشحن";
   // `kind` is a stable class on the row: item rows and the shipping row can be told apart by CSS.
   const rows: SummaryRow[] = [
     ...priced.lines.map(
@@ -26,7 +29,7 @@ export function renderOrderSummary(
         kind: "line-item",
       }),
     ),
-    { label: "الشحن", halalas: priced.shippingHalalas, kind: "shipping" },
+    { label: shippingLabel, halalas: priced.shippingHalalas, kind: "shipping" },
   ];
   if (variants.includes("look-alike")) {
     // A row that looks like the VAT row and is not it: the part of the shipping charge that is tax.

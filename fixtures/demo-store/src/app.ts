@@ -38,6 +38,7 @@ import { messageContent, renderPage } from "./layout.js";
 import { renderCart } from "./pages/cart.js";
 import { renderCategory } from "./pages/category.js";
 import { renderCheckout } from "./pages/checkout.js";
+import { renderHelpDocument } from "./pages/help.js";
 import { renderHome } from "./pages/home.js";
 import { renderConfirmation, renderPayment } from "./pages/payment.js";
 import { renderReturnsPolicy } from "./pages/policies.js";
@@ -151,6 +152,8 @@ async function route(exchange: Exchange): Promise<void> {
       return exchange.switches.bugs.includes("no-returns-policy")
         ? notFound(exchange)
         : sendPage(exchange, 200, renderReturnsPolicy());
+    case "/help":
+      return getHelp(exchange);
     case "/cart":
       return cartRoute(exchange);
     case "/checkout":
@@ -260,7 +263,7 @@ async function cartRoute(exchange: Exchange): Promise<void> {
       200,
       applyTraps(
         "cart",
-        renderCart(priceCart(exchange.cart), exchange.switches.variants),
+        renderCart(priceCart(exchange.cart), exchange.switches.variants, exchange.switches.bugs),
         exchange.switches,
         exchange.state,
       ),
@@ -294,6 +297,13 @@ async function cartRoute(exchange: Exchange): Promise<void> {
     return;
   }
   redirectToCart(exchange, addToCart(exchange.cart, slug, quantity));
+}
+
+function getHelp(exchange: Exchange): void {
+  if (!allowOnly(exchange, ["GET"])) {
+    return;
+  }
+  sendHtml(exchange.response, 200, renderHelpDocument(exchange.switches.bugs));
 }
 
 function getCheckout(exchange: Exchange): void {
