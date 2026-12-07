@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
+import type { ModelClient } from "../ai/client/client.js";
+import type { AiSettings } from "../ai/types.js";
 import { PreflightError } from "../android/device.js";
 import { detectProject } from "../config/detect.js";
 import { type Answers, buildConfig, interview, type Preset, renderConfig } from "../config/init.js";
@@ -19,6 +21,7 @@ import { loadApprovedScenarios } from "../run/scenario.js";
 import { checkAndroidMap, checkMap, inspectAndroid, inspectStore } from "../run/tools.js";
 import type { RunReport } from "../run/types.js";
 import { RunError } from "../scan/errors.js";
+import { runAi } from "./ai.js";
 import {
   type AndroidToolArgs,
   HELP_TEXT,
@@ -166,6 +169,8 @@ async function init(args: InitArgs, io: Io): Promise<number> {
 /** The seams a test passes in: the sink an Android run talks to. The real run passes nothing. */
 export interface MainDeps {
   readonly connect?: AdbFactory;
+  /** The model client the AI layer uses; tests pass a stand-in. The real run uses createModelClient. */
+  readonly makeAiClient?: (settings: AiSettings, readKey: () => string | null) => ModelClient;
 }
 
 /** Writes the report folder and prints the summary of a run; returns its exit code. Shared by the web and Android runs. */
@@ -254,6 +259,12 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
     if (command.command === "scenarios") return await runScenarios(command.args, io);
     if (command.command === "pack-check") return packCheck(command.args, io);
     if (command.command === "skill") return runSkill(command.args, io);
+    if (command.command === "ai") {
+      return await runAi(command.args, io, {
+        makeAiClient: deps.makeAiClient,
+        layerVersion: packageVersion(),
+      });
+    }
     if (command.command === "mcp") {
       return await serveMcp(command.args, {
         input: process.stdin,

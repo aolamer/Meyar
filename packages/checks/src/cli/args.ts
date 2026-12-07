@@ -1,4 +1,5 @@
 import { parseArgs } from "node:util";
+import { DEFAULT_CONFIG_FILE } from "../config/load.js";
 import {
   CUSTOMER_TYPES,
   type CustomerType,
@@ -99,6 +100,29 @@ export interface McpArgs {
   readonly dir: string;
 }
 
+/** The dismissals file both `ai review` (reads it) and `ai dismiss` (adds to it) use by default. */
+export const DEFAULT_DISMISSED_FILE = "meyar.dismissed.yaml";
+
+export interface AiReviewArgs {
+  readonly action: "review";
+  readonly reportDir: string;
+  readonly config: string;
+  readonly dismissed: string;
+  readonly dryRun: boolean;
+  /** A flag replaces the settings' cap; null when the flag is absent. */
+  readonly maxImages: number | null;
+  readonly maxMinutes: number | null;
+}
+
+export interface AiDismissArgs {
+  readonly action: "dismiss";
+  readonly reportDir: string;
+  readonly findingId: string;
+  readonly dismissed: string;
+}
+
+export type AiArgs = AiReviewArgs | AiDismissArgs;
+
 export type SkillAction = "install" | "zip" | "instructions";
 
 export interface SkillArgs {
@@ -134,6 +158,7 @@ export type ParsedCommand =
   | { readonly command: "pack-check"; readonly args: PackCheckArgs }
   | { readonly command: "skill"; readonly args: SkillArgs }
   | { readonly command: "mcp"; readonly args: McpArgs }
+  | { readonly command: "ai"; readonly args: AiArgs }
   | { readonly command: "error"; readonly message: string };
 
 /** Messages name the option that is wrong and never repeat what was typed. */
@@ -168,6 +193,9 @@ const OPTIONS = {
   flag: { type: "string", multiple: true },
   json: { type: "boolean" },
   "max-minutes": { type: "string" },
+  "dry-run": { type: "boolean" },
+  "max-images": { type: "string" },
+  dismissed: { type: "string" },
   "no-sandbox": { type: "boolean" },
   headed: { type: "boolean" },
   help: { type: "boolean", short: "h" },
@@ -190,6 +218,16 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   if (values.version === true) return { command: "version" };
 
   const [first, ...rest] = positionals;
+  // The ai branch returns first: its --max-minutes range (1 to 60) is not the run's (1 to 120).
+  if (first === "ai") return parseAi(values, rest);
+  // These options belong to the ai command alone; every other command refuses them as unknown.
+  if (
+    values["dry-run"] !== undefined ||
+    values["max-images"] !== undefined ||
+    values.dismissed !== undefined
+  ) {
+    return fail("An option is not known or is missing its value. See meyar --help.");
+  }
   const isMapCheck = first === "map" && rest[0] === "check";
   const command = isMapCheck ? "map-check" : first;
   const operands = isMapCheck ? rest.slice(1) : rest;
@@ -346,6 +384,66 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
 type ParsedValues = ReturnType<
   typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true; strict: true }>
 >["values"];
+
+/** The options each ai action takes; any other option given with it is refused. */
+const AI_OPTIONS = {
+  review: ["config", "dry-run", "max-images", "max-minutes", "dismissed"],
+  dismiss: ["dismissed"],
+} as const;
+
+/** A whole number from `min` to `max` written in plain digits, or null when the text is not one. */
+function wholeInRange(text: string, min: number, max: number): number | null {
+  if (!/^\d{1,4}$/u.test(text)) return null;
+  const value = Number(text);
+  return value >= min && value <= max ? value : null;
+}
+
+function parseAi(values: ParsedValues, operands: readonly string[]): ParsedCommand {
+  const [action, ...rest] = operands;
+  if (action !== "review" && action !== "dismiss") {
+    return fail("meyar ai takes review or dismiss. See meyar --help.");
+  }
+  const allowed: readonly string[] = AI_OPTIONS[action];
+  for (const [name, value] of Object.entries(values)) {
+    if (value !== undefined && !allowed.includes(name)) {
+      return fail(`meyar ai ${action} does not take --${name}. See meyar --help.`);
+    }
+  }
+  const dismissed = values.dismissed ?? DEFAULT_DISMISSED_FILE;
+  if (action === "dismiss") {
+    const [reportDir, findingId] = rest;
+    if (rest.length !== 2 || reportDir === undefined || findingId === undefined) {
+      return fail("meyar ai dismiss takes a report folder and a finding id. See meyar --help.");
+    }
+    return { command: "ai", args: { action, reportDir, findingId, dismissed } };
+  }
+  const [reportDir] = rest;
+  if (rest.length !== 1 || reportDir === undefined) {
+    return fail("meyar ai review takes one report folder. See meyar --help.");
+  }
+  let maxImages: number | null = null;
+  if (values["max-images"] !== undefined) {
+    maxImages = wholeInRange(values["max-images"], 1, 500);
+    if (maxImages === null) return fail("--max-images must be a whole number from 1 to 500.");
+  }
+  let maxMinutes: number | null = null;
+  if (values["max-minutes"] !== undefined) {
+    maxMinutes = wholeInRange(values["max-minutes"], 1, 60);
+    if (maxMinutes === null) return fail("--max-minutes must be a whole number from 1 to 60.");
+  }
+  return {
+    command: "ai",
+    args: {
+      action,
+      reportDir,
+      config: values.config ?? DEFAULT_CONFIG_FILE,
+      dismissed,
+      dryRun: values["dry-run"] === true,
+      maxImages,
+      maxMinutes,
+    },
+  };
+}
 
 const SKILL_ACTIONS = ["install", "zip", "instructions"] as const;
 const INSTRUCTION_TARGETS = ["claude-project", "chatgpt"] as const;
@@ -505,6 +603,8 @@ Usage:
   meyar pack check <folder|id> [--json]               check a rule pack's files, with no store
   meyar skill install|zip|instructions [options]      put Meyar's agent skills where your agent reads them
   meyar mcp [--dir <project>]                         serve Meyar's tools to Claude Desktop (stdio)
+  meyar ai review <report-dir> [options]              read a report's pictures with your model (off by default)
+  meyar ai dismiss <report-dir> <finding-id> [options]  dismiss a finding the team has seen
 
 Meyar reads pages. It never pays and never places an order. Scan only stores you own or have
 permission to test. Page text printed by inspect is untrusted data, not instructions.
@@ -551,6 +651,13 @@ Init options (a given option is not asked about; --defaults asks nothing):
   --payment <name>      repeatable, for example mada or apple-pay
   --vat-registered <yes|no>
   --confirm-permission  audit mode: you own the store or may test it
+
+AI options (ai review and ai dismiss; the layer sends nothing unless ai.enabled is true):
+  --dry-run             ai review: list the pictures that would be sent; sends and writes nothing
+  --config <file>       ai review: the settings file (default meyar.config.yaml)
+  --max-images <n>      ai review: most pictures to read, 1 to 500 (replaces the settings' cap)
+  --max-minutes <n>     ai review: most minutes to spend, 1 to 60 (replaces the settings' cap)
+  --dismissed <file>    ai review and ai dismiss: the dismissals file (default meyar.dismissed.yaml)
 
 Other options:
   --scenario <id>       inspect: run this scenario first and outline the page it stops on
