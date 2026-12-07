@@ -9,6 +9,7 @@ import { contentHash } from "../src/approval/stamp.js";
 import { type Io, type MainDeps, main } from "../src/cli/main.js";
 import { buildProjectView } from "../src/cli/project-view.js";
 import { createMcpHandlers } from "../src/mcp/tools.js";
+import { PERSONAS_FILE } from "../src/personas/schema.js";
 import { readProposalSummaries } from "../src/report/proposals-read.js";
 import {
   approvalStatus,
@@ -654,5 +655,64 @@ describe("meyar_proposals_list", () => {
     for (const name of names) {
       expect(name).not.toMatch(/ai_review|ai_suggest|ai_regress|ai_measure/u);
     }
+  });
+});
+
+/** A persona proposal file as the suggest command writes it: the six fields and the reason. */
+function personaProposalText(id: string): string {
+  return stringify({
+    kind: "persona",
+    id,
+    proposed_by: {
+      model: "llava:13b",
+      interface: "chat",
+      on: "2026-12-07",
+      from: { report: null, pictures: [] },
+    },
+    reason: "Read the small phone with the largest text",
+    needs_map_entry: [],
+    payload: {
+      id,
+      title: "Small phone",
+      screen: "phone-small",
+      language: "en",
+      text_size: "large",
+      dark_mode: false,
+    },
+  });
+}
+
+describe("meyar proposals: a persona proposal", () => {
+  it("accept appends it to the personas file as NOT approved and prints the line", async () => {
+    writeProposal("small-phone", personaProposalText("small-phone"));
+    const accepted = await cli(["proposals", "accept", "small-phone"]);
+    expect(accepted.code).toBe(0);
+    expect(accepted.out).toBe(
+      "Added persona small-phone to meyar.personas.yaml as NOT approved. Review it, then: meyar personas approve small-phone\n",
+    );
+    const file = parseYaml(fs.readFileSync(PERSONAS_FILE, "utf8")) as {
+      personas: { id: string; approved?: unknown }[];
+    };
+    expect(file.personas.map((persona) => persona.id)).toEqual(["small-phone"]);
+    expect(file.personas[0]?.approved).toBeUndefined();
+  });
+
+  it("accepting it a second time says it is already in the personas file, and changes nothing", async () => {
+    writeProposal("small-phone", personaProposalText("small-phone"));
+    await cli(["proposals", "accept", "small-phone"]);
+    const before = fs.readFileSync(PERSONAS_FILE, "utf8");
+    const again = await cli(["proposals", "accept", "small-phone"]);
+    expect(again.code).toBe(2);
+    expect(again.err).toBe("Not added: small-phone is already in meyar.personas.yaml.\n");
+    expect(fs.readFileSync(PERSONAS_FILE, "utf8")).toBe(before);
+  });
+
+  it("proposals list shows it proposed, then accepted once its id is in the personas file", async () => {
+    writeProposal("small-phone", personaProposalText("small-phone"));
+    const listed = await cli(["proposals", "list"]);
+    expect(listed.out).toBe("small-phone  persona  proposed\n");
+    await cli(["proposals", "accept", "small-phone"]);
+    const after = await cli(["proposals", "list"]);
+    expect(after.out).toBe("small-phone  persona  accepted\n");
   });
 });

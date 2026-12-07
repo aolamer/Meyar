@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import type { ModelClient } from "../ai/client/client.js";
 import type { AiSettings } from "../ai/types.js";
 import { PreflightError } from "../android/device.js";
+import type { WebPersona } from "../browser/persona.js";
 import { detectProject } from "../config/detect.js";
 import { type Answers, buildConfig, interview, type Preset, renderConfig } from "../config/init.js";
 import type { startDashboard } from "../dashboard/server.js";
@@ -13,6 +14,9 @@ import { FileError } from "../files.js";
 import { loadMap } from "../map/load.js";
 import { resolvePackReference } from "../pack/bundled.js";
 import { loadPack } from "../pack/load.js";
+import { loadPersonas, requireApprovedPersona } from "../personas/load.js";
+import { PERSONAS_FILE } from "../personas/schema.js";
+import { TEXT_SIZE_PIXELS } from "../personas/screens.js";
 import { PRODUCT_NAME } from "../product.js";
 import { diffReports } from "../report/diff.js";
 import { readPrevious, type WrittenReports, writeReports } from "../report/write.js";
@@ -37,6 +41,7 @@ import { formatMapCheck, formatReport } from "./format.js";
 import type { Io } from "./io.js";
 import { serveMcp } from "./mcp.js";
 import { packCheck } from "./pack.js";
+import { runPersonas } from "./personas.js";
 import { runProposals } from "./proposals.js";
 import { fillAndroidSlots, resolveAndroidRun, resolveRun } from "./resolve.js";
 import { runRules } from "./rules.js";
@@ -212,6 +217,24 @@ function previousOf(args: RunArgs, reportDir: string | null): ReturnType<typeof 
   return reportDir === null ? null : readPrevious(reportDir, null);
 }
 
+/** The approved persona a web run sets the browser from. A persona that is missing, unapproved or changed is refused here. */
+function webPersonaOf(id: string): WebPersona {
+  const file = path.resolve(PERSONAS_FILE);
+  const persona = requireApprovedPersona(loadPersonas(file), id, file);
+  return {
+    id: persona.id,
+    screen: {
+      width: persona.screen.width,
+      height: persona.screen.height,
+      scale: persona.screen.scale,
+    },
+    language: persona.language,
+    textSize: persona.text_size,
+    defaultFontPx: TEXT_SIZE_PIXELS[persona.text_size],
+    darkMode: persona.dark_mode,
+  };
+}
+
 /** `meyar run --platform android`: the journeys approved for Android, against the emulator; takes no address. */
 async function runAndroid(args: RunArgs, io: Io, deps: MainDeps): Promise<number> {
   const { pack, profile, config, map, android } = resolveAndroidRun(args);
@@ -273,6 +296,7 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
     }
     if (command.command === "proposals") return await runProposals(command.args, io);
     if (command.command === "rules") return await runRules(command.args, io);
+    if (command.command === "personas") return await runPersonas(command.args, io);
     if (command.command === "dashboard") {
       return await runDashboard(command.args, io, { startDashboard: deps.startDashboard });
     }
@@ -298,6 +322,8 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
     }
     const { args } = command;
     if (args.platform === "android") return await runAndroid(args, io, deps);
+    // An unapproved or changed persona stops the run here, before the project or the browser is touched.
+    const persona = args.persona === null ? null : webPersonaOf(args.persona);
     const { url, pack, profile, config } = resolveRun(args);
     const map = loadMap(path.resolve(args.map));
     const scenarios = loadApprovedScenarios(path.resolve(args.scenarios));
@@ -316,6 +342,7 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
       maxMinutes: args.maxMinutes ?? undefined,
       sandbox: args.sandbox,
       headed: args.headed,
+      ...(persona === null ? {} : { persona }),
     });
     return finishRun(args, io, report, reportDir, previous);
   } catch (error) {

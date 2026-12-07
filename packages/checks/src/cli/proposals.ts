@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { acceptProposal, dropProposal, type ProposalFile, readProposal } from "../ai/proposals.js";
+import { loadPersonas } from "../personas/load.js";
+import { PERSONAS_FILE } from "../personas/schema.js";
 import {
   PROPOSALS_DIR_NAME,
   type ProposalSummary,
@@ -12,7 +14,16 @@ import type { Io } from "./io.js";
 import { buildProjectView } from "./project-view.js";
 import { rulesContextOf } from "./rules-context.js";
 
-/** The state a proposal shows in `list`: invalid, accepted (its id is in the scenarios file), needs a map entry, or proposed. */
+/** The ids of the personas file; a missing or unreadable file has none. */
+function personaIdsOf(file: string): string[] {
+  try {
+    return loadPersonas(file).map((persona) => persona.id);
+  } catch {
+    return [];
+  }
+}
+
+/** The state a proposal shows in `list`: invalid, accepted (its id is in the scenarios or personas file), needs a map entry, or proposed. */
 function stateOf(item: ProposalSummary, accepted: ReadonlySet<string>): string {
   if (!item.valid) return "invalid";
   if (accepted.has(item.id)) return "accepted";
@@ -38,7 +49,10 @@ async function list(args: ProposalsArgs, io: Io): Promise<number> {
     io.out("No proposals.\n");
     return 0;
   }
-  const accepted = new Set(readScenarioIds(path.resolve(dir, args.scenarios)));
+  const accepted = new Set([
+    ...readScenarioIds(path.resolve(dir, args.scenarios)),
+    ...personaIdsOf(path.resolve(dir, PERSONAS_FILE)),
+  ]);
   const out = summaries.map(
     (item) => `${item.id}  ${item.kind ?? "-"}  ${stateOf(item, accepted)}\n`,
   );
@@ -101,6 +115,12 @@ async function accept(args: ProposalsArgs, io: Io): Promise<number> {
       );
       return 0;
     }
+    if (result.file === PERSONAS_FILE) {
+      io.out(
+        `Added persona ${id} to ${PERSONAS_FILE} as NOT approved. Review it, then: meyar personas approve ${id}\n`,
+      );
+      return 0;
+    }
     io.out(
       `Added ${id} to ${args.scenarios} as NOT approved. Review it, then: meyar scenarios approve ${id}\n`,
     );
@@ -110,14 +130,16 @@ async function accept(args: ProposalsArgs, io: Io): Promise<number> {
     result.why === "not_found"
       ? "No such proposal."
       : result.why === "unsupported_kind"
-        ? "Only a journey or a check proposal can be accepted here."
+        ? "Only a journey, a check or a persona proposal can be accepted here."
         : result.why === "needs_map_entry"
           ? `Not added: needs map entry: ${(result.names ?? []).join(", ")}.`
           : result.why === "already_in_scenarios"
             ? "Not added: already in the scenarios file."
-            : result.why === "already_in_rules"
-              ? `Not added: meyar-rules/rules/regress.${id}.yaml already exists.`
-              : "Not added: the proposal is not valid.";
+            : result.why === "already_in_personas"
+              ? `Not added: ${id} is already in ${PERSONAS_FILE}.`
+              : result.why === "already_in_rules"
+                ? `Not added: meyar-rules/rules/regress.${id}.yaml already exists.`
+                : "Not added: the proposal is not valid.";
   io.err(`${reason}\n`);
   return 2;
 }

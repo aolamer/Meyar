@@ -3,12 +3,11 @@ import path from "node:path";
 import { parse } from "yaml";
 import type { ProjectView, ViewStep } from "../ai/project-view.js";
 import { loadMap } from "../map/load.js";
+import { PERSONAS_FILE } from "../personas/schema.js";
 import { readScenarioIds } from "../report/proposals-read.js";
 import { approvalStatus, loadScenarios, verbsOf } from "../run/scenario.js";
 import { RunError } from "../scan/errors.js";
 import { resolveProject } from "./resolve.js";
-
-export const PERSONAS_FILE = "meyar.personas.yaml";
 
 export interface ProjectViewInput {
   /** The project folder: relative paths below are read from it, and the personas file is in it. */
