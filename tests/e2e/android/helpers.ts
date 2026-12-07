@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { type RunningDemoStore, startDemoStore } from "../../../fixtures/demo-store/src/server.js";
 import { createAdb } from "../../../packages/checks/src/android/adb.js";
+import type { WebPersona } from "../../../packages/checks/src/browser/persona.js";
 import { androidOf, loadConfig, profileOf } from "../../../packages/checks/src/config/load.js";
 import { loadMap } from "../../../packages/checks/src/map/load.js";
 import type { MeyarMap } from "../../../packages/checks/src/map/schema.js";
@@ -126,6 +127,8 @@ export interface RunOptions {
   /** A pack other than the real one (a test of the action gate without the pack's guards). */
   readonly pack?: LoadedPack;
   readonly serial?: string;
+  /** A persona the run is asked to verify on the emulator (spec 004); the emulator is read, never set. */
+  readonly persona?: WebPersona;
 }
 
 /**
@@ -183,6 +186,7 @@ export async function runDemo(options: RunOptions): Promise<RunReport> {
     contact: config.contact ?? null,
     version: "e2e",
     ...(options.maxMinutes === undefined ? {} : { maxMinutes: options.maxMinutes }),
+    ...(options.persona === undefined ? {} : { persona: options.persona }),
     evidenceDir: options.evidenceDir ?? tempDir("evidence"),
   });
   const { bugs, traps, variants } = backend.store.switches;
