@@ -197,17 +197,32 @@ describe("ai review over a recorded case, with the authored answers", () => {
 
 describe("ai measure over the recorded cases, with the authored answers", () => {
   it("counts every planted problem as caught and flags nothing on the clean case", async () => {
+    // `measure` works in folders of the temporary directory. Another test file checks that none is left behind by its own
+    // run, and runs at the same time: this one works in a temporary directory of its own so that the two cannot meet.
+    const own = temp("meyar-ai-cases-tmp-");
+    const names = ["TMPDIR", "TEMP", "TMP"] as const;
+    const saved = names.map((name) => process.env[name]);
+    for (const name of names) process.env[name] = own;
     let out = "";
-    const code = await main(
-      ["ai", "measure", "--config", configFile(), "--cases", CASES_DIR],
-      {
-        out: (text) => {
-          out += text;
+    let code: number;
+    try {
+      code = await main(
+        ["ai", "measure", "--config", configFile(), "--cases", CASES_DIR],
+        {
+          out: (text) => {
+            out += text;
+          },
+          err: () => {},
         },
-        err: () => {},
-      },
-      { makeAiClient: () => authoredModel(cases), today: "2026-12-07" },
-    );
+        { makeAiClient: () => authoredModel(cases), today: "2026-12-07" },
+      );
+    } finally {
+      names.forEach((name, index) => {
+        const value = saved[index];
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      });
+    }
     expect(code).toBe(0);
     const planted = cases.filter((item) => item.planted !== null).length;
     expect(planted).toBeGreaterThanOrEqual(6);

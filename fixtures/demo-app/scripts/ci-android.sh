@@ -64,8 +64,14 @@ if [[ "$MODE" == "record" ]]; then
   MEYAR_ANDROID=1 MEYAR_RECORD_SCREENS="fixtures/demo-app/recorded/screens" \
     npx vitest run tests/e2e/android/record-screens.test.ts 2>&1 | tee "$REPORT_DIR/record-screens-output.txt"
   SCREENS_STATUS=${PIPESTATUS[0]}
+  # The cases of the AI layer (T049): a run of the demo app for each planted visual problem, with its pictures.
+  # They are copied into fixtures/ai/cases by hand, once a person has looked at the pictures and written the answers.
+  MEYAR_ANDROID=1 MEYAR_RECORD_AI_CASES="fixtures/demo-app/recorded/ai-cases" \
+    npx vitest run tests/e2e/android/ai-record-cases.test.ts 2>&1 | tee "$REPORT_DIR/record-ai-cases-output.txt"
+  CASES_STATUS=${PIPESTATUS[0]}
   set -e
-  exit "$SCREENS_STATUS"
+  if [[ "$SCREENS_STATUS" -ne 0 ]]; then exit "$SCREENS_STATUS"; fi
+  exit "$CASES_STATUS"
 fi
 
 # quick and full: the proof tests need the demo store running on the port they expect.

@@ -2,9 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
 import type { ProjectView, ViewStep } from "../ai/project-view.js";
+import { readProposal } from "../ai/proposals.js";
 import { loadMap } from "../map/load.js";
 import { PERSONAS_FILE } from "../personas/schema.js";
 import { readScenarioIds } from "../report/proposals-read.js";
+import { PATH_FILE, parsePathRecord } from "../run/path.js";
 import { approvalStatus, loadScenarios, verbsOf } from "../run/scenario.js";
 import { RunError } from "../scan/errors.js";
 import { resolveProject } from "./resolve.js";
@@ -16,11 +18,18 @@ export interface ProjectViewInput {
   readonly pack: string | null;
   readonly map: string;
   readonly scenarios: string;
+  /** The surface the view is of; the web when absent. An Android view reads the `android` part of the map. */
+  readonly platform?: "web" | "android";
 }
 
 /** A slot whose value is a store path: one leading slash, and not an address that starts with two. */
 function isPath(value: unknown): value is string {
   return typeof value === "string" && value.startsWith("/") && !value.startsWith("//");
+}
+
+/** A slot whose value is a deep link of the app: a scheme, `://`, and something after it. */
+function isLink(value: unknown): value is string {
+  return typeof value === "string" && /^[a-z][a-z0-9+.-]*:\/\/\S+$/iu.test(value);
 }
 
 function personaIds(file: string): string[] {
@@ -44,8 +53,9 @@ function personaIds(file: string): string[] {
 }
 
 /**
- * The view of a web project the AI layer may suggest from, read with the same defaults and loaders `meyar run` uses.
- * A missing map is an error; a missing scenarios file is not (it has no journeys yet).
+ * The view of a project the AI layer may suggest from, read with the same defaults and loaders `meyar run` uses: the web
+ * part of the map, or with `platform: "android"` the app's. A missing map is an error, and so is an Android view of a map
+ * with no `android` part; a missing scenarios file is not (it has no journeys yet).
  */
 export async function buildProjectView(input: ProjectViewInput): Promise<ProjectView> {
   const { dir } = input;
@@ -61,12 +71,20 @@ export async function buildProjectView(input: ProjectViewInput): Promise<Project
     dir,
   );
   const map = loadMap(mapFile);
+  const platform = input.platform ?? "web";
+  if (platform === "android" && map.android === undefined) {
+    throw new RunError(
+      "invalid_options",
+      `The map ${input.map} has no android part. Build it first, with meyar inspect --platform android, then run this again.`,
+    );
+  }
   const scenariosFile = path.resolve(dir, input.scenarios);
   const present = fs.existsSync(scenariosFile);
 
   const slots: Record<string, string> = {};
-  for (const [name, value] of Object.entries(map.slots ?? {})) {
-    if (isPath(value)) slots[name] = value;
+  const slotValues = platform === "android" ? map.android?.slots : map.slots;
+  for (const [name, value] of Object.entries(slotValues ?? {})) {
+    if (platform === "android" ? isLink(value) : isPath(value)) slots[name] = value as string;
   }
   const slotNameOf = (target: string): string => {
     const match = Object.keys(slots).find((name) => slots[name] === target);
@@ -83,15 +101,19 @@ export async function buildProjectView(input: ProjectViewInput): Promise<Project
   });
 
   const approved = present
-    ? loadScenarios(scenariosFile, "web").filter(
+    ? loadScenarios(scenariosFile, platform).filter(
         (scenario) => approvalStatus(scenario) === "approved",
       )
     : [];
 
-  const elements = Object.entries(map.elements)
-    .map(([id, element]) => ({
+  const mapped: ReadonlyArray<readonly [string, string]> =
+    platform === "android"
+      ? Object.entries(map.android?.elements ?? {}).map(([id, element]) => [id, element.screen])
+      : Object.entries(map.elements).map(([id, element]) => [id, element.page]);
+  const elements = mapped
+    .map(([id, page]) => ({
       id,
-      page: element.page,
+      page,
       // The pack's own kind of element (money, layout, action...), never how the map finds it.
       type: pack.elements.get(id)?.type ?? "element",
     }))
@@ -99,7 +121,7 @@ export async function buildProjectView(input: ProjectViewInput): Promise<Project
   const pages = [...new Set(elements.map((element) => element.page))].sort();
 
   return {
-    platform: "web",
+    platform,
     profile: {
       countries: [...profile.countries],
       stage: profile.stage,
@@ -120,6 +142,50 @@ export async function buildProjectView(input: ProjectViewInput): Promise<Project
     })),
     journeyIds: present ? readScenarioIds(scenariosFile) : [],
     personas: personaIds(path.join(dir, PERSONAS_FILE)).map((id) => ({ id })),
-    verbs: [...verbsOf("web")],
+    verbs: [...verbsOf(platform)],
   };
+}
+
+/** The surface a report folder is of, from its path.json; the web when the folder has none or it cannot be read. */
+export function platformOfReport(reportDir: string): "web" | "android" {
+  try {
+    const record = parsePathRecord(fs.readFileSync(path.join(reportDir, PATH_FILE), "utf8"));
+    if (record !== null) return record.platform;
+  } catch {
+    // No path.json (an old report): fall through to the report itself.
+  }
+  try {
+    const report: unknown = JSON.parse(
+      fs.readFileSync(path.join(reportDir, "report.json"), "utf8"),
+    );
+    if (typeof report === "object" && report !== null && "platform" in report) {
+      return report.platform === "android" ? "android" : "web";
+    }
+  } catch {
+    // Not a report folder: the caller's own check says so.
+  }
+  return "web";
+}
+
+/**
+ * The surface a proposal is for: a check by the platform its rule applies to, a journey by the platform it names. A
+ * persona, or a proposal that cannot be read, is read as the web, as before.
+ */
+export async function platformOfProposal(dir: string, id: string): Promise<"web" | "android"> {
+  const proposal = await readProposal(dir, id);
+  const payload: unknown = proposal?.payload;
+  if (typeof payload !== "object" || payload === null) return "web";
+  if (proposal?.kind === "journey") {
+    return "platform" in payload && payload.platform === "android" ? "android" : "web";
+  }
+  if (proposal?.kind === "check" && "applies_to" in payload) {
+    const applies: unknown = payload.applies_to;
+    if (typeof applies === "object" && applies !== null && "platforms" in applies) {
+      const platforms: unknown = applies.platforms;
+      if (Array.isArray(platforms) && platforms.length === 1 && platforms[0] === "android") {
+        return "android";
+      }
+    }
+  }
+  return "web";
 }

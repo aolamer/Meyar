@@ -11,7 +11,7 @@ import {
 } from "../report/proposals-read.js";
 import type { ProposalsArgs } from "./args.js";
 import type { Io } from "./io.js";
-import { buildProjectView } from "./project-view.js";
+import { buildProjectView, platformOfProposal } from "./project-view.js";
 import { rulesContextOf } from "./rules-context.js";
 
 /** The ids of the personas file; a missing or unreadable file has none. */
@@ -130,6 +130,7 @@ async function accept(args: ProposalsArgs, io: Io): Promise<number> {
     pack: null,
     map: args.map,
     scenarios: args.scenarios,
+    platform: await platformOfProposal(dir, id),
   });
   // A check is measured against the pack's elements and constants, with the project's own rules.
   const rules = rulesContextOf({ config: args.config, pack: null, dir });

@@ -18,7 +18,7 @@ import type {
   AiSuggestArgs,
 } from "./args.js";
 import type { Io } from "./io.js";
-import { buildProjectView } from "./project-view.js";
+import { buildProjectView, platformOfReport } from "./project-view.js";
 import { regressTarget } from "./regress-target.js";
 import { rulesContextOf } from "./rules-context.js";
 
@@ -186,6 +186,8 @@ async function regress(args: AiRegressArgs, io: Io, deps: AiDeps): Promise<numbe
     pack: args.pack,
     map: args.map,
     scenarios: args.scenarios,
+    // The bug is on the surface the report was made on.
+    platform: platformOfReport(path.resolve(args.reportDir)),
   });
   const { defined, constants } = rulesContextOf({
     config: args.config,
