@@ -26,6 +26,12 @@
     <string name="cart_empty">سلتك فارغة.</string>
     <string name="btn_checkout">إتمام الشراء</string>
     <string name="summary_shipping">الشحن</string>
+    <string name="summary_shipping_english">Delivery fee</string>
+    <string name="summary_shipping_long">رسوم التوصيل إلى العنوان المحدد</string>
+    <string name="screen_help">مساعدة الطلب</string>
+    <string name="help_body">إذا واجهت مشكلة في طلبك، يمكنك الرجوع إلى سلتك أو إلى الصفحة الرئيسية لمتابعة التسوق.</string>
+    <string name="help_to_cart">العودة إلى السلة</string>
+    <string name="help_to_home">الرئيسية</string>
     <string name="summary_vat" formatted="false">ضريبة القيمة المضافة (15%) مشمولة</string>
     <string name="summary_total">الإجمالي</string>
     <string name="accepted_payments">طرق الدفع المقبولة</string>

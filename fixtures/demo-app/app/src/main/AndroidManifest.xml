@@ -30,6 +30,7 @@
                 <data android:scheme="meyardemo" android:host="checkout_phone" />
                 <data android:scheme="meyardemo" android:host="checkout_address" />
                 <data android:scheme="meyardemo" android:host="payment" />
+                <data android:scheme="meyardemo" android:host="help" />
             </intent-filter>
 
             <intent-filter>

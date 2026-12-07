@@ -53,6 +53,9 @@ export const VISUAL_BUG_IDS = [
   "narrow-break",
   "vague-error",
   "dead-end",
+  // Android only: the shipping line in the order summary is cut at the edge of its box. The web store
+  // has `clipped-text` for the same category and ignores this one.
+  "clipped-label",
 ] as const;
 
 // Trap switches of the Android demo app. The web store does not implement them, so they are kept
@@ -106,6 +109,7 @@ const implementedBugs: ReadonlySet<string> = new Set<string>([
   "narrow-break",
   "vague-error",
   "dead-end",
+  "clipped-label",
 ]);
 const implementedTraps: ReadonlySet<string> = new Set<string>([
   ...ANDROID_TRAP_IDS,

@@ -12,6 +12,7 @@ import dev.meyar.demo.store.screens.CartScreen
 import dev.meyar.demo.store.screens.CheckoutAddressScreen
 import dev.meyar.demo.store.screens.CheckoutPhoneScreen
 import dev.meyar.demo.store.screens.CheckoutScreen
+import dev.meyar.demo.store.screens.HelpScreen
 import dev.meyar.demo.store.screens.HomeScreen
 import dev.meyar.demo.store.screens.PaymentScreen
 import dev.meyar.demo.store.screens.ProductScreen
@@ -39,6 +40,7 @@ fun DemoApp(start: Screen, switches: Switches) {
                 Screen.CheckoutPhone -> CheckoutPhoneScreen(nav, switches)
                 Screen.CheckoutAddress -> CheckoutAddressScreen(nav, switches)
                 Screen.Payment -> PaymentScreen(nav, switches)
+                Screen.Help -> HelpScreen(nav, switches)
             }
             UpdatePrompt(switches)
         }

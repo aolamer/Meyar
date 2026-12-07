@@ -23,7 +23,11 @@ const VALID_FORM: AddressForm = {
 };
 
 /** The message the store already gives for a field: the one error validateAddress gives for a bad value. */
-function messageFor(field: AddressFieldName): string | null {
+function messageFor(field: AddressFieldName, bugs: readonly string[]): string | null {
+  // The vague-error bug replaces the phone field's message with a code that says nothing, as on the web page.
+  if (field === "mobile" && bugs.includes("vague-error")) {
+    return "Error 17";
+  }
   const errors = validateAddress({ ...VALID_FORM, [field]: "x" });
   return errors[0] ?? null;
 }
@@ -40,7 +44,7 @@ export async function postValidateMobile(context: ApiContext): Promise<unknown> 
   const value = requireString(body.value);
   // Spaces and hyphens are not part of the number, as the store's own check reads it.
   const valid = accepts("mobile", value.replace(/[\s-]/g, ""), context.switches.bugs);
-  return { valid, message: valid ? null : messageFor("mobile") };
+  return { valid, message: valid ? null : messageFor("mobile", context.switches.bugs) };
 }
 
 export async function postValidateAddress(context: ApiContext): Promise<unknown> {
@@ -52,5 +56,5 @@ export async function postValidateAddress(context: ApiContext): Promise<unknown>
   const value = requireString(body.value);
   const name = field as CheckedField;
   const valid = accepts(name, value, context.switches.bugs);
-  return { valid, message: valid ? null : messageFor(name) };
+  return { valid, message: valid ? null : messageFor(name, context.switches.bugs) };
 }

@@ -69,7 +69,7 @@ fun CheckoutScreen(nav: Navigator, switches: Switches) {
                         )
                     }
                     if (!shippingAfterTotal(switches)) {
-                        ShippingRow(state.shippingHalalas)
+                        ShippingLine(state.shippingHalalas, switches)
                     }
                     state.vatHalalas?.let { vat ->
                         LabelValueRow(
@@ -91,7 +91,7 @@ fun CheckoutScreen(nav: Navigator, switches: Switches) {
                         )
                     }
                     if (shippingAfterTotal(switches)) {
-                        ShippingRow(state.shippingHalalas)
+                        ShippingLine(state.shippingHalalas, switches)
                     }
                 }
                 Column(modifier = Modifier.fillMaxWidth().testTag("accepted_payments")) {
@@ -110,13 +110,4 @@ fun CheckoutScreen(nav: Navigator, switches: Switches) {
             modifier = Modifier.testTag("btn_continue"),
         ) { Text(stringResource(R.string.btn_continue)) }
     }
-}
-
-@Composable
-private fun ShippingRow(halalas: Long) {
-    LabelValueRow(
-        label = stringResource(R.string.summary_shipping),
-        value = formatSar(halalas),
-        valueTag = "summary_shipping_value",
-    )
 }

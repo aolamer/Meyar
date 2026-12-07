@@ -19,6 +19,8 @@ sealed interface Screen {
     data object CheckoutAddress : Screen
 
     data object Payment : Screen
+
+    data object Help : Screen
 }
 
 class Navigator(start: Screen) {
@@ -40,7 +42,7 @@ class Navigator(start: Screen) {
     }
 
     companion object {
-        // Hosts: home, product/<slug>, cart, checkout, checkout_phone, checkout_address, payment.
+        // Hosts: home, product/<slug>, cart, checkout, checkout_phone, checkout_address, payment, help.
         // Anything else is Home.
         fun parse(uri: Uri?): Screen {
             val segment = uri?.pathSegments?.firstOrNull()
@@ -50,6 +52,7 @@ class Navigator(start: Screen) {
                 "checkout_phone" -> Screen.CheckoutPhone
                 "checkout_address" -> Screen.CheckoutAddress
                 "payment" -> Screen.Payment
+                "help" -> Screen.Help
                 "product" -> if (segment.isNullOrBlank()) Screen.Home else Screen.Product(segment)
                 else -> Screen.Home
             }

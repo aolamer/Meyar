@@ -162,13 +162,14 @@ const CART: ReadonlyArray<readonly [string, number]> = [
 const MOBILE_ERROR = "أدخل رقم جوال سعودي صحيحًا، مثل 05XXXXXXXX أو +9665XXXXXXXX.";
 
 describe("visual switches are accepted like the other bugs, outside the 002 list", () => {
-  it("keeps the five ids out of BUG_IDS and parses them", () => {
+  it("keeps the six ids out of BUG_IDS and parses them", () => {
     expect(VISUAL_BUG_IDS).toEqual([
       "overlap",
       "untranslated-label",
       "narrow-break",
       "vague-error",
       "dead-end",
+      "clipped-label",
     ]);
     for (const id of VISUAL_BUG_IDS) {
       expect(BUG_IDS).not.toContain(id);
@@ -286,6 +287,47 @@ describe("vague-error", () => {
   });
 });
 
+describe("vague-error, as the Android app reads it", () => {
+  it("answers the phone check with 'Error 17' only under the switch, and no other field's message changes", async () => {
+    await withStore({ bugs: ["vague-error"] }, async (bugged) => {
+      await withStore({}, async (clean) => {
+        expect(await checkMobile(bugged.address, "123")).toEqual({
+          valid: false,
+          message: "Error 17",
+        });
+        expect(await checkMobile(clean.address, "123")).toEqual({
+          valid: false,
+          message: MOBILE_ERROR,
+        });
+        expect(await checkMobile(bugged.address, "0501234567")).toEqual({
+          valid: true,
+          message: null,
+        });
+        const field = await checkAddress(bugged.address, "postalCode", "1");
+        expect(field).toEqual(await checkAddress(clean.address, "postalCode", "1"));
+        expect(field.message).not.toBe("Error 17");
+        expect(bugged.state.orders).toEqual([]);
+      });
+    });
+  });
+});
+
+describe("clipped-label", () => {
+  it("is an Android switch: the web store serves every page of the clean store byte for byte under it", async () => {
+    await withStore({ bugs: ["clipped-label"] }, async (store) => {
+      // Every route but the one that lists the switches, which names this one.
+      const { "GET /api/switches": listed, ...pages } = await cleanAnswers(store.address);
+      const { "GET /api/switches": _clean, ...baseline } = BASELINE;
+      expect(pages).toEqual(baseline);
+      expect(listed?.status).toBe(200);
+      const switches = (await (await get(store.address, "/api/switches")).json()) as {
+        bugs: string[];
+      };
+      expect(switches.bugs).toEqual(["clipped-label"]);
+    });
+  });
+});
+
 describe("dead-end", () => {
   it("serves /help with no link, button or form in its body", async () => {
     await withStore({ bugs: ["dead-end"] }, async (store) => {
@@ -392,6 +434,27 @@ async function withCart(
       await run(on, off, bugged);
     });
   });
+}
+
+async function checkJson(
+  base: string,
+  path: string,
+  body: object,
+): Promise<{ valid: boolean; message: string | null }> {
+  const response = await fetch(`${base}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return (await response.json()) as { valid: boolean; message: string | null };
+}
+
+function checkMobile(base: string, value: string) {
+  return checkJson(base, "/api/validate/mobile", { value });
+}
+
+function checkAddress(base: string, field: string, value: string) {
+  return checkJson(base, "/api/validate/address", { field, value });
 }
 
 function bodyOf(html: string): string {
