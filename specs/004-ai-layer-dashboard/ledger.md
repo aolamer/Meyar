@@ -15,7 +15,7 @@ one-gate rule. Tasks are in `tasks.md`.
 | 6 US5 regression check, 7 US6 personas, 8 `ai measure` | Built on the web and the fake device (2026-12-07): `ai regress`, `meyar rules approve`, `meyar personas approve`, `meyar run --persona` (web sets the browser's default text size and reads it back; Android reads the emulator and compares, never sets), the persona sentence in every report, `meyar ai measure`. T100 passed on the emulator (run 47799349562). T090 is built and green on the emulator job (third round, below); T039 is built with authored answers (decision 10). |
 | 9 Polish | T105 to T111 and T113 done; T112 walked by hand on the web (sections 2 to 8 and 10, see below); section 9 of the quickstart is the emulator job, green in run 47847909011. |
 | Third round (2026-12-07) | T039, T048, T049, T050, T059, T060, T070, T090 and T125 (release 0.2.0 prepared) done; see "Third round" below. |
-| 10 to 12 | T114 the gate: run (see "The gate" below). T115 to T117 done. T118 (the landing) and the owner's walks T119 to T124 and T126: see "Third round". |
+| 10 to 12 | T114 the gate: run (see "The gate" below). T115 to T118 done: `main` is at the branch head (see "The landing" below). The owner's walks T119 to T124 and T126 remain: see "Third round". |
 
 ## Owner decisions, 2026-12-07 (T002)
 
@@ -422,6 +422,26 @@ text. One new thing the owner may want to know: the dashboard (`src/dashboard/`)
 layer, reads files already written, and has no route that writes (`dashboard-security`); the constitution does not mention it,
 and none of its clauses is touched.
 
+## The landing (T118), 2026-12-07
+
+Decision 12 of the owner's second round: merge into `main` once the gate and CI are green again on the final head. The condition
+was met on `4bab0b9`:
+
+- **Local, on the head before it (8865e00):** typecheck, lint and the whole suite (2819 tests), recorded under "The gate".
+  `4bab0b9` added only the `MEYAR_DEBUG` logging of the Android engine's lookups (no screen text) and this ledger; on it I
+  re-ran typecheck, lint and `packages/checks` (107 files, 2568 tests), all green.
+- **CI on `4bab0b9`:** `CI` (Linux, Windows, the extension) run 47877497803, green; the `android` workflow, quick mode, run
+  47877497951, green, `long-cart` included. That is one pass of the real suite on this head. The failure seen on b9f7142
+  and 8865e00 is not explained: on the throwaway branches `long-cart` passed 8 of 8 on the old cart and 6 of 8 on the new one
+  alone, and 8 of 8 on each with `busy-screen` run first (see the `long-cart` paragraph above). It may come back; the logging
+  added on this head will then say why.
+- **The merge:** from a worktree of its own (the shared tree belongs to the iOS spec), `git merge --ff-only
+  004-ai-layer-dashboard` into `main` (81 commits, `4bbaa02..4bab0b9`) and `git push origin main`. Nothing was force-pushed,
+  amended or rebased. No deploy, no release, no tag for a release: `meyar@0.2.0` is prepared and unpublished (T126).
+- **Left behind on the remote, to delete:** the throwaway branches `004-diag-long-cart` and `004-diag-long-cart-old`, and
+  the proof-log branches `ci/android-proof-log-*` (public, hold only the emulator's run output).
+
 ## Exceptions to the one-gate rule
 
-None.
+None. The extra emulator runs of this round were diagnosis of one failing test on throwaway branches, not a second gate, a
+second landing or a deploy.
