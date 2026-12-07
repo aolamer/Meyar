@@ -143,6 +143,8 @@ export interface AiSuggestArgs {
   readonly map: string;
   readonly scenarios: string;
   readonly pack: string | null;
+  /** The surface the journeys are for: the web unless --platform says android (then the android part of the map is read). */
+  readonly platform: Platform;
 }
 
 /**
@@ -509,7 +511,7 @@ type ParsedValues = ReturnType<
 export const AI_OPTIONS = {
   review: ["config", "dry-run", "max-images", "max-minutes", "dismissed"],
   dismiss: ["dismissed"],
-  suggest: ["config", "dry-run", "max-minutes", "map", "scenarios", "pack"],
+  suggest: ["config", "dry-run", "max-minutes", "map", "scenarios", "pack", "platform"],
   regress: ["config", "dry-run", "max-minutes", "map", "scenarios", "pack", "note", "picture"],
   measure: ["config", "dry-run", "max-minutes", "cases"],
 } as const;
@@ -552,6 +554,10 @@ function parseAi(values: ParsedValues, operands: readonly string[]): ParsedComma
       maxMinutes = wholeInRange(values["max-minutes"], 1, 60);
       if (maxMinutes === null) return fail("--max-minutes must be a whole number from 1 to 60.");
     }
+    const platform = values.platform ?? "web";
+    if (!(PLATFORMS as readonly string[]).includes(platform)) {
+      return fail(`--platform is one of ${PLATFORMS.join(", ")}.`);
+    }
     return {
       command: "ai",
       args: {
@@ -559,6 +565,7 @@ function parseAi(values: ParsedValues, operands: readonly string[]): ParsedComma
         config: values.config ?? DEFAULT_CONFIG_FILE,
         dryRun: values["dry-run"] === true,
         maxMinutes,
+        platform: platform as Platform,
         map: values.map ?? "meyar.map.json",
         scenarios: values.scenarios ?? "meyar.scenarios.yaml",
         pack: values.pack ?? null,
@@ -1037,6 +1044,8 @@ AI options (ai review, ai dismiss, ai suggest, ai regress and ai measure; the la
   --max-minutes <n>     ai review and ai measure: most minutes to spend, 1 to 60 (replaces the settings' cap)
   --dismissed <file>    ai review and ai dismiss: the dismissals file (default meyar.dismissed.yaml)
   --pack <folder|id>    ai suggest: the rule pack, as for run; --map and --scenarios as for run
+  --platform <web|android>  ai suggest: the surface to propose journeys for (default web); android reads the
+                        android part of the map and proposes journeys with the verbs of an Android run
 
 Proposal options (meyar proposals; none needs the layer or a model):
   --scenarios <file>    the scenarios file (default meyar.scenarios.yaml)

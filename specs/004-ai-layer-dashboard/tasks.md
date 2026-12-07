@@ -306,6 +306,11 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 - [ ] T123 OWNER TASK — Review the new Arabic strings: the label of the advisory section, the "layer was not used" line, the finding categories, the persona and regression texts, and `docs/ai.md`.
 - [ ] T124 OWNER TASK — Run `meyar ai measure` with the model you chose, and record its counts and the models you tried in `ledger.md`; the documentation names only models you tried.
 - [ ] T126 OWNER TASK — Publish `meyar@0.2.0` (the steps are in `docs/pivot/ledger.md`: publish the package, `npm run mcpb`, attach `meyar.mcpb` to a release) after reading `CHANGELOG.md` and after the landing of the third round (decisions 14, 17, 18). The owner decided that the constitution's 4.0.1 counts as weakening Principle II: it is MAJOR 5.0.0 (decision 13, done).
+- [X] T127 (2026-12-07, decision 17) `meyar ai suggest --platform android`: `cli/args.ts`, `cli/ai.ts`, `ai/suggest.ts`, `ai/proposals.ts` (slots resolve to a deep link on Android; a hand-edited open link the map lacks is refused), `docs/ai.md`, `CHANGELOG.md`; tests `cli-ai-suggest-android.test.ts`.
+- [X] T128 (2026-12-07, decision 18) The Android lookup swipes once more to a clickable button with no name and no text that reaches the bottom of the display (`android/find.ts` `labelCutOffBelow`, `android/session.ts`); unit tests in `android-surface.test.ts`. Its proof is the emulator run of T131.
+- [ ] T129 (decision 15) The Mac agent runs T119, T121 and T124 from `walks-brief.md`; this session records what it brings back in `ledger.md`. T120 (hosted) and T122 (Windows) are not started before the owner says so.
+- [ ] T130 (decision 16) The owner marks the Arabic sheet `arabic-review.md`; the corrections are applied in one commit (T123).
+- [ ] T131 One gate, the push, `CI` and the Android quick proof on the head of the third round, then the second landing into `main` (the exception is named in `ledger.md`), then the publish steps are re-checked with `npm publish --dry-run` (T126 stays the owner's).
 
 ---
 

@@ -61,6 +61,20 @@ function overlaps(a: Bounds, b: Bounds): boolean {
 }
 
 /**
+ * True for a clickable or checkable node that is visible, has neither a name nor a visible text, and reaches the bottom edge of
+ * the display. A tagged Compose button keeps its label in a child, and a child that lies wholly below the edge is not in the
+ * dump: cut off there the button reads as having no name, and the guard of an action would call the map stale. The surface
+ * swipes once more to see it whole.
+ */
+export function labelCutOffBelow(snapshot: Snapshot, order: number, display: Bounds): boolean {
+  const nodes = snapshot.nodes;
+  const node = nodes[order];
+  if (node === undefined || !(node.clickable || node.checkable)) return false;
+  if (!hasArea(node.bounds) || node.bounds.bottom < display.bottom) return false;
+  return nameOf(nodes, node) === "" && visibleTextOf(nodes, node) === "";
+}
+
+/**
  * The candidate of one node: visible when it has an area and overlaps the display (the root node's bounds), with its
  * visible text and the label before it.
  */

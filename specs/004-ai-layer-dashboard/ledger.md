@@ -412,6 +412,29 @@ Built after the owner's second round of decisions (8 to 12, above).
 - **Constitution.** 4.0.1 (PATCH) as the owner chose in the second round; counted as MAJOR 5.0.0 in the third round
   (decision 13).
 
+## Third round (2026-12-07, after the landing): what was built
+
+Owner decisions 13 to 19 are in "Owner decisions, third round" above. Built on the branch after `main` was at `331c585`:
+
+- **`meyar ai suggest --platform android` (decision 17, T127).** The project view already read the app's part of the map; the
+  command now takes `--platform` (default web), the request of an Android call starts with one line saying it is an app
+  (a web request is byte for byte what it was), and the deep links of the map's slots are never sent, only their names.
+  A journey the model proposes opens a deep link the map already has and carries `platform: android`. While doing this a gap
+  of `ai regress` on Android showed up and was closed: its journeys named a slot, and the slot was only resolved when its
+  value was a web path, so an Android journey always came out as "needs a map entry" even though the map had the slot;
+  slots are now resolved to a link on Android, and a proposal file edited by hand to open a link the map does not have is
+  refused by `proposals accept` (`cli-ai-suggest-android.test.ts`, 11 tests). Personas are proposed as on the web: an
+  Android run already reads the emulator against them and never changes it.
+- **The cut-off button (decision 18, T128).** The checkout button of the demo app is a tagged Compose button whose label is
+  a child node. The label guard of an action reads that child (`nameOf`, "a tagged Compose button keeps its label in a
+  child"). The dump leaves out a node that lies wholly below the display, so a button the swipe leaves cut off at the bottom
+  edge reads as having no name, which is a `guard_failed`: map stale. The sixteen samples of the diagnosis put the button's
+  top between 2233 and 2364 and none failed, a child at the edge would be lost from about 2373; the real suite failed in
+  two of four runs, so this is a likely mechanism and **not a proven one**. The lookup now swipes once more when every
+  visible candidate is a clickable node with no name and no text that reaches the bottom of the display (once per lookup at
+  most, never past the four swipes, never on a screen that does not move). Three unit tests on the fake device
+  (`android-surface.test.ts`). Whether it is enough is shown by the emulator runs: the next quick proof, and any later one.
+
 ## `main` and the constitution, rechecked (T115, T117), 2026-12-07
 
 `main` has not moved since the branch was made: `origin/main` is an ancestor of the branch head (checked before each push), so

@@ -20,7 +20,7 @@ import type {
 import { readDirection } from "./direction.js";
 import { centre, DumpError, hasArea } from "./dump.js";
 import { labelBefore, roleOf, toFacts } from "./facts.js";
-import { candidateOf, resolveFind } from "./find.js";
+import { candidateOf, labelCutOffBelow, resolveFind } from "./find.js";
 import { checkForeground, recover } from "./foreground.js";
 import { buildOutline } from "./outline.js";
 import { detectPaymentOnScreen } from "./payment.js";
@@ -264,10 +264,18 @@ export class AndroidSurface implements Surface {
         )}, display ${JSON.stringify(display)}`,
       );
       const stuck = before !== null && sameScreen(before, current);
+      // Every visible candidate is a button cut off at the bottom of the display, label and all: see it whole before reading it.
+      const cutOff =
+        display !== null &&
+        items.some((item) => item.visible) &&
+        found.orders.every(
+          (order, index) =>
+            items[index]?.visible !== true || labelCutOffBelow(current, order, display),
+        );
       const canScroll =
         display !== null &&
         scrolls < this.#scrollLimit &&
-        !items.some((item) => item.visible) &&
+        (!items.some((item) => item.visible) || cutOff) &&
         scrollables(current, this.#app).length > 0 &&
         !stuck;
       if (!canScroll || display === null) {

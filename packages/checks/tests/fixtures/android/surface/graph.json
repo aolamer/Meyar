@@ -62,6 +62,18 @@
     },
     "list_scrolled": {
       "xml": "list_scrolled.xml"
+    },
+    "edge_cut": {
+      "xml": "edge_cut.xml"
+    },
+    "edge_whole": {
+      "xml": "edge_whole.xml"
+    },
+    "edge_text": {
+      "xml": "edge_text.xml"
+    },
+    "edge_fixed": {
+      "xml": "edge_cut.xml"
     }
   },
   "transitions": [
@@ -204,6 +216,34 @@
         "link": "meyardemo://crash"
       },
       "crash": true
+    },
+    {
+      "from": "edge_cut",
+      "on": {
+        "swipe": true
+      },
+      "to": "edge_whole"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://edge"
+      },
+      "to": "edge_cut"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://edge-text"
+      },
+      "to": "edge_text"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://edge-fixed"
+      },
+      "to": "edge_fixed"
     }
   ],
   "processRunning": true

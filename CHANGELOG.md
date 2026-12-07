@@ -37,6 +37,8 @@ five results, and `meyar run` never reaches a model.
   measured on both surfaces.
 - **The regression check on Android.** `ai regress` takes the surface from the report folder, so a bug found on an Android
   run becomes a check that applies to Android only.
+- **`meyar ai suggest --platform android`.** Journeys and personas proposed from the app's part of the map, with the verbs
+  of an Android run. A proposal that opens a deep link of the map is accepted and approved like a web one.
 
 ### Changed
 
@@ -44,12 +46,15 @@ five results, and `meyar run` never reaches a model.
   sends: your own, only to the host you named. Version 4.0.0 introduced the layer; 4.0.1 amended the wording about keys;
   5.0.0 counts that amendment as weakening Principle II (a MAJOR change under Governance). The wording is the same in all
   three; only the number changed.
+- On Android, a lookup that finds a tagged button cut off at the bottom of the display, so that its label (drawn in a child)
+  has left the screen dump, swipes once more to see it whole instead of reading it as nameless. This was found while
+  chasing an intermittent failure of one emulator test (the checkout button read as the wrong element once in a few runs);
+  the mechanism is likely but was not proven on a failing run, and `MEYAR_DEBUG=1` now logs the lookups that would show it.
 - The tool version is 0.2.0 in `packages/checks`, the Claude Desktop extension, the plugin and the skills that quote it.
   The rule pack `sa-commerce` is still 0.1.0: no rule changed.
 
 ### Not built
 
-- `ai suggest` still reads the web part of the map; Android suggestions need the same platform choice `ai regress` has.
 - A device-side reader for cut-off Arabic text on Android, and iOS.
 - A model's real score on the demo cases: `meyar ai measure` has run only against stand-in models in this repository.
 

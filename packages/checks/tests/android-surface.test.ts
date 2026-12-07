@@ -194,6 +194,40 @@ describe("candidates", () => {
     expectNoDisallowedCalls(device);
   });
 
+  it("swipes once more to a button cut off at the bottom of the display, whose label child is not in the dump", async () => {
+    const { device, surface } = rig(surfaceGraph);
+    await surface.open("meyardemo://edge");
+    const found = await look(surface, { id: "btn_checkout" });
+    expect(surface.lastScrolls).toBe(1);
+    expect(swipes(device)).toBe(1);
+    expect(await surface.facts(found.handleOf(0))).toMatchObject({
+      role: "button",
+      name: "إتمام الشراء",
+    });
+    expectNoDisallowedCalls(device);
+  });
+
+  it("does not swipe for a button at the bottom edge whose label is still in the dump", async () => {
+    const { device, surface } = rig(surfaceGraph);
+    await surface.open("meyardemo://edge-text");
+    const found = await look(surface, { id: "btn_checkout" });
+    expect(found.items[0]?.visible).toBe(true);
+    expect(surface.lastScrolls).toBe(0);
+    expect(swipes(device)).toBe(0);
+    expectNoDisallowedCalls(device);
+  });
+
+  it("swipes at most once more when the cut-off button does not move, and still returns it", async () => {
+    const { device, surface } = rig(surfaceGraph);
+    await surface.open("meyardemo://edge-fixed");
+    const found = await look(surface, { id: "btn_checkout" });
+    expect(found.items).toHaveLength(1);
+    expect(found.items[0]?.visible).toBe(true);
+    expect(surface.lastScrolls).toBe(1);
+    expect(swipes(device)).toBe(1);
+    expectNoDisallowedCalls(device);
+  });
+
   it("does not swipe a screen with no scrollable node", async () => {
     const { device, surface } = rig(surfaceGraph);
     await surface.open("meyardemo://plain");

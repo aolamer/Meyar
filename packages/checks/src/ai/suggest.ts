@@ -152,6 +152,10 @@ export function analysisLists(view: ProjectView): { lines: string[]; counts: Ana
   };
   const profile = view.profile;
   const lines = [
+    // Only an Android request says so: a web request stays as it always was, byte for byte.
+    ...(view.platform === "android"
+      ? ["Platform: android (an app on an emulator; a page below is a screen of the app)"]
+      : []),
     "Profile:",
     `- countries: ${listOf(profile.countries)}`,
     `- stage: ${wordOf(profile.stage)}`,

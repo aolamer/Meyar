@@ -118,14 +118,20 @@ review, so a new problem on the same picture is still found.
 ```bash
 meyar ai suggest --dry-run    # lists the names that would be sent
 meyar ai suggest              # writes proposals of journeys and personas
+meyar ai suggest --platform android   # the same, over the android part of the map
 ```
 
 Reads the project's own names (see privacy above) and writes its proposals into `meyar-proposals/`, one file each,
 and `meyar-proposals/analysis.json`. Each proposal is unapproved. You look at it with `meyar proposals show <id>`,
 copy it into its live file with `meyar proposals accept <id>`, and then approve it: `meyar scenarios approve <id>` for a
 journey, `meyar personas approve <id>` for a persona. Options: `--config`, `--map`, `--scenarios`, `--pack`,
-`--max-minutes`, `--dry-run`. It reads the web part of the map. For an Android app it has nothing to read yet: use
-`meyar ai regress` below, which does.
+`--max-minutes`, `--dry-run`, `--platform`. By default it reads the web part of the map. With `--platform android` it
+reads the app's part instead: its screens and elements, the deep links of its slots (which are never sent, only their
+names), its approved Android journeys, and the verbs of an Android run (no `search`). A journey it proposes opens a deep
+link the map already has and carries `platform: android`; approve it with
+`meyar scenarios approve <id> --platform android`. A proposal edited by hand to open any other link is refused by
+`meyar proposals accept`. A persona is proposed as on the web: an Android run reads the emulator and stops if it differs
+from the persona, and never changes it.
 
 ### `meyar ai regress`
 

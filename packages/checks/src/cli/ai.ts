@@ -119,6 +119,7 @@ async function suggest(args: AiSuggestArgs, io: Io, deps: AiDeps): Promise<numbe
     pack: args.pack,
     map: args.map,
     scenarios: args.scenarios,
+    platform: args.platform,
   });
   const makeClient = deps.makeAiClient ?? createModelClient;
   const client = makeClient(settings, () => keyFromEnv(settings));

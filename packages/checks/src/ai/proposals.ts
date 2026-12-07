@@ -154,13 +154,28 @@ function refuse(why: DropReason): DraftResult {
   return { ok: false, why };
 }
 
-/** The path of a slot when the map has it as a usable path (one leading slash, not an address); otherwise null. */
+/** A deep link of the app: a scheme, `://`, and something after it, with no space. */
+const APP_LINK = /^[a-z][a-z0-9+.-]*:\/\/\S+$/iu;
+
+/**
+ * What a slot of the map opens when the map has it as something this surface can open: on the web a path of the store (one
+ * leading slash, not an address), on Android a deep link of the app. Otherwise null.
+ */
 function slotPath(view: ProjectView, name: string): string | null {
   if (!Object.hasOwn(view.slots, name)) return null;
   const value = view.slots[name];
-  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//")
-    ? value
-    : null;
+  if (typeof value !== "string") return null;
+  if (view.platform === "android") return APP_LINK.test(value) ? value : null;
+  return value.startsWith("/") && !value.startsWith("//") ? value : null;
+}
+
+/**
+ * Whether an `open` written out in a proposal file (not a slot name) is something this surface may open: on the web a path of
+ * the store itself; on Android only a deep link the map already has as a slot, never one of the file's own making.
+ */
+function isOpenable(value: string, view: ProjectView): boolean {
+  if (view.platform === "android") return Object.values(view.slots).includes(value);
+  return isStorePath(value);
 }
 
 function verbOf(verb: string, allowed: readonly string[]): Verb | null {
@@ -489,7 +504,7 @@ function resolveSteps(
         const slot = slotPath(view, name);
         if (slot === null) names.add(`slots.${name}`);
         else next = { ...step, open: slot };
-      } else if (!isStorePath(step.open)) {
+      } else if (!isOpenable(step.open, view)) {
         unsafe = true;
       }
     }
