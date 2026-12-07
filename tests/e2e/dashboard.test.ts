@@ -350,6 +350,52 @@ function writeJson(file: string, value: unknown): void {
   fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 }
 
+describe("the dashboard page reads well in Arabic and on a phone", () => {
+  let source = "";
+
+  beforeAll(async () => {
+    source = path.join(temp("meyar-dash-read-"), "run");
+    await runDemo([], source);
+  }, TIMEOUT);
+
+  it("shows each number in its own left-to-right run, rounded to four decimals, and never scrolls sideways at 390 px", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const dashboard = await open([source]);
+    const { page, problems } = await watch();
+    await page.goto(dashboard.address);
+    await page.waitForSelector(".run-results tbody tr");
+    const report = readJson(path.join(source, "report.json")) as unknown as RunReport;
+    const long = report.results
+      .flatMap((result) => [result.expected?.value, result.measured?.value])
+      .filter(
+        (value): value is number => typeof value === "number" && /\.\d{5,}/u.test(String(value)),
+      );
+    expect(long.length, "the demo has a result with a long decimal").toBeGreaterThan(0);
+    const text = (await page.locator(".run-results").textContent()) ?? "";
+    for (const value of long) {
+      expect(text).not.toContain(String(value));
+      expect(text).toContain(String(Number(value.toFixed(4))));
+    }
+    await page.getByRole("button", { name: "العربية" }).click();
+    const numbers = page.locator(".run-results .values bdi");
+    expect(await numbers.count()).toBeGreaterThan(0);
+    for (const direction of await numbers.evaluateAll((nodes) =>
+      nodes.map((n) => n.getAttribute("dir")),
+    )) {
+      expect(direction).toBe("ltr");
+    }
+    for (const width of [390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `sideways scroll at ${width} px`).toBeLessThanOrEqual(0);
+    }
+    expect(problems).toEqual([]);
+  });
+});
+
 describe("the dashboard page over files it must not trust or cannot fully read", () => {
   let source = "";
 
@@ -459,7 +505,7 @@ describe("the dashboard page over files it must not trust or cannot fully read",
       .nth(pages.indexOf(owner?.page ?? ""))
       .click();
     // 3 points: the merged three, the far one and the refused one (a refused press with a position is drawn too).
-    const circles = page.locator(".shot .overlay circle");
+    const circles = page.locator(".shot .overlay circle.heat");
     expect(await circles.count()).toBe(3);
     // Every point is a visible circle, and the point of three presses is drawn larger than a point of one.
     const widths = await circles.evaluateAll((nodes) =>
@@ -471,9 +517,11 @@ describe("the dashboard page over files it must not trust or cannot fully read",
     expect(note).toContain("1 no position");
     expect(note).toContain("1 refused");
     await page.getByRole("button", { name: "Hide press heat" }).click();
-    expect(await page.locator(".shot .overlay circle").count()).toBe(0);
+    expect(await page.locator(".shot .overlay circle.heat").count()).toBe(0);
+    expect(await page.locator(".shot .overlay circle.heat-dot").count()).toBe(0);
     await page.getByRole("button", { name: "Show press heat" }).click();
-    expect(await page.locator(".shot .overlay circle").count()).toBe(3);
+    expect(await page.locator(".shot .overlay circle.heat").count()).toBe(3);
+    expect(await page.locator(".shot .overlay circle.heat-dot").count()).toBe(3);
     expect(problems).toEqual([]);
   });
 

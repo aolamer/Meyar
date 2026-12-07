@@ -83,7 +83,9 @@ function violations(file: string, source: string): string[] {
     }
   }
 
-  const fetchAllowed = file.startsWith("ai/client/") || file === "static/fetch.ts";
+  // The page script runs in the browser and reads only its own server; dashboard-offline.test.ts pins its one call to a GET of a path.
+  const fetchAllowed =
+    file.startsWith("ai/client/") || file === "static/fetch.ts" || file === "dashboard/ui/app.ts";
   if (!fetchAllowed) {
     const lines = source.split("\n");
     for (let i = 0; i < lines.length; i++) {
@@ -91,7 +93,9 @@ function violations(file: string, source: string): string[] {
       const trimmed = line.trimStart();
       if (trimmed.startsWith("//") || trimmed.startsWith("*")) continue;
       if (FETCH_CALL.test(line)) {
-        out.push(`${file}:${i + 1} calls fetch(): only src/ai/client and src/static/fetch.ts may`);
+        out.push(
+          `${file}:${i + 1} calls fetch(): only src/ai/client, src/static/fetch.ts and the dashboard page script may`,
+        );
       }
     }
   }
@@ -138,6 +142,11 @@ describe("ai boundary: the rules catch what they must", () => {
 
   it("reports fetch() outside the allowed files", () => {
     expect(violations("run/x.ts", `const r = await fetch(url);`)).toHaveLength(1);
+  });
+
+  it("allows fetch() in the dashboard page script and nowhere else in src/dashboard", () => {
+    expect(violations("dashboard/ui/app.ts", `const r = await fetch(url);`)).toEqual([]);
+    expect(violations("dashboard/server.ts", `const r = await fetch(url);`)).toHaveLength(1);
   });
 
   it("allows fetch() in src/static/fetch.ts and src/ai/client", () => {

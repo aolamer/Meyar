@@ -124,10 +124,10 @@ section > h2 { padding-block-end: 0.3rem; border-block-end: 2px solid var(--ink)
   background-color: #f6f8fa;
   background-image: radial-gradient(#b8c4cf 1px, transparent 1.5px);
   background-size: 20px 20px;
-  border: 1px solid var(--line); border-radius: 6px;
+  border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
 }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: 2.25rem 2rem; }
-.lines { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 15rem)); gap: 2.25rem 2rem; }
+.lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin-block: 0.5rem; font-size: 0.92rem; }
 
 .card {
@@ -169,7 +169,8 @@ section > h2 { padding-block-end: 0.3rem; border-block-end: 2px solid var(--ink)
 table { width: 100%; border-collapse: collapse; font-size: 0.92rem; background: var(--surface); }
 th, td { padding: 0.4rem 0.6rem; text-align: start; vertical-align: top; border-block-end: 1px solid var(--line); }
 th { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
-td.numbers { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.result-cell { white-space: nowrap; width: 1%; }
+.result-details { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .one-column, .two-columns { display: grid; gap: 1.25rem; }
 @media (min-width: 1000px) { .two-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .filters { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-block: 0.5rem; }

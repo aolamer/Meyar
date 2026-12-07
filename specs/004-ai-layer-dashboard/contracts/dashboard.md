@@ -22,9 +22,10 @@ process opens every file read-only.
 | `/` | the page |
 | `/app.js`, `/app.css` | the page's script and style, shipped in the package and served from memory |
 | `/api/runs` | the runs found: id, folder name, `generatedAt`, platform, persona, counts of the five results |
-| `/api/run/<id>` | one run: header, results (as in `report.json`), `path.json` (or null), `ai/findings.json` (or null), `ai/disclosure.json` (or null), and for each of these a field `missing` naming what the folder lacks |
+| `/api/run/<id>` | one run: header, results (as in `report.json`), the report's own record of each kept photo (`evidenceRecords`, which ties a result to a page), `path.json` (or null), `ai/findings.json` (or null), `ai/disclosure.json` (or null), and for each of these a field `missing` naming what the folder lacks |
 | `/file/<id>/evidence/<name>` | one evidence picture; `<name>` must satisfy `isEvidencePath` |
 | `/api/diff?a=<id>&b=<id>` | for each rule id, the result in `a` and in `b` and whether they differ |
+| `/api/layout?runs=<id>[,<id>]` | the map of one or two runs, worked out by the server so the page only draws it: `cards` (one per page name, in the order the first run reached them, each with its journeys, its pictures, its size and whether a contact detail had been typed), `lines` (for each run the cards it passed through; a repeat of the card just before is one stop), `heat` (for each card the located presses merged within 0.02 of the picture, and the counts of presses with no position, refused and failed) and `colours` (the colour of each run's line: the Okabe-Ito palette without yellow). A missing or non-numeric `runs` is 400; an id that names no run, or more than two ids, is 404 |
 
 Anything else is 404. A path with `..`, a backslash, an encoded slash or a name that is not a plain evidence name is
 400. The id of a run is the index in the list the server built at start, never a path.

@@ -705,14 +705,13 @@ function drawLines(): void {
   if (layer === null || map === null || layout === null) return;
   const box = map.getBoundingClientRect();
   layer.setAttribute("viewBox", `0 0 ${Math.max(1, box.width)} ${Math.max(1, box.height)}`);
-  layer.setAttribute("width", String(box.width));
-  layer.setAttribute("height", String(box.height));
   const centres = new Map<number, { x: number; y: number }>();
   map.querySelectorAll<HTMLElement>("[data-card]").forEach((node) => {
     const rect = node.getBoundingClientRect();
+    // The line runs in the gap under the cards, so it crosses neither a picture nor a name.
     centres.set(Number(node.dataset.card), {
       x: rect.left - box.left + rect.width / 2,
-      y: rect.top - box.top + rect.height / 2,
+      y: rect.bottom - box.top + 12,
     });
   });
   const children: SVGElement[] = [];
@@ -840,7 +839,17 @@ function pictureView(card: Card, name: string | undefined, heat: Heat | undefine
             cy: String(point.y * size.height),
             r: String(radius * Math.min(2, 1 + (point.weight - 1) * 0.25)),
             fill: "url(#heat-g)",
+            class: "heat",
             "fill-opacity": String(Math.min(1, 0.45 + point.weight * 0.2)),
+          }),
+          svg("circle", {
+            cx: String(point.x * size.width),
+            cy: String(point.y * size.height),
+            r: String(Math.max(4, size.width * 0.012)),
+            fill: "#d62728",
+            stroke: "#ffffff",
+            "stroke-width": String(Math.max(1.5, size.width * 0.003)),
+            class: "heat-dot",
           }),
         );
       }
@@ -1024,65 +1033,57 @@ function runResults(detail: RunDetail, order: number): HTMLElement {
 function resultsTable(results: readonly Result[], withScenario: boolean): HTMLElement {
   const body = h("tbody");
   for (const result of results) {
+    const details: Child[] = [result.severity === "blocker" ? word("blocker") : word("advice")];
+    const values = valuesLine(result);
+    if (values !== null) details.push(" · ", values);
+    if (withScenario && result.scenario !== null) {
+      details.push(" · ", word("scenarios"), ": ", isolated(result.scenario));
+    }
     body.append(
       h(
         "tr",
         {},
-        h("td", {}, statusBadge(result.status)),
+        h("td", { class: "result-cell" }, statusBadge(result.status)),
         h(
           "td",
           {},
           h("span", { dir: "auto" }, bi(result.title)),
           h("br"),
           h("code", {}, result.ruleId),
+          h("div", { class: "result-details" }, ...details),
         ),
-        h("td", {}, result.severity === "blocker" ? word("blocker") : word("advice")),
-        h("td", { class: "numbers" }, valuesText(result)),
-        withScenario
-          ? h("td", {}, result.scenario === null ? "–" : isolated(result.scenario))
-          : null,
       ),
     );
   }
-  return h(
-    "div",
-    { class: "table-wrap" },
-    h(
-      "table",
-      {},
-      h(
-        "thead",
-        {},
-        h(
-          "tr",
-          {},
-          h("th", {}, ""),
-          h("th", {}, ""),
-          h("th", {}, word("severity")),
-          h("th", {}, `${word("expected")} / ${word("measured")}`),
-          withScenario ? h("th", {}, word("scenarios")) : null,
-        ),
-      ),
-      body,
-    ),
-  );
+  return h("div", { class: "table-wrap" }, h("table", {}, body));
 }
 
-function valuesText(result: Result): string {
-  const parts: string[] = [];
+/** A number as the page shows it: at most four decimals, so a float's tail does not hide the value. */
+function shown(value: number): string {
+  return String(Number(value.toFixed(4)));
+}
+
+/** What the rule expected and what was measured, with each number kept in its own left-to-right run. */
+function valuesLine(result: Result): HTMLElement | null {
+  const parts: Child[] = [];
   if (result.expected !== null) {
     const symbol =
       { equals: "=", not_equals: "≠", at_least: "≥", at_most: "≤" }[result.expected.comparison] ??
       result.expected.comparison;
+    const tolerance = result.expected.tolerance > 0 ? ` ±${shown(result.expected.tolerance)}` : "";
     parts.push(
-      `${word("expected")} ${symbol} ${result.expected.value}${result.expected.tolerance > 0 ? ` ±${result.expected.tolerance}` : ""}`,
+      `${word("expected")} `,
+      h("bdi", { dir: "ltr" }, `${symbol} ${shown(result.expected.value)}${tolerance}`),
     );
   }
-  if (result.measured !== null)
+  if (result.measured !== null) {
+    if (parts.length > 0) parts.push(" · ");
     parts.push(
-      `${word("measured")} ${result.measured.value === null ? "–" : result.measured.value}`,
+      `${word("measured")} `,
+      h("bdi", { dir: "ltr" }, result.measured.value === null ? "–" : shown(result.measured.value)),
     );
-  return parts.join(" · ");
+  }
+  return parts.length === 0 ? null : h("span", { class: "values" }, ...parts);
 }
 
 function diffBlock(diff: Diff): HTMLElement {

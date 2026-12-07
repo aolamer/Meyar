@@ -11,7 +11,8 @@ one-gate rule. Tasks are in `tasks.md`.
 | 2 Path record, plain pictures, advisory block | T012 to T025 done on the web and the fake device; T026 (emulator proof) waits for the Android phase. T027 below. |
 | 3 Review pipeline and commands (web) | T028 to T038, T040 to T047 done (2026-12-07): the settings, the two adapters, the cleaning, the stand-ins, the disclosure, the findings file and the advisory block, `reviewReport`, `meyar ai review` and `meyar ai dismiss`, the planted visual problems in the demo store. Waiting: T039 (the recorded web cases need a real model and `MEYAR_RECORD_AI_CASES`), T048 and T049 (Android, with T009 to T011 and T026), T050 (story check; web halves checked, see below). |
 | 4 Hostile model, no way in (web) | T051 to T058 done: `ai-hostile`, `contact-guard`, `run-has-no-ai-option`, `agent-tools`, the e2e hostile and no-model-request proofs, `meyar_ai_status`. T059 (Android) waits for the Android phase; T060 (story check) as T050. |
-| 5 to 12 | not started |
+| 5 Dashboard (web) | T061 to T069 and T071 done (2026-12-07): the runs and the shapes the API returns, the layout (card order, the line of each run, the heat, the colours), the server and its defences, `meyar dashboard`, the page. T070 waits for the Android report folders (T049); the web half is `tests/e2e/dashboard.test.ts` (real runs of the demo store, Chromium). T072 below. |
+| 6 to 12 | not started |
 
 ## Owner decisions, 2026-12-07 (T002)
 
@@ -83,6 +84,29 @@ one-gate rule. Tasks are in `tasks.md`.
   off, direction characters kept, an embedded image dropped, a stray write into `report.json` or the junit file, an empty key allowed,
   the dry-run flag ignored, a note or the host in the agent tool, `--dry-run` accepted everywhere, a model request added to a run):
   each mutation fails the test it should.
+- The dashboard has a route that `contracts/dashboard.md` did not list, `/api/layout?runs=`: the server works out the cards, the
+  lines, the heat and the colours (pure functions in `layout.ts`, tested without a browser) and the page only draws them. A run's
+  detail also carries `evidenceRecords`, the report's own record of each kept photo, which is how a result is tied to a page. Both
+  are in the contract now.
+- `src/dashboard/` may import the types of `run/path.js` (the boundary test lists `run/types.js` and `run/path.js` as the only
+  allowed type-only targets; a value import of either is still a violation), and the page script `dashboard/ui/app.ts` is the one
+  file of the dashboard that calls `fetch()`: it runs in the browser, reads only its own server, and `dashboard-offline.test.ts`
+  pins it to one GET of a path.
+- The server refuses `Host` headers that do not name this machine with the dashboard's own port, a request with no `Host` is 403
+  (not Node's own 400), and the `::1` listener is optional: where IPv6 loopback is missing the dashboard runs on IPv4 alone; where
+  it is present but its port is taken the start fails with the port message and closes the IPv4 one.
+- The page was looked at in Chromium over two real runs of the demo store (T071, 2026-12-07), in English and Arabic and at 390 px,
+  with a stand-in model's findings on one run. Found and fixed: the numbers of a result mixed with Arabic words and ran backwards
+  (each is now its own left-to-right run); a float's tail (`95.44999999999999`) is shown to four decimals; the table of a run in
+  the two-run view was cut off (now status, then the rule with its details under it); the line of a run crossed the names of the
+  cards (now drawn in the gap under them); a single press was hard to see (a small dot now marks it); and, found by the new
+  narrow-screen check, the page scrolled sideways by 871 px after switching to Arabic and shrinking the window, because the line
+  layer was sized by attributes (now by the style). Each is held by an assertion in `tests/e2e/dashboard.test.ts`, which was
+  mutation-checked. The three Arabic strings of the page are drafts for the owner's review, like the layer's.
+- Mutation checks of the dashboard (throwaway copies): the runs module (4 changes), the layout (5), the server, the command and
+  their tests (15), the page (17) and the static checks of the page (6): each change fails the test that names it. One change,
+  dropping the check for an encoded slash, fails nothing, because the later checks (decoded backslash, the picture-name rule, the
+  404 for an unknown route) already refuse the same requests; it stays as a second layer.
 
 ## Exceptions to the one-gate rule
 

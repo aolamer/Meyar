@@ -170,7 +170,7 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 - [X] T068 [US3] The page: `packages/checks/src/dashboard/ui/app.ts`, the HTML shell and the style as strings served from memory; the map, the card detail, the heat toggle, the language switch with `dir`, the side-by-side view, the disclosure; text nodes only (depends on T005, T066, T067).
 - [X] T069 [US3] `meyar dashboard` in `packages/checks/src/cli/dashboard.ts`, `cli/args.ts` and `cli/main.ts` (depends on T067).
 - [ ] T070 [US3] `tests/e2e/dashboard.test.ts`: real runs of the web demo and the Android report folders recorded in T049; every card, result and press matches the files (SC-005, with a 50-screen synthetic folder timed on the machine).
-- [ ] T071 [US3] Open the page in the repository's browser against the demo reports and record in `ledger.md` what was seen: Arabic and English, right to left, the heat, the side-by-side view and the finding heading; fix what is wrong.
+- [X] T071 [US3] Open the page in the repository's browser against the demo reports and record in `ledger.md` what was seen: Arabic and English, right to left, the heat, the side-by-side view and the finding heading; fix what is wrong.
 - [ ] T072 [US3] Story check: the targeted tests, the goldens, typecheck, lint; commit; push the branch.
 
 **Checkpoint**: the dashboard shows every demo run correctly with no network and no write route.
