@@ -64,6 +64,12 @@ export interface SafetyReading {
   readonly departure: Departure | null;
 }
 
+/** Where something is on a picture of the screen: the centre, as fractions from the left and the top (0 to 1). */
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
 /** The one interface the run logic depends on. Platform code implements it; nothing else acts. */
 export interface Surface {
   readonly platform: Platform;
@@ -93,6 +99,16 @@ export interface Surface {
   listIsPartial(handle: Handle, lines?: readonly Handle[]): Promise<boolean | null>;
   checkSafety(): Promise<SafetyReading>;
   photo(handle: Handle | null, saver: ScreenshotSaver): Promise<string | null>;
+  /**
+   * One plain picture of the screen, with nothing outlined, for the path record: the whole page on the web (the viewport
+   * when the page is very tall), the screen on Android. Null when it cannot be taken. It reads only.
+   */
+  screenPicture(saver: ScreenshotSaver): Promise<string | null>;
+  /**
+   * Where the handle's element is on the last picture `screenPicture` took (or on the screen, when none was taken). It
+   * reads only: nothing is pressed, typed or scrolled. Null when the element has no area or lies outside the picture.
+   */
+  pressPoint(handle: Handle): Promise<Point | null>;
   outline(): Promise<OutlineItem[]>;
   environment(): Promise<Environment | null>;
   close(): Promise<void>;

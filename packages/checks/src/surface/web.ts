@@ -17,12 +17,16 @@ import type {
   FoundMapElement,
   Handle,
   LayoutReading,
+  Point,
   SafetyReading,
   Scope,
   Surface,
 } from "./surface.js";
 
 const STEP_TIMEOUT_MS = 15_000;
+/** A page taller than this is photographed as its first screen only: a picture of a page without end would be useless. */
+const MAX_FULL_PAGE_PX = 8_000;
+const POINT_TIMEOUT_MS = 1_000;
 
 /** Runs inside the page: must stay self-contained. */
 function readCandidates(elements: Element[]): Candidate[] {
@@ -95,6 +99,8 @@ function candidatesOf(page: Page, element: FoundMapElement): Locator {
 export class WebSurface implements Surface {
   readonly platform = "web" as const;
   readonly #session: BrowserSession;
+  /** Whether the last plain screen picture was of the whole page, which decides what a position is measured against. */
+  #wholePage = false;
 
   constructor(session: BrowserSession) {
     this.#session = session;
@@ -230,6 +236,40 @@ export class WebSurface implements Surface {
       delete target.dataset.meyarOutline;
     });
     return screenshot;
+  }
+
+  async screenPicture(saver: ScreenshotSaver): Promise<string | null> {
+    try {
+      const height = await this.#page.evaluate(() => document.documentElement.scrollHeight);
+      this.#wholePage = height <= MAX_FULL_PAGE_PX;
+      return await saver.take(this.#page, { fullPage: this.#wholePage });
+    } catch {
+      return null;
+    }
+  }
+
+  async pressPoint(handle: Handle): Promise<Point | null> {
+    try {
+      const box = await (handle as Locator).boundingBox({ timeout: POINT_TIMEOUT_MS });
+      if (box === null || box.width <= 0 || box.height <= 0) return null;
+      const view = await this.#page.evaluate(() => ({
+        scrollX: window.scrollX,
+        scrollY: window.scrollY,
+        width: window.innerWidth,
+        height: window.innerHeight,
+        pageWidth: document.documentElement.scrollWidth,
+        pageHeight: document.documentElement.scrollHeight,
+      }));
+      const whole = this.#wholePage;
+      const width = whole ? Math.max(view.pageWidth, view.width) : view.width;
+      const height = whole ? view.pageHeight : view.height;
+      const x = (box.x + box.width / 2 + (whole ? view.scrollX : 0)) / width;
+      const y = (box.y + box.height / 2 + (whole ? view.scrollY : 0)) / height;
+      if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return null;
+      return { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 };
+    } catch {
+      return null;
+    }
   }
 
   async outline(): Promise<OutlineItem[]> {

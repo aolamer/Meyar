@@ -12,6 +12,7 @@ import type {
   FoundMapElement,
   Handle,
   LayoutReading,
+  Point,
   SafetyReading,
   Scope,
   Surface,
@@ -535,6 +536,31 @@ export class AndroidSurface implements Surface {
       const shot = await capture(this.#adb, { bounds, display });
       if (!shot.ok) return null;
       return await saver.saveBytes(shot.png, "png");
+    } catch {
+      return null;
+    }
+  }
+
+  /** A plain picture of the screen: what `photo` takes without a handle. */
+  async screenPicture(saver: ScreenshotSaver): Promise<string | null> {
+    return this.photo(null, saver);
+  }
+
+  /** The centre of the handle's node as a fraction of the display. Reads the last dump only: nothing is sent. */
+  async pressPoint(handle: Handle): Promise<Point | null> {
+    try {
+      const found = this.#lookup(handle);
+      if (found === null) return null;
+      const display = displayOf(found.snapshot);
+      if (display === null || !hasArea(found.node.bounds)) return null;
+      const width = display.right - display.left;
+      const height = display.bottom - display.top;
+      if (width <= 0 || height <= 0) return null;
+      const at = centre(found.node.bounds);
+      const x = (at.x - display.left) / width;
+      const y = (at.y - display.top) / height;
+      if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return null;
+      return { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 };
     } catch {
       return null;
     }
