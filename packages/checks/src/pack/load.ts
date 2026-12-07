@@ -44,7 +44,20 @@ export interface LoadedRule {
   readonly appliesTo: AppliesTo;
   readonly legal: boolean;
   readonly source: string | null;
+  /** `project` for a rule in the project's meyar-rules/ folder, `pack` for one a bundled or developer pack ships. */
+  readonly origin: RuleOrigin;
+  /** The developer's regression note, present only on a project rule that carries one. */
+  readonly regression: {
+    readonly from: string;
+    readonly bugPresent: boolean;
+    readonly on: string;
+  } | null;
 }
+
+export type RuleOrigin = "pack" | "project";
+
+/** The keys only a rule in the project's meyar-rules/ folder may carry. */
+const PROJECT_ONLY_KEYS = ["proposed_by", "regression", "approved"] as const;
 
 export interface LoadedPack {
   readonly dir: string;
@@ -123,16 +136,25 @@ function layerOf(
   return definition !== undefined && STATIC_TYPES.has(definition.type) ? "static" : "browser";
 }
 
-function loadRule(
+/** Loads one rule file. `origin` says whether it came from a pack or from the project's meyar-rules/ folder. */
+export function loadRule(
   file: string,
   elements: ReadonlyMap<string, ElementDefinition>,
   constants: ReadonlyMap<string, number>,
+  origin: RuleOrigin = "pack",
 ): LoadedRule {
   const parsed = parseStructured(file, readText(file));
   const rule = validateFile(file, parsed, RuleFileSchema);
   const fail = (key: PropertyKey[], message: string): never => {
     throw new FileError({ file, ruleId: rule.id, line: parsed.lineOf(key), message });
   };
+  if (origin === "pack") {
+    for (const key of PROJECT_ONLY_KEYS) {
+      if (rule[key] !== undefined) {
+        fail([key], `${key}: only a rule in the project's meyar-rules/ folder carries ${key}`);
+      }
+    }
+  }
 
   const expectedName = `${rule.id}.yaml`;
   if (path.basename(file) !== expectedName) {
@@ -225,6 +247,15 @@ function loadRule(
     appliesTo: toAppliesTo(rule.applies_to),
     legal: rule.legal === true,
     source: rule.source ?? null,
+    origin,
+    regression:
+      rule.regression === undefined
+        ? null
+        : {
+            from: rule.regression.from,
+            bugPresent: rule.regression.bug_present,
+            on: rule.regression.on,
+          },
   };
 }
 

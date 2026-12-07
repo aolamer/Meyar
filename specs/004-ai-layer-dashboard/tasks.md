@@ -210,15 +210,15 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 
 ### Tests for User Story 5
 
-- [ ] T082 [P] [US5] `packages/checks/tests/pack-overlay.test.ts`: `meyar-rules/` rules load after the pack's; a duplicate rule id, an element neither file defines, or an unknown measure stops the run before anything is touched, naming the file; a bundled pack with no overlay behaves as before.
-- [ ] T083 [P] [US5] `packages/checks/tests/rules-approval.test.ts`: a rule file with `proposed_by` runs only with a stamp whose hash matches its content (without `regression` and `approved`); a changed rule is refused until approved again; changing `regression.bug_present` does not break the stamp.
+- [X] T082 [P] [US5] `packages/checks/tests/pack-overlay.test.ts`: `meyar-rules/` rules load after the pack's; a duplicate rule id, an element neither file defines, or an unknown measure stops the run before anything is touched, naming the file; a bundled pack with no overlay behaves as before.
+- [X] T083 [P] [US5] `packages/checks/tests/rules-approval.test.ts`: a rule file with `proposed_by` runs only with a stamp whose hash matches its content (without `regression` and `approved`); a changed rule is refused until approved again; changing `regression.bug_present` does not break the stamp.
 - [ ] T084 [P] [US5] `packages/checks/tests/ai-regress.test.ts`: a coverable draft becomes a valid rule file with the expected value stated; "not coverable by code yet" writes no file, prints the sentence naming the missing measurement and records it in the disclosure; an invented measure is rejected; the model is never called for an approved rule.
 - [ ] T085 [P] [US5] `tests/e2e/regression-check.test.ts`: the rule from the `clipped-text` finding fails on the buggy demo and passes on the clean demo, five runs each, with the layer off (FR-053, SC-007); a pass on a rule with `bug_present: true` reports that it does not catch the bug.
 
 ### Implementation for User Story 5
 
-- [ ] T086 [US5] `packages/checks/src/approval/stamp.ts`: the stamp and hash helpers shared by personas and rules, with the same method as `scenarioHash` (the scenario code is not changed, to keep the risk down; record that in `ledger.md`).
-- [ ] T087 [US5] The overlay in `packages/checks/src/pack/load.ts` and the folder passed from `packages/checks/src/cli/resolve.ts`; the `proposed_by` stamp check (depends on T082, T083, T086).
+- [X] T086 [US5] `packages/checks/src/approval/stamp.ts`: the stamp and hash helpers shared by personas and rules, with the same method as `scenarioHash` (the scenario code is not changed, to keep the risk down; record that in `ledger.md`).
+- [X] T087 [US5] The overlay in `packages/checks/src/pack/load.ts` and the folder passed from `packages/checks/src/cli/resolve.ts`; the `proposed_by` stamp check (depends on T082, T083, T086).
 - [ ] T088 [US5] `meyar rules approve <id>` in `packages/checks/src/cli/rules.ts`, `cli/args.ts`, `cli/main.ts`; the optional `regression` field on a result in `run/types.ts` and its Arabic and English text in `report/text.ts`; document it in `contracts/files.md` section 8 (additive: only rules that carry `regression` have it).
 - [ ] T089 [US5] `packages/checks/src/ai/regress.ts`, the check draft schema and kind in `ai/proposals.ts`, and the command `ai regress <report-dir> <finding-id>` or `--note "…" --picture <name>` in `cli/ai.ts` (depends on T076, T084, T087).
 - [ ] T090 [US5] `tests/e2e/android/regression-check.test.ts` (emulator, gated): the Android half of FR-053 with a rule over a measurement the Android surface offers, and the "not coverable by code yet" answer for cut-off text there.

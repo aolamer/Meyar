@@ -146,6 +146,42 @@ export const AppliesToSchema = z
       "give at least one of countries, stages, flags, business_types, customer_types, languages, payment_methods or platforms",
   });
 
+const IsoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u, { message: "a date such as 2026-12-07" });
+
+/** Written on a rule a model helped propose: which model, when, and what the proposal was made from. */
+const ProposedBySchema = z
+  .object({
+    model: z.string().min(1),
+    interface: z.enum(["messages", "chat"]),
+    on: IsoDay,
+    from: z
+      .object({
+        report: z.string().nullable(),
+        pictures: z.array(z.string()),
+      })
+      .strict(),
+  })
+  .strict();
+
+/** The developer's note that a bug is still caught by this rule as written; it does not change what is approved. */
+const RegressionSchema = z
+  .object({
+    from: z.string().min(1).max(200),
+    bug_present: z.boolean(),
+    on: IsoDay,
+  })
+  .strict();
+
+/** A reviewer's approval of a rule with `proposed_by`; the hash is of the rule's content (see approval/stamp.ts). */
+const ApprovedSchema = z
+  .object({
+    on: IsoDay,
+    hash: z
+      .string()
+      .regex(/^sha256:[0-9a-f]{64}$/u, { message: "a sha256 hash such as sha256:<64 hex digits>" }),
+  })
+  .strict();
+
 /**
  * One rule. The schema is strict, so a field the engine does not know is an error: in particular
  * a rule has no `fix` field, because Meyar describes problems and does not prescribe code.
@@ -165,6 +201,11 @@ export const RuleFileSchema = z
     applies_to: AppliesToSchema.optional(),
     legal: z.boolean().optional(),
     source: z.string().url().optional(),
+    /** Only in a project's meyar-rules/ folder: a rule a model helped propose, which runs once approved. */
+    proposed_by: ProposedBySchema.optional(),
+    /** Only in a project's meyar-rules/ folder: the bug the rule was written for, while it is still open. */
+    regression: RegressionSchema.optional(),
+    approved: ApprovedSchema.optional(),
   })
   .strict()
   .refine((rule) => rule.legal !== true || rule.source !== undefined, {

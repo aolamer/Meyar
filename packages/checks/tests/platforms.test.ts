@@ -29,6 +29,8 @@ function ruleWith(appliesToRule: AppliesTo): LoadedRule {
     appliesTo: appliesToRule,
     legal: false,
     source: null,
+    origin: "pack",
+    regression: null,
   };
 }
 

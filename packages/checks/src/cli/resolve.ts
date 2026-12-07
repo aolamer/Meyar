@@ -6,6 +6,7 @@ import { loadMap } from "../map/load.js";
 import type { MeyarMap } from "../map/schema.js";
 import { bundledPackIds, bundledPacksDir, resolvePackReference } from "../pack/bundled.js";
 import { type LoadedPack, loadPack } from "../pack/load.js";
+import { withProjectRules } from "../pack/overlay.js";
 import { AVAILABLE_MODES, normalizeProfile, type Profile, type Stage } from "../profile.js";
 import type { AndroidRunOptions } from "../run/android.js";
 import type { Scenario } from "../run/scenario.js";
@@ -108,6 +109,8 @@ export function resolveProject(
       "Give --pack <folder or id>, or --country, or run meyar init to write a config.",
     );
   }
+  // The project's own rules sit beside its config file, or in the folder the command runs in.
+  pack = withProjectRules(pack, found === null ? cwd : path.dirname(found.file));
   const profile = normalizeProfile({
     countries: countries ?? pack.countries,
     stage: options.stage ?? fromConfig?.stage ?? null,
