@@ -48,7 +48,10 @@ Rules, all checked when the file is loaded and before any request:
 | `meyar dashboard <report-dir>…` | starts the dashboard | no | no |
 
 Flags common to the `ai` commands: `--config`, `--max-images`, `--max-minutes` (never above the config's own caps by
-default; a flag may lower a cap, and raise it only up to the ranges of section 1).
+default; a flag may lower a cap, and raise it only up to the ranges of section 1). `ai review` and `ai dismiss` also take
+`--dismissed <file>` (default `meyar.dismissed.yaml` in the current folder): the file the review reads and the dismiss writes.
+For `ai review` the ranges are `--max-images` 1 to 500 and `--max-minutes` 1 to 60; `--dry-run`, `--max-images` and
+`--dismissed` are refused by every other command.
 
 `meyar run` has **no** `ai` option and no flag that starts any command above. A CI job chains the commands:
 
@@ -73,7 +76,7 @@ Existing tools are unchanged. Two read-only tools are added; nothing else is.
 
 | Tool | Returns | Never returns |
 |---|---|---|
-| `meyar_ai_status` | whether the layer is off or on, and for a report folder: the number of findings per category, the number dismissed, the disclosure's model name and image count | a note, a region, a picture, the model's address path, the key variable's value |
+| `meyar_ai_status` | no input; whether the layer is off or on, and for the project's `meyar-report` folder (the one `meyar_run` writes): the number of findings per category, the number dismissed, the disclosure's model name and image count | a note, a region, a picture, the model's address path, the key variable's value |
 | `meyar_proposals_list` | for each proposal file: id, kind, state, `needs_map_entry` names | the reason text, the payload, the model's words |
 
 The tool list is checked by a test (SC-011): no tool name or option can start `ai review`, `ai suggest`, `ai regress`

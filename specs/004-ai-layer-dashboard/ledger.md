@@ -9,7 +9,9 @@ one-gate rule. Tasks are in `tasks.md`.
 |---|---|
 | 1 Setup, decisions, spike | T001 to T008 done (2026-12-07; the owner approved the wording "as recommended" and T004 applied it as constitution 4.0.0; spikes U1, U3 and U5 are in `spike.md`). T009 to T011 (Android recording) deferred to the Android phase, batched with T048 and T049. |
 | 2 Path record, plain pictures, advisory block | T012 to T025 done on the web and the fake device; T026 (emulator proof) waits for the Android phase. T027 below. |
-| 2 to 12 | not started |
+| 3 Review pipeline and commands (web) | T028 to T038, T040 to T047 done (2026-12-07): the settings, the two adapters, the cleaning, the stand-ins, the disclosure, the findings file and the advisory block, `reviewReport`, `meyar ai review` and `meyar ai dismiss`, the planted visual problems in the demo store. Waiting: T039 (the recorded web cases need a real model and `MEYAR_RECORD_AI_CASES`), T048 and T049 (Android, with T009 to T011 and T026), T050 (story check; web halves checked, see below). |
+| 4 Hostile model, no way in (web) | T051 to T058 done: `ai-hostile`, `contact-guard`, `run-has-no-ai-option`, `agent-tools`, the e2e hostile and no-model-request proofs, `meyar_ai_status`. T059 (Android) waits for the Android phase; T060 (story check) as T050. |
+| 5 to 12 | not started |
 
 ## Owner decisions, 2026-12-07 (T002)
 
@@ -54,6 +56,33 @@ one-gate rule. Tasks are in `tasks.md`.
 - The Messages adapter sends `Authorization: Bearer`, not `x-api-key` (U5, `spike.md`).
 - The web text size is a real browser setting (3b), not the zoom of 3a, and replaces "refused until proven". Only text that
   follows the browser's default size changes, which is what the same setting does for a shopper; the report says so.
+
+- `ai review` and `ai dismiss` both take `--dismissed <file>` (default `meyar.dismissed.yaml`, relative to the current folder),
+  because the review has to read the team's dismissals from somewhere; `contracts/config-and-cli.md` now says so.
+- A dismissal removes the finding from the report; **its picture is still read** (T033's wording said a dismissed picture is
+  skipped). A dismissal is per finding (picture hash and category), not per picture, so a new problem on the same picture is
+  still found. The disclosure therefore still lists that picture as sent.
+- `meyar_ai_status` takes **no input** and reads the fixed `meyar-report` folder, the one `meyar_run` writes: an agent has no
+  path to steer (`contracts/config-and-cli.md` section 3 now says so). The one sentence that the developer starts the layer is in the two skills, the server text, the extension manifest's tool list and `agents/README.md`; there are no agent
+  files in `plugins/meyar/`.
+- `ReviewOutcome.capReached` is one of `images`, `minutes`, `auth`, `quota`. A refused key or a spent quota stops the asking
+  at once and leaves the rest as not sent with the reason `cap`. A client that throws counts as an unusable answer; the run goes on.
+- A finding is linked to a code result by its scenario only (`RuleResult` carries no page name), never merged with it.
+- The advisory block embeds each picture once as a data URI: the report page's content policy allows `img-src data:` only, so a
+  path to `evidence/` would never have shown (found while reading the policy, before any test saw it; the tests now fail without it).
+- The planted visual problems' CSS lives in the demo store's stylesheet, keyed on `cart-bug-*` classes: a first version put it in a
+  `<style>` element, which the store's own content policy blocks, and passed its text tests while showing nothing. Only a test that
+  measures the page in a browser (`tests/e2e/visual-switches-measured.test.ts`) caught it.
+- T036 covers the three problems a run can reach (`overlap`, `narrow-break`, `untranslated-label`) with a scripted stand-in: it
+  proves the layer from a real run's pictures to the report, not that a model sees the problem. `dead-end` (the help page, on no
+  approved journey) and `vague-error` (after a payment form, which Meyar never submits) are covered by the recorded cases (T039).
+- `HTML`, `data:` and the region borders were looked at once in a browser (the report page, Arabic, one finding): the picture is
+  shown once with the region over it; the clean pictures are listed as "the model reported nothing; this is not a check".
+- Tests that were never red: the two helpers who wrote `ai-hostile`, `contact-guard` and the first e2e tests saw them pass on the
+  first run, so each was mutation-checked in a throwaway copy (contact guard off, note cut off, HTML escaping off, the five-per-picture cap
+  off, direction characters kept, an embedded image dropped, a stray write into `report.json` or the junit file, an empty key allowed,
+  the dry-run flag ignored, a note or the host in the agent tool, `--dry-run` accepted everywhere, a model request added to a run):
+  each mutation fails the test it should.
 
 ## Exceptions to the one-gate rule
 
