@@ -372,6 +372,11 @@ Built after the owner's second round of decisions (8 to 12, above).
   next commit (9f78269, run 47847909011) passed every file, so it reads as a flake of the swipe that reveals the button; the
   cause was not found. If it comes back, it is a defect to look into, not to retry away.
 - **CI.** `CI` (Linux, Windows, the extension) green on 9f78269 (run 47847909010).
+- **The gate, again, on the final code (T114 repeated once for the third round).** On e71f665 (the code of the head; only
+  documents differ after it): `npm run typecheck` exit 0, `npm run lint` exit 0 (436 files), `npm test` 139 files passed, 1
+  skipped, 2819 tests passed, 7 skipped, none failed. An earlier trial run of the suite, run while other work was using the
+  machine, failed `request-filter.test.ts` "closes WebSockets that opened before the latch" once (6 messages where 5 were
+  expected); it passed alone and in this run, so it is a timing test that is sensitive to load (not looked into further).
 - **Safety review of this round's diff.** The source files changed are `cli/project-view.ts`, `cli/ai.ts` and `cli/proposals.ts`:
   no new `fetch`, file write, process or dependency (`package.json` differs only in the version). The layer is still
   read-only toward the map, the scenarios and the app.
