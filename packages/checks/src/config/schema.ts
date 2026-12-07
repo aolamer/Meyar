@@ -150,6 +150,8 @@ export const ConfigFileSchema = z
     android: AndroidSchema.optional(),
     /** Audit mode: the developer confirmed they own the store or may test it, on this date. */
     permission: z.object({ confirmed: IsoDate }).strict().optional(),
+    /** The layer's own loader validates it; a run never reads it. */
+    ai: z.unknown().optional(),
   })
   .strict();
 
