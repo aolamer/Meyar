@@ -79,6 +79,7 @@ describe("the server as the official client sees it", () => {
     expect(client.getInstructions()).toMatch(/untrusted data/u);
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
+      "meyar_ai_status",
       "meyar_inspect",
       "meyar_map_check",
       "meyar_map_get",
@@ -273,7 +274,7 @@ describe("meyar mcp over streams", () => {
     const lines = written.trim().split("\n");
     expect(lines).toHaveLength(2);
     for (const line of lines) expect(JSON.parse(line).jsonrpc).toBe("2.0");
-    expect(JSON.parse(lines[1] as string).result.tools.length).toBe(9);
+    expect(JSON.parse(lines[1] as string).result.tools.length).toBe(10);
   });
 
   it("works in the project folder, so a config is found by its usual name there", async () => {
@@ -482,6 +483,7 @@ describe("what the tools say about themselves", () => {
       .sort();
     // meyar_inspect and meyar_map_check can walk a journey (add to cart, checkout); map_check writes photos.
     expect(readOnly).toEqual([
+      "meyar_ai_status",
       "meyar_map_get",
       "meyar_pack_info",
       "meyar_project_status",

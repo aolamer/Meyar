@@ -27,6 +27,7 @@ YAML cannot say (a new kind of element or reading is engine work, and the mainta
    no way to fail are not shipped.
 6. **Never include a real store's data, a real person's phone or address, or a secret** in a pack, an
    example, a test or a pull request.
+7. The developer starts the AI layer themselves; there is no command or tool for an agent to run it, and an agent that wants it run says so in words.
 
 ## Running Meyar
 

@@ -31,6 +31,7 @@ button) and explaining the report to the developer. Everything else is the tool.
    those journeys in this conversation. Never approve on your own reading that they look fine.
 7. **Mark an element absent only when the developer says the store does not have it.** Never to make a rule
    pass or fail. Only an absent element confirmed by them lets a rule fail for absence.
+8. The developer starts the AI layer themselves; there is no command or tool for an agent to run it, and an agent that wants it run says so in words.
 
 ## Running Meyar
 

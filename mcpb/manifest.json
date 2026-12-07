@@ -60,6 +60,10 @@
     {
       "name": "meyar_run",
       "description": "Run the approved journeys and decide every rule by code; writes the report folder."
+    },
+    {
+      "name": "meyar_ai_status",
+      "description": "Whether the AI layer is on, and what its last advisory review found (counts only); starts nothing."
     }
   ],
   "tools_generated": false,
