@@ -31,6 +31,6 @@
     "meyar": "dist/cli/main.js"
   },
   "scripts": {
-    "prepack": "node scripts/copy-assets.mjs && tsc -p tsconfig.build.json"
+    "prepack": "node scripts/copy-assets.mjs && tsc -p tsconfig.build.json && tsc -p tsconfig.ui.json"
   }
 }

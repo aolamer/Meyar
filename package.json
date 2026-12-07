@@ -11,8 +11,8 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "build": "node packages/checks/scripts/copy-assets.mjs && tsc -p packages/checks/tsconfig.build.json",
-    "typecheck": "tsc -p packages/checks && tsc -p fixtures/demo-store && tsc -p .",
+    "build": "node packages/checks/scripts/copy-assets.mjs && tsc -p packages/checks/tsconfig.build.json && tsc -p packages/checks/tsconfig.ui.json",
+    "typecheck": "tsc -p packages/checks && tsc -p packages/checks/tsconfig.ui.json --noEmit && tsc -p fixtures/demo-store && tsc -p .",
     "lint": "biome check .",
     "test": "npm run build && vitest run",
     "demo": "tsx fixtures/demo-store/src/server.ts",
