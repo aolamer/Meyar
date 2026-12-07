@@ -438,8 +438,9 @@ send it screenshots; the constitution is amended to 4.0.0 (Principle II now allo
 names); the web text size is the browser's own setting, not a zoom; project rules live in `meyar-rules/`, approved like
 journeys.
 
-Added the same day, after the owner's second round of decisions: the constitution is at 4.0.1 (the wording about keys: the
-one key the layer sends is the developer's own, only to the host they named); six planted visual problems on the demo app as
+Added the same day, after the owner's second round of decisions: the constitution is at 5.0.0 (the wording about keys: the
+one key the layer sends is the developer's own, only to the host they named; counted as weakening Principle II, so MAJOR,
+the owner's decision of the third interview); six planted visual problems on the demo app as
 runtime switches; the Android cases recorded on the emulator (`fixtures/ai/cases/android-*`, run 47847913593) with answers
 authored by the coding agent, labelled as such; the regression check on Android (`ai regress` takes the surface from the
 report folder); and release 0.2.0 prepared (version numbers, `CHANGELOG.md`), nothing published. The emulator proof ran green

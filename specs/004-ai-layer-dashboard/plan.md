@@ -66,8 +66,9 @@ Five categories, two surfaces, so 10 planted visual problems, each with its clea
 
 *GATE: passed before Phase 0 with the readings below; re-checked after Phase 1 design (second table).*
 
-Version checked: constitution **4.0.1** (4.0.0 amended on 2026-12-07 with the owner's approval, task T004, research section 12 holds
-the reasoning; 4.0.1 the same day: the wording about keys, see `ledger.md`). The feature was not allowed by 3.0.0, so the rows below that say "departure" describe what the amendment
+Version checked: constitution **5.0.0** (4.0.0 amended on 2026-12-07 with the owner's approval, task T004, research section 12 holds
+the reasoning; 4.0.1 the same day: the wording about keys, see `ledger.md`; 5.0.0 the same day: the owner counted that wording as
+weakening Principle II, a MAJOR change, with no change of wording). The feature was not allowed by 3.0.0, so the rows below that say "departure" describe what the amendment
 changed and now rest on the amended text.
 
 | Principle | Result | How the plan meets it |

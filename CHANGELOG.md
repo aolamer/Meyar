@@ -40,8 +40,10 @@ five results, and `meyar run` never reaches a model.
 
 ### Changed
 
-- The constitution is at 4.0.1. Principle II now allows pictures to go to a model you name, and says which key the layer
-  sends: your own, only to the host you named. Version 4.0.0 introduced the layer; 4.0.1 clarifies the wording.
+- The constitution is at 5.0.0. Principle II now allows pictures to go to a model you name, and says which key the layer
+  sends: your own, only to the host you named. Version 4.0.0 introduced the layer; 4.0.1 amended the wording about keys;
+  5.0.0 counts that amendment as weakening Principle II (a MAJOR change under Governance). The wording is the same in all
+  three; only the number changed.
 - The tool version is 0.2.0 in `packages/checks`, the Claude Desktop extension, the plugin and the skills that quote it.
   The rule pack `sa-commerce` is still 0.1.0: no rule changed.
 

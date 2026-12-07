@@ -1,7 +1,13 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 4.0.0 → 4.0.1 (PATCH, 2026-12-07: the owner chose to amend the wording about keys in Principle II, which said the
+Version change: 4.0.1 → 5.0.0 (MAJOR, 2026-12-07: the owner decided that the amended wording about keys in Principle II counts as
+weakening Principle II, which Governance makes a MAJOR change. The wording is not changed, only its classification: the
+bullet said the layer MUST NOT send "keys", and 4.0.1 made it say which key is sent, to whom and how, so it is an exception to
+a Principle II prohibition. The behaviour is the one 4.0.0 shipped and 4.0.1 described, and no capability is added.)
+
+Previous version change: 4.0.0 → 4.0.1 (PATCH at the time, 2026-12-07; counted as MAJOR afterwards, see above: the owner chose to
+amend the wording about keys in Principle II, which said the
 AI layer MUST NOT send "keys" to a model while a hosted model needs the developer's own key to answer at all. The bullet now
 says which key is sent, to whom and how. The tool already behaved so (the key travels only as the bearer header to the host
 the developer named, never in a body, a result or a log; tests: ai-client-chat, ai-client-messages), so no capability is
@@ -196,4 +202,4 @@ opinion that people see labelled and that never changes a verdict.
 - Principles I and II cannot be waived by justifying complexity in a plan. Any other departure MUST
   be recorded in the plan with its reason and the simpler option that was rejected.
 
-**Version**: 4.0.1 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-07
+**Version**: 5.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-07

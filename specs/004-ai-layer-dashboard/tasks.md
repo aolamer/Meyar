@@ -305,7 +305,7 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 - [ ] T122 OWNER TASK — Walk the same on a Windows machine and compare with Linux; record any difference in `ledger.md`.
 - [ ] T123 OWNER TASK — Review the new Arabic strings: the label of the advisory section, the "layer was not used" line, the finding categories, the persona and regression texts, and `docs/ai.md`.
 - [ ] T124 OWNER TASK — Run `meyar ai measure` with the model you chose, and record its counts and the models you tried in `ledger.md`; the documentation names only models you tried.
-- [ ] T126 OWNER TASK — Publish `meyar@0.2.0` (the steps are in `docs/pivot/ledger.md`: publish the package, `npm run mcpb`, attach `meyar.mcpb` to a release) after reading `CHANGELOG.md`; the owner decides whether the constitution's 4.0.1 counts as weakening Principle II (it would then be a MAJOR, 5.0.0).
+- [ ] T126 OWNER TASK — Publish `meyar@0.2.0` (the steps are in `docs/pivot/ledger.md`: publish the package, `npm run mcpb`, attach `meyar.mcpb` to a release) after reading `CHANGELOG.md` and after the landing of the third round (decisions 14, 17, 18). The owner decided that the constitution's 4.0.1 counts as weakening Principle II: it is MAJOR 5.0.0 (decision 13, done).
 
 ---
 

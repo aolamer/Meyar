@@ -43,6 +43,20 @@ Asked by interview when the gate and the first CI were green.
 | 11 | Release after the merge | **Prepare it, the owner publishes.** The version bump and the release notes are committed on the branch before the merge, so `main` receives them by the same fast-forward; nothing is published. |
 | 12 | Order of the work | **Build the Android visual switches, then merge into `main`** (the owner's confirmation of T118, given on the condition that the gate and CI are green again on the final head). |
 
+## Owner decisions, third round, 2026-12-07 (interview after the landing)
+
+Asked by interview for the open items, after `main` was at `331c585`.
+
+| # | Question | Answer |
+|---|---|---|
+| 13 | Does the 4.0.1 wording about keys count as weakening Principle II? | **Yes: MAJOR 5.0.0.** The wording is unchanged, only the number. The Spec 005 session numbers its iOS amendment 6.0.0 instead of 5.0.0 (told by message). |
+| 14 | When is `meyar@0.2.0` published? | **Now**, by the owner. Because 17 and 18 below change code, the publish waits for their landing, so that the published version is the one on `main`. |
+| 15 | Who runs the walks with a real model (T119, T121, T124; T120 hosted, T122 Windows)? | **The Mac agent**, from a brief (`walks-brief.md`); it stops before any request to a hosted model and before printing or storing any key. Results come back to this session and are recorded in this ledger. |
+| 16 | How is the Arabic reviewed (T123)? | **One sheet of all the new strings** (`arabic-review.md`); the owner marks each; corrections applied in one commit. |
+| 17 | `ai suggest` on Android: build or leave out? | **Build it now.** |
+| 18 | The `long-cart` flake: leave, harden or mark flaky? | **Harden the engine now.** |
+| 19 | The six `ci/android-proof-log-*` branches | **Delete them.** |
+
 ## Changes to the spec (T003)
 
 | Change | Where | Result |
@@ -395,15 +409,15 @@ Built after the owner's second round of decisions (8 to 12, above).
   no new `fetch`, file write, process or dependency (`package.json` differs only in the version). The layer is still
   read-only toward the map, the scenarios and the app.
 - **Release 0.2.0 (T125).** The version and `CHANGELOG.md` are on the branch; nothing is published or tagged. T126 is the owner's.
-- **Constitution.** 4.0.1 (PATCH) as the owner chose. The owner may decide it counts as weakening Principle II, which would
-  make it a MAJOR (5.0.0): T126.
+- **Constitution.** 4.0.1 (PATCH) as the owner chose in the second round; counted as MAJOR 5.0.0 in the third round
+  (decision 13).
 
 ## `main` and the constitution, rechecked (T115, T117), 2026-12-07
 
 `main` has not moved since the branch was made: `origin/main` is an ancestor of the branch head (checked before each push), so
 there was nothing to merge.
 
-Constitution 4.0.0 (4.0.1 after the second round of decisions) against the shipped behaviour, clause by clause, with the test that holds it (all run in the gate):
+Constitution 4.0.0 (4.0.1, then 5.0.0 after the second and third rounds of decisions; the wording is the same) against the shipped behaviour, clause by clause, with the test that holds it (all run in the gate):
 
 | Clause | What holds it |
 |---|---|
