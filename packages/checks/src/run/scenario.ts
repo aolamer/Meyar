@@ -180,6 +180,11 @@ export function loadScenarios(file: string, platform: Platform = "web"): Scenari
   } catch {
     throw new FileError({ file, line: 0, message: "The scenarios file cannot be read" });
   }
+  return parseScenarios(file, text, platform);
+}
+
+/** The scenarios of a file's text, checked exactly as loadScenarios checks a file; `file` only names it in a message. */
+export function parseScenarios(file: string, text: string, platform: Platform = "web"): Scenario[] {
   const parsed = parseStructured(file, text);
   const data = validateFile(file, parsed, ScenarioFileSchema);
   const seen = new Set<string>();

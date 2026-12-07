@@ -9,6 +9,9 @@ const SRC_DIR = fileURLToPath(new URL("../src", import.meta.url));
 // The shape of report.json is the one thing a layer may take from run/, and only as a type.
 // The two files that define the shapes of a run's results and of its path record: only their TYPES may cross the boundary (import type).
 const ALLOWED_TYPE_ONLY_TARGETS: readonly string[] = ["run/types.js", "run/path.js"];
+// run/scenario.ts is the one engine file whose VALUES src/ai may import: it parses and checks a journey (zod, a hash, no browser, no
+// device, nothing that runs a step), which is how a proposed journey is checked by the very code that will later run it.
+const ALLOWED_VALUE_TARGETS: readonly string[] = ["run/scenario.js"];
 const HTTP_MODULES = ["node:http", "http", "node:https"];
 const CHILD_PROCESS_MODULES = ["node:child_process", "child_process"];
 const FETCH_CALL = /(?<![.\w$])fetch\s*\(/;
@@ -57,7 +60,13 @@ function violations(file: string, source: string): string[] {
     if (target !== undefined) {
       const targetTop = folderOf(target);
       const typeOnlyException = imp.typeOnly && ALLOWED_TYPE_ONLY_TARGETS.includes(target);
-      if (top === "ai" && ENGINE_LAYERS.includes(targetTop) && !typeOnlyException) {
+      const valueException = top === "ai" && ALLOWED_VALUE_TARGETS.includes(target);
+      if (
+        top === "ai" &&
+        ENGINE_LAYERS.includes(targetTop) &&
+        !typeOnlyException &&
+        !valueException
+      ) {
         out.push(`${file} imports ${imp.specifier}: src/ai must not import ${targetTop}/`);
       }
       if (top === "dashboard" && ENGINE_LAYERS.includes(targetTop) && !typeOnlyException) {
@@ -120,6 +129,16 @@ describe("ai boundary: the rules catch what they must", () => {
 
   it("allows a type-only import of run/types.js from src/ai", () => {
     expect(violations("ai/x.ts", `import type { Report } from "../run/types.js";`)).toEqual([]);
+  });
+
+  it("allows src/ai to import the values of run/scenario.js, and no other run/ file", () => {
+    expect(violations("ai/x.ts", `import { parseScenarios } from "../run/scenario.js";`)).toEqual(
+      [],
+    );
+    expect(violations("ai/x.ts", `import { run } from "../run/runner.js";`)).toHaveLength(1);
+    expect(
+      violations("dashboard/x.ts", `import { parseScenarios } from "../run/scenario.js";`),
+    ).toHaveLength(1);
   });
 
   it("reports a value import of run/types.js from src/ai", () => {
