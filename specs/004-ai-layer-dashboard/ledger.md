@@ -30,6 +30,18 @@ one-gate rule. Tasks are in `tasks.md`.
 | 6 | First model for the owner's walk | **Both, local first** (T119), then a hosted one (T120, no longer optional). The documentation names only models the owner tried. |
 | 7 | Commit the design files | **Commit and push the branch** `004-ai-layer-dashboard` (not `main`). |
 
+## Owner decisions, second round, 2026-12-07 (after the gate)
+
+Asked by interview when the gate and the first CI were green.
+
+| # | Question | Answer |
+|---|---|---|
+| 8 | Principle II says the layer MUST NOT send "keys"; a hosted model needs the developer's own key | **Amend the wording.** Constitution **4.0.1** (PATCH: it clarifies, the behaviour is unchanged): "the one key it sends is the developer's own key for the model they named, as the credential of that host only, never in a body, a log, a report or a result". Governance could count an exception to a Principle II prohibition as weakening II (MAJOR); the owner may say so, and the number would be 5.0.0. |
+| 9 | Send each distinct picture once? | **No.** One request for each picture, as designed (FR-004, SC-004). The 17% repeated bytes stay, and the disclosure still lists every picture sent. |
+| 10 | Who produces the answers of the recorded cases (T039, T049) | **Hand-written answers, labelled "authored".** The pictures are recorded from the demo; the answers are written from `expected.json`. The documents no longer say "recorded answers"; `ai measure` on these cases does not describe any model unless the owner runs it with theirs (T124). |
+| 11 | Release after the merge | **Prepare it, the owner publishes.** The version bump and the release notes are committed on the branch before the merge, so `main` receives them by the same fast-forward; nothing is published. |
+| 12 | Order of the work | **Build the Android visual switches, then merge into `main`** (the owner's confirmation of T118, given on the condition that the gate and CI are green again on the final head). |
+
 ## Changes to the spec (T003)
 
 | Change | Where | Result |
@@ -341,13 +353,13 @@ from the API before that.
 `main` has not moved since the branch was made: `origin/main` is an ancestor of the branch head (checked before each push), so
 there was nothing to merge.
 
-Constitution 4.0.0 against the shipped behaviour, clause by clause, with the test that holds it (all run in the gate):
+Constitution 4.0.0 (4.0.1 after the second round of decisions) against the shipped behaviour, clause by clause, with the test that holds it (all run in the gate):
 
 | Clause | What holds it |
 |---|---|
 | II: only pictures a run saved, taken before any contact detail was typed | `contact-photo-audit`, `contact-guard`, `ai-review` (a picture marked `contactTyped` is left out) |
 | II: no page text, source, cookies or contact details to a model | `ai-review` (one call per picture: the bytes of the file and the fixed request) and the client tests |
-| II: keys | the developer's own model key travels only as the bearer header to the host they named, never in a body, a result or a console line (`ai-client-chat`, `ai-client-messages`). I read "keys" in the clause as the project's secrets and this one as the credential the clause itself requires for a hosted model; if the owner reads it otherwise, the clause needs the words "other than the model's own key". |
+| II: keys | the developer's own model key travels only as the bearer header to the host they named, never in a body, a result or a console line (`ai-client-chat`, `ai-client-messages`). The owner chose to amend the clause to say so (decision 8, constitution 4.0.1). |
 | II: what a model returns is plain text and reaches no agent, prompt, file name or command | `ai-hostile` (ten attacks), `dashboard-content` and the markup test of `tests/e2e/dashboard.test.ts`, `agent-tools` (the two agent tools the layer adds, `meyar_ai_status` and `meyar_proposals_list`, show counts, ids, kinds and states only: no note, reason, step, picture, host or key) |
 | III: a finding is no check, has none of the five results, changes no result, score or exit status | `ai-review` (`report.json` and the JUnit file byte for byte as before), `tests/e2e/ai-review`, `tests/e2e/ai-hostile` |
 | IV: the engine makes no AI request and needs no credential | `run-makes-no-model-request` (every outgoing request of a run is recorded), `run-has-no-ai-option`, `ai-boundary` |

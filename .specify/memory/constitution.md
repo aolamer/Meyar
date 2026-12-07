@@ -1,7 +1,15 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 3.0.0 → 4.0.0 (MAJOR: the owner reads the extension of Principle II, that pictures a run saved may go to
+Version change: 4.0.0 → 4.0.1 (PATCH, 2026-12-07: the owner chose to amend the wording about keys in Principle II, which said the
+AI layer MUST NOT send "keys" to a model while a hosted model needs the developer's own key to answer at all. The bullet now
+says which key is sent, to whom and how. The tool already behaved so (the key travels only as the bearer header to the host
+the developer named, never in a body, a result or a log; tests: ai-client-chat, ai-client-messages), so no capability is
+added. The owner chose "amend the wording" after being shown the clause and the behaviour; if a later reader counts an
+exception to a Principle II prohibition as weakening Principle II, Governance would make it MAJOR (5.0.0) and the owner
+decides.)
+
+Previous version change: 3.0.0 → 4.0.0 (MAJOR: the owner reads the extension of Principle II, that pictures a run saved may go to
 a model the developer names, as a change to Principle II, which the Governance section counts as a major change)
 
 Modified principles:
@@ -77,7 +85,8 @@ an agent, so a wrong entry must never be able to click "Place order".
   rule wording and parsed numbers only.
 - *When the optional AI layer is on, the tool MUST send a model only the pictures a run saved, taken
   before any contact detail was typed, and only to the model the developer named. It MUST NOT send
-  page text, page source, cookies, keys or contact details. What a model returns is untrusted text:
+  page text, page source, cookies, keys or contact details; the one key it sends is the developer's own key for the model
+  they named, as the credential of that host only, never in a body, a log, a report or a result. What a model returns is untrusted text:
   it MUST be shown to people as plain text and MUST NOT reach a coding agent, a prompt, a file name
   or a command.*
 - Users MUST be told to scan only stores they own or have permission to test.
@@ -187,4 +196,4 @@ opinion that people see labelled and that never changes a verdict.
 - Principles I and II cannot be waived by justifying complexity in a plan. Any other departure MUST
   be recorded in the plan with its reason and the simpler option that was rejected.
 
-**Version**: 4.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-07
+**Version**: 4.0.1 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-07
