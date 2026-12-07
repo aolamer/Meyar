@@ -196,7 +196,7 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 - [X] T078 [US4] The commands `ai suggest [--dry-run] [--with-pictures <report-dir>]` and `proposals list|show|accept|drop` in `packages/checks/src/cli/ai.ts`, `cli/proposals.ts`, `cli/args.ts`, `cli/main.ts` (depends on T075, T077).
 - [X] T079 [US4] The read-only tool `meyar_proposals_list` in `packages/checks/src/mcp/tools.ts` (id, kind, state, `needs_map_entry` names only); update `agent-tools.test.ts` (depends on T076).
 - [X] T080 [US4] `tests/e2e/ai-suggest.test.ts`: the demo project with a screen no approved journey reaches, the `recorded` stand-in, the proposal, accept, approve, a run that executes it, and the refusal after an edit.
-- [ ] T081 [US4] Story check: the targeted tests, the goldens, typecheck, lint; commit; push the branch.
+- [X] T081 [US4] Story check: the targeted tests, the goldens, typecheck, lint; commit; push the branch.
 
 **Checkpoint**: proposals exist only as files in `meyar-proposals/` and take effect only after the developer's approval.
 
@@ -222,7 +222,7 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 - [X] T088 [US5] `meyar rules approve <id>` in `packages/checks/src/cli/rules.ts`, `cli/args.ts`, `cli/main.ts`; the optional `regression` field on a result in `run/types.ts` and its Arabic and English text in `report/text.ts`; document it in `contracts/files.md` section 8 (additive: only rules that carry `regression` have it).
 - [X] T089 [US5] `packages/checks/src/ai/regress.ts`, the check draft schema and kind in `ai/proposals.ts`, and the command `ai regress <report-dir> <finding-id>` or `--note "…" --picture <name>` in `cli/ai.ts` (depends on T076, T084, T087).
 - [ ] T090 [US5] `tests/e2e/android/regression-check.test.ts` (emulator, gated): the Android half of FR-053 with a rule over a measurement the Android surface offers, and the "not coverable by code yet" answer for cut-off text there.
-- [ ] T091 [US5] Story check: the targeted tests, the goldens, typecheck, lint; commit; push the branch.
+- [X] T091 [US5] Story check: the targeted tests, the goldens, typecheck, lint; commit; push the branch.
 
 **Checkpoint**: a bug can become a check that fails on the buggy demo and passes on the clean one, decided by code.
 
@@ -238,17 +238,17 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 
 - [X] T092 [P] [US6] `packages/checks/tests/personas.test.ts`: the schema of `contracts/files.md` section 7, the hash over `id`, `screen`, `language`, `text_size`, `dark_mode` and not `title`, status approved, unapproved and changed, and a persona that asks for a condition the surface cannot apply or verify is refused with the condition named.
 - [X] T093 [P] [US6] `tests/e2e/persona-web.test.ts`: the demo store under two personas; the report header states each with what was applied; results are not merged; text size other than normal sets the browser's default text size to 14, 18 or 21 px, the size is read back from a `medium` probe, and the report states the pixels and lists `text_size` in `applied`; a condition that cannot be set and read back is refused.
-- [ ] T094 [P] [US6] `packages/checks/tests/android-persona.test.ts` (fake device): a persona that matches the emulator runs; one that differs in size, language, text size or night mode stops before any press and names the condition; no setter exists on the sink (the allowlist test still holds).
+- [X] T094 [P] [US6] `packages/checks/tests/android-persona.test.ts` (fake device): a persona that matches the emulator runs; one that differs in size, language, text size or night mode stops before any press and names the condition; no setter exists on the sink (the allowlist test still holds).
 
 ### Implementation for User Story 6
 
 - [X] T095 [US6] `packages/checks/src/personas/` (schema, load, hash, status) using `approval/stamp.ts` (depends on T086, T092).
 - [X] T096 [US6] `meyar personas approve <id>` and the persona kind in proposals (`ai/proposals.ts`, `ai/schema.ts`, `ai/suggest.ts`); `cli/personas.ts`, `cli/args.ts`, `cli/main.ts` (depends on T076, T095).
 - [X] T097 [US6] `meyar run --persona <id>`: the web conditions in `packages/checks/src/browser/session.ts` (viewport, language, colour scheme, and text size as the browser's default text size, set by the launch argument `--blink-settings=defaultFontSize=N` with the read-back and the label of FR-041; no zoom) and the argument in `cli/args.ts`; direction is verified by the existing rule, never set (depends on T093, T095).
-- [ ] T098 [US6] The Android verification in `packages/checks/src/android/device.ts` and the persona check before the first press in `run/android.ts`; the night-mode read as a read-only call through `android/adb.ts` and its allowlist; the report's environment gains the night-mode field (additive, Android only) (depends on T094, T095).
-- [ ] T099 [US6] The persona in the report header (`persona` field of `contracts/files.md` section 9, only when a persona was used) in `run/types.ts`, `report/html.ts`, `report/text.ts`; the dashboard's side-by-side view shows the persona of each run (depends on T097, T098, T068).
+- [X] T098 [US6] The Android verification in `packages/checks/src/android/device.ts` and the persona check before the first press in `run/android.ts`; the night-mode read as a read-only call through `android/adb.ts` and its allowlist; the report's environment gains the night-mode field (additive, Android only) (depends on T094, T095).
+- [X] T099 [US6] The persona in the report header (`persona` field of `contracts/files.md` section 9, only when a persona was used) in `run/types.ts`, `report/html.ts`, `report/text.ts`; the dashboard's side-by-side view shows the persona of each run (depends on T097, T098, T068).
 - [ ] T100 [US6] `tests/e2e/android/persona.test.ts` (emulator, gated): the demo app on an emulator set to a different text size is refused before any press.
-- [ ] T101 [US6] Story check: the targeted tests, the goldens, typecheck, lint; commit; push the branch.
+- [X] T101 [US6] Story check: the targeted tests, the goldens, typecheck, lint; commit; push the branch.
 
 **Checkpoint**: personas are approved data, applied on the web, verified on Android, and stated in every report.
 

@@ -237,6 +237,8 @@ function webPersonaOf(id: string): WebPersona {
 
 /** `meyar run --platform android`: the journeys approved for Android, against the emulator; takes no address. */
 async function runAndroid(args: RunArgs, io: Io, deps: MainDeps): Promise<number> {
+  // An unapproved or changed persona stops the run here, before the emulator is touched.
+  const persona = args.persona === null ? null : webPersonaOf(args.persona);
   const { pack, profile, config, map, android } = resolveAndroidRun(args);
   const scenarios = fillAndroidSlots(
     loadApprovedScenarios(path.resolve(args.scenarios), "android"),
@@ -256,6 +258,7 @@ async function runAndroid(args: RunArgs, io: Io, deps: MainDeps): Promise<number
     contact: config?.contact ?? null,
     version: packageVersion(),
     maxMinutes: args.maxMinutes ?? undefined,
+    ...(persona === null ? {} : { persona }),
   });
   return finishRun(args, io, report, reportDir, previous);
 }

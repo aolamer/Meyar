@@ -379,7 +379,6 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   }
   if (command === "run") {
     if (values.persona !== undefined) {
-      if (platform === "android") return fail("--persona is for web runs only for now.");
       if (!isPersonaId(values.persona)) return fail(PERSONA_ID_MESSAGE);
     }
     if (platform === "android") {

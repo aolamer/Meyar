@@ -180,6 +180,33 @@ one-gate rule. Tasks are in `tasks.md`.
 - **What a web run records.** `applied` lists the conditions set (viewport, language, dark mode, and the text size when it is not
   `normal`, since only then is the launch argument used); `verified` lists every condition read back from the blank page before any
   page is visited, the text size included for `normal`.
+- **The persona sentence.** One function (`personaText`) builds it for the HTML report, the terminal line `Persona ...`, the JUnit
+  property `persona` and the dashboard, so all four say the same: id, screen (`360x640 at 2x`), language, text size with the browser's
+  default text in pixels when it was read back and the statement that text with a fixed pixel size does not follow it (FR-041), and
+  `dark mode` when it is on. A report without a persona is byte for byte what it was. The Arabic words are a DRAFT for the owner's
+  review (T123). The dashboard shows the whole sentence (cap 240 characters; the longest real one is about 210) and reads each field
+  of the record with its type: a hand-edited report gives no persona, never a crash.
+- **`personas approve`** shows the screen (name and size), language, text size with its web pixels and Android font scale, dark mode
+  and status, then asks; `yes`, `y` and `نعم` approve, an empty answer does not; each named persona is answered on its own and only the
+  ones answered yes are stamped. `meyar run --persona <id>` refuses a missing, unapproved or changed persona before it touches the
+  project, the browser or the store.
+- **What "refused before any page" means on the web.** The persona is read back from a blank page the browser opens before a journey
+  starts. The static layer reads the store's pages with its own plain request (no browser, no press) before the browser opens, so a
+  refused persona can come after those requests. The message therefore says `No journey was started.`, not that no page was visited,
+  and the test asserts that every request the store saw was the static layer's and none came from the browser.
+- **Night mode on Android** is read with `cmd uimode night` and no argument, which only reads; the forms that take `yes`, `no` or `auto`
+  change the device and are on the forbidden list of the allowlist test. The answer is `yes`, `no` or `auto` (a custom schedule counts
+  as `auto`), or `unknown`. The report's Android environment gains `nightMode` (additive; every Android report has it, `unknown` when it
+  could not be read). `readEnvironment` itself is unchanged.
+- **An Android persona is read, never set.** Meyar compares the persona with what the emulator says, after the preflight and before
+  any surface is opened, so nothing has been pressed: the physical size (`width x scale` by `height x scale`, rounded, against `wm
+  size`; the density is not read, the size stands for both), the language (the locale starts with `ar` or `en`), the font scale
+  (`ANDROID_FONT_SCALE` within 0.01) and the night mode. A reading that is unknown cannot be verified and refuses, and so does a night
+  mode of `auto`, because the theme then depends on the hour; the developer sets the emulator (`adb shell cmd uimode night yes`, by
+  hand) and runs again. One message names every condition that differs. The report states the persona with `applied: []` (Meyar
+  changed nothing) and all four conditions in `verified`, and no pixel clause (that is the web's browser default text size). The
+  sink has no setter and the allowlist test says so. U4 (is `cmd uimode night` readable on API 36) is still to be recorded on the
+  emulator job; until then an unreadable answer refuses, as the plan says.
 
 ## Exceptions to the one-gate rule
 

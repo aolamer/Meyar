@@ -109,12 +109,10 @@ describe("parsing meyar run --persona", () => {
     });
   });
 
-  it("refuses --persona with the Android platform", () => {
-    const parsed = parseCommand(["run", "--platform", "android", "--persona", "small-phone"]);
-    expect(parsed).toEqual({
-      command: "error",
-      message: "--persona is for web runs only for now.",
-    });
+  it("takes a persona id for an Android run", () => {
+    expect(runArgs(["--platform", "android", "--persona", "small-phone"]).persona).toBe(
+      "small-phone",
+    );
   });
 
   it("refuses --persona on the commands that do not take it", () => {

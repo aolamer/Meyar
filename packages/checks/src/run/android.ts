@@ -14,7 +14,9 @@ import {
 } from "../android/device.js";
 import { AndroidSurface } from "../android/session.js";
 import { type Adb, AdbError } from "../android/types.js";
+import type { PersonaCondition, PersonaRecord, WebPersona } from "../browser/persona.js";
 import type { MapElement, MeyarMap } from "../map/schema.js";
+import { ANDROID_FONT_SCALE } from "../personas/screens.js";
 import { RunError } from "../scan/errors.js";
 import type { AndroidApp, AndroidBackend, AndroidEnvironment } from "./types.js";
 
@@ -183,4 +185,85 @@ export function androidMapView(map: MeyarMap): MeyarMap {
     elements[id] = shaped as unknown as MapElement;
   }
   return { ...map, elements };
+}
+
+/** The font scale a reading may differ from the one a text size asks for, a hundredth, as `ANDROID_FONT_SCALE` states. */
+const FONT_SCALE_TOLERANCE = 0.01;
+
+/** The conditions the emulator does not show as the persona asks: each asked value and the reading, as text. */
+export function androidPersonaMismatches(
+  persona: WebPersona,
+  env: AndroidEnvironment,
+): { condition: PersonaCondition; asked: string; read: string }[] {
+  const out: { condition: PersonaCondition; asked: string; read: string }[] = [];
+  const width = Math.round(persona.screen.width * persona.screen.scale);
+  const height = Math.round(persona.screen.height * persona.screen.scale);
+  const askedSize = `${width}x${height}`;
+  if (env.screen === "unknown") {
+    out.push({ condition: "viewport", asked: askedSize, read: "unknown" });
+  } else if (env.screen.width !== width || env.screen.height !== height) {
+    out.push({
+      condition: "viewport",
+      asked: askedSize,
+      read: `${env.screen.width}x${env.screen.height}`,
+    });
+  }
+  if (env.locale === "unknown" || !env.locale.toLowerCase().startsWith(persona.language)) {
+    out.push({ condition: "language", asked: persona.language, read: env.locale });
+  }
+  const askedScale = ANDROID_FONT_SCALE[persona.textSize];
+  if (
+    env.fontScale === "unknown" ||
+    Math.abs(env.fontScale - askedScale) > FONT_SCALE_TOLERANCE + 1e-9
+  ) {
+    out.push({
+      condition: "text_size",
+      asked: String(askedScale),
+      read: env.fontScale === "unknown" ? "unknown" : String(env.fontScale),
+    });
+  }
+  const askedDark = persona.darkMode ? "dark" : "light";
+  // `auto` follows the hour, so the theme is not fixed; an unknown or absent reading cannot be verified either.
+  const nightMode = env.nightMode ?? "unknown";
+  if (nightMode !== "yes" && nightMode !== "no") {
+    out.push({ condition: "dark_mode", asked: askedDark, read: nightMode });
+  } else if ((nightMode === "yes") !== persona.darkMode) {
+    out.push({
+      condition: "dark_mode",
+      asked: askedDark,
+      read: nightMode === "yes" ? "dark" : "light",
+    });
+  }
+  return out;
+}
+
+/**
+ * Compares the persona with the emulator's readings and refuses it when any differs or cannot be read. Returns what the
+ * report states: nothing was applied, the emulator was prepared by the developer. Meyar never changes the emulator.
+ */
+export function verifyAndroidPersona(persona: WebPersona, env: AndroidEnvironment): PersonaRecord {
+  const failed = androidPersonaMismatches(persona, env);
+  if (failed.length > 0) {
+    const detail = failed
+      .map((entry) => `${entry.condition} asked ${entry.asked}, read ${entry.read}`)
+      .join("; ");
+    throw new RunError(
+      "prerequisite_missing",
+      `The persona ${persona.id} does not match the emulator: ${detail}. Meyar never changes the emulator: set it to match, then run again. Nothing was pressed.`,
+    );
+  }
+  return {
+    id: persona.id,
+    screen: {
+      width: persona.screen.width,
+      height: persona.screen.height,
+      scale: persona.screen.scale,
+    },
+    language: persona.language,
+    textSize: persona.textSize,
+    textSizePixels: null,
+    darkMode: persona.darkMode,
+    applied: [],
+    verified: ["viewport", "language", "dark_mode", "text_size"],
+  };
 }

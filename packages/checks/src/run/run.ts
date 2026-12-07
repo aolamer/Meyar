@@ -23,6 +23,7 @@ import {
   DEFAULT_ANDROID_MAX_MINUTES,
   openAndroidSurface,
   preflightAndroid,
+  verifyAndroidPersona,
 } from "./android.js";
 import { type Blocking, evaluateRule } from "./evaluate.js";
 import { PathRecorder, pictureSize, writePath } from "./path.js";
@@ -189,10 +190,6 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
     throw new RunError("invalid_options", "The time cap must be between 0 and 120 minutes");
   }
   // An Android run names its app, not an address: the preflight below is the first thing that touches the device.
-  // A persona is set in the web browser only: the Android half is not built yet, so it is refused before the emulator is touched.
-  if (android && options.persona !== undefined) {
-    throw new RunError("invalid_options", "A persona on an Android run is not built yet.");
-  }
   const preflight =
     android && options.android !== undefined ? await preflightAndroid(options.android) : null;
   const storeUrl = android
@@ -218,6 +215,10 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
   let timedOut = false;
   /** The persona as the first surface read it back; every later surface verified it again or the run stopped. */
   let personaRecord: PersonaRecord | null = null;
+  // An Android persona is read from the emulator, never set: a mismatch stops the run before any surface is opened.
+  if (preflight !== null && options.persona !== undefined) {
+    personaRecord = verifyAndroidPersona(options.persona, preflight.environment);
+  }
 
   const applicable = options.pack.rules.filter(
     (rule) => inScope(rule.id, profile) && appliesTo(rule.appliesTo, profile),
