@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { AndroidSurface } from "../android/session.js";
 import { ScreenshotSaver } from "../browser/screenshot.js";
 import type { BlockedNavigation } from "../browser/session.js";
@@ -22,6 +24,7 @@ import {
   preflightAndroid,
 } from "./android.js";
 import { type Blocking, evaluateRule } from "./evaluate.js";
+import { PathRecorder, pictureSize, writePath } from "./path.js";
 import { runScenario } from "./runner.js";
 import type { Scenario } from "./scenario.js";
 import {
@@ -190,6 +193,11 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
   const observedIn = new Map<string, string>();
   const evidence = new Map<string, EvidenceRecord>();
   const saver = options.evidenceDir === undefined ? null : new ScreenshotSaver(options.evidenceDir);
+  /** The plain screen pictures have their own label and counter, so the evidence photos keep the names they always had. */
+  const screenSaver =
+    options.evidenceDir === undefined ? null : new ScreenshotSaver(options.evidenceDir, "screen");
+  /** The path of the run: the screens reached with a plain picture each, and where each press landed. */
+  const recorder = new PathRecorder(android ? "android" : "web");
   const steps: StepRecord[] = [];
   const blockedNavigations: BlockedNavigationRecord[] = [];
   const leftApp: LeftAppRecord[] = [];
@@ -215,6 +223,7 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
       if (staticRead.size > 0) observations.set(STATIC_PAGE, staticRead);
     }
     for (const scenario of options.scenarios) {
+      recorder.beginScenario(scenario.id);
       const opened = await openSurfaceFor(options, preflight, scope, storeUrl);
       const { surface } = opened;
       try {
@@ -228,10 +237,15 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
           contact: options.contact,
           deadline,
           ...(android ? { stepLimitMs: ANDROID_STEP_LIMIT_MS } : {}),
+          path: recorder,
           afterPage:
             saver === null
               ? undefined
               : async (page) => {
+                  // The plain picture of the screen comes first, before any outlined photo changes the page.
+                  if (screenSaver !== null) {
+                    await recordScreen(surface, page, screenSaver, recorder, options.evidenceDir);
+                  }
                   // A photo is a courtesy: failing to take one never changes a result.
                   try {
                     const wanted = (needs.get(page) ?? []).filter((id) => !evidence.has(id));
@@ -285,6 +299,8 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
       if (timedOut) break;
     }
   }
+  // Written beside report.json, also when the time cap stopped the run; a failure to write it changes nothing.
+  if (options.evidenceDir !== undefined) await writePath(options.evidenceDir, recorder.toRecord());
 
   const results = options.pack.rules.map((rule) => {
     const result = evaluateRule(rule, {
@@ -328,6 +344,34 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
         }
       : {}),
   };
+}
+
+/**
+ * Takes the plain picture of a page the shopper has just reached and records it, once per page and scenario. A picture
+ * that cannot be taken is recorded as missing: the path record never changes a result.
+ */
+async function recordScreen(
+  surface: Surface,
+  page: string,
+  saver: ScreenshotSaver,
+  recorder: PathRecorder,
+  dir: string | undefined,
+): Promise<void> {
+  if (recorder.hasScreen(page)) {
+    recorder.screen(page, null, null);
+    return;
+  }
+  let picture: string | null = null;
+  let size: { width: number; height: number } | null = null;
+  try {
+    picture = await surface.screenPicture(saver);
+    if (picture !== null && dir !== undefined) {
+      size = pictureSize(await fs.promises.readFile(path.join(dir, ...picture.split("/"))));
+    }
+  } catch {
+    // no picture or no size for this screen
+  }
+  recorder.screen(page, picture, size);
 }
 
 /** The surface for one journey: a browser session on the web, the emulator on Android. */

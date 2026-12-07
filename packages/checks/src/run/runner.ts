@@ -5,9 +5,10 @@ import type { LoadedPack } from "../pack/load.js";
 import { ActionGate } from "../safety/gate.js";
 import { type ClickIntent, intentAllows } from "../safety/intent.js";
 import { isAtLeast } from "../safety/phases.js";
-import type { Departure, FoundMapElement, Surface } from "../surface/surface.js";
+import type { Departure, FoundMapElement, Handle, Point, Surface } from "../surface/surface.js";
 import type { Blocking } from "./evaluate.js";
 import { ADDRESS_PARTS, saudiMobileForms, spellingVariant } from "./forms.js";
+import type { PathRecorder } from "./path.js";
 import { type Resolved, resolveElement } from "./resolve.js";
 import type { Scenario, Step } from "./scenario.js";
 import type { LeftAppRecord, Observation, StepRecord } from "./types.js";
@@ -41,6 +42,8 @@ export interface RunnerInput {
   readonly afterPage?: (page: string) => Promise<void>;
   /** Android: the most one step may take; a step that is still working then has failed. The run's deadline still holds. */
   readonly stepLimitMs?: number;
+  /** Where the run keeps its path: each press with its position, and when a contact value is typed. Reads only. */
+  readonly path?: PathRecorder;
 }
 
 const TIME_CAP = Symbol("time cap");
@@ -244,6 +247,20 @@ const notSupplied = (id: string | null): Failure => ({
   blocking: { kind: "not_supplied" },
 });
 
+/** Where the element is on the screen, for the path record. Reading never presses; null when it cannot be read. */
+async function pointOf(
+  input: RunnerInput,
+  surface: Surface,
+  handle: Handle,
+): Promise<Point | null> {
+  if (input.path === undefined) return null;
+  try {
+    return await surface.pressPoint(handle);
+  } catch {
+    return null;
+  }
+}
+
 async function clickMapped(
   input: RunnerInput,
   surface: Surface,
@@ -257,17 +274,25 @@ async function clickMapped(
   if (resolved.facts === null || resolved.handle === null) {
     return stale(id);
   }
+  const point = await pointOf(input, surface, resolved.handle);
   const decision = gate.check(
     id,
     { tool: "click", element: resolved.facts },
     surface.phaseController.current,
     surface.scope,
   );
-  if (!decision.allowed || !intentAllows(intent, resolved.facts)) return refused(id);
+  if (!decision.allowed || !intentAllows(intent, resolved.facts)) {
+    input.path?.press(id, point, "refused");
+    return refused(id);
+  }
+  let recorded = false;
   try {
     await surface.press(resolved.handle);
+    input.path?.press(id, point, "done");
+    recorded = true;
     await surface.settle();
   } catch {
+    if (!recorded) input.path?.press(id, point, "failed");
     return failed(id);
   }
   return { ok: true, page: null };
@@ -296,8 +321,10 @@ async function searchStep(
   const words = step.variant === "spelling" ? spellingVariant(step.target ?? "") : step.target;
   // Searching the same words twice proves nothing: the project must supply words a shopper could misspell.
   if (words === null || words.trim() === "") return failed(id);
+  const point = await pointOf(input, surface, resolved.handle);
   const phase = surface.phaseController.current;
   if (isAtLeast(phase, "checkout") || (resolved.facts.formMethod ?? "get") !== "get") {
+    input.path?.press(id, point, "refused");
     return refused(id);
   }
   const decision = gate.check(
@@ -306,12 +333,17 @@ async function searchStep(
     phase,
     surface.scope,
   );
-  if (!decision.allowed) return refused(id);
+  if (!decision.allowed) {
+    input.path?.press(id, point, "refused");
+    return refused(id);
+  }
   try {
     await surface.fill(resolved.handle, words);
     await surface.enter(resolved.handle);
+    input.path?.press(id, point, "done");
     await surface.settle();
   } catch {
+    input.path?.press(id, point, "failed");
     return failed(id);
   }
   return { ok: true, page: step.page };
@@ -400,15 +432,21 @@ async function fillContactStep(
     if (!found.ok) return found.failure;
     const { resolved } = found;
     if (resolved.facts === null || resolved.handle === null) return stale(id);
+    const point = await pointOf(input, surface, resolved.handle);
     const decision = gate.check(
       id,
       { tool: "type", element: resolved.facts, typed: placeholder },
       surface.phaseController.current,
       surface.scope,
     );
-    if (!decision.allowed) return refused(id);
+    if (!decision.allowed) {
+      input.path?.press(id, point, "refused");
+      return refused(id);
+    }
     const { handle } = resolved;
     let rejected = 0;
+    // From the first fill on the field may hold a contact value, so a picture taken now is marked until it is emptied.
+    input.path?.contactFilled();
     try {
       for (const value of values) {
         const began = Date.now();
@@ -420,16 +458,22 @@ async function fillContactStep(
         debugLog(
           `${id}: filled in ${filled - began} ms, left in ${left - filled} ms, read in ${Date.now() - left} ms`,
         );
-        if (verdict === null) return failed(id, "the field's error element could not be read");
+        if (verdict === null) {
+          input.path?.press(id, point, "failed");
+          return failed(id, "the field's error element could not be read");
+        }
         if (verdict) rejected += 1;
         clock.renew();
       }
     } catch (error) {
+      input.path?.press(id, point, "failed");
       return failed(id, "the field could not be filled", error);
     }
+    input.path?.press(id, point, "done");
     try {
       // Emptying the field is a courtesy: the next fill empties it anyway, and the field may have scrolled away.
       await surface.clear(handle);
+      input.path?.contactCleared();
     } catch (error) {
       debugLog(`${id}: the field was left as it was typed`, error);
     }
@@ -513,6 +557,7 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
       steps.push(record({ outcome: "skipped", element: null, reason: null }));
       continue;
     }
+    input.path?.beginStep(index, step.verb);
     const clock = stepClockFor(input);
     const work = (async (): Promise<StepResult> => {
       const result = await runStep(input, surface, gate, step, clock);

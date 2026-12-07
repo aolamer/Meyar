@@ -20,9 +20,12 @@ export interface ScreenshotOptions {
 export class ScreenshotSaver {
   #counter = 0;
   readonly #outDir: string;
+  readonly #label: string;
 
-  constructor(outDir: string) {
+  /** `label` is one of the fixed words the callers pass; the default keeps every existing file name as it was. */
+  constructor(outDir: string, label: "screenshot" | "screen" = FILE_LABEL) {
     this.#outDir = outDir;
+    this.#label = label;
   }
 
   /**
@@ -31,12 +34,12 @@ export class ScreenshotSaver {
    */
   async saveBytes(bytes: Uint8Array, extension: "png" | "jpg"): Promise<string> {
     this.#counter += 1;
-    return saveScreenshot(this.#outDir, `${FILE_LABEL}-${this.#counter}.${extension}`, bytes);
+    return saveScreenshot(this.#outDir, `${this.#label}-${this.#counter}.${extension}`, bytes);
   }
 
   async take(page: Page, options: ScreenshotOptions = {}): Promise<string> {
     this.#counter += 1;
-    const fileName = `${FILE_LABEL}-${this.#counter}.jpg`;
+    const fileName = `${this.#label}-${this.#counter}.jpg`;
     const bytes = await page.screenshot({
       type: "jpeg",
       quality: JPEG_QUALITY,
