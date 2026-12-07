@@ -1,0 +1,486 @@
+import fs from "node:fs";
+import path from "node:path";
+import { Document, isMap, isSeq, parse, parseDocument, stringify } from "yaml";
+import { z } from "zod";
+import { writeFileAtomic } from "../report/files.js";
+import {
+  AVAILABLE_VERBS,
+  CONTACT_PARTS,
+  parseScenarios,
+  SORT_ORDERS,
+  stepToFile,
+} from "../run/scenario.js";
+import { cleanNote } from "./clean.js";
+import type { ProjectView } from "./project-view.js";
+import { MAX_JOURNEY_STEPS } from "./schema.js";
+
+/*
+ * Proposals a model helped to draft (contracts/files.md section 6). Code turns a draft into a file in meyar-proposals/ and nothing
+ * else: no draft is parsed as YAML, copied as text or approved here. Only acceptProposal writes outside the proposals folder, and
+ * it appends an UNAPPROVED journey to the scenarios file.
+ */
+
+export const PROPOSALS_DIR = "meyar-proposals";
+
+export type ProposalKind = "journey" | "check" | "persona";
+
+export interface ProposedBy {
+  readonly model: string;
+  readonly interface: "messages" | "chat";
+  /** The day of the call, YYYY-MM-DD. */
+  readonly on: string;
+  readonly from: { readonly report: string | null; readonly pictures: readonly string[] };
+}
+
+export interface ProposalFile {
+  readonly kind: ProposalKind;
+  readonly id: string;
+  readonly proposed_by: ProposedBy;
+  readonly reason: string;
+  readonly needs_map_entry: readonly string[];
+  readonly payload: Readonly<Record<string, unknown>>;
+}
+
+export type DropReason =
+  | "bad_id"
+  | "already_exists"
+  | "bad_verb"
+  | "bad_text"
+  | "bad_step"
+  | "too_many_steps"
+  | "no_reason"
+  | "not_a_journey";
+
+export interface DraftContext {
+  readonly view: ProjectView;
+  readonly proposedBy: ProposedBy;
+  readonly existingProposalIds: ReadonlySet<string>;
+}
+
+export type DraftResult =
+  | { readonly ok: true; readonly proposal: ProposalFile }
+  | { readonly ok: false; readonly why: DropReason };
+
+export interface ListedProposal {
+  readonly id: string;
+  readonly kind: ProposalKind | null;
+  readonly needsMapEntry: readonly string[];
+  readonly valid: boolean;
+}
+
+export type AcceptResult =
+  | { readonly ok: true; readonly id: string; readonly file: string }
+  | {
+      readonly ok: false;
+      readonly why:
+        | "not_found"
+        | "unsupported_kind"
+        | "needs_map_entry"
+        | "already_in_scenarios"
+        | "invalid";
+      readonly names?: readonly string[];
+    };
+
+type Verb = (typeof AVAILABLE_VERBS)[number];
+type RawStep = Parameters<typeof stepToFile>[0];
+type ScenarioOf = ReturnType<typeof parseScenarios>[number];
+
+/** A proposal id: lower-case words joined by hyphens. The same pattern guards every path built from one. */
+const PROPOSAL_ID = /^[a-z][a-z0-9-]*$/u;
+const MAX_ID = 60;
+/** A slot name, and a page name: one lower-case word. */
+const NAME = /^[a-z][a-z0-9_]*$/u;
+const PLACEHOLDER = /^\{([a-z][a-z0-9_]*)\}$/u;
+const MAX_TITLE = 120;
+const MAX_SEARCH = 60;
+const SEARCH_CHARS = /^[\p{L}\p{N} -]+$/u;
+const DIGIT_RUN = /\p{Nd}{4}/u;
+const SEARCH_BANNED = ["password", "passcode", "otp", "cvv", "pin", "كلمة المرور", "رمز التحقق"];
+const DATE = /^\d{4}-\d{2}-\d{2}$/u;
+const CONTROL_OR_SPACE = /[\s\p{Cc}]/u;
+
+const HEADER =
+  "# A proposal made with a model's help. It is NOT approved and nothing runs it. To use it: meyar proposals accept <id>, then meyar scenarios approve <id>.\n";
+
+const ProposalSchema = z
+  .object({
+    kind: z.enum(["journey", "check", "persona"]),
+    id: z.string().regex(PROPOSAL_ID).max(MAX_ID),
+    proposed_by: z
+      .object({
+        model: z.string(),
+        interface: z.enum(["messages", "chat"]),
+        on: z.string().regex(DATE),
+        from: z.object({ report: z.string().nullable(), pictures: z.array(z.string()) }).strict(),
+      })
+      .strict(),
+    reason: z.string(),
+    needs_map_entry: z.array(z.string()),
+    payload: z.record(z.string(), z.unknown()),
+  })
+  .strict();
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function idOk(id: string): boolean {
+  return id.length <= MAX_ID && PROPOSAL_ID.test(id);
+}
+
+function fileOf(projectDir: string, id: string): string {
+  return path.join(projectDir, PROPOSALS_DIR, `${id}.yaml`);
+}
+
+function refuse(why: DropReason): DraftResult {
+  return { ok: false, why };
+}
+
+/** The path of a slot when the map has it as a usable path (one leading slash, not an address); otherwise null. */
+function slotPath(view: ProjectView, name: string): string | null {
+  if (!Object.hasOwn(view.slots, name)) return null;
+  const value = view.slots[name];
+  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//")
+    ? value
+    : null;
+}
+
+function verbOf(verb: string, allowed: readonly string[]): Verb | null {
+  const known = AVAILABLE_VERBS.find((candidate) => candidate === verb);
+  return known !== undefined && allowed.includes(verb) ? known : null;
+}
+
+/** A search term a shopper would type: letters, digits, spaces and hyphens; no card or code; no password word. */
+function isSearchTerm(term: string): boolean {
+  const length = [...term].length;
+  if (length < 1 || length > MAX_SEARCH) return false;
+  if (!SEARCH_CHARS.test(term)) return false;
+  if (DIGIT_RUN.test(term.replace(/[ -]/gu, ""))) return false;
+  const padded = ` ${term.toLowerCase().replaceAll("-", " ")} `;
+  return !SEARCH_BANNED.some((word) => padded.includes(` ${word} `));
+}
+
+/** An address the engine may open: a path of the store itself, never an address of another site. */
+function isStorePath(value: string): boolean {
+  return (
+    value.startsWith("/") &&
+    !value.startsWith("//") &&
+    !value.includes("\\") &&
+    !value.includes("://") &&
+    !CONTROL_OR_SPACE.test(value)
+  );
+}
+
+interface ParsedStep {
+  readonly verb: string;
+  readonly target: string;
+  readonly page: string;
+}
+
+function shapeOf(step: unknown): ParsedStep | null {
+  if (!isRecord(step)) return null;
+  const { verb, target, page } = step;
+  if (typeof verb !== "string" || typeof target !== "string" || typeof page !== "string")
+    return null;
+  return { verb, target, page };
+}
+
+type StepOutcome =
+  | { readonly ok: true; readonly step: RawStep; readonly unresolvedSlot: string | null }
+  | { readonly ok: false; readonly why: DropReason };
+
+function pageOr(page: string, fallback: string): string {
+  return page === "" ? fallback : page;
+}
+
+function finish(
+  verb: Verb,
+  target: string | null,
+  page: string,
+  unresolvedSlot: string | null,
+): StepOutcome {
+  if (!NAME.test(page)) return { ok: false, why: "bad_step" };
+  return { ok: true, step: { verb, target, page, variant: null }, unresolvedSlot };
+}
+
+/** One step checked for its verb's own rules. The page is the given one, or the verb's own page when it is empty. */
+function buildStep(step: ParsedStep, verb: Verb, view: ProjectView): StepOutcome {
+  switch (verb) {
+    case "open": {
+      if (!NAME.test(step.target)) return { ok: false, why: "bad_text" };
+      const resolved = slotPath(view, step.target);
+      return finish(
+        verb,
+        resolved ?? `{${step.target}}`,
+        pageOr(step.page, step.target),
+        resolved === null ? step.target : null,
+      );
+    }
+    case "search": {
+      const term = cleanNote(step.target, "other");
+      if (!isSearchTerm(term)) return { ok: false, why: "bad_text" };
+      return finish(verb, term, pageOr(step.page, "search"), null);
+    }
+    case "sort": {
+      if (!(SORT_ORDERS as readonly string[]).includes(step.target))
+        return { ok: false, why: "bad_step" };
+      return finish(verb, step.target, pageOr(step.page, "search"), null);
+    }
+    case "fill_contact": {
+      if (!(CONTACT_PARTS as readonly string[]).includes(step.target))
+        return { ok: false, why: "bad_step" };
+      return finish(verb, step.target, pageOr(step.page, "checkout"), null);
+    }
+    case "add_to_cart": {
+      if (step.target !== "") return { ok: false, why: "bad_step" };
+      return finish(verb, null, pageOr(step.page, "cart"), null);
+    }
+    case "checkout": {
+      if (step.target !== "") return { ok: false, why: "bad_step" };
+      return finish(verb, null, pageOr(step.page, "checkout"), null);
+    }
+  }
+}
+
+/** Parses one scenario from its file form, with the scenarios loader, and returns it only when it is exactly that one journey. */
+function parseOne(
+  file: string,
+  scenario: Record<string, unknown>,
+  platform: ProjectView["platform"],
+): ScenarioOf | null {
+  try {
+    const found = parseScenarios(file, stringify({ version: 1, scenarios: [scenario] }), platform);
+    return found.length === 1 ? (found[0] ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Turns one journey draft into a proposal, or says why it is dropped. The draft is read for its id, reason and steps only;
+ * every other key is ignored, and nothing in it is copied into the proposal.
+ */
+export function journeyProposal(draft: unknown, ctx: DraftContext): DraftResult {
+  if (!isRecord(draft)) return refuse("not_a_journey");
+  const { id, reason, steps } = draft;
+  if (typeof id !== "string" || !idOk(id)) return refuse("bad_id");
+  if (ctx.view.journeyIds.includes(id) || ctx.existingProposalIds.has(id))
+    return refuse("already_exists");
+  const cleanedReason = typeof reason === "string" ? cleanNote(reason, "other") : "";
+  if (cleanedReason === "") return refuse("no_reason");
+  if (!Array.isArray(steps)) return refuse("bad_step");
+  const list: readonly unknown[] = steps;
+  if (list.length > MAX_JOURNEY_STEPS) return refuse("too_many_steps");
+  if (list.length === 0) return refuse("bad_step");
+
+  const parsed: ParsedStep[] = [];
+  for (const item of list) {
+    const shape = shapeOf(item);
+    if (shape === null) return refuse("bad_step");
+    parsed.push(shape);
+  }
+
+  const checked: { readonly step: ParsedStep; readonly verb: Verb }[] = [];
+  for (const step of parsed) {
+    const verb = verbOf(step.verb, ctx.view.verbs);
+    if (verb === null) return refuse("bad_verb");
+    checked.push({ step, verb });
+  }
+  if (checked[0]?.verb !== "open") return refuse("bad_step");
+
+  const built: RawStep[] = [];
+  const needs = new Set<string>();
+  for (const { step, verb } of checked) {
+    const outcome = buildStep(step, verb, ctx.view);
+    if (!outcome.ok) return refuse(outcome.why);
+    built.push(outcome.step);
+    if (outcome.unresolvedSlot !== null) needs.add(`slots.${outcome.unresolvedSlot}`);
+  }
+  for (const step of built) {
+    if (step.page !== null && !ctx.view.pages.includes(step.page)) needs.add(`pages.${step.page}`);
+  }
+
+  const payload: Record<string, unknown> = {
+    id,
+    title: [...cleanedReason].slice(0, MAX_TITLE).join(""),
+    ...(ctx.view.platform === "android" ? { platform: "android" } : {}),
+    steps: built.map(stepToFile),
+  };
+  const scenario = parseOne(`${PROPOSALS_DIR}/${id}.yaml`, payload, ctx.view.platform);
+  if (scenario === null || scenario.approval !== null || scenario.steps.length !== built.length) {
+    return refuse("not_a_journey");
+  }
+
+  return {
+    ok: true,
+    proposal: {
+      kind: "journey",
+      id,
+      proposed_by: ctx.proposedBy,
+      reason: cleanedReason,
+      needs_map_entry: [...needs].sort(),
+      payload,
+    },
+  };
+}
+
+/** Writes the proposal to meyar-proposals/<id>.yaml and nothing else. Returns the path relative to the project. */
+export async function writeProposal(projectDir: string, proposal: ProposalFile): Promise<string> {
+  if (!idOk(proposal.id)) {
+    throw new Error("A proposal id is lower-case words joined by hyphens, at most 60 characters");
+  }
+  const folder = path.resolve(projectDir, PROPOSALS_DIR);
+  const file = path.resolve(folder, `${proposal.id}.yaml`);
+  if (path.dirname(file) !== folder)
+    throw new Error("A proposal is written only in the proposals folder");
+  const body = stringify({
+    kind: proposal.kind,
+    id: proposal.id,
+    proposed_by: proposal.proposed_by,
+    reason: proposal.reason,
+    needs_map_entry: proposal.needs_map_entry,
+    payload: proposal.payload,
+  });
+  await writeFileAtomic(file, `${HEADER}${body}`);
+  return `${PROPOSALS_DIR}/${proposal.id}.yaml`;
+}
+
+/** The proposal of an id, or null when it is missing, not valid, or its file is named for another id. */
+export async function readProposal(projectDir: string, id: string): Promise<ProposalFile | null> {
+  if (!idOk(id)) return null;
+  let text: string;
+  try {
+    text = await fs.promises.readFile(fileOf(projectDir, id), "utf8");
+  } catch {
+    return null;
+  }
+  try {
+    const parsed = ProposalSchema.safeParse(parse(text));
+    return parsed.success && parsed.data.id === id ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The proposals in the folder, sorted by id. An unreadable or invalid file is listed as not valid. */
+export async function listProposals(projectDir: string): Promise<ListedProposal[]> {
+  let names: string[];
+  try {
+    names = await fs.promises.readdir(path.join(projectDir, PROPOSALS_DIR));
+  } catch {
+    return [];
+  }
+  const ids = names
+    .filter((name) => name.endsWith(".yaml"))
+    .map((name) => name.slice(0, -".yaml".length))
+    .sort();
+  return Promise.all(
+    ids.map(async (id): Promise<ListedProposal> => {
+      const proposal = await readProposal(projectDir, id);
+      if (proposal === null) return { id, kind: null, needsMapEntry: [], valid: false };
+      return { id, kind: proposal.kind, needsMapEntry: proposal.needs_map_entry, valid: true };
+    }),
+  );
+}
+
+/** Deletes one proposal file. True when a file was deleted; an id that is not a proposal id never touches the disk. */
+export async function dropProposal(projectDir: string, id: string): Promise<boolean> {
+  if (!idOk(id)) return false;
+  try {
+    await fs.promises.unlink(fileOf(projectDir, id));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The map's slots and pages a payload uses that the map does not have yet, and the payload with the slots it does have filled in. */
+function resolveSteps(
+  steps: unknown,
+  view: ProjectView,
+): { readonly steps: unknown[]; readonly names: string[]; readonly unsafe: boolean } {
+  const list: readonly unknown[] = Array.isArray(steps) ? steps : [];
+  const names = new Set<string>();
+  // A file can be edited by hand, so what a draft may not hold is refused here too: an address that leaves the store, and a
+  // search term that is a card, a code or a password.
+  let unsafe = false;
+  const resolved = list.map((step): unknown => {
+    if (!isRecord(step)) return step;
+    let next: Record<string, unknown> = step;
+    if (typeof step.open === "string") {
+      const match = PLACEHOLDER.exec(step.open);
+      const name = match?.[1];
+      if (name !== undefined) {
+        const slot = slotPath(view, name);
+        if (slot === null) names.add(`slots.${name}`);
+        else next = { ...step, open: slot };
+      } else if (!isStorePath(step.open)) {
+        unsafe = true;
+      }
+    }
+    if (typeof step.search === "string" && !isSearchTerm(step.search)) unsafe = true;
+    if (typeof step.page === "string" && !view.pages.includes(step.page))
+      names.add(`pages.${step.page}`);
+    return next;
+  });
+  return { steps: resolved, names: [...names].sort(), unsafe };
+}
+
+/**
+ * Appends one journey from a proposal to the scenarios file, unapproved. Nothing else of the file changes, and nothing is
+ * written when any check fails. The journey is built only from the proposal's id, reason and steps, checked as the loader checks.
+ */
+export async function acceptProposal(input: {
+  readonly projectDir: string;
+  readonly id: string;
+  readonly scenariosFile: string;
+  readonly view: ProjectView;
+}): Promise<AcceptResult> {
+  const { projectDir, id, scenariosFile, view } = input;
+  const proposal = await readProposal(projectDir, id);
+  if (proposal === null) return { ok: false, why: "not_found" };
+  if (proposal.kind !== "journey") return { ok: false, why: "unsupported_kind" };
+
+  const resolved = resolveSteps(proposal.payload.steps, view);
+  if (resolved.unsafe) return { ok: false, why: "invalid" };
+  if (resolved.names.length > 0)
+    return { ok: false, why: "needs_map_entry", names: resolved.names };
+
+  const checked = parseOne(
+    `${PROPOSALS_DIR}/${id}.yaml`,
+    {
+      id: proposal.id,
+      title: typeof proposal.payload.title === "string" ? proposal.payload.title : proposal.reason,
+      ...(view.platform === "android" ? { platform: "android" } : {}),
+      steps: resolved.steps,
+    },
+    view.platform,
+  );
+  if (checked === null) return { ok: false, why: "invalid" };
+
+  const text = fs.existsSync(scenariosFile)
+    ? await fs.promises.readFile(scenariosFile, "utf8")
+    : null;
+  if (text !== null) parseScenarios(scenariosFile, text, view.platform);
+  const doc =
+    text === null
+      ? new Document({ version: 1, scenarios: [] })
+      : parseDocument(text, { uniqueKeys: true });
+  const seq = doc.get("scenarios", true);
+  if (!isSeq(seq)) throw new Error(`${scenariosFile} has no scenarios list`);
+  const taken = seq.items.some((item) => isMap(item) && item.get("id") === id);
+  if (taken || view.journeyIds.includes(id)) return { ok: false, why: "already_in_scenarios" };
+
+  // A scenarios list that was empty is written as a block list once it has a journey.
+  if (seq.items.length === 0) seq.flow = false;
+  seq.add(
+    doc.createNode({
+      id: checked.id,
+      title: checked.title,
+      ...(checked.platform === "android" ? { platform: "android" } : {}),
+      steps: checked.steps.map(stepToFile),
+    }),
+  );
+  await writeFileAtomic(scenariosFile, doc.toString({ lineWidth: 0 }));
+  return { ok: true, id, file: scenariosFile };
+}
