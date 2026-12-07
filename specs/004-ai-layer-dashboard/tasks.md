@@ -131,12 +131,12 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 
 ### Tests for User Story 2
 
-- [ ] T051 [P] [US2] `packages/checks/tests/ai-hostile.test.ts`: the ten attacks of `contracts/demo-and-proof.md` section 2, each against the cleaning and the review, asserting the compared files, the project files, and that no note text appears in the terminal output, `meyar_ai_status` or an agent prompt.
+- [X] T051 [P] [US2] `packages/checks/tests/ai-hostile.test.ts`: the ten attacks of `contracts/demo-and-proof.md` section 2, each against the cleaning and the review, asserting the compared files, the project files, and that no note text appears in the terminal output, `meyar_ai_status` or an agent prompt.
 - [ ] T052 [P] [US2] `tests/e2e/ai-hostile.test.ts`: over every web demo case and the clean demo proof, `hostile` against `ai review`; every result, the exit status and the demo's order and payment counters equal the run without the layer (SC-002); includes the `injected-text` trap picture.
 - [ ] T053 [P] [US2] `tests/e2e/run-makes-no-model-request.test.ts`: the engine's own static fetch calls `fetch` for the demo store, so `fetch` is replaced by a recorder that passes each call through and keeps its URL and headers; a whole demo run with an enabled `ai` block and a key in its variable sends only requests to the demo store's origin, none to the model's address, the key's value is in no request, and the results equal the run without the block (FR-001, SC-001).
 - [ ] T054 [P] [US2] `packages/checks/tests/run-has-no-ai-option.test.ts`: the run command's parser refuses every `ai` flag and key; no command or option of `meyar run`, `scenarios`, `inspect` or `map check` starts the layer (FR-020).
 - [ ] T055 [P] [US2] `packages/checks/tests/agent-tools.test.ts`: the tool list is exactly the old list plus the two read-only tools of the contract; none takes `model`, `base_url`, `key_env`, `interface` or an address; their output holds only the allowed fields (FR-009, SC-011). Update `packages/checks/tests/mcp.test.ts` for the new list.
-- [ ] T056 [P] [US2] `packages/checks/tests/contact-guard.test.ts`: a picture with `contactTyped: true` is never passed to the client and is listed as `contact_typed`; a path record is never written with a contact value.
+- [X] T056 [P] [US2] `packages/checks/tests/contact-guard.test.ts`: a picture with `contactTyped: true` is never passed to the client and is listed as `contact_typed`; a path record is never written with a contact value.
 
 ### Implementation for User Story 2
 
