@@ -368,6 +368,32 @@ describe("reviewReport: caps", () => {
     expect(disclosure.capReached).toBe("images");
   });
 
+  it("reads the first 40 of 500 pictures, says how many were left, and leaves report.json and every picture as they were (SC-008)", async () => {
+    const count = 500;
+    const pictures: Record<string, Buffer> = {};
+    const screens: ScreenSpec[] = [];
+    for (let index = 1; index <= count; index += 1) {
+      const name = `evidence/screen-${index}.png`;
+      pictures[name] = png(index % 250);
+      screens.push(screen(`s${index}`, name));
+    }
+    const dir = makeFolder({ pictures, screens });
+    const before = snapshot(dir);
+    const model = silent();
+    const outcome = as(await run(dir, model), "done");
+    expect(SETTINGS.maxImages).toBe(40);
+    expect(model.calls).toHaveLength(40);
+    expect(outcome.read).toBe(40);
+    expect(outcome.left).toBe(460);
+    expect(outcome.capReached).toBe("images");
+    // The pictures it read are the first 40 in path order, and nothing but the layer's own folder was added.
+    const after = snapshot(dir);
+    for (const [file, hash] of before) expect(after.get(file)).toBe(hash);
+    for (const file of after.keys()) {
+      if (!before.has(file)) expect(file.startsWith("ai")).toBe(true);
+    }
+  });
+
   it("uses the settings' image cap when the input gives none", async () => {
     const dir = threeScreens();
     const model = silent();

@@ -107,6 +107,58 @@ While the spec in `specs/003-android-app-testing` is being built, the full gate,
 wait until the last task an agent can do is built (`tasks.md`). Each task is closed on its targeted tests, committed on
 the spec's branch and pushed. This is the maintainer's standing rule.
 
+## The optional AI layer
+
+The AI layer is optional, off by default, and sits outside the engine. Five rules keep it there.
+
+1. **The boundary.** Only `packages/checks/src/ai/` and `packages/checks/src/cli/` import the layer. The engine
+   folders (`browser`, `android`, `surface`, `safety`, `run`, `scan`, `static`, `mcp`) import none of it, `fetch` for
+   a model is called only under `src/ai/client/`, and HTTP servers live only in `src/dashboard/`, which reads report
+   files and accepts only `GET` and `HEAD`. `packages/checks/tests/ai-boundary.test.ts` checks these import and call
+   rules on every file under `src/`; `packages/checks/tests/dashboard-security.test.ts` checks the dashboard's
+   requests. A change that must cross the boundary is a change to the constitution (`.specify/memory/constitution.md`),
+   not to the test.
+2. **A stand-in answer.** The routine suite never calls a model. `packages/checks/tests/support/fake-model.ts` holds
+   the stand-ins. Each is a `ModelClient` that opens no socket and keeps every request in `calls`:
+   - `recorded(answers)` returns the next answer of an ordered list, in the order the layer reads the pictures (the
+     order of `path.json`). Use it when a test knows what each picture should get.
+   - `recordedByHash(answers)` returns the answer for each picture, keyed by the sha256 of its bytes. Use it when the
+     order does not matter.
+   - `silent()` says `nothing_wrong: true` every time. Use it for "reports nothing".
+   - `hostile(start)` rotates through the ten attacks of `specs/004-ai-layer-dashboard/contracts/demo-and-proof.md`,
+     section 2. Use it to show that a model cannot change a result.
+   - `broken(kind)` fails in one way on every call, such as a refusal, a timeout or a quota error. Use it for the
+     edge cases.
+
+   An answer is `{ ok: true, stop: "end", json }`, and its `json` has the shape of `REVIEW_SCHEMA` in
+   `packages/checks/src/ai/schema.ts`: `nothing_wrong`, and `findings`, each with a `category` (one of six), `has_region`,
+   `x`, `y`, `w`, `h` and `note`. The code, not the schema, limits the findings kept for one picture and the length of
+   a note, so a test of a long answer tests that code.
+3. **A case for `meyar ai measure`.** A case is a folder `fixtures/ai/cases/<case-id>/`, the default for `--cases`. It
+   holds a report folder as a run writes it (`report.json`, `path.json` and `evidence/`) and an `expected.json`:
+   `{ "planted": null }` for a clean case, or `{ "planted": { "category": "<one of the six>", "picture": "evidence/<file>" } }`
+   for a planted one. A case id is lowercase letters, digits and hyphens, and a picture is a plain file name directly in
+   `evidence/`; a sub-folder that does not fit is counted as skipped. `measure` works on a copy, so the cases folder is
+   never written, and `packages/checks/src/ai/measure.ts` has the rules. The recorded cases of the demo are recorded
+   from the demo store (web) or the emulator (Android), on a machine that runs them, and committed. Never write a case,
+   an answer or a picture by hand.
+4. **A visual switch on a demo.** On the web, a switch is an id in `VISUAL_BUG_IDS` in
+   `fixtures/demo-store/src/switches.ts`. An id joins `implementedBugs` in the same file only once its planted behaviour
+   and its test exist. The behaviour is in the page code under `fixtures/demo-store/src/pages/`, and its CSS in
+   `fixtures/demo-store/src/style.ts`. With the switch on, the page changes as the contract describes; with it off, the
+   page is byte for byte the one served before the switch existed. `fixtures/demo-store/tests/visual-bugs.test.ts`
+   checks both, and `tests/e2e/visual-switches-measured.test.ts` measures the problem in a browser. Give the bug its own
+   row in the bug table of `specs/002-qa-toolkit/contracts/demo-store.md`, and try it with
+   `npm run demo -- --bugs <id>`.
+
+   The visual switches of the demo app are not built yet: tasks T048 and T049 in
+   `specs/004-ai-layer-dashboard/tasks.md` add them. They will be runtime switches of the one APK, served by the demo
+   backend, so a switch needs no new build.
+5. **The one-gate rule for this spec.** On the spec's branch a task is closed when its targeted tests pass, and then it
+   is committed and pushed. The full gate (`npm run typecheck`, `npm run lint`, `npm test`), the merge into `main` and
+   any release happen once, when every task an agent can do is built (`specs/004-ai-layer-dashboard/tasks.md`). A defect
+   that a walk finds is fixed in one follow-up round.
+
 ## What a change must not do
 
 These come from the constitution and are not up for a vote in a pull request:
