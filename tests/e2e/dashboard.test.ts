@@ -429,7 +429,9 @@ describe("the dashboard page over files it must not trust or cannot fully read",
     timeout: TIMEOUT,
   }, async () => {
     const hostile = '<img src=x onerror="window.__pwned=1"><script>window.__pwned=1</script>';
-    const copy = copyFolder(source, "folder-<b>bold</b>");
+    // A folder name cannot hold `<`, `>` or `/` on Windows, so the markup is written as character references: a page that
+    // took the name for HTML would show `<b>`, and one that takes it for text shows the characters as they are.
+    const copy = copyFolder(source, "folder-&lt;b&gt;bold&lt;&#47;b&gt;");
     const findings = readJson(path.join(copy, "ai", "findings.json")) as {
       findings: { note: string }[];
     };
@@ -465,6 +467,7 @@ describe("the dashboard page over files it must not trust or cannot fully read",
       .click();
     expect(await page.locator(".ai-block").textContent()).toContain("<img src=x");
     expect(await page.locator(".run").first().textContent()).toContain("<img src=x");
+    expect(await page.locator(".run").first().textContent()).toContain("folder-&lt;b&gt;bold");
     expect(await page.locator("main img[src='x']").count()).toBe(0);
     expect(
       await page.evaluate(() => (window as unknown as { __pwned?: number }).__pwned),
