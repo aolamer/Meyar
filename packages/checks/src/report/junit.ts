@@ -1,6 +1,12 @@
 import { groupOf } from "../profile.js";
 import { isAndroidReport, type RuleResult, type RunReport } from "../run/types.js";
-import { describeResult, NOT_LEGAL_ADVICE, profileText, STATUS_LABEL } from "./text.js";
+import {
+  describeResult,
+  NOT_LEGAL_ADVICE,
+  personaText,
+  profileText,
+  STATUS_LABEL,
+} from "./text.js";
 
 /** Characters XML 1.0 cannot hold are dropped; the five special ones are escaped. */
 export function xml(text: string): string {
@@ -62,6 +68,7 @@ export function renderJunit(report: RunReport): string {
     ["tool", `${report.tool.name} ${report.tool.version}`],
     ["pack", `${report.pack.id} ${report.pack.version}`],
     ["profile", profileText(report.profile)],
+    ...(report.persona === undefined ? [] : [["persona", personaText(report.persona).en]]),
     ["store", report.store],
     ["score", report.score === null ? "none" : String(report.score)],
     ["reportVersion", report.reportVersion],

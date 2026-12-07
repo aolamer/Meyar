@@ -2,11 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { isEvidencePath } from "../report/files.js";
 import { type ReportFolder, readReportFolder, reportFilePath } from "../report/read.js";
+import { type PersonaFacts, personaText } from "../report/text.js";
 import type { ResultStatus, RunReport } from "../run/types.js";
 import type { Diff, DiffRow, PersonaHeader, RunCounts, RunDetail, RunSummary } from "./api.js";
 
-/** The longest persona text the dashboard shows; a longer one is cut, never rejected. */
-const PERSONA_TEXT_LIMIT = 120;
+/** The longest persona text the dashboard shows (a real sentence is about 210 at most, its whole fixed-pixel statement included); a longer one is cut, never rejected. */
+const PERSONA_TEXT_LIMIT = 240;
 const REPORT_FILE = "report.json";
 
 /** A request the dashboard refuses, with a message that is safe to print. */
@@ -150,13 +151,37 @@ function platformOf(report: RunReport): "web" | "android" {
   return report.platform === "android" ? "android" : "web";
 }
 
-/** The persona from report.json, or null unless its id and text are both strings. */
+/** The persona from report.json, stated as its sentence; null unless every field the sentence uses has its type. */
 function personaOf(report: RunReport): PersonaHeader | null {
   const value: unknown = "persona" in report ? report.persona : undefined;
+  const facts = personaFactsOf(value);
+  if (facts === null) return null;
+  const text = personaText(facts).en;
+  return { id: facts.id, text: Array.from(text).slice(0, PERSONA_TEXT_LIMIT).join("") };
+}
+
+/** A persona record read from a file that may be hand-edited; null when a field the sentence uses is the wrong type. */
+function personaFactsOf(value: unknown): PersonaFacts | null {
   if (typeof value !== "object" || value === null) return null;
-  const { id, text } = value as { id?: unknown; text?: unknown };
-  if (typeof id !== "string" || typeof text !== "string") return null;
-  return { id, text: Array.from(text).slice(0, PERSONA_TEXT_LIMIT).join("") };
+  const record = value as Record<string, unknown>;
+  const { id, screen, language, textSize, textSizePixels, darkMode } = record;
+  if (typeof id !== "string" || typeof textSize !== "string") return null;
+  if (language !== "ar" && language !== "en") return null;
+  if (typeof darkMode !== "boolean") return null;
+  if (textSizePixels !== null && typeof textSizePixels !== "number") return null;
+  if (typeof screen !== "object" || screen === null) return null;
+  const { width, height, scale } = screen as Record<string, unknown>;
+  if (typeof width !== "number" || typeof height !== "number" || typeof scale !== "number") {
+    return null;
+  }
+  return {
+    id,
+    screen: { width, height, scale },
+    language,
+    textSize: textSize as PersonaFacts["textSize"],
+    textSizePixels,
+    darkMode,
+  };
 }
 
 /** The five counts as the report wrote them; a missing count reads as zero. */

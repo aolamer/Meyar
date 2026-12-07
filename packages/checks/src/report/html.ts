@@ -16,6 +16,8 @@ import {
   describeResult,
   groupTitle,
   NOT_LEGAL_ADVICE,
+  PERSONA_LABEL,
+  personaText,
   profileText,
   REGRESSION_TEXT,
   SEVERITY_LABEL,
@@ -383,7 +385,11 @@ export function renderHtml(report: RunReport, options: HtmlOptions): string {
   <div>
     <h1>${bi(UI.title)}</h1>
     <p class="meta">${bi(UI.store)}: <bdi dir="ltr">${esc(report.store)}</bdi></p>
-    <p class="meta">${bi(UI.pack)}: <bdi dir="ltr">${esc(report.pack.id)} ${esc(report.pack.version)}</bdi> · ${bi(UI.profile)}: <bdi>${esc(profileText(report.profile))}</bdi></p>
+    <p class="meta">${bi(UI.pack)}: <bdi dir="ltr">${esc(report.pack.id)} ${esc(report.pack.version)}</bdi> · ${bi(UI.profile)}: <bdi>${esc(profileText(report.profile))}</bdi></p>${
+      report.persona === undefined
+        ? ""
+        : `\n    <p class="meta">${bi(PERSONA_LABEL)}: <bdi>${bi(personaText(report.persona))}</bdi></p>`
+    }
     <p class="meta">${bi(UI.date)}: <bdi>${esc(report.generatedAt.slice(0, 16).replace("T", " "))} UTC</bdi> · Meyar <bdi>${esc(report.tool.version)}</bdi> · <bdi>${esc(report.reportVersion)}</bdi></p>
   </div>
   <div class="lang"><button type="button" data-set-lang="ar" lang="ar">العربية</button><button type="button" data-set-lang="en" lang="en">English</button></div>

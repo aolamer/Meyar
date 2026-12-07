@@ -436,7 +436,17 @@ describe("the dashboard page over files it must not trust or cannot fully read",
     for (const finding of findings.findings) finding.note = hostile;
     writeJson(path.join(copy, "ai", "findings.json"), findings);
     const report = readJson(path.join(copy, "report.json"));
-    report.persona = { id: "hostile", text: hostile };
+    // The one free text of a real persona record is its id: a hand-edited report can put markup there.
+    report.persona = {
+      id: hostile,
+      screen: { width: 360, height: 640, scale: 2 },
+      language: "ar",
+      textSize: "largest",
+      textSizePixels: 21,
+      darkMode: false,
+      applied: ["viewport", "language", "dark_mode", "text_size"],
+      verified: ["viewport", "language", "dark_mode", "text_size"],
+    };
     writeJson(path.join(copy, "report.json"), report);
 
     const dashboard = await open([copy]);

@@ -5,6 +5,8 @@ import {
   ANDROID_TEXT,
   describeResult,
   NOT_LEGAL_ADVICE,
+  PERSONA_LABEL,
+  personaText,
   profileText,
   REASON_TEXT,
 } from "../report/text.js";
@@ -34,6 +36,9 @@ export function formatReport(report: RunReport, diff: ReportDiff | null = null):
   const lines = [
     ...(android ? androidHead(report) : []),
     `Meyar ${report.tool.version} · pack ${report.pack.id} ${report.pack.version} · profile ${profileText(report.profile)}`,
+    ...(report.persona === undefined
+      ? []
+      : [`${PERSONA_LABEL.en} ${personaText(report.persona).en}`]),
     `Store ${report.store}`,
   ];
   if (android) {

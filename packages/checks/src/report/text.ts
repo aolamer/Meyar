@@ -1,3 +1,4 @@
+import type { PersonaRecord } from "../browser/persona.js";
 import { MEASURE_LABEL } from "../measure.js";
 import type { Profile } from "../profile.js";
 import type { Reason, ResultStatus, RuleResult } from "../run/types.js";
@@ -251,6 +252,48 @@ export const ADVISORY_NOT_USED: Bilingual = {
   ar: "لم تُستخدم طبقة الذكاء الاصطناعي في هذا التقرير. لم تُرسل أي صورة إلى أي نموذج.",
   en: "The AI layer was not used for this report. No picture was sent to any model.",
 };
+
+export const PERSONA_LABEL: Bilingual = { ar: "الشخصية", en: "Persona" };
+
+/** The fields of a persona record that its sentence states; a record from a report file has these too. */
+export type PersonaFacts = Omit<PersonaRecord, "applied" | "verified">;
+
+/* The Arabic persona words are a draft for the owner's review, like the other Arabic tables here. */
+const TEXT_SIZE_AR: Readonly<Record<string, string>> = {
+  small: "صغير",
+  normal: "عادي",
+  large: "كبير",
+  largest: "الأكبر",
+};
+
+/**
+ * One sentence that states a persona the report was made for: its id, the screen, the language, the
+ * text size with the browser's default in pixels when it was read, and dark mode when it is on.
+ */
+export function personaText(persona: PersonaFacts): Bilingual {
+  const screen = `${persona.screen.width}x${persona.screen.height} at ${persona.screen.scale}x`;
+  const pixelsEn =
+    persona.textSizePixels === null
+      ? ""
+      : ` (the browser's default text is ${persona.textSizePixels} px; text with a fixed pixel size does not follow it)`;
+  const pixelsAr =
+    persona.textSizePixels === null
+      ? ""
+      : ` (الخط الافتراضي للمتصفح ${persona.textSizePixels} px؛ النص ذو الحجم الثابت بالبكسل لا يتبع هذا الحجم)`;
+  const en = [
+    `${persona.id}: screen ${screen}`,
+    persona.language === "ar" ? "Arabic" : "English",
+    `text size ${persona.textSize}${pixelsEn}`,
+    ...(persona.darkMode ? ["dark mode"] : []),
+  ].join(", ");
+  const ar = [
+    `${persona.id}: الشاشة ${screen}`,
+    persona.language === "ar" ? "العربية" : "الإنجليزية",
+    `حجم النص ${TEXT_SIZE_AR[persona.textSize] ?? persona.textSize}${pixelsAr}`,
+    ...(persona.darkMode ? ["الوضع الداكن"] : []),
+  ].join("، ");
+  return { ar, en };
+}
 
 /*
  * ANDROID REPORT TEXTS. Every sentence an Android report adds, in one place. The Arabic ones are

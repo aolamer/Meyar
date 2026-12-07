@@ -310,11 +310,22 @@ describe("the dashboard's run content: the results", () => {
 
 describe("the dashboard's run content: the persona header", () => {
   it("returns a report's persona with an id and a text", async () => {
-    const report = { ...readJson(CLEAN), persona: { id: "p1", text: "Buys for the family" } };
+    const persona = {
+      id: "p1",
+      screen: { width: 360, height: 640, scale: 2 },
+      language: "en",
+      textSize: "normal",
+      textSizePixels: null,
+      darkMode: false,
+      applied: [],
+      verified: [],
+    };
+    const report = { ...readJson(CLEAN), persona };
     const [run] = await loadRuns([makeFolder(root, "persona", { report })]);
     if (run === undefined) throw new Error("no run loaded");
-    expect(runSummaries([run])[0]?.persona).toEqual({ id: "p1", text: "Buys for the family" });
-    expect(runDetail(run).header.persona).toEqual({ id: "p1", text: "Buys for the family" });
+    const text = "p1: screen 360x640 at 2x, English, text size normal";
+    expect(runSummaries([run])[0]?.persona).toEqual({ id: "p1", text });
+    expect(runDetail(run).header.persona).toEqual({ id: "p1", text });
   });
 
   it("gives null when the persona text is a number or an object", async () => {
@@ -333,12 +344,40 @@ describe("the dashboard's run content: the persona header", () => {
     expect(runSummaries([run])[0]?.persona).toBeNull();
   });
 
-  it("cuts a persona text to 120 characters", async () => {
-    const text = "x".repeat(150);
-    const report = { ...readJson(CLEAN), persona: { id: "p1", text } };
+  it("cuts a persona text to 240 characters, and shows a real sentence whole", async () => {
+    const persona = {
+      id: "x".repeat(300),
+      screen: { width: 360, height: 640, scale: 2 },
+      language: "en",
+      textSize: "normal",
+      textSizePixels: null,
+      darkMode: false,
+      applied: [],
+      verified: [],
+    };
+    const report = { ...readJson(CLEAN), persona };
     const [run] = await loadRuns([makeFolder(root, "long", { report })]);
     if (run === undefined) throw new Error("no run loaded");
-    expect(runSummaries([run])[0]?.persona?.text).toBe("x".repeat(120));
+    expect(runSummaries([run])[0]?.persona?.text).toBe("x".repeat(240));
+  });
+
+  it("shows the longest real sentence whole: the id, the fixed-pixel statement and dark mode", async () => {
+    const persona = {
+      id: "x".repeat(60),
+      screen: { width: 2560, height: 2560, scale: 3.5 },
+      language: "en",
+      textSize: "largest",
+      textSizePixels: 21,
+      darkMode: true,
+      applied: [],
+      verified: [],
+    };
+    const report = { ...readJson(CLEAN), persona };
+    const [run] = await loadRuns([makeFolder(root, "whole", { report })]);
+    if (run === undefined) throw new Error("no run loaded");
+    const text = runSummaries([run])[0]?.persona?.text ?? "";
+    expect(text).toContain("text with a fixed pixel size does not follow it");
+    expect(text.endsWith(", dark mode")).toBe(true);
   });
 });
 
