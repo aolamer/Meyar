@@ -40,6 +40,9 @@ export const ALLOWED_SETTINGS = [
 ] as const;
 export type AllowedSetting = (typeof ALLOWED_SETTINGS)[number]["name"];
 
+/** What the emulator says of its dark theme: on, off, or following the time of day. Meyar reads it and never sets it. */
+export type NightMode = "yes" | "no" | "auto";
+
 /** Link schemes a deep link may never use, whatever the pattern says. */
 export const REFUSED_SCHEMES = [
   "intent",
@@ -99,6 +102,8 @@ export interface Adb {
   /** `wm size`: the physical size. */
   displaySize(): Promise<{ readonly width: number; readonly height: number } | null>;
   setting(namespace: "system" | "global", name: AllowedSetting): Promise<string | null>;
+  /** `cmd uimode night` with no argument, which only reads: the dark theme is yes, no, or auto; null when it cannot be read. */
+  nightMode(): Promise<NightMode | null>;
   /** `dumpsys window displays`, as text. */
   windows(): Promise<string>;
   /** `dumpsys package PKG`, as text. */

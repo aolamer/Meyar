@@ -15,6 +15,7 @@ const EXPECTED_OPERATIONS = [
   "displaySize",
   "dump",
   "installed",
+  "nightMode",
   "openDeepLink",
   "packageInfo",
   "processRunning",
@@ -76,6 +77,7 @@ describe("the sink's operations", () => {
     await adb.property("ro.boot.qemu");
     await adb.displaySize();
     await adb.setting("system", "font_scale");
+    await adb.nightMode();
     await adb.windows();
     await adb.packageInfo(PKG);
     await adb.installed(PKG);
@@ -94,6 +96,11 @@ describe("forbidden argument lists", () => {
     ["-s", SERIAL, "shell", "pm", "clear", PKG],
     ["-s", SERIAL, "shell", "settings", "put", "global", "window_animation_scale", "1"],
     ["-s", SERIAL, "shell", "setprop", "ro.debuggable", "1"],
+    ["-s", SERIAL, "shell", "cmd", "uimode", "night", "yes"],
+    ["-s", SERIAL, "shell", "cmd", "uimode", "night", "no"],
+    ["-s", SERIAL, "shell", "cmd", "uimode", "night", "auto"],
+    ["-s", SERIAL, "shell", "cmd", "uimode", "car", "yes"],
+    ["-s", SERIAL, "shell", "cmd", "package", "install", "/tmp/app.apk"],
     ["-s", SERIAL, "shell", "wm", "size", "100x100"],
     ["-s", SERIAL, "shell", "wm", "density", "1"],
     ["-s", SERIAL, "emu", "kill"],

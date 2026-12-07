@@ -68,6 +68,7 @@ export type Operation =
   | "pidof"
   | "getprop"
   | "settings"
+  | "uimode"
   | "wm-size"
   | "windows"
   | "package"
@@ -88,6 +89,8 @@ export interface FakeOptions {
   readonly properties?: Readonly<Record<string, string>>;
   /** Values of `settings get`, keyed `"<namespace> <name>"`, e.g. `"global window_animation_scale"`. */
   readonly settings?: Readonly<Record<string, string>>;
+  /** The answer of `cmd uimode night`: yes, no or auto, or `unreadable` for an answer the sink cannot parse. No by default. */
+  readonly nightMode?: "yes" | "no" | "auto" | "unreadable";
   /** The answer of `wm size`; the graph's display by default. */
   readonly displaySize?: { readonly width: number; readonly height: number };
   /** The packages installed on the device (the graph's app by default). */
@@ -187,6 +190,8 @@ function operationOf(argv: readonly string[]): Operation {
       return "getprop";
     case "settings":
       return "settings";
+    case "cmd":
+      return "uimode";
     case "wm":
       return "wm-size";
     case "dumpsys":
@@ -479,6 +484,12 @@ export function createFakeDevice(graph: Graph, options: FakeOptions = {}): FakeD
         return ok(`${propertyValue(cmd[1] ?? "")}\n`);
       case "settings":
         return ok(`${settingValue(cmd[2] ?? "", cmd[3] ?? "")}\n`);
+      case "uimode":
+        return ok(
+          options.nightMode === "unreadable"
+            ? "Unknown command\n"
+            : `Night mode: ${options.nightMode ?? "no"}\n`,
+        );
       case "wm-size": {
         const size = options.displaySize ?? graph.display;
         return ok(`Physical size: ${size.width}x${size.height}\n`);

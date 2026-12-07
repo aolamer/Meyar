@@ -1,4 +1,4 @@
-import type { Adb, DeviceLine } from "./types.js";
+import type { Adb, DeviceLine, NightMode } from "./types.js";
 
 /**
  * Reads the output of `adb devices -l`: one line per device (serial, state, then `key:value` fields).
@@ -187,6 +187,11 @@ export async function readEnvironment(
     animations: { window: windowScale, transition: transitionScale, animator: animatorScale },
     appVersionName: known(versionMatch?.[1]),
   };
+}
+
+/** The emulator's dark theme as it says it: yes, no or auto, or `"unknown"` when it cannot be read. Nothing thrown escapes. */
+export async function readNightMode(adb: Pick<Adb, "nightMode">): Promise<NightMode | "unknown"> {
+  return (await attempt(() => adb.nightMode())) ?? "unknown";
 }
 
 /** A scale or size as a number, or null when it is unknown or not a number. */

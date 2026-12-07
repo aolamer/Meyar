@@ -9,6 +9,7 @@ import {
   messageSerialNotEmulator,
   PreflightError,
   readEnvironment,
+  readNightMode,
   selectDevice,
 } from "../android/device.js";
 import { AndroidSurface } from "../android/session.js";
@@ -148,11 +149,12 @@ export async function preflightAndroid(options: AndroidRunOptions): Promise<Andr
     throw new PreflightError("app_not_installed", messageAppNotInstalled(options.app, serial));
   }
   const env = await readEnvironment(adb, options.app, serial);
+  const nightMode = await readNightMode(adb);
   return {
     adb,
     serial,
     app: { id: options.app, versionName: env.appVersionName },
-    environment: reportEnvironment(env),
+    environment: { ...reportEnvironment(env), nightMode },
     backend: {
       url: options.backend.url,
       confirmedNotProduction: options.backend.confirmedNotProduction,

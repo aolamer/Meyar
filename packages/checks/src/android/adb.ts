@@ -55,6 +55,7 @@ export const ADB_OPERATIONS: readonly string[] = [
   "displaySize",
   "dump",
   "installed",
+  "nightMode",
   "openDeepLink",
   "packageInfo",
   "processRunning",
@@ -365,6 +366,16 @@ export function createAdb(options: AdbOptions): Adb {
       if (result.code !== 0) return null;
       const value = decode(result.stdout).trim();
       return value === "" || value === "null" ? null : value;
+    },
+
+    async nightMode() {
+      // With no argument this only reads. The forms that take an argument (yes, no, auto) change the device and are never sent.
+      const result = await execute(shellArgs(["cmd", "uimode", "night"]), timeoutMs);
+      if (result.code !== 0) return null;
+      const match = /Night mode:\s*(yes|no|auto|custom\w*)/iu.exec(decode(result.stdout));
+      if (match === null) return null;
+      const word = (match[1] ?? "").toLowerCase();
+      return word === "yes" || word === "no" ? word : "auto";
     },
 
     async windows() {

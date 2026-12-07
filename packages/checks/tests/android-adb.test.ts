@@ -131,6 +131,7 @@ describe("the argument list of each operation", () => {
     expect(await sentBy((adb) => adb.setting("global", "window_animation_scale"))).toEqual([
       shell("settings", "get", "global", "window_animation_scale"),
     ]);
+    expect(await sentBy((adb) => adb.nightMode())).toEqual([shell("cmd", "uimode", "night")]);
     expect(await sentBy((adb) => adb.windows())).toEqual([shell("dumpsys", "window", "displays")]);
     expect(await sentBy((adb) => adb.packageInfo(PKG))).toEqual([shell("dumpsys", "package", PKG)]);
     expect(await sentBy((adb) => adb.installed(PKG))).toEqual([
@@ -368,6 +369,33 @@ describe("process and device answers", () => {
     ).toBe("0.0");
     expect(await sink({ stdout: bytes("\n") }).adb.property("persist.sys.locale")).toBeNull();
     expect(await sink({ stdout: bytes("1\n") }).adb.property("ro.boot.qemu")).toBe("1");
+  });
+
+  it.each([
+    ["Night mode: yes\n", "yes"],
+    ["Night mode: no\n", "no"],
+    ["Night mode: auto\n", "auto"],
+    ["Night mode: custom_schedule\n", "auto"],
+    ["Night mode: custom_bedtime\n", "auto"],
+    ["night mode: YES\n", "yes"],
+  ] as const)("reads the night mode from %j as %s", async (output, expected) => {
+    expect(await sink({ stdout: bytes(output) }).adb.nightMode()).toBe(expected);
+  });
+
+  it.each([
+    ["an answer it does not know", { stdout: bytes("Unknown command: night\n") }],
+    ["an empty answer", { stdout: new Uint8Array() }],
+    ["a failing command", { code: 255, stdout: bytes("Night mode: yes\n") }],
+  ] as const)("gives null for the night mode on %s", async (_label, reply) => {
+    expect(await sink(reply).adb.nightMode()).toBeNull();
+  });
+
+  it("sends only the reading form of the night mode, never one with an argument", async () => {
+    const { adb, calls } = sink({ stdout: bytes("Night mode: no\n") });
+    await adb.nightMode();
+    await adb.nightMode();
+    expect(calls).toHaveLength(2);
+    for (const call of calls) expect(call.args.slice(-3)).toEqual(["cmd", "uimode", "night"]);
   });
 
   it("parses the recorded devices list as one emulator", async () => {

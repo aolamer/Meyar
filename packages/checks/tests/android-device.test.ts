@@ -15,6 +15,7 @@ import {
   PreflightError,
   parseDevices,
   readEnvironment,
+  readNightMode,
   selectDevice,
 } from "../src/android/device.js";
 import { type Adb, AdbError } from "../src/android/types.js";
@@ -275,6 +276,25 @@ describe("readEnvironment", () => {
       animations: { window: "unknown", transition: "unknown", animator: "unknown" },
       appVersionName: "unknown",
     });
+  });
+});
+
+describe("readNightMode", () => {
+  it.each(["yes", "no", "auto"] as const)("passes %s through", async (mode) => {
+    expect(await readNightMode({ nightMode: async () => mode })).toBe(mode);
+  });
+
+  it("is unknown when the sink cannot read it", async () => {
+    expect(await readNightMode({ nightMode: async () => null })).toBe("unknown");
+  });
+
+  it("is unknown when the call throws, and throws nothing", async () => {
+    const failing = {
+      nightMode: async (): Promise<never> => {
+        throw new AdbError("failed", "adb failed");
+      },
+    };
+    expect(await readNightMode(failing)).toBe("unknown");
   });
 });
 

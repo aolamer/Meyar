@@ -175,6 +175,8 @@ export interface AndroidEnvironment {
   readonly screen: { readonly width: number; readonly height: number } | "unknown";
   readonly locale: string;
   readonly fontScale: number | "unknown";
+  /** The emulator's dark theme as it said, read-only; absent in reports made before it was read. */
+  readonly nightMode?: "yes" | "no" | "auto" | "unknown";
   readonly animations:
     | { readonly window: number; readonly transition: number; readonly animator: number }
     | "unknown";

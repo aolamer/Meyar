@@ -65,6 +65,10 @@ export const ALLOWED_PATTERNS: readonly { name: string; pattern: RegExp }[] = [
     pattern: new RegExp(`^${SERIAL} shell settings get (?:${alternation(SETTING_PAIRS)})$`, "u"),
   },
   {
+    name: "cmd uimode night (read, with no argument)",
+    pattern: new RegExp(`^${SERIAL} shell cmd uimode night$`, "u"),
+  },
+  {
     name: "dumpsys window displays",
     pattern: new RegExp(`^${SERIAL} shell dumpsys window displays$`, "u"),
   },

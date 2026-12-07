@@ -297,6 +297,7 @@ describe("meyar run --platform android: the arguments", () => {
         previous: null,
         platform: "android",
         serial: "emulator-5554",
+        persona: null,
       },
     });
   });
