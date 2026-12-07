@@ -4,7 +4,7 @@ description: "Check a Saudi e-commerce store with Meyar's fixed rules (VAT, tota
 license: MIT
 compatibility: Needs Node 22.12 or later, a local Chromium (npx playwright install chromium) and network access to the store address. Windows and Linux.
 metadata:
-  meyar-version: "0.1.0"
+  meyar-version: "0.2.0"
 ---
 
 # Check a store with Meyar
@@ -35,7 +35,7 @@ button) and explaining the report to the developer. Everything else is the tool.
 
 ## Running Meyar
 
-Use `meyar` when it is on the PATH, otherwise `npx --yes meyar@0.1.0`. From a checkout of the Meyar
+Use `meyar` when it is on the PATH, otherwise `npx --yes meyar@0.2.0`. From a checkout of the Meyar
 repository, build it once and use `node <checkout>/packages/checks/dist/cli/main.js`. The first run needs
 the browser: `npx playwright install chromium`. Every command takes `--help` and prints plain text; add
 `--json` to read the result. Exit codes: 0 nothing failed, 1 a rule failed (map check: an element is

@@ -1,6 +1,6 @@
 {
   "name": "meyar",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "description": "Deterministic QA checks for web projects built with AI coding tools, starting with Saudi e-commerce",
   "type": "module",

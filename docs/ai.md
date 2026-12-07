@@ -124,7 +124,8 @@ Reads the project's own names (see privacy above) and writes its proposals into 
 and `meyar-proposals/analysis.json`. Each proposal is unapproved. You look at it with `meyar proposals show <id>`,
 copy it into its live file with `meyar proposals accept <id>`, and then approve it: `meyar scenarios approve <id>` for a
 journey, `meyar personas approve <id>` for a persona. Options: `--config`, `--map`, `--scenarios`, `--pack`,
-`--max-minutes`, `--dry-run`.
+`--max-minutes`, `--dry-run`. It reads the web part of the map. For an Android app it has nothing to read yet: use
+`meyar ai regress` below, which does.
 
 ### `meyar ai regress`
 
@@ -139,6 +140,10 @@ Asks for one check for one bug, and writes its proposal into `meyar-proposals/`.
 as a plain file name under `evidence/`). A check is a rule in `meyar-rules/rules/regress.<id>.yaml`, and it carries a
 `regression` note with `bug_present: true`. Accept it with `meyar proposals accept <id>`, then approve it with
 `meyar rules approve regress.<id>`. Until it is approved, a run stops before it touches the store and names the file.
+
+The surface is the one the report was made on (the `platform` in the report folder's `path.json`). For a report of an
+Android run, the check is read against the `android` part of your map, applies to Android only, and is run by
+`meyar run --platform android` once approved.
 
 A bug that no existing measurement can see is answered "Not coverable by code yet. Missing: ...", with the measurement
 it would need. No file is written in that case. When a check built from a regression note passes while `bug_present`
