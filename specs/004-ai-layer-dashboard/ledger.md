@@ -435,6 +435,13 @@ Owner decisions 13 to 19 are in "Owner decisions, third round" above. Built on t
   most, never past the four swipes, never on a screen that does not move). Three unit tests on the fake device
   (`android-surface.test.ts`). Whether it is enough is shown by the emulator runs: the next quick proof, and any later one.
 
+- **The gate of the third round (T131).** On the head with all of the above: `npm run typecheck`, `npm run lint` and
+  `npm test` (build, then the whole suite): 140 test files passed, 1 skipped; 2833 tests passed, 7 skipped (2819 before,
+  plus 11 for `ai suggest --platform android` and 3 for the cut-off button). The first run found one failure that was mine
+  and not the engine's: a new fixture link `meyardemo://edge` collided with a screen of the same name that
+  `android-press-point.test.ts` builds for itself, and mine won; the link is now `meyardemo://edge-cut`, and the second run
+  was green.
+
 ## `main` and the constitution, rechecked (T115, T117), 2026-12-07
 
 `main` has not moved since the branch was made: `origin/main` is an ancestor of the branch head (checked before each push), so
@@ -475,10 +482,15 @@ was met on `4bab0b9`:
 - **The merge:** from a worktree of its own (the shared tree belongs to the iOS spec), `git merge --ff-only
   004-ai-layer-dashboard` into `main` (81 commits, `4bbaa02..4bab0b9`) and `git push origin main`. Nothing was force-pushed,
   amended or rebased. No deploy, no release, no tag for a release: `meyar@0.2.0` is prepared and unpublished (T126).
-- **Left behind on the remote, to delete:** the throwaway branches `004-diag-long-cart` and `004-diag-long-cart-old`, and
-  the proof-log branches `ci/android-proof-log-*` (public, hold only the emulator's run output).
+- **Cleaned up afterwards:** the throwaway branches `004-diag-long-cart` and `004-diag-long-cart-old` were deleted, and so
+  were the six `ci/android-proof-log-*` branches of this round's runs (decision 19). Eleven older proof-log branches from
+  spec 003 are still on the remote; the owner has not been asked about them.
 
 ## Exceptions to the one-gate rule
 
-None. The extra emulator runs of this round were diagnosis of one failing test on throwaway branches, not a second gate, a
+One, named: **a second landing.** After `main` was at `331c585` the owner's third interview (decisions 13 to 19) asked for
+`ai suggest` on Android and for the engine change for the cut-off button, both code. They are built after the landing, with
+their own gate (T131), their own CI and emulator proof, and they land on `main` by a second fast-forward before the owner
+publishes 0.2.0 (decision 14), so that the published version is the one on `main`. Reason: the owner asked for them now.
+The extra emulator runs of the second round were diagnosis of one failing test on throwaway branches, not a second gate, a
 second landing or a deploy.

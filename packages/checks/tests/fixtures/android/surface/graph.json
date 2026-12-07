@@ -227,7 +227,7 @@
     {
       "from": "*",
       "on": {
-        "link": "meyardemo://edge"
+        "link": "meyardemo://edge-cut"
       },
       "to": "edge_cut"
     },

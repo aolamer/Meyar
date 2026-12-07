@@ -196,7 +196,7 @@ describe("candidates", () => {
 
   it("swipes once more to a button cut off at the bottom of the display, whose label child is not in the dump", async () => {
     const { device, surface } = rig(surfaceGraph);
-    await surface.open("meyardemo://edge");
+    await surface.open("meyardemo://edge-cut");
     const found = await look(surface, { id: "btn_checkout" });
     expect(surface.lastScrolls).toBe(1);
     expect(swipes(device)).toBe(1);
