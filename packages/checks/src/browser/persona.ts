@@ -155,7 +155,7 @@ export async function verifyPersona(page: Page, persona: WebPersona): Promise<Pe
   } catch {
     throw new RunError(
       "prerequisite_missing",
-      `The persona ${persona.id} could not be read back from the browser. No page was visited.`,
+      `The persona ${persona.id} could not be read back from the browser. No journey was started.`,
     );
   }
   const failed = mismatches(persona, read);
@@ -165,7 +165,7 @@ export async function verifyPersona(page: Page, persona: WebPersona): Promise<Pe
       .join("; ");
     throw new RunError(
       "prerequisite_missing",
-      `The persona ${persona.id} could not be set and read back: ${detail}. No page was visited.`,
+      `The persona ${persona.id} could not be set and read back: ${detail}. No journey was started.`,
     );
   }
   return recordOf(persona, read);

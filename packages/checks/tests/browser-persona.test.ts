@@ -189,7 +189,7 @@ describe("browser persona: verifyPersona refuses before any page is visited", ()
     await expect(failure).rejects.toBeInstanceOf(RunError);
     await expect(failure).rejects.toMatchObject({ code: "prerequisite_missing" });
     await expect(failure).rejects.toThrow(
-      "The persona wide-largest could not be set and read back: text_size asked 21px, read 16px. No page was visited.",
+      "The persona wide-largest could not be set and read back: text_size asked 21px, read 16px. No journey was started.",
     );
   });
 
@@ -207,7 +207,7 @@ describe("browser persona: verifyPersona refuses before any page is visited", ()
     const failure = verifyPersona(pageReading(new Error("page crashed")), persona({ id: "p1" }));
     await expect(failure).rejects.toBeInstanceOf(RunError);
     await expect(failure).rejects.toThrow(
-      "The persona p1 could not be read back from the browser. No page was visited.",
+      "The persona p1 could not be read back from the browser. No journey was started.",
     );
   });
 });

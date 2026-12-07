@@ -237,7 +237,7 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 ### Tests for User Story 6
 
 - [X] T092 [P] [US6] `packages/checks/tests/personas.test.ts`: the schema of `contracts/files.md` section 7, the hash over `id`, `screen`, `language`, `text_size`, `dark_mode` and not `title`, status approved, unapproved and changed, and a persona that asks for a condition the surface cannot apply or verify is refused with the condition named.
-- [ ] T093 [P] [US6] `tests/e2e/persona-web.test.ts`: the demo store under two personas; the report header states each with what was applied; results are not merged; text size other than normal sets the browser's default text size to 14, 18 or 21 px, the size is read back from a `medium` probe, and the report states the pixels and lists `text_size` in `applied`; a condition that cannot be set and read back is refused.
+- [X] T093 [P] [US6] `tests/e2e/persona-web.test.ts`: the demo store under two personas; the report header states each with what was applied; results are not merged; text size other than normal sets the browser's default text size to 14, 18 or 21 px, the size is read back from a `medium` probe, and the report states the pixels and lists `text_size` in `applied`; a condition that cannot be set and read back is refused.
 - [ ] T094 [P] [US6] `packages/checks/tests/android-persona.test.ts` (fake device): a persona that matches the emulator runs; one that differs in size, language, text size or night mode stops before any press and names the condition; no setter exists on the sink (the allowlist test still holds).
 
 ### Implementation for User Story 6
