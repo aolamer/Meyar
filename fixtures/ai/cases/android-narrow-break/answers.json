@@ -1,0 +1,19 @@
+{
+  "authored": true,
+  "looked_at": "evidence/screen-2.png",
+  "sha256": "2a3bbd691024135bfae837036ecf29f10032e534acdfc259c4efafd4b4e16954",
+  "answer": {
+    "nothing_wrong": false,
+    "findings": [
+      {
+        "category": "layout_breaks",
+        "has_region": true,
+        "x": 0.68,
+        "y": 0.095,
+        "w": 0.3,
+        "h": 0.05,
+        "note": "The cart line's price has dropped under the name and is half hidden behind the checkout button: the two columns have collapsed."
+      }
+    ]
+  }
+}

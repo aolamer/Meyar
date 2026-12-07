@@ -601,3 +601,99 @@ describe("the dashboard page over files it must not trust or cannot fully read",
     expectOnlyLoopback(requests, dashboard);
   });
 });
+
+/*
+ * T070, the Android half (SC-005): the report folders recorded on the emulator (`fixtures/ai/cases/android-*`, T049) are
+ * opened as they are, one dashboard for each, and what the page shows is compared with the files of the folder: the five
+ * counts of the run, a card for each screen the run reached, and the picture of the card, byte for byte. The folders are
+ * copied first, so that nothing the test does can touch the fixtures. No emulator is needed: the pictures are already
+ * recorded.
+ */
+const ANDROID_CASES_DIR = path.join(ROOT, "fixtures", "ai", "cases");
+const ANDROID_CASES = fs.existsSync(ANDROID_CASES_DIR)
+  ? fs
+      .readdirSync(ANDROID_CASES_DIR)
+      .filter((name) => name.startsWith("android-"))
+      .sort()
+  : [];
+
+describe("the dashboard page over the Android report folders recorded on the emulator", () => {
+  it("has the seven recorded cases to read: one for each planted problem and a clean one", () => {
+    expect(ANDROID_CASES).toEqual([
+      "android-clean",
+      "android-clipped-label",
+      "android-dead-end",
+      "android-narrow-break",
+      "android-overlap",
+      "android-untranslated-label",
+      "android-vague-error",
+    ]);
+  });
+
+  it.each(ANDROID_CASES)(
+    "%s: its counts, its cards and its pictures are the files'",
+    {
+      timeout: TIMEOUT,
+    },
+    async (name) => {
+      const copy = copyFolder(path.join(ANDROID_CASES_DIR, name), name);
+      const dashboard = await open([copy]);
+      const { page, requests, problems } = await watch();
+      await page.goto(dashboard.address);
+      await page.waitForSelector(".card");
+
+      // The five counts of the run are the report's.
+      const report = readJson(path.join(copy, "report.json")) as unknown as RunReport;
+      expect(report.platform).toBe("android");
+      const button = page.locator(".run").first();
+      expect(await button.textContent()).toContain(name);
+      for (const status of [
+        "pass",
+        "fail",
+        "not_applicable",
+        "could_not_test",
+        "map_stale",
+      ] as const) {
+        const badge = button.locator(`.count.status-${status}`);
+        expect(await badge.textContent(), `${name} ${status}`).toContain(
+          String(report.counts[status]),
+        );
+      }
+
+      // A card for each page the run reached, in the order it reached them, and the picture of the first card is the file.
+      const record = parsePathRecord(fs.readFileSync(path.join(copy, "path.json"), "utf8"));
+      expect(record?.platform).toBe("android");
+      const pages = [...new Set((record?.screens ?? []).map((screen) => screen.page))];
+      expect(pages.length).toBeGreaterThan(0);
+      expect(await page.locator(".card").count()).toBe(pages.length);
+      for (const [index, pageName] of pages.entries()) {
+        expect(await page.locator(".card").nth(index).locator(".card-name").textContent()).toBe(
+          pageName,
+        );
+      }
+      const url = await page.locator(".card img").first().getAttribute("src");
+      expect(url).toMatch(/^\/file\/0\/evidence\/[A-Za-z0-9._-]+$/u);
+      const served = await page.request.get(new URL(url ?? "", dashboard.address).toString());
+      expect(served.status()).toBe(200);
+      expect(
+        (await served.body()).equals(
+          fs.readFileSync(path.join(copy, url?.replace("/file/0/", "") ?? "")),
+        ),
+      ).toBe(true);
+
+      // The planted problem's picture is the picture of one of the cards, and its page is one the run reached.
+      const expected = readJson(path.join(copy, "expected.json")) as {
+        planted: { picture: string } | null;
+      };
+      if (expected.planted !== null) {
+        const owner = (record?.screens ?? []).find(
+          (screen) => screen.picture === expected.planted?.picture,
+        );
+        expect(owner, `${name}: the planted picture is a screen of the run`).toBeDefined();
+        expect(pages).toContain(owner?.page);
+      }
+      expect(problems).toEqual([]);
+      expectOnlyLoopback(requests, dashboard);
+    },
+  );
+});

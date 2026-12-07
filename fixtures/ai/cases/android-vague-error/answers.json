@@ -1,0 +1,19 @@
+{
+  "authored": true,
+  "looked_at": "evidence/screen-phone-error.png",
+  "sha256": "d3adccdc5ea47485c29d3511ce84c4bbc3c4802229c11b22572352b47bcd07bd",
+  "answer": {
+    "nothing_wrong": false,
+    "findings": [
+      {
+        "category": "confusing_wording",
+        "has_region": true,
+        "x": 0.05,
+        "y": 0.1,
+        "w": 0.9,
+        "h": 0.035,
+        "note": "The error under the phone field says only 'Error 17', not what is wrong with the number or how to correct it."
+      }
+    ]
+  }
+}

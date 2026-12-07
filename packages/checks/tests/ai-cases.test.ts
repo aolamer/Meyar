@@ -19,8 +19,9 @@ import {
 } from "./support/ai-cases.js";
 
 /*
- * The recorded cases of the AI layer (fixtures/ai/cases): real pictures of the demo store with one planted visual problem
- * each (or none), made by `tests/e2e/ai-record-cases.test.ts`. The answers are AUTHORED: a person looked at each planted
+ * The recorded cases of the AI layer (fixtures/ai/cases): real pictures of the demo store (`web-*`, made by
+ * `tests/e2e/ai-record-cases.test.ts`) and of the demo app on the emulator (`android-*`, made by
+ * `tests/e2e/android/ai-record-cases.test.ts`), with one planted visual problem each (or none). The answers are AUTHORED: a person looked at each planted
  * picture and wrote what a model that saw the problem would say. So these tests prove the layer (from a real run's own
  * pictures to the report) and that the labels are consistent with the pictures; they do not say that any model finds a
  * problem. That is measured with a real model by `meyar ai measure`, by hand, and never in a gate.
@@ -34,6 +35,16 @@ const WEB_CASES = [
   "web-overlap",
   "web-untranslated-label",
   "web-vague-error",
+];
+
+const ANDROID_CASES = [
+  "android-clean",
+  "android-clipped-label",
+  "android-dead-end",
+  "android-narrow-break",
+  "android-overlap",
+  "android-untranslated-label",
+  "android-vague-error",
 ];
 
 const LOCAL = [
@@ -82,9 +93,15 @@ function configFile(): string {
 
 const cases = readCases();
 
-describe("the recorded web cases", () => {
-  it("are the seven of the contract: one for each planted problem and a clean one", () => {
+describe("the recorded cases", () => {
+  it("are the seven web cases of the contract: one for each planted problem and a clean one", () => {
     expect(cases.map((item) => item.id).filter((id) => id.startsWith("web-"))).toEqual(WEB_CASES);
+  });
+
+  it("are the seven Android cases of the contract, recorded on the emulator", () => {
+    expect(cases.map((item) => item.id).filter((id) => id.startsWith("android-"))).toEqual(
+      ANDROID_CASES,
+    );
   });
 
   it.each(cases.map((item) => [item.id, item] as const))(

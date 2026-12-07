@@ -1,0 +1,71 @@
+{
+  "version": "1.0",
+  "platform": "android",
+  "startedAt": "2026-12-07T15:09:40.371Z",
+  "screens": [
+    {
+      "id": "s1",
+      "scenario": "product-to-checkout",
+      "page": "product",
+      "picture": "evidence/screen-1.png",
+      "size": {
+        "width": 1080,
+        "height": 2400
+      },
+      "contactTyped": false
+    },
+    {
+      "id": "s2",
+      "scenario": "product-to-checkout",
+      "page": "cart",
+      "picture": "evidence/screen-2.png",
+      "size": {
+        "width": 1080,
+        "height": 2400
+      },
+      "contactTyped": false
+    },
+    {
+      "id": "s3",
+      "scenario": "product-to-checkout",
+      "page": "checkout",
+      "picture": "evidence/screen-3.png",
+      "size": {
+        "width": 1080,
+        "height": 2400
+      },
+      "contactTyped": false
+    },
+    {
+      "id": "recorder-phone-error",
+      "scenario": "recorder",
+      "page": "phone-error",
+      "picture": "evidence/screen-phone-error.png",
+      "size": {
+        "width": 1080,
+        "height": 2400
+      },
+      "contactTyped": false
+    }
+  ],
+  "presses": [
+    {
+      "screen": "s1",
+      "step": 1,
+      "verb": "add_to_cart",
+      "element": "product.add_to_cart",
+      "x": 0.812,
+      "y": 0.159,
+      "outcome": "done"
+    },
+    {
+      "screen": "s2",
+      "step": 2,
+      "verb": "checkout",
+      "element": "cart.checkout",
+      "x": 0.832,
+      "y": 0.128,
+      "outcome": "done"
+    }
+  ]
+}
