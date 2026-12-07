@@ -1,3 +1,4 @@
+import type { PersonaRecord } from "../browser/persona.js";
 import type { Measure } from "../measure.js";
 import type { Profile, Severity } from "../profile.js";
 
@@ -148,6 +149,8 @@ export interface RunReport {
   readonly timedOut: boolean;
   /** Photos of the elements the rules read, when the run was asked to keep them. */
   readonly evidence: readonly EvidenceRecord[];
+  /** The persona the run was asked to set, with what was read back; absent on every report that had none. */
+  readonly persona?: PersonaRecord;
   /** Android only: absent on every web report. */
   readonly platform?: "android";
   /** Android only: the app under test. */

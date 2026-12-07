@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { AndroidSurface } from "../android/session.js";
+import { type PersonaRecord, recordOf, type WebPersona } from "../browser/persona.js";
 import { ScreenshotSaver } from "../browser/screenshot.js";
 import type { BlockedNavigation } from "../browser/session.js";
 import { createBrowserSession } from "../browser/session.js";
@@ -63,6 +64,8 @@ export interface RunChecksOptions {
   readonly contact?: Contact | null;
   /** Where to keep a photo of each element the rules read; no photos when absent. */
   readonly evidenceDir?: string;
+  /** The conditions a web run sets and reads back before any page is visited; none when absent. */
+  readonly persona?: WebPersona;
 }
 
 export const DEFAULT_MAX_MINUTES = 5;
@@ -71,6 +74,8 @@ export { DEFAULT_ANDROID_MAX_MINUTES };
 /** A surface opened for one scenario, and what it refused while it was open. */
 export interface OpenedSurface {
   readonly surface: Surface;
+  /** What the browser was set to and read back as; null when the surface has no persona. */
+  readonly persona: PersonaRecord | null;
   blockedNavigations(): readonly BlockedNavigation[];
   close(): Promise<void>;
 }
@@ -88,6 +93,7 @@ export async function openSurface(
     readonly sandbox?: boolean;
     readonly headed?: boolean;
     readonly settleMs?: number;
+    readonly persona?: WebPersona;
   },
 ): Promise<OpenedSurface> {
   if (platform === "android") {
@@ -101,10 +107,12 @@ export async function openSurface(
     sandbox: options.sandbox,
     headed: options.headed,
     settleMs: options.settleMs,
+    persona: options.persona,
   });
   const surface = new WebSurface(session);
   return {
     surface,
+    persona: session.persona,
     blockedNavigations: () => surface.blockedNavigations,
     close: () => surface.close(),
   };
@@ -181,6 +189,10 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
     throw new RunError("invalid_options", "The time cap must be between 0 and 120 minutes");
   }
   // An Android run names its app, not an address: the preflight below is the first thing that touches the device.
+  // A persona is set in the web browser only: the Android half is not built yet, so it is refused before the emulator is touched.
+  if (android && options.persona !== undefined) {
+    throw new RunError("invalid_options", "A persona on an Android run is not built yet.");
+  }
   const preflight =
     android && options.android !== undefined ? await preflightAndroid(options.android) : null;
   const storeUrl = android
@@ -204,6 +216,8 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
   const leftApp: LeftAppRecord[] = [];
   let blocking: Blocking | null = null;
   let timedOut = false;
+  /** The persona as the first surface read it back; every later surface verified it again or the run stopped. */
+  let personaRecord: PersonaRecord | null = null;
 
   const applicable = options.pack.rules.filter(
     (rule) => inScope(rule.id, profile) && appliesTo(rule.appliesTo, profile),
@@ -227,6 +241,7 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
       recorder.beginScenario(scenario.id);
       const opened = await openSurfaceFor(options, preflight, scope, storeUrl);
       const { surface } = opened;
+      personaRecord ??= opened.persona;
       try {
         const outcome = await runScenario({
           surface,
@@ -335,6 +350,10 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
     score: scoreOf(results),
     timedOut,
     evidence: [...evidence.values()],
+    // With no surface opened (no rule applies, or no scenario) the persona is still stated as asked.
+    ...(options.persona === undefined
+      ? {}
+      : { persona: personaRecord ?? recordOf(options.persona, null) }),
     ...(android && preflight !== null
       ? {
           platform: "android" as const,
@@ -406,6 +425,7 @@ async function openSurfaceFor(
     });
     return {
       surface,
+      persona: null,
       blockedNavigations: () => [],
       close: () => surface.close(),
     };
@@ -418,5 +438,6 @@ async function openSurfaceFor(
     sandbox: options.sandbox,
     headed: options.headed,
     settleMs: options.settleMs,
+    persona: options.persona,
   });
 }

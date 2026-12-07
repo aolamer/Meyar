@@ -9,6 +9,13 @@ import {
 } from "../safety/request-filter.js";
 import type { SiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
+import {
+  type PersonaRecord,
+  personaContextOptions,
+  personaLaunchArgs,
+  verifyPersona,
+  type WebPersona,
+} from "./persona.js";
 
 export interface BrowserSessionOptions {
   readonly scope: SiteScope;
@@ -21,6 +28,8 @@ export interface BrowserSessionOptions {
   readonly headed?: boolean;
   /** Bounded wait before the network latch closes, passed to the request filter. */
   readonly settleMs?: number;
+  /** The conditions to set and read back before any page is visited; the default browser conditions when absent. */
+  readonly persona?: WebPersona;
 }
 
 export type BlockedNavigationVia = "request-filter" | "redirect-guard";
@@ -66,6 +75,8 @@ export class BrowserSession {
   readonly scope: SiteScope;
   readonly phaseController: PhaseController;
   readonly startUrl: string;
+  /** The persona the browser was set to and read back as; null when the session has no persona. */
+  readonly persona: PersonaRecord | null;
   readonly #browser: Browser;
   readonly #context: BrowserContext;
   readonly #filter: RequestFilter;
@@ -81,6 +92,7 @@ export class BrowserSession {
     scope: SiteScope;
     phases: PhaseController;
     startUrl: string;
+    persona: PersonaRecord | null;
   }) {
     this.#browser = parts.browser;
     this.#context = parts.context;
@@ -90,6 +102,7 @@ export class BrowserSession {
     this.scope = parts.scope;
     this.phaseController = parts.phases;
     this.startUrl = parts.startUrl;
+    this.persona = parts.persona;
     this.page.on("dialog", (dialog) => {
       void dialog.dismiss().catch(() => undefined);
     });
@@ -158,9 +171,14 @@ export async function createBrowserSession(
 ): Promise<BrowserSession> {
   const sandbox = options.sandbox ?? true;
   const headed = options.headed ?? false;
+  const launchArgs = personaLaunchArgs(options.persona);
   let browser: Browser;
   try {
-    browser = await chromium.launch({ chromiumSandbox: sandbox, headless: !headed });
+    browser = await chromium.launch({
+      chromiumSandbox: sandbox,
+      headless: !headed,
+      ...(launchArgs === undefined ? {} : { args: launchArgs }),
+    });
   } catch (error) {
     if (sandbox && /sandbox/i.test(String(error))) {
       throw new RunError("prerequisite_missing", SANDBOX_UNAVAILABLE);
@@ -171,14 +189,17 @@ export async function createBrowserSession(
   let context: BrowserContext | undefined;
   try {
     const userAgent = `${await browserUserAgent(browser)} ${options.productName}/${options.productVersion}`;
-    context = await browser.newContext({
+    const base = {
       ...contextOptionsBlockingServiceWorkers,
       viewport: { width: 390, height: 844 },
       hasTouch: true,
       locale: "ar-SA",
       acceptDownloads: false,
       userAgent,
-    });
+    };
+    context = await browser.newContext(
+      options.persona === undefined ? base : { ...base, ...personaContextOptions(options.persona) },
+    );
     const page = await context.newPage();
     const phases = new PhaseController();
     let filter: RequestFilter;
@@ -196,6 +217,9 @@ export async function createBrowserSession(
       await browser.close().catch(() => undefined);
       throw new RunError("prerequisite_missing", SAFETY_INSTALL_UNAVAILABLE);
     }
+    // Read on the blank page, before any navigation: a refused persona never sees a site.
+    const persona =
+      options.persona === undefined ? null : await verifyPersona(page, options.persona);
     return new BrowserSession({
       browser,
       context,
@@ -205,6 +229,7 @@ export async function createBrowserSession(
       scope: options.scope,
       phases,
       startUrl: options.startUrl,
+      persona,
     });
   } catch (error) {
     if (context !== undefined) await context.close().catch(() => undefined);
