@@ -39,6 +39,7 @@ import { serveMcp } from "./mcp.js";
 import { packCheck } from "./pack.js";
 import { runProposals } from "./proposals.js";
 import { fillAndroidSlots, resolveAndroidRun, resolveRun } from "./resolve.js";
+import { runRules } from "./rules.js";
 import { runScenarios } from "./scenarios.js";
 import { runSkill } from "./skill.js";
 
@@ -271,6 +272,7 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
       });
     }
     if (command.command === "proposals") return await runProposals(command.args, io);
+    if (command.command === "rules") return await runRules(command.args, io);
     if (command.command === "dashboard") {
       return await runDashboard(command.args, io, { startDashboard: deps.startDashboard });
     }

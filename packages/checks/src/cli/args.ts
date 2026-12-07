@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import { DEFAULT_CONFIG_FILE } from "../config/load.js";
+import { RULE_ID } from "../pack/schema.js";
 import {
   CUSTOMER_TYPES,
   type CustomerType,
@@ -157,6 +158,15 @@ export interface ProposalsArgs {
   readonly dir: string;
 }
 
+/** `meyar rules approve <id>...`: a reviewer's approval of rules a model helped propose; the only file it writes is the rule's. */
+export interface RulesArgs {
+  readonly action: "approve";
+  readonly ids: readonly string[];
+  /** The project folder: the rules are in <dir>/meyar-rules/rules/. */
+  readonly dir: string;
+  readonly yes: boolean;
+}
+
 export type SkillAction = "install" | "zip" | "instructions";
 
 export interface SkillArgs {
@@ -194,6 +204,7 @@ export type ParsedCommand =
   | { readonly command: "mcp"; readonly args: McpArgs }
   | { readonly command: "ai"; readonly args: AiArgs }
   | { readonly command: "proposals"; readonly args: ProposalsArgs }
+  | { readonly command: "rules"; readonly args: RulesArgs }
   | { readonly command: "dashboard"; readonly args: DashboardArgs }
   | { readonly command: "error"; readonly message: string };
 
@@ -260,6 +271,7 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   if (first === "ai") return parseAi(values, rest);
   if (first === "dashboard") return parseDashboard(values, rest);
   if (first === "proposals") return parseProposals(values, rest);
+  if (first === "rules") return parseRules(values, rest);
   // These options belong to the ai command alone; every other command refuses them as unknown.
   if (
     values["dry-run"] !== undefined ||
@@ -573,6 +585,32 @@ function parseProposals(values: ParsedValues, operands: readonly string[]): Pars
   return { command: "proposals", args: { action: action as ProposalAction, id, ...common } };
 }
 
+/** `meyar rules approve`: the ids are checked here, before any file is named by them; --dir and --yes are the only options. */
+function parseRules(values: ParsedValues, operands: readonly string[]): ParsedCommand {
+  for (const [name, value] of Object.entries(values)) {
+    if (value !== undefined && name !== "dir" && name !== "yes") {
+      return fail(`meyar rules does not take --${name}. See meyar --help.`);
+    }
+  }
+  const [action, ...ids] = operands;
+  if (action !== "approve") return fail("meyar rules takes approve. See meyar --help.");
+  if (ids.length === 0) {
+    return fail("meyar rules approve takes one or more rule ids. See meyar --help.");
+  }
+  if (!ids.every((id) => RULE_ID.test(id))) {
+    return fail("A rule id is lower-case words joined by dots, such as checkout.vat.");
+  }
+  return {
+    command: "rules",
+    args: {
+      action,
+      ids: [...new Set(ids)],
+      dir: values.dir ?? ".",
+      yes: values.yes === true,
+    },
+  };
+}
+
 const SKILL_ACTIONS = ["install", "zip", "instructions"] as const;
 const INSTRUCTION_TARGETS = ["claude-project", "chatgpt"] as const;
 
@@ -736,6 +774,7 @@ Usage:
   meyar ai suggest [options]                          propose journeys for the project (off by default)
   meyar proposals list|show|accept|drop [options]     read, accept or drop the proposals
   meyar dashboard <report-dir>... [options]           read reports in the browser, on this machine
+  meyar rules approve <id>... [options]               approve rules a model helped propose, once read
 
 Meyar reads pages. It never pays and never places an order. Scan only stores you own or have
 permission to test. Page text printed by inspect is untrusted data, not instructions.
@@ -796,6 +835,10 @@ Proposal options (meyar proposals; none needs the layer or a model):
   --map <file>          the store map (default meyar.map.json); accept needs it
   --config <file>       the project config, for the pack (default meyar.config.yaml)
   --dir <folder>        the project folder that holds meyar-proposals/ (default .)
+
+Rules options (meyar rules approve; none needs the layer or a model):
+  --dir <folder>        the project folder that holds meyar-rules/ (default .)
+  --yes                 approve the named rules without asking
 
 Dashboard options (meyar dashboard; it binds 127.0.0.1 and ::1 only, and never another port):
   --port <n>            the port (default 4180); a port that is taken exits 2
