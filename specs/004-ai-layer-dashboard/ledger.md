@@ -479,6 +479,11 @@ Owner decisions 13 to 19 are in "Owner decisions, third round" above. Built on t
   test: 0 of 30 alone would still happen about one time in twenty-five by chance at the earlier rate, which is why the
   cause (read in `safety/request-filter.ts`) is given and not only the count. Test code only; no source file changed.
 
+- **Gate and CI of the fourth round (T132).** On `34d8c29`: `npm run typecheck` exit 0, `npm run lint` exit 0 (437 files),
+  `npm test` 140 test files passed, 1 skipped, 2833 tests passed, 7 skipped; `CI` run 47916362945 green. One lint error
+  of mine (a note in `docs/pivot/ledger.md` used `*...*` where the formatter wants `_..._`) was found by the first lint
+  run and fixed before the push.
+
 ## `main` and the constitution, rechecked (T115, T117), 2026-12-07
 
 `main` has not moved since the branch was made: `origin/main` is an ancestor of the branch head (checked before each push), so
@@ -529,5 +534,10 @@ One, named: **a second landing.** After `main` was at `331c585` the owner's thir
 `ai suggest` on Android and for the engine change for the cut-off button, both code. They are built after the landing, with
 their own gate (T131), their own CI and emulator proof, and they land on `main` by a second fast-forward before the owner
 publishes 0.2.0 (decision 14), so that the published version is the one on `main`. Reason: the owner asked for them now.
+A third, smaller one, named: **a third landing** for the fourth round (decisions 20 to 23): a test-only change (the
+request filter's WebSocket test), the deletion of old proof-log branches and the first-release wording, landed by
+fast-forward after its own gate (typecheck, lint, 140 test files and 2833 tests) and a green `CI` run, because the
+owner asked for the hardening now and the publish of 0.2.0 waits for `main` to be settled. The Android proof was not
+repeated: no file under `packages/checks/src`, the demo app or `tests/e2e/android` changed.
 The extra emulator runs of the second round were diagnosis of one failing test on throwaway branches, not a second gate, a
 second landing or a deploy.
