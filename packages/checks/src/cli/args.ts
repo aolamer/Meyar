@@ -100,6 +100,14 @@ export interface McpArgs {
   readonly dir: string;
 }
 
+/** `meyar dashboard <report-dir>…`: the report folders to read, the port on loopback, and the time limit. */
+export interface DashboardArgs {
+  readonly folders: readonly string[];
+  readonly port: number;
+  /** Minutes until it stops by itself; null runs until Ctrl+C. */
+  readonly forMinutes: number | null;
+}
+
 /** The dismissals file both `ai review` (reads it) and `ai dismiss` (adds to it) use by default. */
 export const DEFAULT_DISMISSED_FILE = "meyar.dismissed.yaml";
 
@@ -159,6 +167,7 @@ export type ParsedCommand =
   | { readonly command: "skill"; readonly args: SkillArgs }
   | { readonly command: "mcp"; readonly args: McpArgs }
   | { readonly command: "ai"; readonly args: AiArgs }
+  | { readonly command: "dashboard"; readonly args: DashboardArgs }
   | { readonly command: "error"; readonly message: string };
 
 /** Messages name the option that is wrong and never repeat what was typed. */
@@ -186,6 +195,8 @@ const OPTIONS = {
   platform: { type: "string" },
   open: { type: "string" },
   serial: { type: "string" },
+  port: { type: "string" },
+  for: { type: "string" },
   steps: { type: "string" },
   out: { type: "string" },
   country: { type: "string", multiple: true },
@@ -220,12 +231,17 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   const [first, ...rest] = positionals;
   // The ai branch returns first: its --max-minutes range (1 to 60) is not the run's (1 to 120).
   if (first === "ai") return parseAi(values, rest);
+  if (first === "dashboard") return parseDashboard(values, rest);
   // These options belong to the ai command alone; every other command refuses them as unknown.
   if (
     values["dry-run"] !== undefined ||
     values["max-images"] !== undefined ||
     values.dismissed !== undefined
   ) {
+    return fail("An option is not known or is missing its value. See meyar --help.");
+  }
+  // --port and --for belong to the dashboard alone.
+  if (values.port !== undefined || values.for !== undefined) {
     return fail("An option is not known or is missing its value. See meyar --help.");
   }
   const isMapCheck = first === "map" && rest[0] === "check";
@@ -445,6 +461,34 @@ function parseAi(values: ParsedValues, operands: readonly string[]): ParsedComma
   };
 }
 
+const DASHBOARD_DEFAULT_PORT = 4180;
+const DASHBOARD_MAX_MINUTES = 1440;
+
+/** `meyar dashboard <report-dir>…`: only --port and --for are its own; every other option is refused. */
+function parseDashboard(values: ParsedValues, operands: readonly string[]): ParsedCommand {
+  for (const [name, value] of Object.entries(values)) {
+    if (value !== undefined && name !== "port" && name !== "for") {
+      return fail(`meyar dashboard does not take --${name}. See meyar --help.`);
+    }
+  }
+  if (operands.length === 0) {
+    return fail("meyar dashboard takes one or more report folders. See meyar --help.");
+  }
+  let port = DASHBOARD_DEFAULT_PORT;
+  if (values.port !== undefined) {
+    port = /^\d{1,5}$/u.test(values.port) ? Number(values.port) : Number.NaN;
+    if (!(port >= 1 && port <= 65535)) return fail("--port takes a whole number from 1 to 65535.");
+  }
+  let forMinutes: number | null = null;
+  if (values.for !== undefined) {
+    forMinutes = /^\d+(?:\.\d+)?$/u.test(values.for) ? Number(values.for) : Number.NaN;
+    if (!(forMinutes > 0 && forMinutes <= DASHBOARD_MAX_MINUTES)) {
+      return fail(`--for takes a number of minutes above 0 and at most ${DASHBOARD_MAX_MINUTES}.`);
+    }
+  }
+  return { command: "dashboard", args: { folders: operands, port, forMinutes } };
+}
+
 const SKILL_ACTIONS = ["install", "zip", "instructions"] as const;
 const INSTRUCTION_TARGETS = ["claude-project", "chatgpt"] as const;
 
@@ -605,6 +649,7 @@ Usage:
   meyar mcp [--dir <project>]                         serve Meyar's tools to Claude Desktop (stdio)
   meyar ai review <report-dir> [options]              read a report's pictures with your model (off by default)
   meyar ai dismiss <report-dir> <finding-id> [options]  dismiss a finding the team has seen
+  meyar dashboard <report-dir>... [options]           read reports in the browser, on this machine
 
 Meyar reads pages. It never pays and never places an order. Scan only stores you own or have
 permission to test. Page text printed by inspect is untrusted data, not instructions.
@@ -658,6 +703,10 @@ AI options (ai review and ai dismiss; the layer sends nothing unless ai.enabled 
   --max-images <n>      ai review: most pictures to read, 1 to 500 (replaces the settings' cap)
   --max-minutes <n>     ai review: most minutes to spend, 1 to 60 (replaces the settings' cap)
   --dismissed <file>    ai review and ai dismiss: the dismissals file (default meyar.dismissed.yaml)
+
+Dashboard options (meyar dashboard; it binds 127.0.0.1 and ::1 only, and never another port):
+  --port <n>            the port (default 4180); a port that is taken exits 2
+  --for <minutes>       stop by itself after this many minutes (above 0, at most 1440)
 
 Other options:
   --scenario <id>       inspect: run this scenario first and outline the page it stops on

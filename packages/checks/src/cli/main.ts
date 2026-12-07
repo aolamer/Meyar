@@ -8,6 +8,7 @@ import type { AiSettings } from "../ai/types.js";
 import { PreflightError } from "../android/device.js";
 import { detectProject } from "../config/detect.js";
 import { type Answers, buildConfig, interview, type Preset, renderConfig } from "../config/init.js";
+import type { startDashboard } from "../dashboard/server.js";
 import { FileError } from "../files.js";
 import { loadMap } from "../map/load.js";
 import { resolvePackReference } from "../pack/bundled.js";
@@ -31,6 +32,7 @@ import {
   parseCommand,
   type RunArgs,
 } from "./args.js";
+import { runDashboard } from "./dashboard.js";
 import { formatMapCheck, formatReport } from "./format.js";
 import type { Io } from "./io.js";
 import { serveMcp } from "./mcp.js";
@@ -171,6 +173,8 @@ export interface MainDeps {
   readonly connect?: AdbFactory;
   /** The model client the AI layer uses; tests pass a stand-in. The real run uses createModelClient. */
   readonly makeAiClient?: (settings: AiSettings, readKey: () => string | null) => ModelClient;
+  /** The dashboard's server; tests pass a stand-in that does not listen. The real command uses startDashboard. */
+  readonly startDashboard?: typeof startDashboard;
 }
 
 /** Writes the report folder and prints the summary of a run; returns its exit code. Shared by the web and Android runs. */
@@ -264,6 +268,9 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
         makeAiClient: deps.makeAiClient,
         layerVersion: packageVersion(),
       });
+    }
+    if (command.command === "dashboard") {
+      return await runDashboard(command.args, io, { startDashboard: deps.startDashboard });
     }
     if (command.command === "mcp") {
       return await serveMcp(command.args, {
