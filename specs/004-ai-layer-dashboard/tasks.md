@@ -187,14 +187,14 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 
 - [X] T073 [P] [US4] `packages/checks/tests/proposals.test.ts`: a draft with a verb that pays, orders, types a card number, a password or a one-time code, or leaves the app, is rejected and counted; nothing is ever written outside `meyar-proposals/`; a proposal with an id of an approved journey is a different proposal and never replaces it; `needs_map_entry` is computed by code and a proposal that needs one is not offered as runnable; a stamp inside a model's text is ignored.
 - [X] T074 [P] [US4] `packages/checks/tests/ai-suggest.test.ts`: what an analysis sends is exactly the list of `contracts/model-interface.md` section 5 (rule ids and titles, page names, element ids and types, approved steps, persona list); never a contact value, a label the map finds an element by, a URL or page text; the disclosure matches.
-- [ ] T075 [P] [US4] `packages/checks/tests/cli-proposals.test.ts`: `proposals list`, `show`, `accept` (the journey lands in `meyar.scenarios.yaml` as NOT APPROVED), `drop`, and that `meyar run` refuses it until `scenarios approve` stamps it; a journey changed after approval is refused again.
+- [X] T075 [P] [US4] `packages/checks/tests/cli-proposals.test.ts`: `proposals list`, `show`, `accept` (the journey lands in `meyar.scenarios.yaml` as NOT APPROVED), `drop`, and that `meyar run` refuses it until `scenarios approve` stamps it; a journey changed after approval is refused again.
 
 ### Implementation for User Story 4
 
 - [X] T076 [US4] The draft schemas in `packages/checks/src/ai/schema.ts` and `packages/checks/src/ai/proposals.ts`: draft to file for the journey kind, validation with `loadScenarios` and the platform's verbs, the write to `meyar-proposals/` only, accept and drop (depends on T073).
 - [X] T077 [US4] `packages/checks/src/ai/suggest.ts`: builds what is sent from the project files, calls the client, turns drafts into proposals, prints counts and writes the disclosure; `--dry-run` sends nothing (depends on T074, T076).
-- [ ] T078 [US4] The commands `ai suggest [--dry-run] [--with-pictures <report-dir>]` and `proposals list|show|accept|drop` in `packages/checks/src/cli/ai.ts`, `cli/proposals.ts`, `cli/args.ts`, `cli/main.ts` (depends on T075, T077).
-- [ ] T079 [US4] The read-only tool `meyar_proposals_list` in `packages/checks/src/mcp/tools.ts` (id, kind, state, `needs_map_entry` names only); update `agent-tools.test.ts` (depends on T076).
+- [X] T078 [US4] The commands `ai suggest [--dry-run] [--with-pictures <report-dir>]` and `proposals list|show|accept|drop` in `packages/checks/src/cli/ai.ts`, `cli/proposals.ts`, `cli/args.ts`, `cli/main.ts` (depends on T075, T077).
+- [X] T079 [US4] The read-only tool `meyar_proposals_list` in `packages/checks/src/mcp/tools.ts` (id, kind, state, `needs_map_entry` names only); update `agent-tools.test.ts` (depends on T076).
 - [ ] T080 [US4] `tests/e2e/ai-suggest.test.ts`: the demo project with a screen no approved journey reaches, the `recorded` stand-in, the proposal, accept, approve, a run that executes it, and the refusal after an edit.
 - [ ] T081 [US4] Story check: the targeted tests, the goldens, typecheck, lint; commit; push the branch.
 

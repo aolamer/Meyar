@@ -7,6 +7,7 @@ import { loadMap } from "../map/load.js";
 import { isAbsent } from "../map/schema.js";
 import { bundledPackIds, bundledPacksDir } from "../pack/bundled.js";
 import { FINDING_CATEGORIES, parseDisclosureFile, parseFindingsFile } from "../report/ai-files.js";
+import { readProposalSummaries, readScenarioIds } from "../report/proposals-read.js";
 import { approvalStatus, journeyText, loadScenarios } from "../run/scenario.js";
 import { RunError } from "../scan/errors.js";
 import {
@@ -259,6 +260,30 @@ export function createMcpHandlers(options: {
         text(
           `${[`layer: ${layerState(file(PROJECT_FILES.config))}`, ...advisoryLines(file(PROJECT_FILES.reportDir))].join("\n")}\n`,
         ),
+    }),
+    define({
+      name: "meyar_proposals_list",
+      description:
+        "Lists the journey proposals in the meyar-proposals folder: id, kind, state (proposed, needs_map_entry, accepted or invalid) and the map entries each one needs. Never shows the reason, the steps, the model or a path. Takes no input, reads only, and starts nothing.",
+      shape: {},
+      readOnly: true,
+      run: async () => {
+        const summaries = await readProposalSummaries(dir);
+        const accepted = new Set(readScenarioIds(file(PROJECT_FILES.scenarios)));
+        const entries = summaries.map((item) => ({
+          id: item.id,
+          kind: item.kind,
+          state: !item.valid
+            ? "invalid"
+            : accepted.has(item.id)
+              ? "accepted"
+              : item.needsMapEntry.length > 0
+                ? "needs_map_entry"
+                : "proposed",
+          needs_map_entry: item.needsMapEntry,
+        }));
+        return text(`${JSON.stringify(entries, null, 2)}\n`);
+      },
     }),
     define({
       name: "meyar_pack_info",

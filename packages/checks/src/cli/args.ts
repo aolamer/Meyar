@@ -129,7 +129,33 @@ export interface AiDismissArgs {
   readonly dismissed: string;
 }
 
-export type AiArgs = AiReviewArgs | AiDismissArgs;
+/** `meyar ai suggest`: the project's own files are read with the run's options; nothing else is taken. */
+export interface AiSuggestArgs {
+  readonly action: "suggest";
+  readonly config: string;
+  readonly dryRun: boolean;
+  /** A flag lowers the settings' cap; null when the flag is absent. */
+  readonly maxMinutes: number | null;
+  readonly map: string;
+  readonly scenarios: string;
+  readonly pack: string | null;
+}
+
+export type AiArgs = AiReviewArgs | AiDismissArgs | AiSuggestArgs;
+
+export type ProposalAction = "list" | "show" | "accept" | "drop";
+
+/** `meyar proposals list|show|accept|drop`: none of them needs the layer or a model. */
+export interface ProposalsArgs {
+  readonly action: ProposalAction;
+  /** The proposal id for show, accept and drop; null for list. */
+  readonly id: string | null;
+  readonly scenarios: string;
+  readonly map: string;
+  readonly config: string | null;
+  /** The project folder: the proposals folder is <dir>/meyar-proposals. */
+  readonly dir: string;
+}
 
 export type SkillAction = "install" | "zip" | "instructions";
 
@@ -167,6 +193,7 @@ export type ParsedCommand =
   | { readonly command: "skill"; readonly args: SkillArgs }
   | { readonly command: "mcp"; readonly args: McpArgs }
   | { readonly command: "ai"; readonly args: AiArgs }
+  | { readonly command: "proposals"; readonly args: ProposalsArgs }
   | { readonly command: "dashboard"; readonly args: DashboardArgs }
   | { readonly command: "error"; readonly message: string };
 
@@ -232,6 +259,7 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   // The ai branch returns first: its --max-minutes range (1 to 60) is not the run's (1 to 120).
   if (first === "ai") return parseAi(values, rest);
   if (first === "dashboard") return parseDashboard(values, rest);
+  if (first === "proposals") return parseProposals(values, rest);
   // These options belong to the ai command alone; every other command refuses them as unknown.
   if (
     values["dry-run"] !== undefined ||
@@ -405,6 +433,7 @@ type ParsedValues = ReturnType<
 const AI_OPTIONS = {
   review: ["config", "dry-run", "max-images", "max-minutes", "dismissed"],
   dismiss: ["dismissed"],
+  suggest: ["config", "dry-run", "max-minutes", "map", "scenarios", "pack"],
 } as const;
 
 /** A whole number from `min` to `max` written in plain digits, or null when the text is not one. */
@@ -416,14 +445,34 @@ function wholeInRange(text: string, min: number, max: number): number | null {
 
 function parseAi(values: ParsedValues, operands: readonly string[]): ParsedCommand {
   const [action, ...rest] = operands;
-  if (action !== "review" && action !== "dismiss") {
-    return fail("meyar ai takes review or dismiss. See meyar --help.");
+  if (action !== "review" && action !== "dismiss" && action !== "suggest") {
+    return fail("meyar ai takes review, dismiss or suggest. See meyar --help.");
   }
   const allowed: readonly string[] = AI_OPTIONS[action];
   for (const [name, value] of Object.entries(values)) {
     if (value !== undefined && !allowed.includes(name)) {
       return fail(`meyar ai ${action} does not take --${name}. See meyar --help.`);
     }
+  }
+  if (action === "suggest") {
+    if (rest.length !== 0) return fail("meyar ai suggest takes no operand. See meyar --help.");
+    let maxMinutes: number | null = null;
+    if (values["max-minutes"] !== undefined) {
+      maxMinutes = wholeInRange(values["max-minutes"], 1, 60);
+      if (maxMinutes === null) return fail("--max-minutes must be a whole number from 1 to 60.");
+    }
+    return {
+      command: "ai",
+      args: {
+        action,
+        config: values.config ?? DEFAULT_CONFIG_FILE,
+        dryRun: values["dry-run"] === true,
+        maxMinutes,
+        map: values.map ?? "meyar.map.json",
+        scenarios: values.scenarios ?? "meyar.scenarios.yaml",
+        pack: values.pack ?? null,
+      },
+    };
   }
   const dismissed = values.dismissed ?? DEFAULT_DISMISSED_FILE;
   if (action === "dismiss") {
@@ -487,6 +536,41 @@ function parseDashboard(values: ParsedValues, operands: readonly string[]): Pars
     }
   }
   return { command: "dashboard", args: { folders: operands, port, forMinutes } };
+}
+
+const PROPOSAL_ACTIONS = ["list", "show", "accept", "drop"] as const;
+/** The options each proposals action takes: the same project files as the run, and the folder. */
+const PROPOSAL_OPTIONS = ["scenarios", "map", "config", "dir"] as const;
+
+/** `meyar proposals`: the id is checked here, before any file is named by it. */
+function parseProposals(values: ParsedValues, operands: readonly string[]): ParsedCommand {
+  for (const [name, value] of Object.entries(values)) {
+    if (value !== undefined && !(PROPOSAL_OPTIONS as readonly string[]).includes(name)) {
+      return fail(`meyar proposals does not take --${name}. See meyar --help.`);
+    }
+  }
+  const [action, ...rest] = operands;
+  if (!(PROPOSAL_ACTIONS as readonly (string | undefined)[]).includes(action)) {
+    return fail("meyar proposals takes list, show, accept or drop. See meyar --help.");
+  }
+  const common = {
+    scenarios: values.scenarios ?? "meyar.scenarios.yaml",
+    map: values.map ?? "meyar.map.json",
+    config: values.config ?? null,
+    dir: values.dir ?? ".",
+  };
+  if (action === "list") {
+    if (rest.length > 0) return fail("meyar proposals list takes options only.");
+    return { command: "proposals", args: { action, id: null, ...common } };
+  }
+  const [id, ...extra] = rest;
+  if (id === undefined || extra.length > 0) {
+    return fail(`meyar proposals ${action} takes one proposal id. See meyar --help.`);
+  }
+  if (!/^[a-z][a-z0-9-]*$/u.test(id) || id.length > 60) {
+    return fail("A proposal id is lower-case words joined by hyphens, at most 60 characters.");
+  }
+  return { command: "proposals", args: { action: action as ProposalAction, id, ...common } };
 }
 
 const SKILL_ACTIONS = ["install", "zip", "instructions"] as const;
@@ -649,6 +733,8 @@ Usage:
   meyar mcp [--dir <project>]                         serve Meyar's tools to Claude Desktop (stdio)
   meyar ai review <report-dir> [options]              read a report's pictures with your model (off by default)
   meyar ai dismiss <report-dir> <finding-id> [options]  dismiss a finding the team has seen
+  meyar ai suggest [options]                          propose journeys for the project (off by default)
+  meyar proposals list|show|accept|drop [options]     read, accept or drop the proposals
   meyar dashboard <report-dir>... [options]           read reports in the browser, on this machine
 
 Meyar reads pages. It never pays and never places an order. Scan only stores you own or have
@@ -697,12 +783,19 @@ Init options (a given option is not asked about; --defaults asks nothing):
   --vat-registered <yes|no>
   --confirm-permission  audit mode: you own the store or may test it
 
-AI options (ai review and ai dismiss; the layer sends nothing unless ai.enabled is true):
-  --dry-run             ai review: list the pictures that would be sent; sends and writes nothing
+AI options (ai review, ai dismiss and ai suggest; the layer sends nothing unless ai.enabled is true):
+  --dry-run             ai review and ai suggest: list what would be sent; sends and writes nothing
   --config <file>       ai review: the settings file (default meyar.config.yaml)
   --max-images <n>      ai review: most pictures to read, 1 to 500 (replaces the settings' cap)
   --max-minutes <n>     ai review: most minutes to spend, 1 to 60 (replaces the settings' cap)
   --dismissed <file>    ai review and ai dismiss: the dismissals file (default meyar.dismissed.yaml)
+  --pack <folder|id>    ai suggest: the rule pack, as for run; --map and --scenarios as for run
+
+Proposal options (meyar proposals; none needs the layer or a model):
+  --scenarios <file>    the scenarios file (default meyar.scenarios.yaml)
+  --map <file>          the store map (default meyar.map.json); accept needs it
+  --config <file>       the project config, for the pack (default meyar.config.yaml)
+  --dir <folder>        the project folder that holds meyar-proposals/ (default .)
 
 Dashboard options (meyar dashboard; it binds 127.0.0.1 and ::1 only, and never another port):
   --port <n>            the port (default 4180); a port that is taken exits 2

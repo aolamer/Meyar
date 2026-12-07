@@ -3,6 +3,7 @@ import path from "node:path";
 import { Document, isMap, isSeq, parse, parseDocument, stringify } from "yaml";
 import { z } from "zod";
 import { writeFileAtomic } from "../report/files.js";
+import { readProposalSummaries } from "../report/proposals-read.js";
 import {
   AVAILABLE_VERBS,
   CONTACT_PARTS,
@@ -364,23 +365,13 @@ export async function readProposal(projectDir: string, id: string): Promise<Prop
 
 /** The proposals in the folder, sorted by id. An unreadable or invalid file is listed as not valid. */
 export async function listProposals(projectDir: string): Promise<ListedProposal[]> {
-  let names: string[];
-  try {
-    names = await fs.promises.readdir(path.join(projectDir, PROPOSALS_DIR));
-  } catch {
-    return [];
-  }
-  const ids = names
-    .filter((name) => name.endsWith(".yaml"))
-    .map((name) => name.slice(0, -".yaml".length))
-    .sort();
-  return Promise.all(
-    ids.map(async (id): Promise<ListedProposal> => {
-      const proposal = await readProposal(projectDir, id);
-      if (proposal === null) return { id, kind: null, needsMapEntry: [], valid: false };
-      return { id, kind: proposal.kind, needsMapEntry: proposal.needs_map_entry, valid: true };
-    }),
-  );
+  const summaries = await readProposalSummaries(projectDir);
+  return summaries.map((item) => ({
+    id: item.id,
+    kind: item.kind,
+    needsMapEntry: item.needsMapEntry,
+    valid: item.valid,
+  }));
 }
 
 /** Deletes one proposal file. True when a file was deleted; an id that is not a proposal id never touches the disk. */

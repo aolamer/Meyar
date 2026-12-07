@@ -64,6 +64,10 @@
     {
       "name": "meyar_ai_status",
       "description": "Whether the AI layer is on, and what its last advisory review found (counts only); starts nothing."
+    },
+    {
+      "name": "meyar_proposals_list",
+      "description": "The journey proposals the AI layer left: id, kind and state, never their reasons or steps; reads only."
     }
   ],
   "tools_generated": false,

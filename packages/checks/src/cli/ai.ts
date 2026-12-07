@@ -3,10 +3,13 @@ import type { ModelClient } from "../ai/client/client.js";
 import { createModelClient } from "../ai/client/index.js";
 import { keyFromEnv, readAiSettings } from "../ai/config.js";
 import { dismissFinding, readDismissedFile } from "../ai/dismiss.js";
+import { PROPOSALS_DIR } from "../ai/proposals.js";
 import { type ModelSummary, reviewReport } from "../ai/review.js";
+import { ANALYSIS_FILE, type AnalysisCounts, suggestJourneys } from "../ai/suggest.js";
 import type { AiSettings } from "../ai/types.js";
-import type { AiArgs, AiDismissArgs, AiReviewArgs } from "./args.js";
+import type { AiArgs, AiDismissArgs, AiReviewArgs, AiSuggestArgs } from "./args.js";
 import type { Io } from "./io.js";
+import { buildProjectView } from "./project-view.js";
 
 export interface AiDeps {
   /** A test passes a stand-in here; the real run uses `createModelClient`. */
@@ -18,7 +21,101 @@ export interface AiDeps {
 /** Runs `meyar ai review` or `meyar ai dismiss` and returns the exit code. */
 export async function runAi(args: AiArgs, io: Io, deps: AiDeps): Promise<number> {
   if (args.action === "dismiss") return dismiss(args, io);
+  if (args.action === "suggest") return suggest(args, io, deps);
   return review(args, io, deps);
+}
+
+/**
+ * The layer's settings when a layer command may run. Otherwise it prints why and returns null: the layer is off, the
+ * settings are invalid, or the key variable is empty. Nothing is sent in any of those cases.
+ */
+function layerSettings(config: string, io: Io): AiSettings | null {
+  const loaded = readAiSettings(path.resolve(config));
+  if (!loaded.ok) {
+    if (loaded.reason === "off") {
+      io.err(
+        `The AI layer is off. Set ai.enabled: true in ${config} to use it. Nothing was sent.\n`,
+      );
+      return null;
+    }
+    for (const error of loaded.errors) io.err(`${error}\n`);
+    return null;
+  }
+  const { settings } = loaded;
+  if (settings.keyEnv !== null && keyFromEnv(settings) === null) {
+    io.err("The variable named by key_env is not set or is empty. Nothing was sent.\n");
+    return null;
+  }
+  return settings;
+}
+
+/** The counts of what the call asks about, in the order the terminal prints them. */
+function askedLine(counts: AnalysisCounts): string {
+  return `Asked: ${counts.rules} rules, ${counts.pages} pages, ${counts.elements} elements, ${counts.journeys} approved journeys, ${counts.personas} personas.`;
+}
+
+/** `meyar ai suggest`: one call that proposes journeys into meyar-proposals/. Prints no text of the model's. */
+async function suggest(args: AiSuggestArgs, io: Io, deps: AiDeps): Promise<number> {
+  const settings = layerSettings(args.config, io);
+  if (settings === null) return 2;
+  const projectDir = process.cwd();
+  const view = await buildProjectView({
+    dir: projectDir,
+    config: args.config,
+    pack: args.pack,
+    map: args.map,
+    scenarios: args.scenarios,
+  });
+  const makeClient = deps.makeAiClient ?? createModelClient;
+  const client = makeClient(settings, () => keyFromEnv(settings));
+  const outcome = await suggestJourneys({
+    view,
+    settings,
+    client,
+    projectDir,
+    dryRun: args.dryRun,
+    layerVersion: deps.layerVersion,
+    maxMinutes: args.maxMinutes ?? undefined,
+  });
+
+  if (outcome.kind === "stopped") {
+    io.err(`${outcome.message}\n`);
+    return 2;
+  }
+  if (outcome.kind === "dry_run") {
+    io.out(
+      `${[
+        modelLine(outcome.model),
+        askedLine(outcome.counts),
+        `Request: ${outcome.requestBytes} bytes, sha256 ${outcome.requestSha256.slice(0, 12)}`,
+        "Nothing was sent.",
+      ].join("\n")}\n`,
+    );
+    return 0;
+  }
+
+  const out = [modelLine(outcome.model), askedLine(outcome.counts)];
+  if (outcome.exit === 3) {
+    out.push(
+      outcome.failure === null
+        ? "The model's answer could not be used. Nothing was written except analysis.json."
+        : `The model's answer could not be used (${outcome.failure}). Nothing was written except analysis.json.`,
+    );
+  }
+  out.push(`Proposals written: ${outcome.written.length}.`);
+  for (const file of outcome.written) out.push(file);
+  out.push(`Dropped: ${outcome.dropped.length}.`);
+  const byReason = new Map<string, number>();
+  for (const item of outcome.dropped) byReason.set(item.why, (byReason.get(item.why) ?? 0) + 1);
+  for (const reason of [...byReason.keys()].sort()) {
+    out.push(`  ${reason} ${byReason.get(reason)}`);
+  }
+  for (const item of outcome.needsMapEntry) {
+    out.push(`Needs a map entry: ${item.id} (${item.names.join(", ")})`);
+  }
+  out.push(`${PROPOSALS_DIR}/${ANALYSIS_FILE}`);
+  io.out(`${out.join("\n")}\n`);
+  return outcome.exit;
 }
 
 /** The model's name, and where it runs: this machine, or the host of a hosted service. Never a key or an address with a path. */
@@ -28,22 +125,8 @@ function modelLine(model: ModelSummary): string {
 }
 
 async function review(args: AiReviewArgs, io: Io, deps: AiDeps): Promise<number> {
-  const loaded = readAiSettings(path.resolve(args.config));
-  if (!loaded.ok) {
-    if (loaded.reason === "off") {
-      io.err(
-        `The AI layer is off. Set ai.enabled: true in ${args.config} to use it. Nothing was sent.\n`,
-      );
-      return 2;
-    }
-    for (const error of loaded.errors) io.err(`${error}\n`);
-    return 2;
-  }
-  const { settings } = loaded;
-  if (settings.keyEnv !== null && keyFromEnv(settings) === null) {
-    io.err("The variable named by key_env is not set or is empty. Nothing was sent.\n");
-    return 2;
-  }
+  const settings = layerSettings(args.config, io);
+  if (settings === null) return 2;
 
   let dismissed: Awaited<ReturnType<typeof readDismissedFile>>;
   try {

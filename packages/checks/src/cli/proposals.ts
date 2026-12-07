@@ -1,0 +1,128 @@
+import fs from "node:fs";
+import path from "node:path";
+import { acceptProposal, dropProposal, type ProposalFile, readProposal } from "../ai/proposals.js";
+import {
+  PROPOSALS_DIR_NAME,
+  type ProposalSummary,
+  readProposalSummaries,
+  readScenarioIds,
+} from "../report/proposals-read.js";
+import type { ProposalsArgs } from "./args.js";
+import type { Io } from "./io.js";
+import { buildProjectView } from "./project-view.js";
+
+/** The state a proposal shows in `list`: invalid, accepted (its id is in the scenarios file), needs a map entry, or proposed. */
+function stateOf(item: ProposalSummary, accepted: ReadonlySet<string>): string {
+  if (!item.valid) return "invalid";
+  if (accepted.has(item.id)) return "accepted";
+  if (item.needsMapEntry.length > 0) return `needs map entry (${item.needsMapEntry.join(", ")})`;
+  return "proposed";
+}
+
+/** One step as `verb target page`, with `-` where the step has no target or page. */
+function stepLine(step: unknown): string {
+  if (typeof step === "string") return `${step} - -`;
+  if (typeof step !== "object" || step === null) return "- - -";
+  const fields = step as Record<string, unknown>;
+  const verb = Object.keys(fields).find((key) => key !== "page" && key !== "variant") ?? "-";
+  const target = fields[verb];
+  const page = fields.page;
+  return `${verb} ${typeof target === "string" ? target : "-"} ${typeof page === "string" ? page : "-"}`;
+}
+
+async function list(args: ProposalsArgs, io: Io): Promise<number> {
+  const dir = path.resolve(args.dir);
+  const summaries = await readProposalSummaries(dir);
+  if (summaries.length === 0) {
+    io.out("No proposals.\n");
+    return 0;
+  }
+  const accepted = new Set(readScenarioIds(path.resolve(dir, args.scenarios)));
+  const out = summaries.map(
+    (item) => `${item.id}  ${item.kind ?? "-"}  ${stateOf(item, accepted)}\n`,
+  );
+  io.out(out.join(""));
+  return 0;
+}
+
+async function show(args: ProposalsArgs, io: Io): Promise<number> {
+  const dir = path.resolve(args.dir);
+  const id = args.id ?? "";
+  const proposal: ProposalFile | null = await readProposal(dir, id);
+  if (proposal === null) {
+    const exists = fs.existsSync(path.join(dir, PROPOSALS_DIR_NAME, `${id}.yaml`));
+    io.err(
+      exists
+        ? `The proposal file for ${id} is not valid. Drop it with meyar proposals drop ${id}.\n`
+        : "No such proposal.\n",
+    );
+    return 2;
+  }
+  const steps = Array.isArray(proposal.payload.steps) ? (proposal.payload.steps as unknown[]) : [];
+  const out = [
+    `Reason: ${proposal.reason}`,
+    `Proposed by: ${proposal.proposed_by.model} (${proposal.proposed_by.interface}) on ${proposal.proposed_by.on}`,
+    `Kind: ${proposal.kind}`,
+    "Steps:",
+    ...steps.map((step) => `  ${stepLine(step)}`),
+    proposal.needs_map_entry.length === 0
+      ? "Needs a map entry: none"
+      : `Needs a map entry: ${proposal.needs_map_entry.join(", ")}`,
+  ];
+  io.out(`${out.join("\n")}\n`);
+  return 0;
+}
+
+async function accept(args: ProposalsArgs, io: Io): Promise<number> {
+  const dir = path.resolve(args.dir);
+  const id = args.id ?? "";
+  const view = await buildProjectView({
+    dir,
+    config: args.config,
+    pack: null,
+    map: args.map,
+    scenarios: args.scenarios,
+  });
+  const result = await acceptProposal({
+    projectDir: dir,
+    id,
+    scenariosFile: path.resolve(dir, args.scenarios),
+    view,
+  });
+  if (result.ok) {
+    io.out(
+      `Added ${id} to ${args.scenarios} as NOT approved. Review it, then: meyar scenarios approve ${id}\n`,
+    );
+    return 0;
+  }
+  const reason =
+    result.why === "not_found"
+      ? "No such proposal."
+      : result.why === "unsupported_kind"
+        ? "Only a journey proposal can be accepted here."
+        : result.why === "needs_map_entry"
+          ? `Not added: needs map entry: ${(result.names ?? []).join(", ")}.`
+          : result.why === "already_in_scenarios"
+            ? "Not added: already in the scenarios file."
+            : "Not added: the proposal is not valid as a journey.";
+  io.err(`${reason}\n`);
+  return 2;
+}
+
+async function drop(args: ProposalsArgs, io: Io): Promise<number> {
+  const id = args.id ?? "";
+  if (await dropProposal(path.resolve(args.dir), id)) {
+    io.out(`Dropped ${id}.\n`);
+    return 0;
+  }
+  io.err("No such proposal.\n");
+  return 2;
+}
+
+/** `meyar proposals list|show|accept|drop`: reads and moves proposal files; never calls a model. */
+export async function runProposals(args: ProposalsArgs, io: Io): Promise<number> {
+  if (args.action === "list") return list(args, io);
+  if (args.action === "show") return show(args, io);
+  if (args.action === "accept") return accept(args, io);
+  return drop(args, io);
+}

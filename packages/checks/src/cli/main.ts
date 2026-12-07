@@ -37,6 +37,7 @@ import { formatMapCheck, formatReport } from "./format.js";
 import type { Io } from "./io.js";
 import { serveMcp } from "./mcp.js";
 import { packCheck } from "./pack.js";
+import { runProposals } from "./proposals.js";
 import { fillAndroidSlots, resolveAndroidRun, resolveRun } from "./resolve.js";
 import { runScenarios } from "./scenarios.js";
 import { runSkill } from "./skill.js";
@@ -269,6 +270,7 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
         layerVersion: packageVersion(),
       });
     }
+    if (command.command === "proposals") return await runProposals(command.args, io);
     if (command.command === "dashboard") {
       return await runDashboard(command.args, io, { startDashboard: deps.startDashboard });
     }
