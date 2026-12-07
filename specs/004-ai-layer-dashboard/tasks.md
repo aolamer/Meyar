@@ -213,7 +213,7 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 - [X] T082 [P] [US5] `packages/checks/tests/pack-overlay.test.ts`: `meyar-rules/` rules load after the pack's; a duplicate rule id, an element neither file defines, or an unknown measure stops the run before anything is touched, naming the file; a bundled pack with no overlay behaves as before.
 - [X] T083 [P] [US5] `packages/checks/tests/rules-approval.test.ts`: a rule file with `proposed_by` runs only with a stamp whose hash matches its content (without `regression` and `approved`); a changed rule is refused until approved again; changing `regression.bug_present` does not break the stamp.
 - [X] T084 [P] [US5] `packages/checks/tests/ai-regress.test.ts`: a coverable draft becomes a valid rule file with the expected value stated; "not coverable by code yet" writes no file, prints the sentence naming the missing measurement and records it in the disclosure; an invented measure is rejected; the model is never called for an approved rule.
-- [ ] T085 [P] [US5] `tests/e2e/regression-check.test.ts`: the rule from the `clipped-text` finding fails on the buggy demo and passes on the clean demo, five runs each, with the layer off (FR-053, SC-007); a pass on a rule with `bug_present: true` reports that it does not catch the bug.
+- [X] T085 [P] [US5] `tests/e2e/regression-check.test.ts`: the rule from the `clipped-text` finding fails on the buggy demo and passes on the clean demo, five runs each, with the layer off (FR-053, SC-007); a pass on a rule with `bug_present: true` reports that it does not catch the bug.
 
 ### Implementation for User Story 5
 
@@ -243,8 +243,8 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 ### Implementation for User Story 6
 
 - [X] T095 [US6] `packages/checks/src/personas/` (schema, load, hash, status) using `approval/stamp.ts` (depends on T086, T092).
-- [ ] T096 [US6] `meyar personas approve <id>` and the persona kind in proposals (`ai/proposals.ts`, `ai/schema.ts`, `ai/suggest.ts`); `cli/personas.ts`, `cli/args.ts`, `cli/main.ts` (depends on T076, T095).
-- [ ] T097 [US6] `meyar run --persona <id>`: the web conditions in `packages/checks/src/browser/session.ts` (viewport, language, colour scheme, and text size as the browser's default text size, set by the launch argument `--blink-settings=defaultFontSize=N` with the read-back and the label of FR-041; no zoom) and the argument in `cli/args.ts`; direction is verified by the existing rule, never set (depends on T093, T095).
+- [X] T096 [US6] `meyar personas approve <id>` and the persona kind in proposals (`ai/proposals.ts`, `ai/schema.ts`, `ai/suggest.ts`); `cli/personas.ts`, `cli/args.ts`, `cli/main.ts` (depends on T076, T095).
+- [X] T097 [US6] `meyar run --persona <id>`: the web conditions in `packages/checks/src/browser/session.ts` (viewport, language, colour scheme, and text size as the browser's default text size, set by the launch argument `--blink-settings=defaultFontSize=N` with the read-back and the label of FR-041; no zoom) and the argument in `cli/args.ts`; direction is verified by the existing rule, never set (depends on T093, T095).
 - [ ] T098 [US6] The Android verification in `packages/checks/src/android/device.ts` and the persona check before the first press in `run/android.ts`; the night-mode read as a read-only call through `android/adb.ts` and its allowlist; the report's environment gains the night-mode field (additive, Android only) (depends on T094, T095).
 - [ ] T099 [US6] The persona in the report header (`persona` field of `contracts/files.md` section 9, only when a persona was used) in `run/types.ts`, `report/html.ts`, `report/text.ts`; the dashboard's side-by-side view shows the persona of each run (depends on T097, T098, T068).
 - [ ] T100 [US6] `tests/e2e/android/persona.test.ts` (emulator, gated): the demo app on an emulator set to a different text size is refused before any press.
