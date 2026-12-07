@@ -137,9 +137,9 @@ function expectOnlyLoopback(requests: readonly string[], dashboard: RunningDashb
 beforeAll(() => {
   // The page script is compiled by the repository's own settings into a scratch folder, so this test does not need a build.
   const out = temp("meyar-dash-ui-");
-  execFileSync(path.join(ROOT, "node_modules", ".bin", "tsc"), ["-p", UI_CONFIG, "--outDir", out], {
-    stdio: "pipe",
-  });
+  // Node runs the compiler's own launcher: `.bin/tsc` is a shell script, which Windows cannot start without a shell.
+  const tsc = path.join(ROOT, "node_modules", "typescript", "lib", "tsc.js");
+  execFileSync(process.execPath, [tsc, "-p", UI_CONFIG, "--outDir", out], { stdio: "pipe" });
   appJs = fs.readFileSync(path.join(out, "app.js"), "utf8");
   // The shell and the style are the module's own exports, read the way the server reads them.
   return import("../../packages/checks/src/dashboard/page.js").then(async (page) => {

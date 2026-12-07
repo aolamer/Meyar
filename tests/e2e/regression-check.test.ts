@@ -294,9 +294,8 @@ describe("the regression check, end to end: a bug, a check, a note, and the demo
     ]);
     expect(accept.err).toBe("");
     expect(accept.code).toBe(0);
-    expect(accept.out).toContain(
-      `Added ${path.join("meyar-rules", "rules", `${RULE_ID}.yaml`)} as NOT approved.`,
-    );
+    // The command names the file with forward slashes on every platform (RULES_DIR is one constant), so does the test.
+    expect(accept.out).toContain(`Added meyar-rules/rules/${RULE_ID}.yaml as NOT approved.`);
     const text = fs.readFileSync(ruleFile(), "utf8");
     expect(text).toContain("bug_present: true");
     expect(text).not.toMatch(/^approved:/mu);
