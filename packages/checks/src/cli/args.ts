@@ -506,7 +506,7 @@ type ParsedValues = ReturnType<
 >["values"];
 
 /** The options each ai action takes; any other option given with it is refused. */
-const AI_OPTIONS = {
+export const AI_OPTIONS = {
   review: ["config", "dry-run", "max-images", "max-minutes", "dismissed"],
   dismiss: ["dismissed"],
   suggest: ["config", "dry-run", "max-minutes", "map", "scenarios", "pack"],

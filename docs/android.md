@@ -306,3 +306,16 @@ At the top of the HTML report, and in the terminal summary, an Android report st
 
 Each pass and fail has a screenshot with the element outlined. Two runs of the same platform are compared; an Android
 run is never compared with a web run.
+
+## The dashboard, the AI layer and personas
+
+- `meyar dashboard` reads an Android report folder as it reads a web one: the path record (`path.json`) gives the map
+  and the heat, and the plain screen pictures are shown on their cards. The emulator run that proves this has not been
+  run yet.
+- `meyar ai review <report-dir>` reads the pictures of an Android run the same way as a web run. See [the AI layer](ai.md).
+- A persona on Android is read, never set. Meyar compares the emulator's size, language, font scale and night mode with
+  the persona before it presses anything, and a difference stops the run and names it. A night mode of `auto` is
+  refused, because the theme then follows the hour. You set the emulator yourself, for example with
+  `adb shell cmd uimode night yes`, and run again.
+- Not built for Android yet: a regression check for cut-off text. There is no measurement of cut-off text on Android,
+  so no check for it can be written from the app yet. The device-side reader would supply one.

@@ -3,13 +3,22 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { AI_DEFAULTS, AI_KEYS, parseAiBlock } from "../src/ai/config.js";
+import {
+  MAX_FINDINGS_PER_PICTURE,
+  MAX_NOTE_CHARS,
+  MAX_NOTE_CHARS_NON_OTHER,
+} from "../src/ai/schema.js";
+import { CATEGORY_NAMES } from "../src/ai/text.js";
 import {
   messageAppNotInstalled,
   messageNoDevice,
   messageOnlyPhysical,
 } from "../src/android/device.js";
-import { HELP_TEXT, parseCommand } from "../src/cli/args.js";
+import { AI_OPTIONS, HELP_TEXT, parseCommand } from "../src/cli/args.js";
+import { createMcpHandlers } from "../src/mcp/tools.js";
 import { loadPack } from "../src/pack/load.js";
+import { SCREEN_PRESETS, TEXT_SIZE_PIXELS } from "../src/personas/screens.js";
 import { ANDROID_STEP_LIMIT_MS, DEFAULT_ANDROID_MAX_MINUTES } from "../src/run/android.js";
 import { AVAILABLE_VERBS, verbsUnavailableOn } from "../src/run/scenario.js";
 
@@ -22,6 +31,8 @@ const DOCS = [
   "CONTRIBUTING.ar.md",
   path.join("docs", "rule-guide.md"),
   path.join("docs", "android.md"),
+  path.join("docs", "ai.md"),
+  path.join("docs", "dashboard.md"),
   path.join("agents", "README.md"),
   path.join("examples", "README.md"),
 ];
@@ -35,12 +46,12 @@ function commandsIn(text: string): string[][] {
   for (const raw of text.split("\n")) {
     const line = raw.replace(/\s+#.*$/u, "");
     for (const match of line.matchAll(
-      /(?<![\w@-])meyar ((?:init|scenarios|run|inspect|map|pack|skill|mcp)\b[^`|\n]*)/gu,
+      /(?<![\w@-])meyar ((?:init|scenarios|run|inspect|map|pack|skill|mcp|ai|dashboard|proposals|rules|personas)\b[^`|\n]*)/gu,
     )) {
-      const words = (match[1] as string)
-        .split(/\s+/u)
-        .filter((word) => word !== "")
-        .map((word) => (word.startsWith("<") ? "x" : word));
+      // A double-quoted value is one word, so `--note "a b c"` is a option and its value.
+      const words = ((match[1] as string).match(/"[^"]*"|\S+/gu) ?? []).map((word) =>
+        word.startsWith("<") ? "x" : word,
+      );
       // Stop at prose: an optional part in brackets, a sentence's end, a dash introducing an aside.
       const end = words.findIndex((word) => /^[[(.,;:—–-]$|^\[/u.test(word) || word.endsWith("."));
       const command = (
@@ -78,6 +89,17 @@ describe("commands in the documents", () => {
   it("are found in the first place", () => {
     expect(commandsIn(read("README.md")).length).toBeGreaterThan(5);
     expect(commandsIn(read("CONTRIBUTING.md")).length).toBeGreaterThan(0);
+    // The layer's commands are read too, each of the five actions at least once.
+    const ai = commandsIn(read("docs", "ai.md")).filter((command) => command[0] === "ai");
+    for (const action of Object.keys(AI_OPTIONS)) {
+      expect(
+        ai.some((command) => command[1] === action),
+        action,
+      ).toBe(true);
+    }
+    expect(
+      commandsIn(read("docs", "dashboard.md")).some((command) => command[0] === "dashboard"),
+    ).toBe(true);
   });
 });
 
@@ -512,5 +534,182 @@ describe("the CI workflow", () => {
 
   it("keeps Unix line endings on every platform", () => {
     expect(read(".gitattributes")).toMatch(/^\* text=auto eol=lf$/mu);
+  });
+});
+
+/** A heading's section: from its line to the next heading of the same or a higher level (`##` or `###`). */
+function sectionOf(text: string, heading: string): string {
+  const start = text.indexOf(`\n${heading}\n`);
+  expect(start, `the heading ${heading}`).toBeGreaterThanOrEqual(0);
+  const level = heading.match(/^#+/u)?.[0].length ?? 2;
+  const rest = text.slice(start + heading.length + 2);
+  const next = rest.search(new RegExp(`\\n#{1,${level}} `, "u"));
+  return next === -1 ? rest : rest.slice(0, next);
+}
+
+/** The text with every run of white space as one space, so a phrase cut by a line break is still found. */
+const flat = (text: string): string => text.replace(/\s+/gu, " ");
+
+const NUMBER_WORDS: Readonly<Record<number, string>> = {
+  3: "three",
+  4: "four",
+  5: "five",
+  6: "six",
+  7: "seven",
+  8: "eight",
+  9: "nine",
+  10: "ten",
+  11: "eleven",
+  12: "twelve",
+};
+
+describe("docs/ai.md says what the code does", () => {
+  const ai = read("docs", "ai.md");
+
+  it("lists the keys of the ai block, and no other", () => {
+    const block = sectionOf(ai, "## The `ai` block");
+    const keys = [...block.matchAll(/^\|\s*`([a-z_]+)`\s*\|/gmu)].map((m) => m[1] as string);
+    expect(keys.sort()).toEqual([...AI_KEYS].sort());
+  });
+
+  it("gives the default and the range of each cap as the loader has them", () => {
+    const block = sectionOf(ai, "## The `ai` block");
+    const base = {
+      enabled: true,
+      interface: "chat",
+      model: "m",
+      where: "local",
+      base_url: "http://127.0.0.1:11434/v1",
+    };
+    expect(parseAiBlock(base, "en").ok).toBe(true);
+    const accepted = (key: string, value: number): boolean =>
+      parseAiBlock({ ...base, [key]: value }, "en").ok;
+    const caps = [
+      ["max_images", AI_DEFAULTS.maxImages],
+      ["max_minutes", AI_DEFAULTS.maxMinutes],
+      ["max_image_kb", AI_DEFAULTS.maxImageKb],
+    ] as const;
+    for (const [key, fallback] of caps) {
+      let low = Number.NaN;
+      let high = Number.NaN;
+      for (let value = 0; value <= 6000; value += 1) {
+        if (!accepted(key, value)) continue;
+        if (Number.isNaN(low)) low = value;
+        high = value;
+      }
+      const row = block.split("\n").find((line) => line.startsWith(`| \`${key}\``)) ?? "";
+      expect(row, key).toMatch(new RegExp(`\\|\\s*${fallback}\\s*\\|`, "u"));
+      expect(flat(row), key).toContain(`${low} to ${high}`);
+    }
+  });
+
+  it("names the categories as the findings file has them, with the words the report shows", () => {
+    const review = sectionOf(ai, "### `meyar ai review`");
+    const rows = [...review.matchAll(/^\|\s*`([a-z_]+)`\s*\|\s*([^|]+?)\s*\|/gmu)].map(
+      (m) => [m[1] as string, m[2] as string] as const,
+    );
+    expect(rows.map(([id]) => id).sort()).toEqual(Object.keys(CATEGORY_NAMES).sort());
+    for (const [id, shown] of rows) {
+      expect(shown, id).toBe(CATEGORY_NAMES[id as keyof typeof CATEGORY_NAMES].en);
+    }
+  });
+
+  it("gives the limits on what a model's answer may hold", () => {
+    const hostile = flat(sectionOf(ai, "## What stops a hostile model"));
+    expect(hostile).toContain(`it is cut at ${MAX_NOTE_CHARS} characters`);
+    expect(hostile).toContain(`(${MAX_NOTE_CHARS_NON_OTHER} for every category but "other")`);
+    expect(hostile).toContain(
+      `No more than ${NUMBER_WORDS[MAX_FINDINGS_PER_PICTURE] ?? "NUMBER"} findings are kept for one picture`,
+    );
+  });
+
+  for (const action of Object.keys(AI_OPTIONS) as (keyof typeof AI_OPTIONS)[]) {
+    it(`names the options of meyar ai ${action}, and no other`, () => {
+      const section = sectionOf(ai, `### \`meyar ai ${action}\``);
+      const named = new Set(section.match(/(?<![\w-])--[a-z][a-z-]*/gu));
+      expect([...named].sort()).toEqual(AI_OPTIONS[action].map((name) => `--${name}`).sort());
+    });
+  }
+
+  it("has an exit-code row for every ai command, with the columns 0, 2 and 3", () => {
+    const table = sectionOf(ai, "## Exit codes");
+    expect(table).toMatch(/^\|\s*Command\s*\|\s*0\s*\|\s*2\s*\|\s*3\s*\|$/mu);
+    for (const action of Object.keys(AI_OPTIONS)) {
+      expect(table, action).toMatch(new RegExp(`^\\|\\s*\`ai ${action}\`\\s*\\|`, "mu"));
+    }
+  });
+
+  it("gives the screens and the text sizes of a persona as the code has them", () => {
+    const text = flat(ai);
+    for (const [name, screen] of Object.entries(SCREEN_PRESETS)) {
+      expect(text, name).toContain(
+        `\`${name}\` (${screen.width} by ${screen.height} at ${screen.scale}x)`,
+      );
+    }
+    const sizes = TEXT_SIZE_PIXELS;
+    expect(text).toContain(
+      `${sizes.small}, ${sizes.normal}, ${sizes.large} or ${sizes.largest} pixels`,
+    );
+  });
+
+  it("states that naming a hosted model is the consent, here and in the README", () => {
+    expect(flat(ai)).toContain("Naming a hosted model in the block is your confirmation");
+    expect(flat(read("README.md"))).toContain("naming it is your confirmation");
+  });
+
+  it("names the two tools of the MCP server that touch the layer, and agents/README.md all of its tools", () => {
+    const handlers = createMcpHandlers({
+      projectDir: path.join(ROOT, "fixtures", "demo-store"),
+      version: "0.0.0",
+      run: async () => ({ code: 0, out: "", err: "" }),
+    });
+    const names = handlers.tools.map((tool) => tool.name);
+    const touching = names.filter((name) => /_ai_|proposals/u.test(name));
+    expect(touching.sort()).toEqual(["meyar_ai_status", "meyar_proposals_list"]);
+    for (const name of touching) expect(ai, name).toContain(`\`${name}\``);
+    const agents = read("agents", "README.md");
+    for (const name of names) expect(agents, name).toContain(`\`${name}\``);
+    expect(flat(agents)).toContain(`It has ${NUMBER_WORDS[names.length] ?? names.length} tools`);
+  });
+});
+
+describe("docs/dashboard.md and the README say what the dashboard does", () => {
+  const dashboard = read("docs", "dashboard.md");
+
+  function dashboardArgs(...extra: string[]): { port: number; forMinutes: number | null } | null {
+    const parsed = parseCommand(["dashboard", "reports", ...extra]);
+    return parsed.command === "dashboard" ? parsed.args : null;
+  }
+
+  it("gives the default port, the ranges of its two options and the address it prints", () => {
+    const fallback = dashboardArgs()?.port ?? 0;
+    expect(fallback).toBeGreaterThan(0);
+    const text = flat(dashboard);
+    expect(text).toContain(`The default is ${fallback}.`);
+    expect(text).toContain(`http://127.0.0.1:${fallback}/`);
+    expect(dashboardArgs("--port", "65535")?.port).toBe(65535);
+    expect(dashboardArgs("--port", "65536")).toBeNull();
+    expect(dashboardArgs("--port", "0")).toBeNull();
+    expect(text).toContain("from 1 to 65535");
+    expect(dashboardArgs("--for", "1440")?.forMinutes).toBe(1440);
+    expect(dashboardArgs("--for", "1441")).toBeNull();
+    expect(dashboardArgs("--for", "0")).toBeNull();
+    expect(text).toContain("above 0, at most 1440");
+  });
+
+  it("says the same in the README, and links both pages", () => {
+    const raw = read("README.md");
+    const readme = flat(raw);
+    expect(readme).toContain(`port ${dashboardArgs()?.port} by default`);
+    expect(readme).toContain("](docs/dashboard.md)");
+    expect(readme).toContain("](docs/ai.md)");
+    expect(raw).toMatch(/\n## The optional AI layer\n/u);
+    expect(raw).toMatch(/\n## The dashboard\n/u);
+  });
+
+  it("says it listens on this machine only and answers only GET and HEAD", () => {
+    const text = flat(dashboard);
+    expect(text).toContain("`127.0.0.1`");
+    expect(text).toContain("It accepts only `GET` and `HEAD`");
   });
 });

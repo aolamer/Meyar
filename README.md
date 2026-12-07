@@ -234,6 +234,21 @@ meyar run --platform android --report-dir reports/android    # the approved jour
 network traffic, so keeping the test build off production is yours), the test account, the map, the approval of
 journeys, the exit codes, the time cap (15 minutes by default) and what Meyar cannot read through adb.
 
+## The optional AI layer
+
+A model you choose can read the pictures of a run and point at what looks wrong: a cut-off line, an English label on
+an Arabic screen, a screen with no way forward. It is off until you name the model in `meyar.config.yaml` and run
+`meyar ai review`. Its findings are advisory and sit beside the five results, never in place of one, and nothing a
+model proposes is used until you accept and approve it. A hosted model receives your screenshots, and naming it is
+your confirmation. Read [`docs/ai.md`](docs/ai.md) before you turn it on.
+
+## The dashboard
+
+`meyar dashboard <report-dir>...` shows your reports in the browser: the screens a run reached as cards with their
+pictures, the checks that read each one, the path of the run, the presses as heat, and two runs side by side. It
+listens on this machine only, on port 4180 by default, and it is read-only. It never runs a journey, and it works with
+the network disconnected. Stop it with Ctrl+C. See [`docs/dashboard.md`](docs/dashboard.md).
+
 ## Contributing
 
 Rules, scenarios and country packs are the contributions that matter most, and they need no engine change.
@@ -244,9 +259,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) ([بالعربية](CONTRIBUTING.ar.md)) 
 ## Roadmap
 
 Built: Android app testing, first release (the eleven rules, an emulator only, digits-only typing; see
-[Android apps](#android-apps)). Not built yet: a device-side reader for cut-off Arabic text, which would let
-`arabic.clipped` apply to Android; iOS; `meyar run --static` (a run with no browser at all); the verbs `open_result`, `open_cart`,
-`set_quantity` and `switch_language`; a remote server for claude.ai connectors and ChatGPT (it needs an access
-design first, so that nobody can point it at a store they do not own); the research and monitor modes.
+[Android apps](#android-apps)); the optional AI layer and the dashboard (see [The optional AI layer](#the-optional-ai-layer)
+and [The dashboard](#the-dashboard)). Next: iOS, and a device-side reader for cut-off Arabic text on Android, which would
+let `arabic.clipped` apply to Android. Not built yet: those two; `meyar run --static` (a run with no browser at all); the
+verbs `open_result`, `open_cart`, `set_quantity` and `switch_language`; a remote server for claude.ai connectors and
+ChatGPT (it needs an access design first, so that nobody can point it at a store they do not own); the research and
+monitor modes.
 
 MIT licensed. Arabic wording in rules and reports wants a native reader's review before 1.0.

@@ -1,0 +1,239 @@
+# The optional AI layer
+
+The AI layer lets a model you choose read the pictures of a run and propose things for you to decide. It is optional.
+It is off until you turn it on.
+
+## What it is, and what it is not
+
+The AI layer is optional, and it is off until you name a model in the `ai` block of `meyar.config.yaml`, set `enabled: true`, and run one of the `meyar ai` commands. Every result is decided by code from measured values, and a model's opinion never changes, hides or replaces one of the five results: pass, fail, not applicable, could not test and map stale. The model proposes and you decide: its findings are shown as advisory, and what it proposes (journeys, checks and personas) is written to a file that you must accept and approve before a run uses it. A model never presses, pays or orders anything, because a proposed journey runs only after you accept and approve it, and no verb Meyar has pays or places an order. It never runs by itself: `meyar run` has no `ai` option, and only a command you type starts the layer.
+
+No model has been walked on a real project yet. Which models were tried is recorded in
+[`specs/004-ai-layer-dashboard/ledger.md`](../specs/004-ai-layer-dashboard/ledger.md) after those walks, and this page names none until then.
+
+## Privacy and cost
+
+A screenshot can hold your staging data: a test account, an unreleased price, a name typed into a form. The layer sends
+the pictures of a run (the evidence photos and the plain screen pictures), one picture per request.
+
+- Nothing is sent unless `enabled: true` is set in the block.
+- `where: local` keeps the pictures on this machine. The address must be this machine.
+- `where: hosted` sends them to a service. Naming a hosted model in the block is your confirmation that the screenshots go to that service. No other confirmation exists.
+- A picture taken after a contact detail was typed is never sent. The report lists it as `contact_typed`. A normal run takes each picture before the contact fields are filled, so this is rare.
+- `meyar ai suggest` and `meyar ai regress` send names the project already has: rule ids and titles, page names, element ids and types, approved journeys and persona ids. They send no contact details, no addresses, no page text and no key.
+- The cost of a hosted model is yours. Meyar does not estimate or print a price. `max_images` and `max_minutes` bound how much is sent in one run.
+- The report says which model saw what. `ai/disclosure.json` lists the model, where it runs, its host, and the name and sha256 of each picture sent. The advisory block of `report.html` names the model and says whether it is local.
+
+`meyar ai review <report-dir> --dry-run` lists the pictures that would be sent and the model, and sends nothing.
+
+## The `ai` block
+
+```yaml
+ai:
+  enabled: true
+  interface: chat # chat or messages
+  model: <the name the service gives the model>
+  where: local # local or hosted
+  base_url: <the address of the service>
+  key_env: MEYAR_AI_KEY # the NAME of an environment variable
+  max_images: 40
+  max_minutes: 10
+  max_image_kb: 1500
+  notes_in: en
+```
+
+| Key            | Required                                            | Default                                                                         | Accepted                                                                                                                                                              |
+| -------------- | --------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`      | to use the layer                                    | off                                                                             | `true`. Absent or `false` means off.                                                                                                                                  |
+| `interface`    | yes                                                 | none                                                                            | `chat` or `messages`                                                                                                                                                  |
+| `model`        | yes                                                 | none                                                                            | 1 to 100 characters, no control characters. The name the service gives the model.                                                                                     |
+| `where`        | yes                                                 | none                                                                            | `local` or `hosted`                                                                                                                                                   |
+| `base_url`     | for `chat`; for `messages` only when `where: local` | for `messages`, the vendor's own address                                        | `http` or `https`, with no user name, password, query or fragment. `local` accepts only this machine (`localhost`, any `127.x.x.x`, `[::1]`). `hosted` needs `https`. |
+| `key_env`      | with `where: hosted`                                | none                                                                            | the name of an environment variable, such as `MEYAR_AI_KEY`                                                                                                           |
+| `max_images`   | no                                                  | 40                                                                              | 1 to 500                                                                                                                                                              |
+| `max_minutes`  | no                                                  | 10                                                                              | 1 to 60                                                                                                                                                               |
+| `max_image_kb` | no                                                  | 1500                                                                            | 50 to 5000                                                                                                                                                            |
+| `notes_in`     | no                                                  | the first entry of `languages` in the config when it is `ar` or `en`, else `en` | `ar` or `en`                                                                                                                                                          |
+
+Any other key is refused, and so is any key whose name looks like a secret (`key`, `api_key`, `token`, `secret`,
+`password`, `authorization`, `bearer`; case, `-` and `_` do not count). The key itself never goes in the file. The
+block names the variable that holds it, and the key is read from that variable when a command makes its call. An empty
+or unset variable stops the command with exit 2 before anything is sent.
+
+The two interfaces:
+
+- `chat` sends a chat-completions request to `base_url` followed by `/chat/completions`. Most local runtimes and many hosted services accept it; the service's own documentation gives the address, and `base_url` includes `/v1` where that service uses it.
+- `messages` sends Anthropic's Messages API to `base_url` followed by `/v1/messages`. Without `base_url` it uses the vendor's own address.
+
+The vendor's page lists the current vision-capable model names: <https://platform.claude.com/docs/en/models/overview>.
+This page does not copy that list.
+
+## The commands
+
+Every command below is typed by you, from the project folder. The commands that call a model read `meyar.config.yaml`
+unless `--config` gives another file.
+
+### `meyar ai review`
+
+```bash
+meyar ai review meyar-report --dry-run    # lists the pictures and the model; sends nothing
+meyar ai review meyar-report              # reads the pictures and writes the findings
+```
+
+It reads the pictures the run saved and writes `ai/disclosure.json` and `ai/findings.json` in the report folder. Its
+output names the model, the pictures read and left, the findings per category, the answers that could not be used, the
+number dismissed, and the files written.
+
+Options: `--config <file>`, `--max-images <n>` (1 to 500), `--max-minutes <n>` (1 to 60), `--dismissed <file>`
+(default `meyar.dismissed.yaml`), `--dry-run`. A cap given by a flag replaces the one in the block for that run. A cap
+that is reached stops the reading early; the pictures not read are counted as left, with the reason "a cap was reached".
+
+Findings appear in two places. The advisory block of `report.html` shows them under the label "The AI layer was not
+used" when the layer is off, and as advisory findings with each picture when it ran. A report written before this
+layer has no block, so the findings go to `ai/findings.html` instead. The dashboard shows them under their own heading,
+"AI opinion (advisory, not a result)". A picture the model read and found nothing wrong with is shown as "the model
+reported nothing", which is not a check.
+
+| Category in `findings.json` | Shown as               | Means                                                                 |
+| --------------------------- | ---------------------- | --------------------------------------------------------------------- |
+| `cut_off_or_overlap`        | Cut off or overlapping | text cut at its box edge, or two things drawn over each other         |
+| `not_translated`            | Not translated         | a label in the wrong language on a screen                             |
+| `layout_breaks`             | Layout breaks          | the layout falls apart at a width                                     |
+| `confusing_wording`         | Confusing wording      | a message a shopper cannot act on                                     |
+| `dead_end`                  | Dead end               | a screen with no way forward or back                                  |
+| `other`                     | Other                  | anything else; a finding is never moved into it from another category |
+
+### `meyar ai dismiss`
+
+```bash
+meyar ai dismiss meyar-report f1
+```
+
+Dismisses a finding the team has seen. The id is the `id` in `ai/findings.json` (`f1`, `f2` and so on). The dismissal
+is written to `meyar.dismissed.yaml` (or the file given by `--dismissed`) by picture and category, not by id. The
+finding then leaves the report and is counted as "dismissed by the team". The picture is still read on the next
+review, so a new problem on the same picture is still found.
+
+### `meyar ai suggest`
+
+```bash
+meyar ai suggest --dry-run    # lists the names that would be sent
+meyar ai suggest              # writes proposals of journeys and personas
+```
+
+Reads the project's own names (see privacy above) and writes its proposals into `meyar-proposals/`, one file each,
+and `meyar-proposals/analysis.json`. Each proposal is unapproved. You look at it with `meyar proposals show <id>`,
+copy it into its live file with `meyar proposals accept <id>`, and then approve it: `meyar scenarios approve <id>` for a
+journey, `meyar personas approve <id>` for a persona. Options: `--config`, `--map`, `--scenarios`, `--pack`,
+`--max-minutes`, `--dry-run`.
+
+### `meyar ai regress`
+
+```bash
+meyar ai regress meyar-report f1                                   # a bug a finding shows
+meyar ai regress meyar-report --note "the fee is cut off" --picture screen-2.png   # a bug you name
+```
+
+Asks for one check for one bug, and writes its proposal into `meyar-proposals/`. Options: `--config`, `--map`,
+`--scenarios`, `--pack`, `--max-minutes`, `--dry-run`, `--note <text>` and `--picture <file>`. The bug is a finding of the report
+(its id), or your own words (`--note`, 1 to 240 characters, with `--picture` naming the report's picture it shows,
+as a plain file name under `evidence/`). A check is a rule in `meyar-rules/rules/regress.<id>.yaml`, and it carries a
+`regression` note with `bug_present: true`. Accept it with `meyar proposals accept <id>`, then approve it with
+`meyar rules approve regress.<id>`. Until it is approved, a run stops before it touches the store and names the file.
+
+A bug that no existing measurement can see is answered "Not coverable by code yet. Missing: ...", with the measurement
+it would need. No file is written in that case. When a check built from a regression note passes while `bug_present`
+is `true`, the report says it "does not catch the bug it was written for". Changing `bug_present` does not need a new
+approval.
+
+### `meyar ai measure`
+
+```bash
+meyar ai measure --dry-run    # lists the cases and the pictures; sends nothing
+meyar ai measure              # runs the model over the cases and prints the counts
+```
+
+Runs the layer over a folder of labelled cases and counts, per category, the problems planted in the case and whether
+the model caught them, missed them, or flagged a problem that was not planted. It reads the cases folder
+(`fixtures/ai/cases` by default, or `--cases <folder>`) and the settings file, and writes nothing. Options: `--config`,
+`--cases <folder>`, `--max-minutes`, `--dry-run`. It is never a gate:
+a finished measure exits 0 whatever the counts. Its counts describe that model on that day, on those cases; they are
+not a guarantee for any other screen.
+
+### Approvals: `meyar scenarios approve`, `meyar personas approve`, `meyar rules approve`
+
+Each approval shows what it approves and asks `yes/no`. Only `yes`, `y` or `نعم` approves. An approval is stamped with
+the day and a hash of the item's content, so an item changed after approval is refused until it is approved again.
+`--yes` approves without asking: for personas and rules, the named items; for journeys, every new or unapproved
+journey. `meyar scenarios approve` also takes `--from <file>` for a proposal file. Approval is the only way a model's
+proposal becomes part of a run.
+
+### Personas: `meyar.personas.yaml` and the `--persona` option
+
+A persona sets the screen, the language, the text size and the dark mode a run uses. It is written in
+`meyar.personas.yaml`, and proposed personas go there unapproved:
+
+```yaml
+version: 1
+personas:
+  - id: small-phone-ar-largest
+    title: Small phone, Arabic, largest text, dark mode
+    screen: phone-small
+    language: ar
+    text_size: largest
+    dark_mode: true
+```
+
+`screen` is `phone-small` (360 by 640 at 2x), `phone` (360 by 800 at 3x), `tablet` (800 by 1280 at 2x), or an explicit
+`width`, `height` and `scale`. `language` is `ar` or `en`. `text_size` is `small`, `normal`, `large` or `largest`.
+
+Approve it with `meyar personas approve <id>`, then run with `meyar run <store-url> --persona <id>`. A run refuses a persona that is
+missing, not approved, or changed since its approval, and says that no journey was started.
+
+- On the web, the browser's screen, language and dark mode are set, and the default text size of the browser is set to
+  14, 16, 18 or 21 pixels for `small`, `normal`, `large` and `largest`. Meyar reads the size back from the browser and
+  states it in the report. Text with a fixed pixel size does not follow it.
+- On Android, Meyar reads the emulator's size, language, font scale and dark mode, and never changes them. A difference
+  stops the run before any press, and the message names each condition that differs. A dark mode of `auto` is refused,
+  because the theme then follows the hour. Set the emulator yourself, for example `adb shell cmd uimode night yes`, and
+  run again.
+
+## What stops a hostile model
+
+A model can answer anything. The layer is built so that a bad answer changes nothing that matters. Each answer is
+read as JSON of one shape, and anything else is dropped and counted. A category outside the list drops that finding
+only. A note is cleaned: control characters and direction-override characters are removed, whitespace is folded, and
+it is cut at 240 characters (120 for every category but "other"); markup is never interpreted. No more than five
+findings are kept for one picture. A region that is not inside the picture is dropped, and its finding is kept. No model
+text reaches a result, a rule or a file outside the proposals folder without your approval, and no model text reaches
+a file name, a path, a command or a URL. The routine suite runs ten attacks against the review, and after each one it
+checks that the report, the exit status, the project files and the store's counters equal those of the run without the
+layer.
+
+## Coding agents
+
+The MCP server (`meyar mcp`, see [agents/README.md](../agents/README.md)) offers a coding agent no way to start the
+layer. Two of its tools touch the layer, and both only read and take no input. `meyar_ai_status` says whether the layer
+is on and what the last review of `meyar-report` found: the count per category, the number dismissed, the model's name and
+the number of pictures it was sent. `meyar_proposals_list` lists the proposals by id, kind and state, and the map entries
+each one needs. Neither returns a note, a reason, a step, a picture, an address or a key. An agent that wants a review run
+says so in words, and you run it.
+
+## What the proof shows, and what it does not
+
+The routine proof shows that the layer is safe: the hostile answers change no result, no file and no counter, a run
+with the block enabled makes no request to a model, and the key's value is in no request but the model's own call. It
+does not show that any model finds bugs. `meyar ai measure` is how you see what your model does on the demo's cases, and its
+counts describe that model on that day. The owner's walks with a real model are recorded in the ledger of the spec.
+
+## Exit codes
+
+| Command      | 0                                                                        | 2                                                                                                                                                  | 3                                                                       |
+| ------------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `ai review`  | finished, including "the model reported nothing" and "a cap was reached" | the layer is off, the settings are invalid, the key variable is empty, the folder is not a report, or the report has no picture the layer can read | pictures were sent and none of the answers could be used                |
+| `ai dismiss` | dismissed, or already dismissed                                          | the report has no findings file, no finding has that id, or the dismissals file is not valid                                                       | not used                                                                |
+| `ai suggest` | finished                                                                 | the layer is off, the settings are invalid, the key variable is empty, or the map has no page                                                      | the model's answer could not be used (`analysis.json` is still written) |
+| `ai regress` | finished, including "not coverable by code yet"                          | as `ai suggest`, or the bug cannot be found in the report                                                                                          | the model's answer could not be used                                    |
+| `ai measure` | finished, whatever the counts                                            | the layer is off, the settings are invalid, or the cases folder has no valid case                                                                  | not used                                                                |
+
+A `--dry-run` that lists what would be sent exits 0 when the layer is on. The terminal prints counts, names and the fixed
+sentences of the commands, and no text a model wrote.

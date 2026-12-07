@@ -8,7 +8,8 @@ export type AiConfigResult =
 
 export const AI_DEFAULTS = { maxImages: 40, maxMinutes: 10, maxImageKb: 1500 } as const;
 
-const KNOWN_KEYS = new Set([
+/** The keys of the `ai` block; any other key is refused. The documents list exactly these (tests/docs.test.ts). */
+export const AI_KEYS = [
   "enabled",
   "interface",
   "model",
@@ -19,7 +20,8 @@ const KNOWN_KEYS = new Set([
   "max_minutes",
   "max_image_kb",
   "notes_in",
-]);
+] as const;
+const KNOWN_KEYS: ReadonlySet<string> = new Set<string>(AI_KEYS);
 
 /** Names that would hold a key. They are compared without case, `-` or `_`, so `api-key` is `API_KEY`. */
 const SECRET_NAMES = new Set([

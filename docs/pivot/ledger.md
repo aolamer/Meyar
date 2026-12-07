@@ -415,3 +415,30 @@ Not verified by anyone: a run on a real store, a run on a Windows machine, and t
 
 What is next: the emulator proof and its full run (spec tasks T088 and T100); a device-side reader for cut-off Arabic
 text, which would let `arabic.clipped` apply to Android; iOS, as a later spec.
+
+## AI layer and dashboard (2026-12-07)
+
+Spec 004, built on the branch `004-ai-layer-dashboard`. Not landed: nothing merged into `main`, nothing deployed.
+
+Built, in plain words:
+
+- **The optional AI layer.** Off until the developer names a model in the `ai` block and runs a command. A model reads
+  the run's pictures (`meyar ai review`), proposes journeys, checks and personas for approval (`meyar ai suggest`,
+  `meyar ai regress`), and is counted on labelled cases (`meyar ai measure`). Every result stays decided by code. A
+  model's answer is cleaned and capped before anything uses it, and no model text reaches a result.
+- **The path record and the plain screen pictures** that a run with `--report-dir` now writes, which the layer and the
+  dashboard read.
+- **The dashboard** (`meyar dashboard`): read-only, on loopback only, with the map of screens, the heat of presses, the
+  side-by-side view and the advisory findings under their own heading.
+- **Personas.** On the web the browser's default text size is set and read back; on Android the persona is read and
+  compared with the emulator, and never set.
+
+Decided by the owner (`specs/004-ai-layer-dashboard/ledger.md`): naming a hosted model in the block is the consent to
+send it screenshots; the constitution is amended to 4.0.0 (Principle II now allows pictures to go to a model the developer
+names); the web text size is the browser's own setting, not a zoom; project rules live in `meyar-rules/`, approved like
+journeys.
+
+Not verified: no real model has been walked on a project yet (T119, T120), and the emulator proof of the Android
+additions has not run (T049, T059, T070, T090, T100). The Arabic strings of the layer and the dashboard are drafts for the
+owner's review (T123). What is next: the full gate, the merge into the branch and the owner's confirmation before `main`
+(T114 to T118). No deploy and no release are planned in this spec.
