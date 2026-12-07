@@ -108,6 +108,32 @@ one-gate rule. Tasks are in `tasks.md`.
   dropping the check for an encoded slash, fails nothing, because the later checks (decoded backslash, the picture-name rule, the
   404 for an unknown route) already refuse the same requests; it stays as a second layer.
 
+### User Story 4 (journey proposals), decisions made while building
+
+- `run/scenario.ts` gained `parseScenarios(file, text, platform)`; `loadScenarios` reads the file and calls it. The same code that
+  will run a proposed journey is the code that checks it, with no copy of its rules in `src/ai`. The boundary test now lets `src/ai`
+  (and only `src/ai`) import the VALUES of `run/scenario.js`, and no other `run/` file: that file parses and hashes, and drives no
+  browser, device or step.
+- The analysis sends only the items of `ProjectView` (profile without contact and addresses, rule ids and titles, page names,
+  element ids with page and type, approved journeys' steps, persona ids, the verb list). The map's slots (name to path) are read by
+  code to fill an `open` step and are never sent: a draft names a slot, code writes the path. A test builds a view whose slots and
+  profile hold marker strings and checks that none reaches the request.
+- A draft is read for `id`, `reason` and `steps` only. No verb that pays, orders or logs in exists to be named; a search term with a
+  run of four digits or a password word is refused; an `open` step whose target is not a slot name is refused, so no draft types an
+  address. `needs_map_entry` is computed by code. `acceptProposal` checks the payload again, because a proposal file can be edited
+  by hand: an address that leaves the store, a card number in a search and an `approved` key are all refused or dropped there.
+- Accepting a proposal appends a journey to the scenarios file with NO `approved` key, with the `yaml` Document API so every
+  comment and every other journey stays byte for byte; approval is still `meyar scenarios approve <id>` and nothing else.
+- **Where the disclosure of an analysis goes.** The contract says "the disclosure of the call" and an analysis has no report folder.
+  Decision: `meyar-proposals/analysis.json`, written by every call that is not a dry run (success or failure), holding the model,
+  where it runs, the counts of what was sent (rules, pages, elements, journeys, personas), the bytes, how many proposals were
+  written and how many dropped for each reason, and the sha256 of the instructions; never the text, a key, a reason or an answer.
+  `--dry-run` writes nothing and prints what would be sent and `Nothing was sent.`
+- **Deferred: `ai suggest --with-pictures <report-dir>`.** The contract lists it; it needs the review pipeline's picture handling
+  applied to a call that builds proposals, and the proposal's `from.pictures` to name them. The command refuses it as an unknown
+  option for now, and `from.pictures` is written empty. It is not needed for any story's independent test. Revisit with US5, whose
+  `ai regress` is the command that really does send one picture.
+
 ## Exceptions to the one-gate rule
 
 None.
