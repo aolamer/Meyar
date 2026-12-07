@@ -194,7 +194,7 @@ US6 is 6; US7 is 9.
 |---|---|---|---|
 | 1 | FR-004, FR-067, Story 1 | The pictures the layer reads and the dashboard shows are the plain screen pictures a run now saves, as well as the element photos; saving them is the one addition to every run | the element photos exist only for elements a rule reads, with an outline; a dead end or an unread screen has none (research 2) |
 | 2 | FR-040, FR-041 | Text direction is not a persona condition; it follows the language and is verified by the existing direction rule | it cannot be set in either surface (research 8) |
-| 3 | FR-041, Story 6 | Web text size is approximated by a page zoom (0.85, 1.0, 1.15, 1.3), read back from the page and labelled "approximated by zoom"; a condition that cannot be set and read back is still refused | no documented switch in the browser library (research 8); the owner chose zoom over refusing |
+| 3 | FR-041, Story 6 | Web text size is the browser's default text size set at launch (14, 16, 18, 21 px), read back from the page, and the report says fixed-pixel text does not follow it; a condition that cannot be set and read back is still refused | the owner chose zoom unless a real setting worked; the spike found one (research 8) |
 | 4 | FR-051, Assumptions | A project can hold its own rules in `meyar-rules/`, loaded beside the pack | a run loads one pack and the bundled one cannot be extended (research 7) |
 | 5 | FR-030 | What an analysis sends: element ids, element types and page names, not "names and descriptions" | the labels a map finds an element by are text from the store (research 7; Principle II) |
 
@@ -202,8 +202,8 @@ US6 is 6; US7 is 9.
 
 1. **The amendment** (research 12): **MAJOR 4.0.0.** The wording still needs the owner's approval, and nothing merges before.
 2. **The `meyar-rules/` overlay** (change 4): **accepted.** The check half of User Story 5 stays.
-3. **Web text size** (change 3): **approximated by whole-page zoom** with Android's factors, read back and labelled; the real
-   browser setting replaces it if the spike shows it works.
+3. **Web text size** (change 3): the owner chose whole-page zoom unless a real setting worked; **the spike showed one does**
+   (a launch argument, research 8), so the web run sets the browser's default text size and the zoom is not used.
 4. **The five spec changes**: **approved** and applied to `spec.md` (change 3 as in item 3).
 5. **Which models the documentation names as tried** (U6): none yet; the owner walks a local model first, then a hosted
    one (T119, T120), and the documentation names only those.

@@ -88,8 +88,9 @@ Facts that shape the design:
 - **Sampling parameters** are rejected on the current messages version (A2), so none is sent on either interface.
 - **Errors.** 429 and 529/503 are retryable with `retry-after`; a spend-limit 429 has no `retry-after` and must not be
   retried (A5, A6, O3).
-- **Local runtimes** need a multimodal model to read images and a key is ignored or absent (L1, L3, L4). One page gave two
-  different default ports for llama.cpp (9931 and 8080), so the documentation Meyar ships names no port for it.
+- **Local runtimes** need a multimodal model to read images and a key is ignored or absent (L1, L3, L4). The first read of
+  one page gave two different default ports for llama.cpp (9931 and 8080); the re-read of 2026-12-07 found only 9931. Either
+  way the documentation Meyar ships names no port for it and points to the server's own page.
 
 **Decision.** Two adapters, one `ModelClient` interface, one picture per call, a plain schema in both, the schema also in the
 system text, and validation in code in every case (contract section 3). The constitution's "date checked" is this section's
@@ -174,13 +175,16 @@ P3 and can be cut without touching the others.
 
 **Decision.** A persona is checked, not trusted:
 - **Web**: Meyar sets the viewport, the language (the `Accept-Language` header and the browser's locale) and the colour
-  scheme, and records `applied`. Text size is the one condition with no documented switch in the browser library. The owner
-  decided (2026-12-07) that the web run approximates it with a whole-page zoom (small 0.85, normal 1.0, large 1.15, largest
-  1.3, the factors Android uses), reads the zoom back from the page, and records `text_size_zoom` in `applied` and the
-  words "approximated by zoom" in the report. A zoom also scales images and fixed boxes, so a layout finding under it is
-  not the same as under a real text-size setting, and the report says so. The first build task still tries a pre-seeded
-  browser preference for the default font size; if it works and is verified by the computed size of the body text, it
-  replaces the zoom.
+  scheme, and records `applied`. Text size has no documented switch in the browser library, so the owner decided (2026-12-07) on a
+  whole-page zoom (Android's factors) **unless a real setting worked**. The spike T008 (run by a helper and re-checked by
+  the orchestrator on 2026-12-07) found that one does: a Chromium launch argument, `--blink-settings=defaultFontSize=N`,
+  sets the default text size of the whole browser. Measured by `getComputedStyle`: with N = 14, 18 and 21, text sized in
+  `rem` or `medium` is 14, 18 and 21 px, and text with a fixed `16px` stays 16 px, which is how a real browser setting
+  behaves. Two other tries did not work: a pre-seeded `Preferences` file (the value stays in the file and is not applied)
+  and the DevTools method `Page.setFontSizes` (accepted and without effect). N must be a whole number, so the factors of
+  Android are rounded: small 14, normal 16, large 18, largest 21. The run sets it at launch, reads it back with a probe
+  element sized `medium`, records `text_size` in `applied`, and states the pixels and that fixed-pixel text does not
+  follow it. Only headless was tried; the demo-store proof (T093) is the check that it holds in the run's own browser.
 - **Android**: Meyar reads the emulator's size, language, font scale and, new, the night mode (a read-only
   `cmd uimode night` through the sink, added to the allowlist as a read), compares them with the persona, and stops before
   pressing anything when one differs, naming it (FR-041). The sink exposes no setter and none is added.
@@ -249,7 +253,7 @@ merges (spec FR-070).
 |---|---|---|---|
 | U1 | Does any existing photo show a typed contact value? | read each `afterPage` call path with a fake that holds a value | fix the order or set `contactTyped`; the layer is guarded either way |
 | U2 | Can both surfaces give a press point without changing a press? | add the method with a test on the fake device and the demo store | record `x` and `y` as null and the dashboard shows no heat for that run |
-| U3 | Can the web run set the default text size and verify it? | try the browser preference, measure the computed size | the zoom approximation stays and is labelled |
+| U3 | Can the web run set the default text size and verify it? | try the browser preference, measure the computed size | **Answered 2026-12-07: yes**, by the launch argument `--blink-settings=defaultFontSize=N`; the zoom is not used |
 | U4 | Is `cmd uimode night` readable through the sink on API 36? | record it on the emulator job as the other readings are | an Android persona with `dark_mode` is refused ("cannot verify") |
 | U5 | Is each vendor fact marked "confirm" still true? | re-read the page and record the date | change the adapter, not the contract |
 | U6 | Does the real model client work against one local and one hosted model? | by hand, once, recorded in the ledger; not a gate | documentation says which was tried |

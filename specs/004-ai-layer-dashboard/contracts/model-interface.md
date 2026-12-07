@@ -42,10 +42,10 @@ type AskResult =
 | Item | Value | Source | Confirm |
 |---|---|---|---|
 | Request | `POST {base_url or https://api.anthropic.com}/v1/messages` | A1 | yes |
-| Headers | `x-api-key`, `anthropic-version`, `content-type: application/json` | A1, A7 | yes: the version value is `2026-10-21` as of A2; it is a constant in one file |
+| Headers | `Authorization: Bearer <key>`, `anthropic-version`, `content-type: application/json`. `x-api-key` is named by the page as a "legacy fallback" and is **not sent** | A1, A7 | re-read on 2026-12-07 (twice, once by an independent reader): the version is `2026-10-21`, a constant in one file |
 | System | top-level `system` string | A11 | |
 | Picture | `{"type":"image","source":{"type":"base64","media_type":"image/png"\|"image/jpeg","data":"…"}}` before the text block | A3, A11 | |
-| JSON | `output_config: { format: { type: "json_schema", schema } }`; the answer is in the text block | A4 | yes: a forced `tool_choice` is a 400 on current top models (A7), so it is not used |
+| JSON | `output_config: { format: { type: "json_schema", schema } }`; the answer is in the text block | A4 | held on 2026-12-07. A forced `tool_choice` is a 400 on several current models (Fable 5.2, Opus 5.5, Sonnet 5.5 and others; not on Opus 5 or Haiku 5.5), so it is not used |
 | Not sent | `temperature`, `top_p`, `top_k` (a 400 on this version) | A2 | |
 | Limits used | 10 MB per image (base64), 128 MB per request; Meyar's own `max_image_kb` is far below | A3, A1 | |
 | Errors | 429 `rate_limit_error`, 529 `overloaded_error`, 413, 500, 504; body `{type:"error", error:{type, message}}` | A5 | |
@@ -61,15 +61,15 @@ names (A8), and the layer's documentation points to that page and does not copy 
 |---|---|---|---|
 | Request | `POST {base_url}/chat/completions`; `base_url` includes `/v1` where the service uses it | O1, L1 | |
 | Header | `Authorization: Bearer <key>` when a key variable is named; none otherwise | O4, L1 | |
-| System | a first message with role `system` | O1 | |
-| Picture | a user content part `{"type":"image_url","image_url":{"url":"data:<mime>;base64,<data>"}}`; no `detail` is sent | O2, L3 | yes: Ollama's own example passes a bare string (L1): the first try is the object form, and a 400 on it retries once with the bare string |
+| System | a first message with role `system` (the page recommends `developer` for the newest hosted models; `system` is what local runtimes expect and is still accepted) | O1 | |
+| Picture | a user content part `{"type":"image_url","image_url":{"url":"data:<mime>;base64,<data>"}}`; no `detail` is sent | O2, L3 | the object form is a design choice, not a page quote: the vendor pages show the data-URI string, and Ollama's own example passes a bare string (L1). The first try is the object form, and a 400 on it retries once with the bare string |
 | JSON, first try | `response_format: { type: "json_schema", json_schema: { name: "meyar", strict: true, schema } }` | O1, L3 | |
 | JSON, fallback | on a 400 that names `response_format`: `{ type: "json_object" }`; on a second 400: no `response_format`. The schema is in the system text in every case. | L1, L2 | |
-| Output limit | `max_completion_tokens` for `where: hosted`, `max_tokens` for `where: local` | O1, L1 | yes |
+| Output limit | `max_completion_tokens` for `where: hosted` (held on 2026-12-07: `max_tokens` is deprecated there), `max_tokens` for `where: local` | O1, L1 | local field names were not on the pages read; the fallback is to omit the limit on a 400 that names it |
 | Not sent | `temperature`, `top_p` | A2 (kept the same on both) | |
 | Answer | `choices[0].message.content` (string); `message.refusal` or `finish_reason: "length"` is not used | O1 | |
 | Errors | 429 (retry when a `Retry-After` is present, never for quota or billing text), 503 | O3 | |
-| Local | Ollama `http://localhost:11434/v1/` (a key is required but ignored: a dummy is sent); llama.cpp needs a multimodal projector and its default port must be read from the running server | L1, L3, L4 | yes: the agent found 9931 in one table and 8080 in the examples, so the layer's documentation gives no port for llama.cpp |
+| Local | Ollama `http://localhost:11434/v1/` (a key is required but ignored: a dummy is sent); llama.cpp needs a multimodal projector (not stated on the pages read: unverified) | L1, L3, L4 | the llama.cpp server README read on 2026-12-07 gives `--port` default 9931; an earlier read had also seen 8080, which this read did not find. The layer's documentation names no port for it and points to the server's own page |
 
 Whatever the adapter, **the answer is never trusted for its shape**: it is parsed as JSON and validated by the checks of
 section 5. A model that cannot produce the shape gives `unreadable` for that call, which is counted.

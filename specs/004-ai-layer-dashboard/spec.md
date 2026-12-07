@@ -74,10 +74,10 @@ anything.** Code decides, as before.
   project with the code. It names the screenshot, the category and the date, and hides nothing else (FR-017).
 - Q: May a project hold its own rules next to the bundled pack, so a bug can become a check? → A: Yes. A
   `meyar-rules/` folder is loaded after the pack's rules; they are approved like journeys (FR-051, FR-054).
-- Q: What does a web run do with a persona's text size, which has no real browser setting? → A: It approximates it
-  with a page zoom (small 0.85, normal 1.0, large 1.15, largest 1.3, the factors Android uses), reads the result back,
-  and the report says the size was approximated by zoom. If a real browser setting is later shown to work, it replaces
-  the zoom (FR-041).
+- Q: What does a web run do with a persona's text size? → A: The owner first chose a page zoom, to be replaced if a real
+  browser setting worked. The spike (T008, verified twice on 2026-12-07) showed one does: the browser's default text size
+  set at launch (small 14, normal 16, large 18, largest 21 pixels, Android's factors rounded to whole pixels). The web run
+  sets it and reads it back, and a zoom is not used (FR-041).
 - Q: Which models does the first walk use? → A: A local model first, then a hosted one; the documentation names only
   models the owner actually tried.
 
@@ -243,7 +243,7 @@ run it on the buggy and on the clean demo five times each.
 
 A developer approves a persona: a named set of test conditions, such as "small phone, Arabic, largest text size, dark
 mode" or "tablet, English, normal text size". Runs on the web then set those conditions in Meyar's own browser (text size
-is approximated there by a page zoom, and the report says so). A run on
+is set there as the browser's default text size, which text with a fixed pixel size does not follow, and the report says so). A run on
 an Android emulator checks that the emulator is already set to them, as Meyar changes nothing on the emulator, and says
 which condition differs when it is not. Each report states the persona it was tested under, and the dashboard shows
 the reports of two personas side by side.
@@ -263,8 +263,8 @@ demo app on an emulator that is set differently and read the refusal.
 3. **Given** two reports under two personas, **When** the dashboard shows them, **Then** their results are shown
    side by side and are never merged into one.
 4. **Given** a persona with a text size other than normal and a web run, **When** the run starts, **Then** the page
-   is zoomed by that size's factor, the factor is read back from the page, and the report says the text size was
-   approximated by zoom and not applied as a setting.
+   starts with the browser's default text size set to that size's pixels (14, 16, 18 or 21), the size is read back from
+   the page, and the report states the pixels and that text with a fixed pixel size does not follow it.
 
 ---
 
@@ -427,9 +427,10 @@ counts.
   rule. A persona MUST be stored with the project, be approved by the developer, and be refused again if changed after
   approval.
 - **FR-041**: A web run under a persona MUST set its conditions in Meyar's own browser and read each back from the
-  page. Screen size, language and dark mode are set as they are. Text size has no real browser setting, so the web run
-  MUST approximate it with a page zoom (small 0.85, normal 1.0, large 1.15, largest 1.3) and the report MUST say it was
-  approximated by zoom, never that the setting was applied. A condition that cannot be set and read back MUST be
+  page. Screen size, language and dark mode are set as they are. Text size is set as the browser's default text size
+  (small 14, normal 16, large 18, largest 21 pixels, Android's factors rounded to whole pixels), MUST be read back from
+  the page, and the report MUST state the pixels and that text with a fixed pixel size does not follow it. A page zoom
+  MUST NOT be used to stand in for it. A condition that cannot be set and read back MUST be
   refused. An Android run under a persona MUST read the emulator's actual conditions, MUST NOT change them, and MUST stop before pressing anything if they differ,
   naming the condition.
 - **FR-042**: A report MUST state the persona it was tested under, as it states the profile. Results under different
@@ -547,8 +548,7 @@ counts.
 - The dashboard is a view for the developer on their own machine; sharing it with others (a hosted dashboard, an export
   of it) is not in this spec.
 - On Android, Meyar keeps its rule of changing nothing on the emulator (003): a persona is a condition the developer
-  prepares and Meyar verifies. On the web Meyar owns the browser and may set the conditions, except text size, which has no real browser setting and
-  is approximated by a page zoom.
+  prepares and Meyar verifies. On the web Meyar owns the browser and may set the conditions, text size included (the browser's default text size, set at launch).
 - Model quality is the developer's to judge; User Story 7 gives them a way to see it on the demo.
 - A recorded answer set stands in for a model in the routine suite so that it is deterministic, free and runs offline.
 - Official documentation of any model vendor's interface is read and dated when the plan is made, as the

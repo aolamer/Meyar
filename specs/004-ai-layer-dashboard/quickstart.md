@@ -92,8 +92,8 @@ With a bug no measurement can see, the command prints "not coverable by code yet
 npx meyar run --persona small-phone-ar-largest --url http://127.0.0.1:4100 --report-dir out/persona
 ```
 
-Expected: the report header states the persona and what was applied (a text size other than normal is stated as
-approximated by a page zoom, with the factor); on Android, an emulator set to a different text size
+Expected: the report header states the persona and what was applied (a text size is stated as the browser's default text
+size in pixels, and that fixed-pixel text does not follow it); on Android, an emulator set to a different text size
 stops the run before any press and names the condition.
 
 ## 9. Android (the emulator job)

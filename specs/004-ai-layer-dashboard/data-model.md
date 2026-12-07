@@ -95,8 +95,8 @@ A proposal never skips a state and nothing the model writes can set a stamp.
 An entry of `meyar.personas.yaml`: `id`, `title`, `screen` (a named preset such as `phone-small`, `phone`, `tablet`,
 or `width` and `height` and `scale`), `language` (`ar` or `en`), `text_size` (`small`, `normal`, `large`,
 `largest`), `dark_mode` (boolean), and `approved` (`on`, `hash`). The text direction is not a field: it follows the
-language and is verified from the screen, not set. On the web the text size is approximated by a page zoom and the
-report says so; on Android it is read and compared.
+language and is verified from the screen, not set. On the web the text size is set as the browser's default text size
+(small 14, normal 16, large 18, largest 21 pixels) and read back, and the report says text with a fixed pixel size does not follow it; on Android it is read and compared.
 
 Status is `approved`, `unapproved` or `changed`, computed as for a journey. A run under a persona records
 `persona` (`id`, the conditions it applied or verified) in the report header.

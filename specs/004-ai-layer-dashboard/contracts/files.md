@@ -169,8 +169,8 @@ the store or the app, naming the file, as an invalid file does today.
 
 ## 9. What a run under a persona adds to `report.json`
 
-`persona: { id, screen, language, textSize, darkMode, applied: ["viewport","language","dark_mode","text_size_zoom"], verified: [...] }`.
-`text_size_zoom` appears only when the text size is not `normal` on the web, and the report states that the size was
-approximated by a page zoom (small 0.85, large 1.15, largest 1.3). On Android the text size is verified, never applied.
+`persona: { id, screen, language, textSize, darkMode, applied: ["viewport","language","dark_mode","text_size"], verified: [...] }`.
+`text_size` appears on the web when the persona names a text size, and the report states the browser's default text size in pixels
+(small 14, normal 16, large 18, largest 21) and that text with a fixed pixel size does not follow it. On Android the text size is verified, never applied.
 A report without a persona has no such field and is byte-identical to today's apart from what this spec adds to every
 run (nothing in `report.json`; `path.json` and the advisory block only).
