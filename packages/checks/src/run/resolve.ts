@@ -1,4 +1,5 @@
 import { parseAmount } from "../checks/amounts.js";
+import { debugLog } from "../debug.js";
 import { isAbsent, type MapElement } from "../map/schema.js";
 import { type Measure, orderOf } from "../measure.js";
 import type { ElementDefinition } from "../pack/schema.js";
@@ -131,10 +132,14 @@ export async function resolveElement(
     const facts = await surface.facts(handle);
     if (facts === null) return { state: "stale", why: "element_not_found" };
     if (definition.roles !== undefined && !definition.roles.includes(facts.role)) {
+      debugLog(`guard: the role ${facts.role} is not one of ${definition.roles.join(",")}`);
       return { state: "stale", why: "guard_failed" };
     }
     const wording = `${facts.name} ${facts.visibleText}`;
     if (definition.label_any !== undefined && !containsAny(wording, definition.label_any)) {
+      debugLog(
+        `guard: the node reads ${wording.trim().length} characters and none of the accepted words is among them`,
+      );
       return { state: "stale", why: "guard_failed" };
     }
     if (definition.label_none !== undefined && containsAny(wording, definition.label_none)) {

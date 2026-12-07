@@ -253,6 +253,16 @@ export class AndroidSurface implements Surface {
 
       const items = found.orders.map((order) => candidateOf(current, order));
       const display = displayOf(current);
+      debugLog(
+        `candidates: scrolls ${scrolls}, nodes ${current.nodes.length}, items ${JSON.stringify(
+          found.orders.map((order, index) => ({
+            visible: items[index]?.visible,
+            bounds: current.nodes[order]?.bounds,
+            hasText: (items[index]?.text ?? "") !== "",
+            cls: current.nodes[order]?.className,
+          })),
+        )}, display ${JSON.stringify(display)}`,
+      );
       const stuck = before !== null && sameScreen(before, current);
       const canScroll =
         display !== null &&

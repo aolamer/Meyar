@@ -372,6 +372,20 @@ Built after the owner's second round of decisions (8 to 12, above).
   next commit (9f78269, run 47847909011) passed every file, so it reads as a flake of the swipe that reveals the button; the
   cause was not found. If it comes back, it is a defect to look into, not to retry away.
 - **CI.** `CI` (Linux, Windows, the extension) green on 9f78269 (run 47847909010).
+- **`long-cart` is intermittent on the emulator; the cause is not found.** The quick run on the final head 8865e00 (47859082449)
+  failed the same one test again (`checkout` stale, `guard_failed`), all 66 others passing, so of three runs with the new
+  Kotlin one passed. Two throwaway branches (`004-diag-long-cart`, the code of the head, and `004-diag-long-cart-old`, the
+  cart screen as it was before the switches) ran only that test eight times and logged the engine's lookups
+  (runs 47869781358 and 47869891338): the old cart passed 8 of 8; the new one passed 6 of 8, the two failures being the first
+  two runs after the emulator's start, which ran out of the 30 s step limit (a slow cart load, a swipe on a screen that had
+  not loaded, a second swipe). With `busy-screen` run before each `long-cart`, as the real file does (runs 47872979881 and
+  47873002627), both passed 8 of 8. Where the button ends up after the swipe varies from run to run (its top edge anywhere
+  from 2233 to 2364 on a 2400 pixel display; a button whose top is below about 2367 would show no label in the dump and read
+  as `guard_failed`, which was not seen in the sixteen samples). The new Kotlin draws the default cart line exactly as the old
+  one did, so no mechanism was found that would make the new code slower; the samples are too few to say it is not.
+  The engine now logs its lookups and the reason of a failed label guard under `MEYAR_DEBUG=1` (no text of the screen), so that
+  the next failure says why. Not fixed; a follow-up of the 003 engine if it recurs (for instance: scroll once more when a
+  clipped button has lost its label).
 - **The gate, again, on the final code (T114 repeated once for the third round).** On e71f665 (the code of the head; only
   documents differ after it): `npm run typecheck` exit 0, `npm run lint` exit 0 (436 files), `npm test` 139 files passed, 1
   skipped, 2819 tests passed, 7 skipped, none failed. An earlier trial run of the suite, run while other work was using the
