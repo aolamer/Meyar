@@ -7,7 +7,7 @@ import { createBrowserSession } from "../browser/session.js";
 import type { Contact } from "../config/schema.js";
 import { checkPageElements } from "../map/check.js";
 import { isAbsent, type MeyarMap } from "../map/schema.js";
-import type { LoadedPack } from "../pack/load.js";
+import type { LoadedPack, LoadedRule } from "../pack/load.js";
 import { PRODUCT_NAME } from "../product.js";
 import { appliesTo, inScope, normalizeProfile, type ProfileInput } from "../profile.js";
 import { createSiteScope, type SiteScope } from "../safety/scope.js";
@@ -34,6 +34,7 @@ import {
   type LeftAppRecord,
   type Observation,
   REPORT_VERSION,
+  type RuleResult,
   type RunReport,
   STATIC_PAGE,
   type StepRecord,
@@ -313,7 +314,7 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
     const scenario =
       result.elements.map((element) => observedIn.get(element)).find((id) => id !== undefined) ??
       null;
-    return { ...result, scenario };
+    return withRegression(rule, { ...result, scenario });
   });
 
   return {
@@ -343,6 +344,24 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
           leftApp,
         }
       : {}),
+  };
+}
+
+/**
+ * Adds the developer's regression note to the result of a rule that carries one. A rule without a note gets a result
+ * with no `regression` key at all, so its report.json is the same as before the note existed. The status never changes.
+ */
+export function withRegression(rule: LoadedRule, result: RuleResult): RuleResult {
+  if (rule.regression === null) return result;
+  const note = rule.regression;
+  return {
+    ...result,
+    regression: {
+      from: note.from,
+      bugPresent: note.bugPresent,
+      on: note.on,
+      doesNotCatch: note.bugPresent && result.status === "pass",
+    },
   };
 }
 

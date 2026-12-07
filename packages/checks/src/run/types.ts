@@ -94,6 +94,14 @@ export interface RuleResult {
   readonly scenario: string | null;
   readonly legal: boolean;
   readonly source: string | null;
+  /** Set only on a result whose rule carries the developer's regression note; absent on every other result. */
+  readonly regression?: {
+    readonly from: string;
+    readonly bugPresent: boolean;
+    readonly on: string;
+    /** True when the bug is marked present and the check passed: the check does not catch the bug. */
+    readonly doesNotCatch: boolean;
+  };
 }
 
 export interface StepRecord {

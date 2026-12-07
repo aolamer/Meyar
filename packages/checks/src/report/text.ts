@@ -224,6 +224,17 @@ export function describeResult(result: RuleResult, currency: string, lang: Lang)
   return lines;
 }
 
+/**
+ * The developer's regression note on a result. The Arabic is a draft for the owner's review.
+ */
+export const REGRESSION_TEXT: { readonly from: Bilingual; readonly doesNotCatch: Bilingual } = {
+  from: { ar: "كُتبت لخلل وُجد في:", en: "Written for a bug found in:" },
+  doesNotCatch: {
+    ar: "نجح هذا الفحص بينما الخلل مُعلَّم بأنه لا يزال موجودًا: فهو لا يكشف الخلل الذي كُتب من أجله.",
+    en: "This check passed while the bug is marked as still present: it does not catch the bug it was written for.",
+  },
+};
+
 export const NOT_LEGAL_ADVICE: Bilingual = {
   ar: "هذا التقرير ليس استشارة قانونية. القواعد المبنية على التزام قانوني تذكر مصدرها في الحزمة.",
   en: "Not legal advice. Rules that rest on a legal duty cite their source in the pack.",

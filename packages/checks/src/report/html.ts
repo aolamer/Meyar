@@ -17,6 +17,7 @@ import {
   groupTitle,
   NOT_LEGAL_ADVICE,
   profileText,
+  REGRESSION_TEXT,
   SEVERITY_LABEL,
   STATUS_LABEL,
 } from "./text.js";
@@ -138,6 +139,15 @@ function sourceHtml(source: string): string {
   return esc(source);
 }
 
+/** The developer's note on a result, after its facts; nothing at all for a result without one. */
+function regressionHtml(result: RuleResult): string {
+  if (result.regression === undefined) return "";
+  const shown = `\n  <p class="meta">${bi(REGRESSION_TEXT.from)} <bdi>${esc(result.regression.from)}</bdi></p>`;
+  return result.regression.doesNotCatch
+    ? `${shown}\n  <p class="warn">${bi(REGRESSION_TEXT.doesNotCatch)}</p>`
+    : shown;
+}
+
 function resultHtml(
   result: RuleResult,
   index: number,
@@ -172,7 +182,7 @@ function resultHtml(
     <code dir="ltr">${esc(result.ruleId)}</code>
   </header>
   ${result.scenario === null ? "" : `<p class="meta">${bi(UI.scenario)}: <bdi>${esc(result.scenario)}</bdi></p>`}
-  ${facts.length === 0 ? "" : `<ul class="facts">${facts.map((fact) => `<li>${fact}</li>`).join("")}</ul>`}
+  ${facts.length === 0 ? "" : `<ul class="facts">${facts.map((fact) => `<li>${fact}</li>`).join("")}</ul>`}${regressionHtml(result)}
   ${result.source === null ? "" : `<p class="meta">${bi(UI.source)}: <bdi>${sourceHtml(result.source)}</bdi></p>`}
   ${photos.join("\n  ")}
   ${
