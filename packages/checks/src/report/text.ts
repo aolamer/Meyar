@@ -229,6 +229,18 @@ export const NOT_LEGAL_ADVICE: Bilingual = {
   en: "Not legal advice. Rules that rest on a legal duty cite their source in the pack.",
 };
 
+/** The advisory block's heading; the block itself is written by advisory.ts. */
+export const ADVISORY_HEADING: Bilingual = {
+  ar: "ملاحظات الذكاء الاصطناعي (استشارية)",
+  en: "Advisory AI findings",
+};
+
+/** Shown when the optional AI layer did not run on this report. */
+export const ADVISORY_NOT_USED: Bilingual = {
+  ar: "لم تُستخدم طبقة الذكاء الاصطناعي في هذا التقرير. لم تُرسل أي صورة إلى أي نموذج.",
+  en: "The AI layer was not used for this report. No picture was sent to any model.",
+};
+
 /*
  * ANDROID REPORT TEXTS. Every sentence an Android report adds, in one place. The Arabic ones are
  * drafts that the owner reviews before release; change a word here, not in the writers.

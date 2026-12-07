@@ -6,6 +6,7 @@ import {
   type RunReport,
   type StepRecord,
 } from "../run/types.js";
+import { advisoryNotUsedBlock } from "./advisory.js";
 import { androidRows, androidWarnings, backendLine, plainText, signedIn } from "./android.js";
 import type { Change, ReportDiff } from "./diff.js";
 import { promptFor } from "./prompt.js";
@@ -398,6 +399,7 @@ ${isAndroidReport(report) ? leftAppHtml(report) : ""}
 ${safetyHtml(report)}
 <footer><p>${bi(NOT_LEGAL_ADVICE)}</p></footer>
 </main>
+${advisoryNotUsedBlock()}
 <script>${SCRIPT}</script>
 </body>
 </html>
