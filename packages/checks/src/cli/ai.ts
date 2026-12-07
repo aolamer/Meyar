@@ -3,12 +3,20 @@ import type { ModelClient } from "../ai/client/client.js";
 import { createModelClient } from "../ai/client/index.js";
 import { keyFromEnv, readAiSettings } from "../ai/config.js";
 import { dismissFinding, readDismissedFile } from "../ai/dismiss.js";
+import { formatMeasure, measureModel } from "../ai/measure.js";
 import { PROPOSALS_DIR } from "../ai/proposals.js";
 import { regressCheck } from "../ai/regress.js";
 import { type ModelSummary, reviewReport } from "../ai/review.js";
 import { ANALYSIS_FILE, type AnalysisCounts, suggestJourneys } from "../ai/suggest.js";
 import type { AiSettings } from "../ai/types.js";
-import type { AiArgs, AiDismissArgs, AiRegressArgs, AiReviewArgs, AiSuggestArgs } from "./args.js";
+import type {
+  AiArgs,
+  AiDismissArgs,
+  AiMeasureArgs,
+  AiRegressArgs,
+  AiReviewArgs,
+  AiSuggestArgs,
+} from "./args.js";
 import type { Io } from "./io.js";
 import { buildProjectView } from "./project-view.js";
 import { regressTarget } from "./regress-target.js";
@@ -19,14 +27,56 @@ export interface AiDeps {
   readonly makeAiClient?: (settings: AiSettings, readKey: () => string | null) => ModelClient;
   /** The package version, written into the disclosure. */
   readonly layerVersion: string;
+  /** The date a measure is dated with, as YYYY-MM-DD; a test sets it. Default: the UTC date of now. */
+  readonly today?: string;
 }
 
-/** Runs `meyar ai review` or `meyar ai dismiss` and returns the exit code. */
+/** Runs one `meyar ai` action and returns the exit code. */
 export async function runAi(args: AiArgs, io: Io, deps: AiDeps): Promise<number> {
   if (args.action === "dismiss") return dismiss(args, io);
   if (args.action === "suggest") return suggest(args, io, deps);
   if (args.action === "regress") return regress(args, io, deps);
+  if (args.action === "measure") return measure(args, io, deps);
   return review(args, io, deps);
+}
+
+/**
+ * `meyar ai measure`: the model over a folder of labelled cases, counted against their planted problems. The counts are
+ * information, never a gate, so a finished measure exits 0 whatever they are.
+ */
+async function measure(args: AiMeasureArgs, io: Io, deps: AiDeps): Promise<number> {
+  const settings = layerSettings(args.config, io);
+  if (settings === null) return 2;
+  const makeClient = deps.makeAiClient ?? createModelClient;
+  const client = makeClient(settings, () => keyFromEnv(settings));
+  const outcome = await measureModel({
+    casesDir: path.resolve(args.cases),
+    settings,
+    client,
+    layerVersion: deps.layerVersion,
+    dryRun: args.dryRun,
+    maxMinutes: args.maxMinutes ?? undefined,
+  });
+
+  if (outcome.kind === "stopped") {
+    io.err(
+      `No case was found in ${args.cases}. Run this from a Meyar checkout, or give --cases <folder>. Nothing was sent.\n`,
+    );
+    return 2;
+  }
+  if (outcome.kind === "dry_run") {
+    io.out(
+      `${[
+        modelLine(outcome.model),
+        `Cases: ${args.cases} (${outcome.planted} with a planted problem, ${outcome.clean} clean), ${outcome.pictures} pictures would be sent`,
+        "Nothing was sent.",
+      ].join("\n")}\n`,
+    );
+    return 0;
+  }
+  const day = deps.today ?? new Date().toISOString().slice(0, 10);
+  io.out(`${formatMeasure(outcome, day)}\n`);
+  return 0;
 }
 
 /**

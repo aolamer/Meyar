@@ -260,9 +260,9 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 
 **Independent Test**: the command with the `recorded` stand-in and with the `silent` one, compared with the expected counts.
 
-- [ ] T102 [P] [US7] `packages/checks/tests/ai-measure.test.ts`: counts per category with `recorded` and `silent`; it reads only `fixtures/ai/cases` and the config; its output ends with the sentence that the counts describe that model on that day on the demo and are not a guarantee.
-- [ ] T103 [US7] `packages/checks/src/ai/measure.ts` and the command `ai measure` in `cli/ai.ts`; it is never run by a gate (depends on T102, T046).
-- [ ] T104 [US7] Story check: the targeted tests, typecheck, lint; commit; push the branch.
+- [X] T102 [P] [US7] `packages/checks/tests/ai-measure.test.ts`: counts per category with `recorded` and `silent`; it reads only `fixtures/ai/cases` and the config; its output ends with the sentence that the counts describe that model on that day on the demo and are not a guarantee.
+- [X] T103 [US7] `packages/checks/src/ai/measure.ts` and the command `ai measure` in `cli/ai.ts`; it is never run by a gate (depends on T102, T046).
+- [X] T104 [US7] Story check: the targeted tests, typecheck, lint; commit; push the branch.
 
 ---
 
@@ -274,7 +274,7 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 - [ ] T106 [P] Write `docs/dashboard.md` and update `README.md` and `docs/android.md` with a short section each: the command, the port, loopback only, read-only, what it shows, older reports.
 - [ ] T107 [P] Update `CONTRIBUTING.md` and `CONTRIBUTING.ar.md`: the boundary rule (nothing outside `src/ai/` and `src/cli/` imports the layer), how to add a stand-in answer and a recorded case, how to add a visual switch to both demos, and the one-gate rule for this spec.
 - [ ] T108 Extend `packages/checks/tests/docs.test.ts` so the claims of `docs/ai.md`, `docs/dashboard.md` and the README match the code: the commands, the flags, the exit codes, the default port, the categories, the caps and their defaults, the tool names (depends on T105, T106).
-- [ ] T109 [P] Update `.github/workflows/android.yml` so `quick` and `full` run `tests/e2e/android/ai-*.test.ts`, `persona.test.ts` and `regression-check.test.ts`, and the path filter covers `packages/checks/src/ai/**`, `src/dashboard/**` and `fixtures/ai/**`; no new job, and `ci.yml` is unchanged.
+- [X] T109 [P] Update `.github/workflows/android.yml` so `quick` and `full` run `tests/e2e/android/ai-*.test.ts`, `persona.test.ts` and `regression-check.test.ts`, and the path filter covers `packages/checks/src/ai/**`, `src/dashboard/**` and `fixtures/ai/**`; no new job, and `ci.yml` is unchanged.
 - [ ] T110 Add the success-criteria table to `ledger.md`: for SC-001 to SC-011 the test file that proves it, where it runs (routine suite, emulator `quick`, emulator `full`) and its last result.
 - [ ] T111 Review the whole diff for the safety properties before the gate: no file outside `src/ai/` and `src/cli/` imports the layer; the model's `fetch` only under `src/ai/client/` (the engine's `src/static/fetch.ts` is unchanged and not importable from the layer); no key, request body or note text in any log, error or file other than `findings.json`; no path from the layer to `meyar.scenarios.yaml`, `meyar.personas.yaml`, `meyar-rules/`, the map or the profile except through `proposals accept`; no setter on the Android sink; the dashboard has no write route and opens files read-only; every file written atomically; no new dependency in `package.json`. Record the result in `ledger.md`.
 - [ ] T112 Walk `specs/004-ai-layer-dashboard/quickstart.md` sections 1 to 8 on the routine suite and sections 9 on the emulator job (`quick` and `full`); correct the quickstart where it disagrees with what was built.

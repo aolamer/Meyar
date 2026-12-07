@@ -297,7 +297,7 @@ describe("meyar ai regress: refusals of the command line", () => {
     const result = await cli(["ai", "bogus"]);
     expect(result.code).toBe(2);
     expect(result.err).toBe(
-      "meyar ai takes review, dismiss, suggest or regress. See meyar --help.\n",
+      "meyar ai takes review, dismiss, suggest, regress or measure. See meyar --help.\n",
     );
   });
 

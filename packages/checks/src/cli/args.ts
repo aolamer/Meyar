@@ -164,7 +164,23 @@ export interface AiRegressArgs {
   readonly pack: string | null;
 }
 
-export type AiArgs = AiReviewArgs | AiDismissArgs | AiSuggestArgs | AiRegressArgs;
+/**
+ * `meyar ai measure`: the layer's model over a folder of labelled cases, counted against their planted problems. It
+ * reads the cases folder and the config only, and writes nothing.
+ */
+export interface AiMeasureArgs {
+  readonly action: "measure";
+  readonly config: string;
+  /** The cases folder as the developer gave it; the default is the demo's cases. */
+  readonly cases: string;
+  readonly dryRun: boolean;
+  readonly maxMinutes: number | null;
+}
+
+export type AiArgs = AiReviewArgs | AiDismissArgs | AiSuggestArgs | AiRegressArgs | AiMeasureArgs;
+
+/** The folder `meyar ai measure` reads when --cases is not given. */
+export const DEFAULT_CASES_FOLDER = "fixtures/ai/cases";
 
 export type ProposalAction = "list" | "show" | "accept" | "drop";
 
@@ -279,6 +295,7 @@ const OPTIONS = {
   dismissed: { type: "string" },
   note: { type: "string" },
   picture: { type: "string" },
+  cases: { type: "string" },
   persona: { type: "string" },
   "no-sandbox": { type: "boolean" },
   headed: { type: "boolean" },
@@ -314,7 +331,8 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
     values["max-images"] !== undefined ||
     values.dismissed !== undefined ||
     values.note !== undefined ||
-    values.picture !== undefined
+    values.picture !== undefined ||
+    values.cases !== undefined
   ) {
     return fail("An option is not known or is missing its value. See meyar --help.");
   }
@@ -493,6 +511,7 @@ const AI_OPTIONS = {
   dismiss: ["dismissed"],
   suggest: ["config", "dry-run", "max-minutes", "map", "scenarios", "pack"],
   regress: ["config", "dry-run", "max-minutes", "map", "scenarios", "pack", "note", "picture"],
+  measure: ["config", "dry-run", "max-minutes", "cases"],
 } as const;
 
 /** The most characters a --note may hold, once its ends are trimmed. */
@@ -509,8 +528,14 @@ function wholeInRange(text: string, min: number, max: number): number | null {
 
 function parseAi(values: ParsedValues, operands: readonly string[]): ParsedCommand {
   const [action, ...rest] = operands;
-  if (action !== "review" && action !== "dismiss" && action !== "suggest" && action !== "regress") {
-    return fail("meyar ai takes review, dismiss, suggest or regress. See meyar --help.");
+  if (
+    action !== "review" &&
+    action !== "dismiss" &&
+    action !== "suggest" &&
+    action !== "regress" &&
+    action !== "measure"
+  ) {
+    return fail("meyar ai takes review, dismiss, suggest, regress or measure. See meyar --help.");
   }
   const allowed: readonly string[] = AI_OPTIONS[action];
   for (const [name, value] of Object.entries(values)) {
@@ -519,6 +544,7 @@ function parseAi(values: ParsedValues, operands: readonly string[]): ParsedComma
     }
   }
   if (action === "regress") return parseRegress(values, rest);
+  if (action === "measure") return parseMeasure(values, rest);
   if (action === "suggest") {
     if (rest.length !== 0) return fail("meyar ai suggest takes no operand. See meyar --help.");
     let maxMinutes: number | null = null;
@@ -638,6 +664,26 @@ function parseRegress(values: ParsedValues, operands: readonly string[]): Parsed
       map: values.map ?? "meyar.map.json",
       scenarios: values.scenarios ?? "meyar.scenarios.yaml",
       pack: values.pack ?? null,
+    },
+  };
+}
+
+/** `meyar ai measure [--cases <folder>]`: it takes no operand. */
+function parseMeasure(values: ParsedValues, operands: readonly string[]): ParsedCommand {
+  if (operands.length !== 0) return fail("meyar ai measure takes no operand. See meyar --help.");
+  let maxMinutes: number | null = null;
+  if (values["max-minutes"] !== undefined) {
+    maxMinutes = wholeInRange(values["max-minutes"], 1, 60);
+    if (maxMinutes === null) return fail("--max-minutes must be a whole number from 1 to 60.");
+  }
+  return {
+    command: "ai",
+    args: {
+      action: "measure",
+      config: values.config ?? DEFAULT_CONFIG_FILE,
+      cases: values.cases ?? DEFAULT_CASES_FOLDER,
+      dryRun: values["dry-run"] === true,
+      maxMinutes,
     },
   };
 }
@@ -927,6 +973,7 @@ Usage:
   meyar ai suggest [options]                          propose journeys for the project (off by default)
   meyar ai regress <report-dir> <finding-id> [options]  propose a check for a bug a finding shows (off by default)
   meyar ai regress <report-dir> --note "<text>" [--picture <name>] [options]  propose a check for a bug you name
+  meyar ai measure [options]                          count what the model catches on labelled cases (off by default)
   meyar proposals list|show|accept|drop [options]     read, accept or drop the proposals
   meyar dashboard <report-dir>... [options]           read reports in the browser, on this machine
   meyar rules approve <id>... [options]               approve rules a model helped propose, once read
@@ -980,13 +1027,14 @@ Init options (a given option is not asked about; --defaults asks nothing):
   --vat-registered <yes|no>
   --confirm-permission  audit mode: you own the store or may test it
 
-AI options (ai review, ai dismiss, ai suggest and ai regress; the layer sends nothing unless ai.enabled is true):
-  --dry-run             ai review, ai suggest and ai regress: list what would be sent; sends and writes nothing
+AI options (ai review, ai dismiss, ai suggest, ai regress and ai measure; the layer sends nothing unless ai.enabled is true):
+  --dry-run             ai review, ai suggest, ai regress and ai measure: list what would be sent; sends and writes nothing
+  --cases <folder>      ai measure: the folder of labelled cases (default fixtures/ai/cases)
   --note <text>         ai regress: the bug in your own words, 1 to 240 characters (instead of a finding id)
   --picture <name>      ai regress with --note: the report's picture it shows, a plain file name (evidence/<name>)
   --config <file>       ai review: the settings file (default meyar.config.yaml)
   --max-images <n>      ai review: most pictures to read, 1 to 500 (replaces the settings' cap)
-  --max-minutes <n>     ai review: most minutes to spend, 1 to 60 (replaces the settings' cap)
+  --max-minutes <n>     ai review and ai measure: most minutes to spend, 1 to 60 (replaces the settings' cap)
   --dismissed <file>    ai review and ai dismiss: the dismissals file (default meyar.dismissed.yaml)
   --pack <folder|id>    ai suggest: the rule pack, as for run; --map and --scenarios as for run
 

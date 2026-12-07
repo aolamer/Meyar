@@ -7,6 +7,8 @@ name: android
 # Modes (MEYAR_ANDROID_MODE, read by fixtures/demo-app/scripts/ci-android.sh):
 #   record  captures what Android reports (the spike) and pushes it to a new branch. Also chosen by pushing a tag android-record-*.
 #   quick   every case of the proof once. Pull requests and branch pushes always run this.
+#           Both quick and full run every file in tests/e2e/android/, which now includes the AI layer's ai-*.test.ts, persona.test.ts
+#           and regression-check.test.ts (spec 004). packages/checks/src/** already covers src/ai/ and src/dashboard/.
 #   full    the five-run cases of SC-001 as well. Started by hand (workflow_dispatch) before landing, or by pushing a tag android-full-*.
 # An emulator that fails to boot is retried once, and the retry is reported as a warning. A failure after the
 # proof started is a real failure and is never retried.
@@ -26,6 +28,7 @@ on:
     paths:
       - "fixtures/demo-app/**"
       - "fixtures/demo-store/**"
+      - "fixtures/ai/**"
       - "packages/checks/src/**"
       - "tests/e2e/android/**"
       - ".github/workflows/android.yml"
@@ -36,6 +39,7 @@ on:
     paths:
       - "fixtures/demo-app/**"
       - "fixtures/demo-store/**"
+      - "fixtures/ai/**"
       - "packages/checks/src/**"
       - "tests/e2e/android/**"
       - ".github/workflows/android.yml"

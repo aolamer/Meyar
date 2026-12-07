@@ -182,6 +182,8 @@ export interface MainDeps {
   readonly makeAiClient?: (settings: AiSettings, readKey: () => string | null) => ModelClient;
   /** The dashboard's server; tests pass a stand-in that does not listen. The real command uses startDashboard. */
   readonly startDashboard?: typeof startDashboard;
+  /** The date `meyar ai measure` is dated with (YYYY-MM-DD); tests set it. The real run passes nothing. */
+  readonly today?: string;
 }
 
 /** Writes the report folder and prints the summary of a run; returns its exit code. Shared by the web and Android runs. */
@@ -295,6 +297,7 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
       return await runAi(command.args, io, {
         makeAiClient: deps.makeAiClient,
         layerVersion: packageVersion(),
+        today: deps.today,
       });
     }
     if (command.command === "proposals") return await runProposals(command.args, io);
