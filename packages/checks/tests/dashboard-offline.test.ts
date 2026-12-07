@@ -162,3 +162,68 @@ describe("the dashboard sources", () => {
     }
   });
 });
+
+describe("the page script and the page shell", () => {
+  const script = fs.readFileSync(path.join(SRC_DASHBOARD, "ui", "app.ts"), "utf8");
+  const shell = fs.readFileSync(path.join(SRC_DASHBOARD, "page.ts"), "utf8");
+
+  it.each([
+    ["innerHTML", "markup made from text"],
+    ["outerHTML", "markup made from text"],
+    ["insertAdjacentHTML", "markup made from text"],
+    ["document.write", "markup made from text"],
+    ["srcdoc", "a document made from text"],
+    ["eval(", "code made from text"],
+    ["new Function", "code made from text"],
+    ['setTimeout("', "code made from text"],
+    ["XMLHttpRequest", "a request of another kind"],
+    ["WebSocket", "a socket"],
+    ["EventSource", "a stream"],
+    ["sendBeacon", "a request that is sent as the page closes"],
+    ["importScripts", "a script from elsewhere"],
+    ["new Worker", "a script from elsewhere"],
+    ["window.open", "another window"],
+    ["location.href", "navigation"],
+    ['setAttribute("style"', "a style the content policy would refuse"],
+    ["cssText", "a style the content policy would refuse"],
+  ])("the page script does not contain %s (%s)", (token) => {
+    expect(script).not.toContain(token);
+  });
+
+  it("makes every request with GET, to its own server, and every address is a path", () => {
+    const calls = [...script.matchAll(/\bfetch\(([^)]*)\)/gu)];
+    // One call, in one place: getJson, whose address is a path given by the caller.
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.[1]).toContain("url");
+    expect(script).toContain('method: "GET"');
+    expect(script).not.toMatch(/method:\s*"(?!GET)/u);
+    for (const match of script.matchAll(/getJson<[^>]*>\(\s*([`"'])(.*?)\1/gu)) {
+      expect(match[2]?.startsWith("/"), `getJson(${match[2]})`).toBe(true);
+    }
+  });
+
+  it("names no absolute address except the standard name of the SVG namespace", () => {
+    for (const match of script.matchAll(/\b[a-z][a-z0-9+.-]*:\/\/[^\s"'`)<>]*/giu)) {
+      expect(match[0], match[0]).toBe("http://www.w3.org/2000/svg");
+    }
+  });
+
+  it("serves a shell with one script and one style from its own server, no inline script, no inline style, no handler", () => {
+    const html = /export const INDEX_HTML = `([\s\S]*?)`;/u.exec(shell)?.[1] ?? "";
+    expect(html).toContain('<script type="module" src="/app.js"></script>');
+    expect(html).toContain('<link rel="stylesheet" href="/app.css">');
+    expect([...html.matchAll(/<script\b[^>]*>/gu)]).toHaveLength(1);
+    expect(html).not.toMatch(/<style\b/u);
+    expect(html).not.toMatch(/\sstyle=/u);
+    expect(html).not.toMatch(/\son[a-z]+=/u);
+    expect(html).not.toMatch(/https?:\/\//u);
+  });
+
+  it("serves a style that loads nothing", () => {
+    const css = /export const APP_CSS = `([\s\S]*?)`;/u.exec(shell)?.[1] ?? "";
+    expect(css.length).toBeGreaterThan(500);
+    expect(css).not.toMatch(/url\(/u);
+    expect(css).not.toMatch(/@import/u);
+    expect(css).not.toMatch(/https?:\/\//u);
+  });
+});
