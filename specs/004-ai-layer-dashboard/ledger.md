@@ -12,7 +12,9 @@ one-gate rule. Tasks are in `tasks.md`.
 | 3 Review pipeline and commands (web) | T028 to T038, T040 to T047 done (2026-12-07): the settings, the two adapters, the cleaning, the stand-ins, the disclosure, the findings file and the advisory block, `reviewReport`, `meyar ai review` and `meyar ai dismiss`, the planted visual problems in the demo store. Waiting: T039 (the recorded web cases need a real model and `MEYAR_RECORD_AI_CASES`), T048 and T049 (Android, with T009 to T011 and T026), T050 (story check; web halves checked, see below). |
 | 4 Hostile model, no way in (web) | T051 to T058 done: `ai-hostile`, `contact-guard`, `run-has-no-ai-option`, `agent-tools`, the e2e hostile and no-model-request proofs, `meyar_ai_status`. T059 (Android) waits for the Android phase; T060 (story check) as T050. |
 | 5 Dashboard (web) | T061 to T069 and T071 done (2026-12-07): the runs and the shapes the API returns, the layout (card order, the line of each run, the heat, the colours), the server and its defences, `meyar dashboard`, the page. T070 waits for the Android report folders (T049); the web half is `tests/e2e/dashboard.test.ts` (real runs of the demo store, Chromium). T072 below. |
-| 6 to 12 | not started |
+| 6 US5 regression check, 7 US6 personas, 8 `ai measure` | Built on the web and the fake device (2026-12-07): `ai regress`, `meyar rules approve`, `meyar personas approve`, `meyar run --persona` (web sets the browser's default text size and reads it back; Android reads the emulator and compares, never sets), the persona sentence in every report, `meyar ai measure`. Waiting: T090 and T100 (emulator), T039 (recorded web cases). |
+| 9 Polish | T105 to T111 and T113 written or recorded here; T112 (walk of the quickstart) waits for the end. |
+| 10 to 12 | the gate, the landing and the owner's walks: not started, by the one-gate rule |
 
 ## Owner decisions, 2026-12-07 (T002)
 
@@ -207,6 +209,42 @@ one-gate rule. Tasks are in `tasks.md`.
   changed nothing) and all four conditions in `verified`, and no pixel clause (that is the web's browser default text size). The
   sink has no setter and the allowlist test says so. U4 (is `cmd uimode night` readable on API 36) is still to be recorded on the
   emulator job; until then an unreadable answer refuses, as the plan says.
+
+## Success criteria: what proves each, and where it runs (T110)
+
+"Routine" is `npm test` on Linux and Windows. "Emulator" is the `android` workflow (`quick` and `full`). The counts are from
+targeted runs on 2026-12-07 on Linux; the one gate (T114) repeats them.
+
+| SC | Proved by | Runs | Last result |
+|----|-----------|------|-------------|
+| 001 layer off: same results, no model request | `tests/e2e/run-makes-no-model-request.test.ts`, `packages/checks/tests/run-has-no-ai-option.test.ts`, `tests/e2e/golden-web.test.ts`; Android: the existing `tests/e2e/android/` proof, unchanged | routine; emulator | 107 passed (web). Android half not run here. |
+| 002 hostile stand-in changes nothing, counters stay 0 | `tests/e2e/ai-hostile.test.ts`, `packages/checks/tests/ai-hostile.test.ts`, `packages/checks/tests/contact-guard.test.ts` | routine; Android half (T059) emulator | 25 passed (web). **Android half not built.** |
+| 003 recorded answers give exactly the planted findings, five of five | `tests/e2e/ai-review.test.ts` proves the path from a run's pictures to the report with a scripted answer | routine | 5 passed. **Not proved yet:** the recorded set (T039, T040) needs a real model and the owner's walk; Android (T048, T049) needs the emulator. |
+| 004 dry run lists what is sent; disclosure matches, also on failure | `packages/checks/tests/ai-review.test.ts` (dry run, disclosure after a failure), `packages/checks/tests/cli-ai.test.ts` | routine | 56 passed |
+| 005 dashboard: first screen in 5 s for 50 screens, offline, same results as the report | `tests/e2e/dashboard.test.ts` ("50 screens within 5 seconds"), `packages/checks/tests/dashboard-offline.test.ts`, `packages/checks/tests/dashboard-content.test.ts` | routine | 68 passed |
+| 006 proposals pass the same validation, none pays or types a secret, a changed proposal is refused | `packages/checks/tests/proposals.test.ts`, `ai-persona-proposals.test.ts`, `approval-stamp.test.ts`, `rules-approval.test.ts`, `tests/e2e/scenario-approval.test.ts` | routine | 100 passed |
+| 007 a regression check fails on the buggy variant and passes on the clean one, five of five | `tests/e2e/regression-check.test.ts` | routine (web); emulator (T090, T100) | 9 passed (web). **Android half not built.** |
+| 008 500 screenshots: stops at the cap, says how many were read, results unchanged | `packages/checks/tests/ai-review.test.ts` ("reads the first 40 of 500 pictures") | routine | 29 passed |
+| 009 first advisory findings from the docs alone in under 15 minutes | the owner's walk (T119); `packages/checks/tests/docs.test.ts` checks that every command the docs name exists | owner | the check runs in routine; the walk is open |
+| 010 same outcomes on Windows and Linux | the routine suite on both | CI (T116) | not run yet |
+| 011 agent tools never start the layer, take no model or key, return only category and count | `packages/checks/tests/agent-tools.test.ts`, `tests/e2e/mcp.test.ts` | routine | 21 passed |
+
+## Safety review of the whole diff (T111)
+
+Read against `origin/main` on 2026-12-07, before the gate. Mechanical checks were run by search, then confirmed by the test named.
+
+| Property | Result |
+|----------|--------|
+| Nothing outside `src/ai/`, `src/dashboard/` and `src/cli/` imports the layer | No match. `ai-boundary.test.ts` enforces it, and also keeps the engine layers from importing `personas/`, `ai/` and `cli/`. |
+| The model's `fetch` only under `src/ai/client/`; `src/static/fetch.ts` unchanged and not importable from the layer | The only two `fetch(` in the layer are `ai/client/http.ts` (the model) and `dashboard/ui/app.ts` (the page reading its own server). `git diff origin/main` on `static/fetch.ts` is empty. |
+| No key, request body or note text in any log, error or file other than `findings.json` | Nothing in `ai/`, `dashboard/`, `personas/` or `approval/` writes to the console. Errors carry a reason, a status and a vendor type matching `^[A-Za-z0-9_.-]{1,60}$`. The key is read once per request and sits in one header. Tests: `ai-client-chat`, `ai-client-messages`, `ai-config`, `cli-ai`, `cli-ai-regress`. Notes appear in `findings.json`, the advisory block and the dashboard as text. |
+| No path from the layer to `meyar.scenarios.yaml`, `meyar.personas.yaml`, `meyar-rules/`, the map or the profile except through `proposals accept` | The only caller of `acceptProposal` is `cli/proposals.ts`; the three writes to live files (`ai/proposals.ts` lines 584, 631, 701) are inside the accept functions, and each requires the developer's command. Everything else the layer writes is `meyar-proposals/`, `meyar.dismissed.yaml`, and the report folder's `ai/`, `path.json` and advisory block. |
+| No setter on the Android sink | `android-allowlist.test.ts` pins the operations and refuses setter forms; the persona is read and compared only (`android-persona.test.ts`). |
+| The dashboard has no write route and opens files read-only | `dashboard/server.ts` answers only `GET` and `HEAD` (405 and `Allow: GET, HEAD` otherwise) and opens files with `"r"` or a read stream. `dashboard-security.test.ts` covers it. |
+| Every file written atomically | Every write goes through `writeFileAtomic`. Two exceptions, neither a deliverable: `ai/measure.ts` copies the cases to a temporary folder and removes it, and `proposals drop` deletes a proposal file. |
+| No new dependency | `package.json` differs from `main` only in the `build`, `typecheck` and `prepack` scripts (they now also build `tsconfig.ui.json`, the dashboard page). `dependencies`, `devDependencies` and the lock file are unchanged. |
+
+Result: no violation found. This is a reading of the diff and the tests, not a proof; the owner's own review is T118.
 
 ## Exceptions to the one-gate rule
 
