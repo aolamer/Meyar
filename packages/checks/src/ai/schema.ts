@@ -1,4 +1,6 @@
 import { MEASURES } from "../measure.js";
+import { LANGUAGES, TEXT_SIZES } from "../personas/schema.js";
+import { SCREEN_PRESETS } from "../personas/screens.js";
 import type { JsonSchema } from "./client/client.js";
 
 /** The review schema of contracts/model-interface.md section 4. Plain on purpose: vendors limit ranges and lengths, so code does. */
@@ -48,17 +50,36 @@ export const MAX_NOTE_CHARS_NON_OTHER = 120;
 export const MAX_SUGGESTED_JOURNEYS = 5;
 /** The most steps one journey draft may have. */
 export const MAX_JOURNEY_STEPS = 12;
+/** The most persona drafts kept from one answer; the rest are never looked at. */
+export const MAX_SUGGESTED_PERSONAS = 3;
 
 /**
- * The schema of a journey suggestion. Lengths and counts are not written here, as for the review schema: code checks them
- * (proposals.ts), so a vendor that cannot express them still gets the same refusal.
+ * The schema of a journey and persona suggestion. Lengths and counts are not written here, as for the review schema: code checks
+ * them (proposals.ts), so a vendor that cannot express them still gets the same refusal. A screen is a preset name only.
  */
 export function suggestSchema(verbs: readonly string[]): JsonSchema {
   return {
     type: "object",
     additionalProperties: false,
-    required: ["journeys"],
+    required: ["journeys", "personas"],
     properties: {
+      personas: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["id", "title", "screen", "language", "text_size", "dark_mode", "reason"],
+          properties: {
+            id: { type: "string" },
+            title: { type: "string" },
+            screen: { type: "string", enum: Object.keys(SCREEN_PRESETS) },
+            language: { type: "string", enum: [...LANGUAGES] },
+            text_size: { type: "string", enum: [...TEXT_SIZES] },
+            dark_mode: { type: "boolean" },
+            reason: { type: "string" },
+          },
+        },
+      },
       journeys: {
         type: "array",
         items: {
@@ -96,6 +117,19 @@ export function draftsOf(json: unknown): unknown[] {
     if (!Array.isArray(journeys)) return [];
     const list: readonly unknown[] = journeys;
     return list.slice(0, MAX_SUGGESTED_JOURNEYS);
+  } catch {
+    return [];
+  }
+}
+
+/** The raw persona drafts of an answer, at most MAX_SUGGESTED_PERSONAS. Never throws; [] unless the answer has a personas list. */
+export function personaDraftsOf(json: unknown): unknown[] {
+  try {
+    if (typeof json !== "object" || json === null || Array.isArray(json)) return [];
+    const personas: unknown = "personas" in json ? json.personas : undefined;
+    if (!Array.isArray(personas)) return [];
+    const list: readonly unknown[] = personas;
+    return list.slice(0, MAX_SUGGESTED_PERSONAS);
   } catch {
     return [];
   }

@@ -663,7 +663,7 @@ describe("suggestSchema and draftsOf", () => {
     const schema = suggestSchema(verbs);
     expect(schema.type).toBe("object");
     expect(schema.additionalProperties).toBe(false);
-    expect(schema.required).toEqual(["journeys"]);
+    expect(schema.required).toEqual(["journeys", "personas"]);
     const journeys = (schema.properties as Record<string, Record<string, unknown>>)?.journeys;
     const item = journeys?.items as Record<string, unknown>;
     expect(item.required).toEqual(["id", "reason", "steps"]);

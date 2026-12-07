@@ -8,15 +8,17 @@ import { hostOf } from "./disclosure.js";
 import { suggestInstructions, suggestInstructionsSha256 } from "./instructions.js";
 import type { ProjectView, ViewStep } from "./project-view.js";
 import {
+  type DraftResult,
   type DropReason,
   journeyProposal,
   listProposals,
   PROPOSALS_DIR,
   type ProposedBy,
+  personaProposal,
   writeProposal,
 } from "./proposals.js";
 import type { ModelSummary } from "./review.js";
-import { draftsOf, suggestSchema } from "./schema.js";
+import { draftsOf, personaDraftsOf, suggestSchema } from "./schema.js";
 import type { AiSettings } from "./types.js";
 
 /*
@@ -243,13 +245,11 @@ export async function suggestJourneys(input: SuggestInput): Promise<SuggestOutco
       on: today(),
       from: { report: null, pictures: [] },
     };
-    // Each draft is judged on its own; an id taken by an earlier draft of this call counts as existing.
-    for (const draft of draftsOf(result.json)) {
-      const outcome = journeyProposal(draft, { view, proposedBy, existingProposalIds: existing });
+    const keep = async (draft: unknown, outcome: DraftResult): Promise<void> => {
       if (!outcome.ok) {
         dropped.push({ id: idOf(draft), why: outcome.why });
         droppedCounts[outcome.why] = (droppedCounts[outcome.why] ?? 0) + 1;
-        continue;
+        return;
       }
       existing.add(outcome.proposal.id);
       written.push(await writeProposal(projectDir, outcome.proposal));
@@ -259,6 +259,20 @@ export async function suggestJourneys(input: SuggestInput): Promise<SuggestOutco
           names: [...outcome.proposal.needs_map_entry],
         });
       }
+    };
+    // Each draft is judged on its own; an id taken by an earlier draft of this call counts as existing.
+    for (const draft of draftsOf(result.json)) {
+      await keep(
+        draft,
+        journeyProposal(draft, { view, proposedBy, existingProposalIds: existing }),
+      );
+    }
+    // A persona names no page, element or path, so it needs no map entry.
+    for (const draft of personaDraftsOf(result.json)) {
+      await keep(
+        draft,
+        personaProposal(draft, { view, proposedBy, existingProposalIds: existing }),
+      );
     }
   }
 
@@ -317,13 +331,14 @@ function modelOf(settings: AiSettings): ModelSummary {
   };
 }
 
+/** An answer with a journeys list or a personas list; an older answer with only journeys is still usable. */
 function isAnswerShape(json: unknown): boolean {
   return (
     typeof json === "object" &&
     json !== null &&
     !Array.isArray(json) &&
-    "journeys" in json &&
-    Array.isArray(json.journeys)
+    (("journeys" in json && Array.isArray(json.journeys)) ||
+      ("personas" in json && Array.isArray(json.personas)))
   );
 }
 

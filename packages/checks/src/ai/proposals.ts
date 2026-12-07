@@ -4,6 +4,9 @@ import { Document, isMap, isSeq, parse, parseDocument, stringify } from "yaml";
 import { z } from "zod";
 import { loadRuleText } from "../pack/load.js";
 import type { ElementDefinition } from "../pack/schema.js";
+import { type Persona, parsePersonas } from "../personas/load.js";
+import { LANGUAGES, PERSONAS_FILE, TEXT_SIZES } from "../personas/schema.js";
+import { SCREEN_PRESETS } from "../personas/screens.js";
 import { writeFileAtomic } from "../report/files.js";
 import { readProposalSummaries } from "../report/proposals-read.js";
 import {
@@ -53,7 +56,8 @@ export type DropReason =
   | "bad_step"
   | "too_many_steps"
   | "no_reason"
-  | "not_a_journey";
+  | "not_a_journey"
+  | "bad_persona";
 
 export interface DraftContext {
   readonly view: ProjectView;
@@ -82,6 +86,7 @@ export type AcceptResult =
         | "needs_map_entry"
         | "already_in_scenarios"
         | "already_in_rules"
+        | "already_in_personas"
         | "invalid";
       readonly names?: readonly string[];
     };
@@ -329,6 +334,73 @@ export function journeyProposal(draft: unknown, ctx: DraftContext): DraftResult 
   };
 }
 
+/**
+ * The persona a set of persona fields makes, checked by the code a run uses; null when that code would refuse it or the
+ * persona would come out approved. Only the six fields are read, so no other key of a payload can reach the file.
+ */
+function personaOf(fields: Readonly<Record<string, unknown>>, file: string): Persona | null {
+  const payload = {
+    id: fields.id,
+    title: fields.title,
+    screen: fields.screen,
+    language: fields.language,
+    text_size: fields.text_size,
+    dark_mode: fields.dark_mode,
+  };
+  try {
+    const found = parsePersonas(file, stringify({ version: 1, personas: [payload] }));
+    const only = found[0];
+    return found.length === 1 && only !== undefined && only.approval === null ? only : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Turns one persona draft into a proposal, or says why it is dropped. The draft is read for its id, title, reason and the four
+ * conditions only; every other key is ignored, and nothing in it is copied into the proposal.
+ */
+export function personaProposal(draft: unknown, ctx: DraftContext): DraftResult {
+  if (!isRecord(draft)) return refuse("bad_persona");
+  const { id, title, reason, screen, language, text_size, dark_mode } = draft;
+  if (typeof id !== "string" || !idOk(id)) return refuse("bad_id");
+  if (ctx.view.personas.some((persona) => persona.id === id) || ctx.existingProposalIds.has(id))
+    return refuse("already_exists");
+  const cleanedReason = typeof reason === "string" ? cleanNote(reason, "other") : "";
+  if (cleanedReason === "") return refuse("no_reason");
+  const cleanedTitle = typeof title === "string" ? cleanNote(title, "other") : "";
+  if (cleanedTitle === "" || [...cleanedTitle].length > MAX_TITLE) return refuse("bad_text");
+  if (typeof screen !== "string" || !Object.hasOwn(SCREEN_PRESETS, screen))
+    return refuse("bad_persona");
+  if (typeof language !== "string" || !(LANGUAGES as readonly string[]).includes(language))
+    return refuse("bad_persona");
+  if (typeof text_size !== "string" || !(TEXT_SIZES as readonly string[]).includes(text_size))
+    return refuse("bad_persona");
+  if (typeof dark_mode !== "boolean") return refuse("bad_persona");
+
+  const payload: Record<string, unknown> = {
+    id,
+    title: cleanedTitle,
+    screen,
+    language,
+    text_size,
+    dark_mode,
+  };
+  if (personaOf(payload, `${PROPOSALS_DIR}/${id}.yaml`) === null) return refuse("bad_persona");
+
+  return {
+    ok: true,
+    proposal: {
+      kind: "persona",
+      id,
+      proposed_by: ctx.proposedBy,
+      reason: cleanedReason,
+      needs_map_entry: [],
+      payload,
+    },
+  };
+}
+
 /** Writes the proposal to meyar-proposals/<id>.yaml and nothing else. Returns the path relative to the project. */
 export async function writeProposal(projectDir: string, proposal: ProposalFile): Promise<string> {
   if (!idOk(proposal.id)) {
@@ -514,6 +586,53 @@ async function acceptCheck(
 }
 
 /**
+ * Appends one persona from a proposal to the personas file, UNAPPROVED: a reviewer stamps it with meyar personas approve. The
+ * persona is built from the parsed result only, so a key the proposal was edited to hold is dropped. Nothing else of the file
+ * changes, and nothing is written when a check fails.
+ */
+async function acceptPersona(
+  projectDir: string,
+  proposal: ProposalFile,
+  view: ProjectView,
+): Promise<AcceptResult> {
+  const file = path.join(projectDir, PERSONAS_FILE);
+  const persona = personaOf(proposal.payload, `${PROPOSALS_DIR}/${proposal.id}.yaml`);
+  if (persona === null || persona.screenName === null) return { ok: false, why: "invalid" };
+  // A proposal file can be edited by hand: the persona must be the one the file is named for, and its title is cleaned again.
+  if (persona.id !== proposal.id) return { ok: false, why: "invalid" };
+  const title = cleanNote(persona.title, "other");
+  if (title === "") return { ok: false, why: "invalid" };
+
+  const text = fs.existsSync(file) ? await fs.promises.readFile(file, "utf8") : null;
+  if (text !== null) parsePersonas(file, text);
+  const doc =
+    text === null
+      ? new Document({ version: 1, personas: [] })
+      : parseDocument(text, { uniqueKeys: true });
+  const seq = doc.get("personas", true);
+  if (!isSeq(seq)) throw new Error(`${file} has no personas list`);
+  const taken = seq.items.some((item) => isMap(item) && item.get("id") === persona.id);
+  if (taken || view.personas.some((existing) => existing.id === persona.id)) {
+    return { ok: false, why: "already_in_personas" };
+  }
+
+  // A personas list that was empty is written as a block list once it has a persona.
+  if (seq.items.length === 0) seq.flow = false;
+  seq.add(
+    doc.createNode({
+      id: persona.id,
+      title,
+      screen: persona.screenName,
+      language: persona.language,
+      text_size: persona.text_size,
+      dark_mode: persona.dark_mode,
+    }),
+  );
+  await writeFileAtomic(file, doc.toString({ lineWidth: 0 }));
+  return { ok: true, id: persona.id, file: PERSONAS_FILE };
+}
+
+/**
  * Appends one journey from a proposal to the scenarios file, unapproved. Nothing else of the file changes, and nothing is
  * written when any check fails. The journey is built only from the proposal's id, reason and steps, checked as the loader checks.
  */
@@ -536,6 +655,7 @@ export async function acceptProposal(input: {
       ? { ok: false, why: "unsupported_kind" }
       : acceptCheck(projectDir, proposal, view, input.rules);
   }
+  if (proposal.kind === "persona") return acceptPersona(projectDir, proposal, view);
   if (proposal.kind !== "journey") return { ok: false, why: "unsupported_kind" };
 
   const resolved = resolveSteps(proposal.payload.steps, view);
