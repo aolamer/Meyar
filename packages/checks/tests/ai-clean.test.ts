@@ -153,11 +153,11 @@ describe("cleanReview: regions", () => {
   });
 
   it("rounds each number to three decimals", () => {
-    expect(regionOf({ x: 0.12345, y: 0.98765, w: 0.0004, h: 0.0006 })).toEqual({
+    expect(regionOf({ x: 0.12345, y: 0.98765, w: 0.0104, h: 0.0106 })).toEqual({
       x: 0.123,
       y: 0.988,
-      w: 0,
-      h: 0.001,
+      w: 0.01,
+      h: 0.011,
     });
   });
 
@@ -200,6 +200,22 @@ describe("cleanReview: regions", () => {
 
   it("drops the region for a negative zero width", () => {
     expect(regionOf({ w: -0 })).toBeNull();
+  });
+
+  it("drops a sliver that rounds to no area, and one that rounds past the edge", () => {
+    expect(regionOf({ x: 0.9996, w: 0.0003 })).toBeNull();
+    expect(regionOf({ y: 0.5, h: 0.0004 })).toBeNull();
+    expect(regionOf({ x: 0.9995, w: 0.0005 })).toBeNull();
+  });
+
+  it("keeps the finding when it drops a region that rounds away", () => {
+    const result = cleanReview(answer([finding({ x: 0.9996, w: 0.0003 })]));
+    expect(result).toEqual({
+      usable: true,
+      answer: expect.objectContaining({
+        findings: [{ category: "layout_breaks", region: null, note: "The label is cut off." }],
+      }),
+    });
   });
 });
 

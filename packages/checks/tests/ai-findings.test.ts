@@ -308,7 +308,9 @@ describe("renderAdvisoryInner", () => {
       "Advisory AI findings",
       "Advisory AI opinion: may be wrong and may differ next time",
       "127.0.0.1:11434",
-      "Pictures read: 2",
+      "Pictures sent to the model: 2",
+      "Answers that could not be used: 1",
+      "Pictures not sent: 1",
       "The delivery fee line looks cut off.",
       "The model reported nothing on this picture. That is not a check.",
       "The pictures are in the evidence folder beside this file.",
@@ -321,15 +323,77 @@ describe("renderAdvisoryInner", () => {
     }
   });
 
-  it("shows the picture of each finding with a marked region in percent, rounded to one decimal", () => {
-    const inner = renderAdvisoryInner(findingsFixture(), disclosureFile());
-    expect(inner).toContain('<img src="evidence/screen-3.jpg"');
+  it("shows the picture of each finding once, embedded, with a marked region in percent, rounded to one decimal", () => {
+    const uri = "data:image/jpeg;base64,/9j/AAAA";
+    const inner = renderAdvisoryInner(
+      findingsFixture(),
+      disclosureFile(),
+      new Map([["evidence/screen-3.jpg", uri]]),
+    );
+    expect(inner).toContain(`<img src="${uri}"`);
+    expect(inner.match(/<img /gu)).toHaveLength(1);
+    expect(inner).not.toContain('src="evidence/');
+    expect(inner).toContain("border:2px solid");
     expect(inner).toContain("position:relative");
     expect(inner).toContain("position:absolute");
     expect(inner).toContain("left:10.0%");
     expect(inner).toContain("top:62.0%");
     expect(inner).toContain("width:70.0%");
     expect(inner).toContain("height:6.0%");
+  });
+
+  it("names a picture it has no image for, and shows none", () => {
+    const inner = renderAdvisoryInner(findingsFixture(), disclosureFile());
+    expect(inner).not.toContain("<img");
+    expect(inner).toContain("evidence/screen-3.jpg");
+  });
+
+  it("takes only a png or jpeg data URI as an image, never another address", () => {
+    for (const bad of [
+      "javascript:alert(1)",
+      "https://example.invalid/x.png",
+      "evidence/screen-3.jpg",
+      "data:image/svg+xml;base64,PHN2Zz4=",
+      'data:image/jpeg;base64,AAAA" onerror="x',
+    ]) {
+      const inner = renderAdvisoryInner(
+        findingsFixture(),
+        disclosureFile(),
+        new Map([["evidence/screen-3.jpg", bad]]),
+      );
+      expect(inner, bad).not.toContain("<img");
+    }
+  });
+
+  it("shows one picture once when it has two findings, with both regions", () => {
+    const two = buildFindingsFile({
+      settings: SETTINGS,
+      readings: [
+        {
+          file: "evidence/screen-4.jpg",
+          sha256: HASH_A,
+          answer: CLEAN_ANSWER([
+            { category: "other", region: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 }, note: "One." },
+            { category: "dead_end", region: { x: 0.5, y: 0.5, w: 0.2, h: 0.2 }, note: "Two." },
+          ]),
+          relatesTo: null,
+        },
+      ],
+      dismissed: [],
+    });
+    const inner = renderAdvisoryInner(
+      two,
+      disclosureFile(),
+      new Map([["evidence/screen-4.jpg", "data:image/png;base64,iVBORw0KGgo="]]),
+    );
+    expect(inner.match(/<img /gu)).toHaveLength(1);
+    expect(inner.match(/class="ai-region"/gu)).toHaveLength(2);
+  });
+
+  it("states a stopped reading and a layer that sent but got nothing usable", () => {
+    const stopped = disclosureFile();
+    const inner = renderAdvisoryInner(findingsFixture(), { ...stopped, capReached: "quota" });
+    expect(inner).toContain("Reading stopped early: quota");
   });
 
   it("shows the reported-nothing picture with the wording for it, never OK or pass", () => {

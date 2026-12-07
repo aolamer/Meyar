@@ -40,10 +40,28 @@ export const DISMISSED_LINE = (n: number): Bilingual => ({
   en: `${n} findings dismissed by the team`,
 });
 
-/** How many pictures the model read for this report. */
-export const PICTURES_READ = (n: number): Bilingual => ({
-  ar: `عدد الصور التي قرأها النموذج: ${n}`,
-  en: `Pictures read: ${n}`,
+/** How many pictures were sent to the model, from the disclosure: the pictures it could have seen. */
+export const PICTURES_SENT = (n: number): Bilingual => ({
+  ar: `عدد الصور المرسلة إلى النموذج: ${n}`,
+  en: `Pictures sent to the model: ${n}`,
+});
+
+/** Said when some answers could not be used, so a failed run is stated and not silent (FR-005). */
+export const ANSWERS_UNUSABLE = (n: number): Bilingual => ({
+  ar: `إجابات تعذر استخدامها: ${n}`,
+  en: `Answers that could not be used: ${n}`,
+});
+
+/** How many pictures were left out on purpose (a contact detail was typed, too large, a cap). */
+export const NOT_SENT = (n: number): Bilingual => ({
+  ar: `صور لم تُرسل: ${n}`,
+  en: `Pictures not sent: ${n}`,
+});
+
+/** Said when a cap or a refusal stopped the reading early; `why` is a short fixed word from the layer. */
+export const STOPPED_EARLY = (why: string): Bilingual => ({
+  ar: `توقفت القراءة مبكرًا: ${why}`,
+  en: `Reading stopped early: ${why}`,
 });
 
 /** Where the pictures this block refers to are kept. */

@@ -7,7 +7,7 @@ const MAX_INSPECTED = 200;
 // A note longer than this is cut before cleaning, so a huge string is never copied whole more than once.
 const MAX_RAW_NOTE_UNITS = 4000;
 const REGION_TOLERANCE = 1e-9;
-const INVISIBLE = /[؜​-‏‪-‮⁦-⁩﻿]/gu;
+const INVISIBLE = /[\u061C\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/gu;
 const WHITESPACE = /\s+/gu;
 
 /** Steps 1 to 7 of the contract for one parsed answer. Never throws, whatever it is given. */
@@ -81,8 +81,13 @@ function regionOf(hasRegion: boolean, x: number, y: number, w: number, h: number
     return null;
   if (x < 0 || y < 0 || w <= 0 || h <= 0) return null;
   if (x + w > 1 + REGION_TOLERANCE || y + h > 1 + REGION_TOLERANCE) return null;
-  // Adding zero turns negative zero into zero, so the region never carries a sign it was not given.
-  return { x: round3(x), y: round3(y), w: round3(w), h: round3(h) };
+  const region = { x: round3(x), y: round3(y), w: round3(w), h: round3(h) };
+  // Rounding a sliver can leave it with no area, or push an edge past the picture: such a region is not kept.
+  if (region.w <= 0 || region.h <= 0) return null;
+  if (region.x + region.w > 1 + REGION_TOLERANCE || region.y + region.h > 1 + REGION_TOLERANCE) {
+    return null;
+  }
+  return region;
 }
 
 function round3(value: number): number {
