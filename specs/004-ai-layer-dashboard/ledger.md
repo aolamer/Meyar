@@ -324,6 +324,30 @@ CI of ac64a09 (`CI` workflow, Linux and Windows, and the extension build on both
   real model's honest answers and is the owner's walk (T119, T120). The Android halves of the story checks T050 and T060
   stay open for the same reason.
 
+## `main` and the constitution, rechecked (T115, T117), 2026-12-07
+
+`main` has not moved since the branch was made: `origin/main` is an ancestor of the branch head (checked before each push), so
+there was nothing to merge.
+
+Constitution 4.0.0 against the shipped behaviour, clause by clause, with the test that holds it (all run in the gate):
+
+| Clause | What holds it |
+|---|---|
+| II: only pictures a run saved, taken before any contact detail was typed | `contact-photo-audit`, `contact-guard`, `ai-review` (a picture marked `contactTyped` is left out) |
+| II: no page text, source, cookies or contact details to a model | `ai-review` (one call per picture: the bytes of the file and the fixed request) and the client tests |
+| II: keys | the developer's own model key travels only as the bearer header to the host they named, never in a body, a result or a console line (`ai-client-chat`, `ai-client-messages`). I read "keys" in the clause as the project's secrets and this one as the credential the clause itself requires for a hosted model; if the owner reads it otherwise, the clause needs the words "other than the model's own key". |
+| II: what a model returns is plain text and reaches no agent, prompt, file name or command | `ai-hostile` (ten attacks), `dashboard-content` and the markup test of `tests/e2e/dashboard.test.ts`, `agent-tools` (the two agent tools the layer adds, `meyar_ai_status` and `meyar_proposals_list`, show counts, ids, kinds and states only: no note, reason, step, picture, host or key) |
+| III: a finding is no check, has none of the five results, changes no result, score or exit status | `ai-review` (`report.json` and the JUnit file byte for byte as before), `tests/e2e/ai-review`, `tests/e2e/ai-hostile` |
+| IV: the engine makes no AI request and needs no credential | `run-makes-no-model-request` (every outgoing request of a run is recorded), `run-has-no-ai-option`, `ai-boundary` |
+| IV: off by default, started only by the developer's own command, no way to open, press, type or approve | `ai-boundary` (imports and `fetch`), `agent-tools` (the tool list is the old list plus `meyar_ai_status` and `meyar_proposals_list`, both read-only; no tool names an `ai` command) |
+| IV: sends nothing until the developer names the model; the report says which model saw what | `ai-config`, `ai-review` (`--dry-run` sends nothing), `ai/disclosure.json` and the advisory block (`report-persona`, `ai-review`) |
+| IV: what it proposes is validated like a hand-written file and takes effect only after approval | `proposals`, `approval-stamp`, `rules-approval`, `cli-proposals`, `ai-persona-proposals`, `regression-check` (refused until `rules approve`) |
+
+`plan.md`'s Constitution Check names version 4.0.0 and its gates stand: nothing in the build needed a change to the amended
+text. One new thing the owner may want to know: the dashboard (`src/dashboard/`) is outside the engine and outside the AI
+layer, reads files already written, and has no route that writes (`dashboard-security`); the constitution does not mention it,
+and none of its clauses is touched.
+
 ## Exceptions to the one-gate rule
 
 None.

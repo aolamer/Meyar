@@ -287,9 +287,9 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 **Purpose**: One gate, one landing. Per the standing rule, none of this runs until every task above is built. No deploy: this is a library and a local server; publishing a release needs the owner's approval (constitution).
 
 - [X] T114 (run 2026-12-07, results in `ledger.md`) ONE full gate on Linux: `npm run typecheck`, `npm run lint`, `npm test` (the routine suite with the boundary, hostile, security and golden tests); fix what fails; record the counts in `ledger.md`.
-- [ ] T115 Merge `main` into `004-ai-layer-dashboard` if it moved, re-run only what the merge touched, push the branch (the owner pushes if the agent has no credentials) and note the merge in `ledger.md`.
+- [X] T115 (`main` had not moved; nothing to merge, see `ledger.md`) Merge `main` into `004-ai-layer-dashboard` if it moved, re-run only what the merge touched, push the branch (the owner pushes if the agent has no credentials) and note the merge in `ledger.md`.
 - [ ] T116 On the pushed branch: the existing CI (Linux and Windows routine suite, the extension build) is green, and the `android` workflow in `full` mode is green with the new tests; read the results through the public API and record them in `ledger.md`; any failure is fixed in one follow-up round.
-- [ ] T117 Check once more that `.specify/memory/constitution.md` (as amended in T004) and the shipped behaviour agree, and that `plan.md`'s Constitution Check still stands; record it in `ledger.md`.
+- [X] T117 (done 2026-12-07, in `ledger.md`) Check once more that `.specify/memory/constitution.md` (as amended in T004) and the shipped behaviour agree, and that `plan.md`'s Constitution Check still stands; record it in `ledger.md`.
 - [ ] T118 OWNER CONFIRMATION — Per the standing authorization, merge `004-ai-layer-dashboard` into `main` with `--ff-only` and push `main` after the owner confirms (the constitution changed, so the branch counts as not yet seen); say what was merged and pushed, and record it in `ledger.md`. No deploy; no release.
 
 ---
