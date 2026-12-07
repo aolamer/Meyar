@@ -8,11 +8,11 @@ one-gate rule. Tasks are in `tasks.md`.
 | Phase | State |
 |---|---|
 | 1 Setup, decisions, spike | T001 to T008 done (2026-12-07; the owner approved the wording "as recommended" and T004 applied it as constitution 4.0.0; spikes U1, U3 and U5 are in `spike.md`). T009 to T011 (Android recording) deferred to the Android phase, batched with T048 and T049. |
-| 2 Path record, plain pictures, advisory block | T012 to T025 done on the web and the fake device; T026 (emulator proof) waits for the Android phase. T027 below. |
+| 2 Path record, plain pictures, advisory block | T012 to T026 done: the web and the fake device, and the emulator proof of the Android path record (run 47799349562). T027 below. |
 | 3 Review pipeline and commands (web) | T028 to T038, T040 to T047 done (2026-12-07): the settings, the two adapters, the cleaning, the stand-ins, the disclosure, the findings file and the advisory block, `reviewReport`, `meyar ai review` and `meyar ai dismiss`, the planted visual problems in the demo store. Waiting: T039 (the recorded web cases need a real model and `MEYAR_RECORD_AI_CASES`), T048 and T049 (Android, with T009 to T011 and T026), T050 (story check; web halves checked, see below). |
 | 4 Hostile model, no way in (web) | T051 to T058 done: `ai-hostile`, `contact-guard`, `run-has-no-ai-option`, `agent-tools`, the e2e hostile and no-model-request proofs, `meyar_ai_status`. T059 (Android) waits for the Android phase; T060 (story check) as T050. |
 | 5 Dashboard (web) | T061 to T069 and T071 done (2026-12-07): the runs and the shapes the API returns, the layout (card order, the line of each run, the heat, the colours), the server and its defences, `meyar dashboard`, the page. T070 waits for the Android report folders (T049); the web half is `tests/e2e/dashboard.test.ts` (real runs of the demo store, Chromium). T072 below. |
-| 6 US5 regression check, 7 US6 personas, 8 `ai measure` | Built on the web and the fake device (2026-12-07): `ai regress`, `meyar rules approve`, `meyar personas approve`, `meyar run --persona` (web sets the browser's default text size and reads it back; Android reads the emulator and compares, never sets), the persona sentence in every report, `meyar ai measure`. Waiting: T090 and T100 (emulator), T039 (recorded web cases). |
+| 6 US5 regression check, 7 US6 personas, 8 `ai measure` | Built on the web and the fake device (2026-12-07): `ai regress`, `meyar rules approve`, `meyar personas approve`, `meyar run --persona` (web sets the browser's default text size and reads it back; Android reads the emulator and compares, never sets), the persona sentence in every report, `meyar ai measure`. T100 passed on the emulator (run 47799349562). Waiting: T090 (emulator, needs a measurement of the Android surface and a stand-in answer), T039 (recorded web cases). |
 | 9 Polish | T105 to T111 and T113 done; T112 walked by hand on the web (sections 2 to 8 and 10, see below); section 9 of the quickstart is the emulator job. |
 | 10 to 12 | T114 the gate: run (see "The gate" below). T115 to T118 (merge of `main`, CI, constitution recheck, the owner's confirmation to land) and the owner's walks T119 to T124: not started. |
 
@@ -315,8 +315,9 @@ CI of ac64a09 (`CI` workflow, Linux and Windows, and the extension build on both
 - T009 to T011: fact 14 of the recorder and its run on the emulator job (tag `android-record-4`, run 47799370460).
   `cmd uimode night` is readable on API 36 and the parser reads all three words (`spike.md`). Only fact 14 was taken from
   the recording; the others stay as 003 recorded them.
-- T026 (`tests/e2e/android/path-record.test.ts`) and T100 (`tests/e2e/android/persona.test.ts`) are written and typecheck.
-  They run only on the emulator, so their first result is the `android` workflow, `quick` mode, on ac64a09.
+- T026 (`tests/e2e/android/path-record.test.ts`) and T100 (`tests/e2e/android/persona.test.ts`) are written and passed.
+  They run only on the emulator: the `android` workflow, `quick` mode, on ac64a09 ran them with the rest of
+  `tests/e2e/android/` and passed (run 47799349562). `full` mode (five runs of each case) has not been run on this branch.
 - Not built: T048 (the five visual switches of the demo app are Kotlin and need the Android SDK and the emulator job to
   compile and see; the SDK is not on this machine), and so T049 (the Android cases), T059 (hostile model over them), T070
   (the dashboard over them) and T090 (the Android half of the regression check). T039 (the recorded web cases) needs a

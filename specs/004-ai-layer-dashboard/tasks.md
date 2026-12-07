@@ -71,7 +71,7 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 - [X] T023 Add the marked advisory block with the "AI layer was not used" text to `packages/checks/src/report/html.ts` and the Arabic and English strings to `packages/checks/src/report/text.ts`, with the two marker strings and a pure `replaceAdvisoryBlock(html, blockHtml)` in a new `packages/checks/src/report/advisory.ts` that `src/ai/findings.ts` later uses (T045); `report.json` and `report.junit.xml` are untouched (depends on T014).
 - [X] T024 Create `packages/checks/src/report/read.ts` with `readReportFolder(dir)` (depends on T015, T022).
 - [X] T025 [P] `tests/e2e/path-record.test.ts`: run the demo store clean and with `clipped-text`; assert `path.json` has a screen for each page the journeys reach with an existing picture, presses with positions inside 0 to 1, `contactTyped` false, and that `report.json` equals the golden. Add the same assertions over the fake device to `packages/checks/tests/android-journey.test.ts`.
-- [ ] T026 [P] `tests/e2e/android/path-record.test.ts` (emulator, gated): the same on the demo app, with pictures that match the display size.
+- [X] T026 [P] (written 2026-12-07; the `android` workflow, `quick`, on ac64a09 passed: run 47799349562) `tests/e2e/android/path-record.test.ts` (emulator, gated): the same on the demo app, with pictures that match the display size.
 - [X] T027 Phase check: the targeted tests above, `tests/e2e/golden-web.test.ts`, `tests/e2e/report.test.ts`, `npm run typecheck`, `npm run lint`; commit and push the branch; no full gate.
 
 **Checkpoint**: every run writes `path.json`, plain screen pictures and the advisory block; nothing else about a run changed.
@@ -247,7 +247,7 @@ Until every task an agent can do is built: **no full gate, no merge into or push
 - [X] T097 [US6] `meyar run --persona <id>`: the web conditions in `packages/checks/src/browser/session.ts` (viewport, language, colour scheme, and text size as the browser's default text size, set by the launch argument `--blink-settings=defaultFontSize=N` with the read-back and the label of FR-041; no zoom) and the argument in `cli/args.ts`; direction is verified by the existing rule, never set (depends on T093, T095).
 - [X] T098 [US6] The Android verification in `packages/checks/src/android/device.ts` and the persona check before the first press in `run/android.ts`; the night-mode read as a read-only call through `android/adb.ts` and its allowlist; the report's environment gains the night-mode field (additive, Android only) (depends on T094, T095).
 - [X] T099 [US6] The persona in the report header (`persona` field of `contracts/files.md` section 9, only when a persona was used) in `run/types.ts`, `report/html.ts`, `report/text.ts`; the dashboard's side-by-side view shows the persona of each run (depends on T097, T098, T068).
-- [ ] T100 [US6] `tests/e2e/android/persona.test.ts` (emulator, gated): the demo app on an emulator set to a different text size is refused before any press.
+- [X] T100 [US6] (written 2026-12-07; the `android` workflow, `quick`, on ac64a09 passed: run 47799349562) `tests/e2e/android/persona.test.ts` (emulator, gated): the demo app on an emulator set to a different text size is refused before any press.
 - [X] T101 [US6] Story check: the targeted tests, the goldens, typecheck, lint; commit; push the branch.
 
 **Checkpoint**: personas are approved data, applied on the web, verified on Android, and stated in every report.
