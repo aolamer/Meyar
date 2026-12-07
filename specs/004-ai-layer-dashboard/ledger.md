@@ -13,8 +13,8 @@ one-gate rule. Tasks are in `tasks.md`.
 | 4 Hostile model, no way in (web) | T051 to T058 done: `ai-hostile`, `contact-guard`, `run-has-no-ai-option`, `agent-tools`, the e2e hostile and no-model-request proofs, `meyar_ai_status`. T059 (Android) waits for the Android phase; T060 (story check) as T050. |
 | 5 Dashboard (web) | T061 to T069 and T071 done (2026-12-07): the runs and the shapes the API returns, the layout (card order, the line of each run, the heat, the colours), the server and its defences, `meyar dashboard`, the page. T070 waits for the Android report folders (T049); the web half is `tests/e2e/dashboard.test.ts` (real runs of the demo store, Chromium). T072 below. |
 | 6 US5 regression check, 7 US6 personas, 8 `ai measure` | Built on the web and the fake device (2026-12-07): `ai regress`, `meyar rules approve`, `meyar personas approve`, `meyar run --persona` (web sets the browser's default text size and reads it back; Android reads the emulator and compares, never sets), the persona sentence in every report, `meyar ai measure`. Waiting: T090 and T100 (emulator), T039 (recorded web cases). |
-| 9 Polish | T105 to T111 and T113 written or recorded here; T112 (walk of the quickstart) waits for the end. |
-| 10 to 12 | the gate, the landing and the owner's walks: not started, by the one-gate rule |
+| 9 Polish | T105 to T111 and T113 done; T112 walked by hand on the web (sections 2 to 8 and 10, see below); section 9 of the quickstart is the emulator job. |
+| 10 to 12 | T114 the gate: run (see "The gate" below). T115 to T118 (merge of `main`, CI, constitution recheck, the owner's confirmation to land) and the owner's walks T119 to T124: not started. |
 
 ## Owner decisions, 2026-12-07 (T002)
 
@@ -283,6 +283,45 @@ Found, not changed, for the owner:
 - `meyar ai measure` names the model as `walk-stub (local, 127.0.0.1:11502)` and `ai review` as `walk-stub (chat, local
   machine)`. Both are true; they could be one line.
 - On a machine whose Chromium sandbox cannot start (this VPS) every `meyar run` needs `--no-sandbox`, as before this spec.
+
+## The gate (T114), 2026-12-07
+
+Run on Linux on the branch head, once the agent's tasks that can be built here were built:
+
+| Step | Result |
+|---|---|
+| `npm run typecheck` | exit 0 |
+| `npm run lint` | exit 0 (425 files) |
+| `npm test` | 137 files, 2771 tests passed, none skipped (104 s) |
+
+## CI on the branch, and one follow-up round for Windows (SC-010)
+
+The first push of the docs (bd45c73) passed on Linux and failed on Windows in two e2e files that had only ever run on
+Linux. One round fixed all of it (d1a19bb, ac64a09):
+
+- `regression-check.test.ts` expected the file name in the message of `proposals accept` with the platform's separator;
+  the command prints `meyar-rules/rules/<id>.yaml` with forward slashes everywhere. The failed assertion stopped step 3,
+  so steps 4 to 8 then ran against a rule that was never approved: one defect, five red tests.
+- `dashboard.test.ts` started `node_modules/.bin/tsc`, a shell script, which Windows cannot start without a shell. It runs
+  the compiler's own launcher with `node`.
+- `dashboard.test.ts` also named a folder `folder-<b>bold</b>`, which Windows cannot create (`<`, `>` and `/`). On Linux
+  the name was really two folders. The markup is now written as character references and the test checks that the page
+  shows them as they are.
+
+CI of ac64a09 (`CI` workflow, Linux and Windows, and the extension build on both): green.
+
+## Android: what was done, what waits for the demo app (T009 to T011, T026, T100)
+
+- T009 to T011: fact 14 of the recorder and its run on the emulator job (tag `android-record-4`, run 47799370460).
+  `cmd uimode night` is readable on API 36 and the parser reads all three words (`spike.md`). Only fact 14 was taken from
+  the recording; the others stay as 003 recorded them.
+- T026 (`tests/e2e/android/path-record.test.ts`) and T100 (`tests/e2e/android/persona.test.ts`) are written and typecheck.
+  They run only on the emulator, so their first result is the `android` workflow, `quick` mode, on ac64a09.
+- Not built: T048 (the five visual switches of the demo app are Kotlin and need the Android SDK and the emulator job to
+  compile and see; the SDK is not on this machine), and so T049 (the Android cases), T059 (hostile model over them), T070
+  (the dashboard over them) and T090 (the Android half of the regression check). T039 (the recorded web cases) needs a
+  real model's honest answers and is the owner's walk (T119, T120). The Android halves of the story checks T050 and T060
+  stay open for the same reason.
 
 ## Exceptions to the one-gate rule
 

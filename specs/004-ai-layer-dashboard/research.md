@@ -254,7 +254,7 @@ merges (spec FR-070).
 | U1 | Does any existing photo show a typed contact value? | read each `afterPage` call path with a fake that holds a value | fix the order or set `contactTyped`; the layer is guarded either way |
 | U2 | Can both surfaces give a press point without changing a press? | add the method with a test on the fake device and the demo store | record `x` and `y` as null and the dashboard shows no heat for that run |
 | U3 | Can the web run set the default text size and verify it? | try the browser preference, measure the computed size | **Answered 2026-12-07: yes**, by the launch argument `--blink-settings=defaultFontSize=N`; the zoom is not used |
-| U4 | Is `cmd uimode night` readable through the sink on API 36? | record it on the emulator job as the other readings are | an Android persona with `dark_mode` is refused ("cannot verify") |
+| U4 | Is `cmd uimode night` readable through the sink on API 36? | record it on the emulator job as the other readings are | an Android persona with `dark_mode` is refused ("cannot verify") | **Answered 2026-12-07: yes.** On API 36 it prints `Night mode: yes`, `no` or `auto`; the real parser reads all three (`spike.md`, fact 14). |
 | U5 | Is each vendor fact marked "confirm" still true? | re-read the page and record the date | change the adapter, not the contract |
 | U6 | Does the real model client work against one local and one hosted model? | by hand, once, recorded in the ledger; not a gate | documentation says which was tried |
 | U7 | Do the `overlap` and `narrow-break` problems render the same on Windows and Linux fonts? | the demo store in the routine suite on both | pin the font as the other Arabic tests do |

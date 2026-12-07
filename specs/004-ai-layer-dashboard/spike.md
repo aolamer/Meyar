@@ -86,6 +86,40 @@ five corrections to the wording of the contract, all applied in `contracts/model
 "not found" stay unverified until the owner's walk against a real local model (T119): the adapter handles both outcomes
 (object form then bare string; a refusal of `response_format` then a plain request that asks for JSON in words).
 
+## Night mode on Android (research.md U4, T009 to T011)
+
+**Question.** Can `cmd uimode night` be read on API 36 and does the sink's parser read what it prints? The Android persona's
+dark-mode check stands on it. (`research.md` numbers this U4; the table below, written earlier, used U4 for another question.)
+
+**Method.** Fact 14 of `fixtures/demo-app/scripts/record.mjs` ran on the CI emulator (run 47799370460, tag
+`android-record-4`, API 36, 1080x2400): it read `cmd uimode night` and `settings get secure ui_night_mode` for the state the
+emulator was in, set the night mode to `yes`, `no` and `auto` one after the other and read both again, put the original back,
+and took one plain full-screen capture of the demo app. It is the only place that sets the night mode: the product's sink has
+no setter, and the script refuses any device that is not an emulator.
+
+**Result** (`fixtures/demo-app/recorded/14-night-mode/`).
+
+| State | `cmd uimode night` | `ui_night_mode` |
+|---|---|---|
+| as found | `Night mode: no` | 1 |
+| after `yes` | `Night mode: yes` | 2 |
+| after `no` | `Night mode: no` | 1 |
+| after `auto` | `Night mode: auto` | 0 |
+| put back | `Night mode: no` | |
+
+The capture is 1080x2400, the size `wm size` reports. `dumpsys uimode` also prints the computed theme
+(`mComputedNightMode=false` here) but only the sink's own reading is used.
+
+**Conclusion.** The reading works and `parseNightMode` (`packages/checks/src/android/adb.ts`) returns `yes`, `no` and `auto`
+for the recorded files, as `android-recorded.test.ts` checks. The decision stands: `auto` follows the hour, so a persona with
+`dark_mode` is refused on an emulator at `auto` ("cannot verify"), as is a reading that cannot be made. The emulator of the
+job starts at `no`, so a light persona matches it and a dark one does not.
+
+**What was not taken.** The same run recorded facts 00 to 13 again. They were not copied over the earlier recording: the
+volatile fields differ (transport id, timings, process ids), the start reading of fact 06 shows the permission dialog in
+front of the app, and with the new files the test "reads the three windows the spike told apart" in `android-recorded.test.ts`
+failed. The earlier recording is what the fake-device proofs of spec 003 stand on, so it stays. Only fact 14 was added.
+
 ## Not run yet
 
 | Id | What | When |
@@ -95,5 +129,5 @@ five corrections to the wording of the contract, all applied in `contracts/model
 | U6 | Which models the documentation may name as tried | after the owner's walks (T119, T120) |
 | U7 | Does the dashboard script run with no network? | with the dashboard test |
 
-The Android half of the plain-picture and night-mode recording (T009 to T011) is moved to the Android phase, with T048 and
-T049, so that the emulator job runs once for both.
+The night-mode recording (T009 to T011) is done: see "Night mode on Android" above. The recording of the Android cases of the
+layer (T049) waits for the demo app's visual switches (T048).

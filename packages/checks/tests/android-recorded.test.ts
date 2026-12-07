@@ -1,10 +1,11 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseNightMode } from "../src/android/adb.js";
 import { confirmEmulator, parseDevices, readEnvironment } from "../src/android/device.js";
 import { hasArea, parseDump } from "../src/android/dump.js";
 import { parseForeground } from "../src/android/foreground.js";
+import { pngSize } from "../src/android/shot.js";
 import { createFakeDevice } from "./support/fake-adb.js";
 import { RECORDED_DIR, readRecorded } from "./support/recorded.js";
 import { loadGraph } from "./support/screens.js";
@@ -167,22 +168,38 @@ describe("the night mode the emulator printed (spec 004, T009)", () => {
     expect(parseNightMode("")).toBeNull();
   });
 
-  // The emulator job records fact 14 (T010); until a recording is committed there is nothing to read, and the test says so
-  // by not running instead of passing on an empty folder.
-  const folder = path.join(RECORDED_DIR, "14-night-mode");
-  const readings = existsSync(folder)
-    ? readdirSync(folder).filter((name) => /^read-.*\.txt$/u.test(name))
-    : [];
+  // Fact 14 was recorded by the emulator job (run 47799370460, API 36): the words the device prints in each state.
+  const outputOf = (name: string): string => {
+    const text = readRecorded(`14-night-mode/${name}`);
+    const exit = /^exit (\d+)\n/u.exec(text);
+    expect(exit, name).not.toBeNull();
+    expect(exit?.[1], name).toBe("0");
+    return text.slice(exit?.[0].length ?? 0);
+  };
 
-  it.skipIf(readings.length === 0)(
-    "reads every recorded `cmd uimode night` output with the real parser",
-    () => {
-      for (const name of readings) {
-        const text = readRecorded(`14-night-mode/${name}`);
-        const exit = /^exit (\d+)\n/u.exec(text);
-        expect(exit, name).not.toBeNull();
-        expect(parseNightMode(text.slice(exit?.[0].length ?? 0)), name).not.toBeNull();
-      }
-    },
-  );
+  it.each([
+    ["original", "no"],
+    ["after-yes", "yes"],
+    ["after-no", "no"],
+    ["after-auto", "auto"],
+  ] as const)("reads the recorded %s state as %s with the real parser", (label, word) => {
+    expect(parseNightMode(outputOf(`read-${label}.txt`))).toBe(word);
+  });
+
+  it("recorded the stored setting for each state, and put the emulator back as it found it", () => {
+    // `settings get secure ui_night_mode`: 0 follows the hour, 1 is light, 2 is dark.
+    expect(outputOf("setting-original.txt").trim()).toBe("1");
+    expect(outputOf("setting-after-yes.txt").trim()).toBe("2");
+    expect(outputOf("setting-after-no.txt").trim()).toBe("1");
+    expect(outputOf("setting-after-auto.txt").trim()).toBe("0");
+    expect(parseNightMode(outputOf("restore.txt"))).toBe(
+      parseNightMode(outputOf("read-original.txt")),
+    );
+  });
+
+  it("took the plain capture at the size of the display", () => {
+    const size = /(\d+)x(\d+)/u.exec(readRecorded("14-night-mode/wm-size.txt"));
+    const png = readFileSync(path.join(RECORDED_DIR, "14-night-mode", "plain-screen.png"));
+    expect(pngSize(png)).toEqual({ width: Number(size?.[1]), height: Number(size?.[2]) });
+  });
 });
