@@ -19,7 +19,7 @@ import {
 } from "./proposals.js";
 import type { ModelSummary } from "./review.js";
 import { draftsOf, personaDraftsOf, suggestSchema } from "./schema.js";
-import type { AiSettings } from "./types.js";
+import { type AiSettings, asHttpInterface } from "./types.js";
 
 /*
  * One call to the developer's model that proposes journeys (contracts/model-interface.md section 5). The text is built here from
@@ -245,7 +245,7 @@ export async function suggestJourneys(input: SuggestInput): Promise<SuggestOutco
     const existing = new Set((await listProposals(projectDir)).map((listed) => listed.id));
     const proposedBy: ProposedBy = {
       model: settings.model,
-      interface: settings.interface,
+      interface: asHttpInterface(settings.interface),
       on: today(),
       from: { report: null, pictures: [] },
     };
@@ -329,7 +329,7 @@ export function parseAnalysisFile(text: string): AnalysisFile | null {
 function modelOf(settings: AiSettings): ModelSummary {
   return {
     name: settings.model,
-    interface: settings.interface,
+    interface: asHttpInterface(settings.interface),
     where: settings.where,
     host: hostOf(settings.baseUrl),
   };

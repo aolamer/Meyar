@@ -42,4 +42,17 @@ describe("createModelClient", () => {
     });
     expect(result).toEqual({ ok: false, why: "bad_request" });
   });
+
+  it("refuses the agent route: it has no HTTP client", () => {
+    const agent = {
+      ...SETTINGS,
+      interface: "agent",
+      where: "hosted",
+      baseUrl: null,
+      keyEnv: null,
+    } as AiSettings;
+    expect(() => createModelClient(agent, () => null)).toThrow(
+      "the agent route has no HTTP client",
+    );
+  });
 });

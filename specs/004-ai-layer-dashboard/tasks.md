@@ -404,7 +404,7 @@ The contract is `contracts/agent-route.md`; the requirements are FR-080 to FR-09
 closed on its targeted tests; the full gate runs once, after the last one.
 
 - [X] T137 (2026-12-08) Contract, spec and plan edits: `contracts/agent-route.md`, `spec.md` (FR-080 to FR-091, SC-012 to SC-015, entities, assumptions), `plan.md` addendum and constitution check. (orchestrator)
-- [ ] T138 Config and file shapes: `interface: agent` and its refusals in `ai/config.ts` and `ai/types.ts`; `report/ai-files.ts` (version "1.0" or "1.1", `agent` interface, `WorklistFileSchema`, `AnswersFileSchema`, the `agent` block of the disclosure); `ai/disclosure.ts` (host `agent (declared)`, the block). Tests beside the existing config and file tests. (GLM flash)
+- [X] T138 (2026-12-08) Config and file shapes: `interface: agent` and its refusals in `ai/config.ts` and `ai/types.ts`; `report/ai-files.ts` (version "1.0" or "1.1", `agent` interface, `WorklistFileSchema`, `AnswersFileSchema`, the `agent` block of the disclosure); `ai/disclosure.ts` (host `agent (declared)`, the block). Tests beside the existing config and file tests. (GLM flash)
 - [ ] T139 The worklist and `meyar ai review` for `agent`: `ai/worklist.ts`, the planning of `ai/review.ts` shared and not copied, `cli/ai.ts`, `cli/args.ts` help; `--dry-run`. (Haiku)
 - [ ] T140 The importer and `meyar ai import`: `ai/import.ts`, `cli/ai.ts`, `cli/args.ts` (`import` action, its options), help. (Haiku)
 - [ ] T141 Words and views: `ai/text.ts` (section 6 of the contract), `ai/findings.ts` label and advisory block, the dashboard's disclosure section and `findings.html`, in Arabic and English. (GLM flash)

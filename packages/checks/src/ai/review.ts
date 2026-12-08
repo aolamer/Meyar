@@ -14,7 +14,12 @@ import {
 } from "./findings.js";
 import { instructionsSha256, reviewInstructions } from "./instructions.js";
 import { REVIEW_SCHEMA } from "./schema.js";
-import type { AiSettings, CleanedAnswer } from "./types.js";
+import {
+  type AiSettings,
+  asHttpInterface,
+  type CleanedAnswer,
+  type HttpInterface,
+} from "./types.js";
 
 export interface ReviewInput {
   readonly reportDir: string;
@@ -38,7 +43,7 @@ export interface PlannedPicture {
 
 export interface ModelSummary {
   readonly name: string;
-  readonly interface: "messages" | "chat";
+  readonly interface: HttpInterface;
   readonly where: "local" | "hosted";
   readonly host: string;
 }
@@ -98,7 +103,7 @@ export async function reviewReport(input: ReviewInput): Promise<ReviewOutcome> {
 
   const model: ModelSummary = {
     name: settings.model,
-    interface: settings.interface,
+    interface: asHttpInterface(settings.interface),
     where: settings.where,
     host: hostOf(settings.baseUrl),
   };

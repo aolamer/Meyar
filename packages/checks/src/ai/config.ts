@@ -116,8 +116,9 @@ export function parseAiBlock(block: unknown, defaultNotes: NotesLanguage): AiCon
   const errors: string[] = [];
 
   const ifaceRaw = present(block.interface);
-  const iface = ifaceRaw === "messages" || ifaceRaw === "chat" ? ifaceRaw : null;
-  if (iface === null) errors.push('interface must be "messages" or "chat"');
+  const iface =
+    ifaceRaw === "messages" || ifaceRaw === "chat" || ifaceRaw === "agent" ? ifaceRaw : null;
+  if (iface === null) errors.push('interface must be "messages", "chat" or "agent"');
 
   const modelRaw = present(block.model);
   const model =
@@ -137,42 +138,57 @@ export function parseAiBlock(block: unknown, defaultNotes: NotesLanguage): AiCon
   const where = whereRaw === "local" || whereRaw === "hosted" ? whereRaw : null;
   if (where === null) errors.push('where must be "local" or "hosted"');
 
+  // The agent route sends nothing: an address would never be used, so it is refused; the https and
+  // local-address rules apply to an address only, so none of them applies here.
   const baseRaw = present(block.base_url);
-  const url = baseRaw === undefined ? null : httpUrl(baseRaw);
   let baseUrl: string | null = null;
-  if (url !== null) {
-    baseUrl = url.toString().replace(/\/+$/u, "");
-  } else if (baseRaw !== undefined) {
-    errors.push(
-      "base_url must be an http or https address with no user name, password, query or fragment",
-    );
-  } else if (iface === "chat") {
-    errors.push("base_url is required for chat: the address of the model's service");
-  }
-  if (url !== null && where === "local" && !isThisMachine(url.hostname)) {
-    errors.push("where: local is accepted only for an address on this machine");
-  }
-  if (url !== null && where === "hosted" && url.protocol !== "https:") {
-    errors.push(
-      "where: hosted needs an https base_url: pictures and the key must not travel in plain text",
-    );
-  }
-  if (baseRaw === undefined && iface === "messages" && where === "local") {
-    errors.push(
-      "where: local with messages needs base_url: the address of the model on this machine",
-    );
+  if (iface === "agent") {
+    if (baseRaw !== undefined) {
+      errors.push("with interface: agent Meyar sends nothing, so base_url is not used: remove it");
+    }
+  } else {
+    const url = baseRaw === undefined ? null : httpUrl(baseRaw);
+    if (url !== null) {
+      baseUrl = url.toString().replace(/\/+$/u, "");
+    } else if (baseRaw !== undefined) {
+      errors.push(
+        "base_url must be an http or https address with no user name, password, query or fragment",
+      );
+    } else if (iface === "chat") {
+      errors.push("base_url is required for chat: the address of the model's service");
+    }
+    if (url !== null && where === "local" && !isThisMachine(url.hostname)) {
+      errors.push("where: local is accepted only for an address on this machine");
+    }
+    if (url !== null && where === "hosted" && url.protocol !== "https:") {
+      errors.push(
+        "where: hosted needs an https base_url: pictures and the key must not travel in plain text",
+      );
+    }
+    if (baseRaw === undefined && iface === "messages" && where === "local") {
+      errors.push(
+        "where: local with messages needs base_url: the address of the model on this machine",
+      );
+    }
   }
 
+  // The agent route holds no key and needs none, whatever `where` says.
   const keyRaw = present(block.key_env);
   let keyEnv: string | null = null;
-  if (keyRaw !== undefined) {
-    if (typeof keyRaw === "string" && KEY_ENV_NAME.test(keyRaw)) keyEnv = keyRaw;
-    else errors.push("key_env must be the name of an environment variable");
-  }
-  if (where === "hosted" && keyRaw === undefined) {
-    errors.push(
-      "where: hosted needs key_env: the name of the environment variable that holds the key",
-    );
+  if (iface === "agent") {
+    if (keyRaw !== undefined) {
+      errors.push("with interface: agent Meyar sends nothing, so key_env is not used: remove it");
+    }
+  } else {
+    if (keyRaw !== undefined) {
+      if (typeof keyRaw === "string" && KEY_ENV_NAME.test(keyRaw)) keyEnv = keyRaw;
+      else errors.push("key_env must be the name of an environment variable");
+    }
+    if (where === "hosted" && keyRaw === undefined) {
+      errors.push(
+        "where: hosted needs key_env: the name of the environment variable that holds the key",
+      );
+    }
   }
 
   const maxImages = wholeNumber(

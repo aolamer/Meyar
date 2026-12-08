@@ -41,12 +41,28 @@ export async function runAi(args: AiArgs, io: Io, deps: AiDeps): Promise<number>
 }
 
 /**
+ * Prints the agent-route refusal of a command that calls a model over HTTP; true when the command must stop at exit 2.
+ */
+function refuseAgent(
+  action: "suggest" | "regress" | "measure",
+  settings: AiSettings,
+  io: Io,
+): boolean {
+  if (settings.interface !== "agent") return false;
+  io.err(
+    `meyar ai ${action} needs a model over HTTP: set interface to chat or messages (the agent route covers meyar ai review only)\n`,
+  );
+  return true;
+}
+
+/**
  * `meyar ai measure`: the model over a folder of labelled cases, counted against their planted problems. The counts are
  * information, never a gate, so a finished measure exits 0 whatever they are.
  */
 async function measure(args: AiMeasureArgs, io: Io, deps: AiDeps): Promise<number> {
   const settings = layerSettings(args.config, io);
   if (settings === null) return 2;
+  if (refuseAgent("measure", settings, io)) return 2;
   const makeClient = deps.makeAiClient ?? createModelClient;
   const client = makeClient(settings, () => keyFromEnv(settings));
   const outcome = await measureModel({
@@ -112,6 +128,7 @@ function askedLine(counts: AnalysisCounts): string {
 async function suggest(args: AiSuggestArgs, io: Io, deps: AiDeps): Promise<number> {
   const settings = layerSettings(args.config, io);
   if (settings === null) return 2;
+  if (refuseAgent("suggest", settings, io)) return 2;
   const projectDir = process.cwd();
   const view = await buildProjectView({
     dir: projectDir,
@@ -180,6 +197,7 @@ async function suggest(args: AiSuggestArgs, io: Io, deps: AiDeps): Promise<numbe
 async function regress(args: AiRegressArgs, io: Io, deps: AiDeps): Promise<number> {
   const settings = layerSettings(args.config, io);
   if (settings === null) return 2;
+  if (refuseAgent("regress", settings, io)) return 2;
   const projectDir = process.cwd();
   const view = await buildProjectView({
     dir: projectDir,

@@ -558,3 +558,106 @@ describe("the key never appears in any result, error or console output", () => {
     }
   });
 });
+
+/** A valid agent block; each test changes one field of it. No address and no key: Meyar sends nothing. */
+function agent(extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    enabled: true,
+    interface: "agent",
+    model: "claude-code",
+    where: "hosted",
+    ...extra,
+  };
+}
+
+describe("interface: agent", () => {
+  it("is accepted with a model and a declared where, and baseUrl and keyEnv are null", () => {
+    expect(settingsOf(agent())).toEqual({
+      enabled: true,
+      interface: "agent",
+      model: "claude-code",
+      where: "hosted",
+      baseUrl: null,
+      keyEnv: null,
+      maxImages: 40,
+      maxMinutes: 10,
+      maxImageKb: 1500,
+      notesIn: "en",
+    });
+  });
+
+  it("accepts both values of where, with no address and no key for either", () => {
+    expect(settingsOf(agent({ where: "local" })).where).toBe("local");
+    expect(settingsOf(agent({ where: "hosted" })).where).toBe("hosted");
+    expect(settingsOf(agent({ where: "local" })).baseUrl).toBeNull();
+    expect(settingsOf(agent({ where: "hosted" })).keyEnv).toBeNull();
+  });
+
+  it("refuses base_url with the contract's exact text", () => {
+    for (const value of [
+      "https://models.example.test/v1",
+      "http://127.0.0.1:11434/v1",
+      "not a url at all",
+      "",
+    ]) {
+      expect(refused(agent({ base_url: value }))).toEqual([
+        "with interface: agent Meyar sends nothing, so base_url is not used: remove it",
+      ]);
+    }
+  });
+
+  it("refuses key_env with the contract's exact text", () => {
+    for (const value of ["MEYAR_AI_KEY", "not-a-name", 42]) {
+      expect(refused(agent({ key_env: value }))).toEqual([
+        "with interface: agent Meyar sends nothing, so key_env is not used: remove it",
+      ]);
+    }
+  });
+
+  it("applies no https rule, no local-address rule and no key rule", () => {
+    expect(parseAiBlock(agent({ where: "hosted" }), "en").ok).toBe(true);
+    expect(parseAiBlock(agent({ where: "local" }), "en").ok).toBe(true);
+    expect(refused(agent({ where: "hosted", base_url: "http://models.example.test/v1" }))).toEqual([
+      "with interface: agent Meyar sends nothing, so base_url is not used: remove it",
+    ]);
+    expect(refused(agent({ where: "local", key_env: "MEYAR_AI_KEY" }))).toEqual([
+      "with interface: agent Meyar sends nothing, so key_env is not used: remove it",
+    ]);
+  });
+
+  it("accepts max_minutes, and takes max_images, max_image_kb and notes_in as today", () => {
+    expect(settingsOf(agent({ max_minutes: 60 })).maxMinutes).toBe(60);
+    expect(settingsOf(agent({ max_minutes: 1 })).maxMinutes).toBe(1);
+    expect(settingsOf(agent({ max_images: 7, max_image_kb: 900, notes_in: "ar" })).notesIn).toBe(
+      "ar",
+    );
+  });
+
+  it("refuses a missing or unknown where as today", () => {
+    expect(refused(agent({ where: undefined }))[0]).toMatch(/where/u);
+    expect(refused(agent({ where: "cloud" }))[0]).toMatch(/where/u);
+  });
+});
+
+describe("the interface error text", () => {
+  it("names all three interfaces, for agent blocks and for the others alike", () => {
+    expect(refused(agent({ interface: "openai" }))[0]).toBe(
+      'interface must be "messages", "chat" or "agent"',
+    );
+    expect(refused(chat({ interface: "openai" }))[0]).toBe(
+      'interface must be "messages", "chat" or "agent"',
+    );
+    expect(refused({ ...chat(), interface: undefined })[0]).toBe(
+      'interface must be "messages", "chat" or "agent"',
+    );
+  });
+
+  it("collects the agent refusals in field order with the other errors", () => {
+    const errors = refused(agent({ base_url: "https://x", key_env: "K", max_images: 0 }));
+    expect(errors).toEqual([
+      "with interface: agent Meyar sends nothing, so base_url is not used: remove it",
+      "with interface: agent Meyar sends nothing, so key_env is not used: remove it",
+      "max_images must be a whole number from 1 to 500",
+    ]);
+  });
+});
