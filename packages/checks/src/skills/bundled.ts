@@ -31,12 +31,24 @@ export function bundledAssetDir(kind: AssetKind): string | null {
   return candidates.find((dir) => fs.existsSync(path.join(dir, MARKER[kind]))) ?? null;
 }
 
+/**
+ * Skills that live in the Claude Code plugin and are never copied into a project or a zip. The agent route's skill
+ * needs a reader that cannot run commands or write files, which only Claude Code can express (FR-086): on any other
+ * host the skill must not be shipped.
+ */
+export const PLUGIN_ONLY_SKILLS: readonly string[] = ["ai-review"];
+
 export function bundledSkillNames(): string[] {
   const dir = bundledAssetDir("skills");
   if (dir === null) return [];
   return fs
     .readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(dir, entry.name, "SKILL.md")))
+    .filter(
+      (entry) =>
+        entry.isDirectory() &&
+        !PLUGIN_ONLY_SKILLS.includes(entry.name) &&
+        fs.existsSync(path.join(dir, entry.name, "SKILL.md")),
+    )
     .map((entry) => entry.name)
     .sort();
 }

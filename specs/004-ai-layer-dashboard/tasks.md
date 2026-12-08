@@ -408,7 +408,7 @@ closed on its targeted tests; the full gate runs once, after the last one.
 - [ ] T139 The worklist and `meyar ai review` for `agent`: `ai/worklist.ts`, the planning of `ai/review.ts` shared and not copied, `cli/ai.ts`, `cli/args.ts` help; `--dry-run`. (Haiku)
 - [ ] T140 The importer and `meyar ai import`: `ai/import.ts`, `cli/ai.ts`, `cli/args.ts` (`import` action, its options), help. (Haiku)
 - [ ] T141 Words and views: `ai/text.ts` (section 6 of the contract), `ai/findings.ts` label and advisory block, the dashboard's disclosure section and `findings.html`, in Arabic and English. (GLM flash)
-- [ ] T142 The skill and its reader: `plugins/meyar/skills/ai-review/SKILL.md`, `plugins/meyar/agents/meyar-picture-reader.md`, the plugin README. (orchestrator)
+- [X] T142 (2026-12-08) The skill and its reader: `plugins/meyar/skills/ai-review/SKILL.md`, `plugins/meyar/agents/meyar-picture-reader.md`, the plugin README. (orchestrator)
 - [ ] T143 Tests of the boundaries and the proof: hostile answers (SC-012), the loop on the demo cases (SC-013), the disclosure words (SC-014), the skill's text (SC-015), `run` has no agent option, the MCP tools unchanged. (GLM flash and Haiku, from the contract only)
 - [ ] T144 Documents: `docs/ai.md` (the route, FR-090), `README.md`, `CHANGELOG.md`, the Arabic review sheet rows, `quickstart.md` section 11. (GLM flash)
 - [ ] T145 The constitution amendment (Principles II and IV, the technology line, MAJOR, the number settled with the Spec 005 session at landing). (orchestrator)

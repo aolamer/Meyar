@@ -7,6 +7,7 @@ import { createMcpHandlers } from "../src/mcp/tools.js";
 import { ELEMENT_TYPES, MEASURES } from "../src/measure.js";
 import { REASON_TEXT } from "../src/report/text.js";
 import { ALL_VERBS, AVAILABLE_VERBS } from "../src/run/scenario.js";
+import { PLUGIN_ONLY_SKILLS } from "../src/skills/bundled.js";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 const PLUGIN = path.join(ROOT, "plugins", "meyar");
@@ -16,9 +17,10 @@ const json = (...parts: string[]) => JSON.parse(read(...parts)) as Record<string
 
 const PACKAGE_VERSION = (json(ROOT, "packages", "checks", "package.json") as { version: string })
   .version;
+// The skills any agent may be given. The agent route's skill is for Claude Code only and is tested in agent-tools.test.ts.
 const SKILL_NAMES = fs
   .readdirSync(SKILLS, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
+  .filter((entry) => entry.isDirectory() && !PLUGIN_ONLY_SKILLS.includes(entry.name))
   .map((entry) => entry.name)
   .sort();
 

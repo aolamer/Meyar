@@ -9,6 +9,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repository = path.resolve(here, "..", "..", "..");
 const pack = path.resolve(here, "..");
 
+// A skill that only the Claude Code plugin may carry (it needs a reader with no command or write tool): never packed.
+const pluginOnly = ["ai-review"];
+
 const copies = [
   ["packs", "packs"],
   [path.join("plugins", "meyar", "skills"), "skills"],
@@ -21,5 +24,8 @@ for (const [from, to] of copies) {
   if (!fs.existsSync(source)) continue;
   const target = path.join(pack, to);
   fs.rmSync(target, { recursive: true, force: true });
-  fs.cpSync(source, target, { recursive: true });
+  fs.cpSync(source, target, {
+    recursive: true,
+    filter: (file) => !pluginOnly.includes(path.relative(source, file).split(path.sep)[0] ?? ""),
+  });
 }

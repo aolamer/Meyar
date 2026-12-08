@@ -9,6 +9,7 @@
       "!packages/checks/skills",
       "!packages/checks/agents",
       "!**/SKILL.md",
+      "!plugins/meyar/agents",
       "!docs/media/*.svg",
       "!fixtures/demo-app/.gradle",
       "!fixtures/demo-app/**/build",
