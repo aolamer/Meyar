@@ -397,3 +397,19 @@ If the owner cuts the check half of User Story 5 (T002), tasks T082 to T091 are 
 - 124 tasks: Phase 1 has 11, Phase 2 has 16, User Story 1 has 23, User Story 2 has 10, User Story 3 has 12, User Story 4 has 9, User Story 5 has 10, User Story 6 has 10, User Story 7 has 3, polish has 9, the gate and landing 5, the walks 6.
 - Every task that touches `packages/checks/src` keeps the goldens green; the layer never writes `report.json` or `report.junit.xml`.
 - No task calls a model. The live model appears only in the owner's walks (T119, T120, T124).
+
+## Amendment A1: the agent route (owner decision 24, 2026-12-08; built with opencode GLM 5.3 flash and Claude Haiku; one gate at the end)
+
+The contract is `contracts/agent-route.md`; the requirements are FR-080 to FR-091 and SC-012 to SC-015 in `spec.md`. Every task is
+closed on its targeted tests; the full gate runs once, after the last one.
+
+- [X] T137 (2026-12-08) Contract, spec and plan edits: `contracts/agent-route.md`, `spec.md` (FR-080 to FR-091, SC-012 to SC-015, entities, assumptions), `plan.md` addendum and constitution check. (orchestrator)
+- [ ] T138 Config and file shapes: `interface: agent` and its refusals in `ai/config.ts` and `ai/types.ts`; `report/ai-files.ts` (version "1.0" or "1.1", `agent` interface, `WorklistFileSchema`, `AnswersFileSchema`, the `agent` block of the disclosure); `ai/disclosure.ts` (host `agent (declared)`, the block). Tests beside the existing config and file tests. (GLM flash)
+- [ ] T139 The worklist and `meyar ai review` for `agent`: `ai/worklist.ts`, the planning of `ai/review.ts` shared and not copied, `cli/ai.ts`, `cli/args.ts` help; `--dry-run`. (Haiku)
+- [ ] T140 The importer and `meyar ai import`: `ai/import.ts`, `cli/ai.ts`, `cli/args.ts` (`import` action, its options), help. (Haiku)
+- [ ] T141 Words and views: `ai/text.ts` (section 6 of the contract), `ai/findings.ts` label and advisory block, the dashboard's disclosure section and `findings.html`, in Arabic and English. (GLM flash)
+- [ ] T142 The skill and its reader: `plugins/meyar/skills/ai-review/SKILL.md`, `plugins/meyar/agents/meyar-picture-reader.md`, the plugin README. (orchestrator)
+- [ ] T143 Tests of the boundaries and the proof: hostile answers (SC-012), the loop on the demo cases (SC-013), the disclosure words (SC-014), the skill's text (SC-015), `run` has no agent option, the MCP tools unchanged. (GLM flash and Haiku, from the contract only)
+- [ ] T144 Documents: `docs/ai.md` (the route, FR-090), `README.md`, `CHANGELOG.md`, the Arabic review sheet rows, `quickstart.md` section 11. (GLM flash)
+- [ ] T145 The constitution amendment (Principles II and IV, the technology line, MAJOR, the number settled with the Spec 005 session at landing). (orchestrator)
+- [ ] T146 One gate, then push, `CI` and the Android proof, then the landing. (orchestrator)

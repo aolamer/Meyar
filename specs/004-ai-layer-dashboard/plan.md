@@ -189,6 +189,33 @@ Order keeps the repository working at each step and puts the riskiest and the ch
 Stories map onto this: US1 needs 1, 2, 4, 5; US2 is built with 4 and proved with 5; US3 is 3; US4 is 7; US5 is 8 and needs 7;
 US6 is 6; US7 is 9.
 
+## Amendment A1 (the agent route), plan addendum, 2026-12-08
+
+**What is built**: a third interface `agent` in the `ai` block; `ai/worklist.ts` (the pictures an agent may read) and
+`ai/import.ts` (the cleaned import) beside `ai/review.ts`, which keeps its planning and its cleaning unchanged; the `ai
+import` command; file version 1.1 for the files of this route; the report and dashboard wording; a skill and a
+read-only reader in `plugins/meyar`. Contract: `contracts/agent-route.md`. Nothing in the engine, in `meyar run` or in
+the MCP server changes.
+
+| Principle | Result | How the addendum meets it |
+|---|---|---|
+| **I** | **Pass** | No verb, route or permission. The skill and the reader cannot press: the reader has the read tool only. |
+| **II** | **Departure, amended (MAJOR)** | Meyar sends nothing in this route and lists only pictures it would send; it cannot check what an agent reads. The amendment says so in the constitution and in every report. |
+| **III** | **Pass** | The findings are the same advisory file, labelled "read by an agent"; no result is touched. |
+| **IV** | **Departure, amended** | The optional layer may take its opinion from an agent the developer invokes; started only by the developer's commands and invocation; cleaned and bounded as before. |
+| **V** | **Pass** | One cleaning, one findings builder, one disclosure builder; the new code is import and planning only. |
+| **VI** | **Pass** | No wait: the worklist is capped by pictures and bytes; the import reads files only. |
+| **VII** | **Pass** | Hand-written answer files for the demo's cases; hostile answer files (SC-012); boundary tests extended. |
+| Technology | **Departure, amended** | "over plain HTTP, with no SDK" gains "or reads the answers of an agent the developer invokes, from a file". No dependency. |
+| Workflow | **Pass** | One gate at the end of the build (the owner's rule for this spec). |
+
+**Vendor facts, read 2026-12-08** (`code.claude.com/docs/en/{skills,sub-agents,plugins,tools-reference}`; the pages show no
+date; quotes in a summary are to be re-read verbatim before release): a plugin may ship a subagent in `agents/`; its `tools`
+field limits it (verbatim: a comma-separated string or a YAML list; omitted means every tool); plugin subagents ignore
+`hooks`, `mcpServers` and `permissionMode` and are not said to ignore `tools`; `disable-model-invocation: true` stops
+Claude from loading a skill by itself; `allowed-tools` pre-approves and is not relied on as a limit; the read tool returns
+PNG, JPEG, GIF and WebP as visual content. These make FR-086 feasible on Claude Code.
+
 ## Spec changes this plan needs (approved by the owner on 2026-12-07 and applied to spec.md; change 3 was altered by the owner's answer)
 
 | # | Where | Change | Reason |

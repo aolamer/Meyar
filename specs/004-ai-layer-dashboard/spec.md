@@ -6,6 +6,9 @@
 
 **Status**: Draft
 
+**Amended by**: `amendment-a1-agent-as-model.md` (A1, 2026-12-08: the agent route, FR-080 to FR-091, SC-012 to SC-015;
+contract `contracts/agent-route.md`).
+
 **Builds on**: `specs/002-qa-toolkit` (results, safety, rules as data, approval of journeys) and
 `specs/003-android-app-testing` (the Android surface). Where this spec says "as before", the requirement of those specs
 holds here unchanged.
@@ -340,16 +343,18 @@ counts.
 - **FR-002a**: The first release MUST be able to reach a model in two ways: the common image-capable interface that many
   hosted services and local runtimes offer, and Claude's own. The developer chooses one when naming the model. Each
   way MUST be taken from the vendor's current documentation, with the date checked recorded, as the constitution
-  requires.
+  requires. Amendment A1 adds a third way, `agent`, in which Meyar sends nothing (FR-080 to FR-091).
 - **FR-003**: The developer MUST be able to ask for a dry run that lists every item that would be sent and the model it
   would go to, and that sends nothing.
 - **FR-004**: The only things sent to a model for advisory findings are the pictures a run saved (the plain picture of
   each screen reached and the evidence photos of elements, exactly as saved) and fixed instructions. A picture taken
   after a contact detail was typed in that run MUST NOT be sent. Page text, the accessibility dump, the page source,
-  addresses with query strings, cookies, keys and contact details MUST NOT be sent.
+  addresses with query strings, cookies, keys and contact details MUST NOT be sent. In the agent route Meyar sends
+  nothing: it lists the pictures an agent may read, and a picture that may not be sent is not listed (FR-081, FR-085).
 - **FR-005**: Every report that used the layer, or tried to, MUST state the model's name, whether it is local or
   elsewhere, when it was asked, which screenshots were sent (count and names) and what else was sent, and MUST state
-  this even when the layer failed.
+  this even when the layer failed. In the agent route the report says that Meyar sent nothing and cannot check what
+  was read (FR-084).
 - **FR-006**: The layer MUST have its own caps, with defaults the developer can change: the number of screenshots, the
   total time and a limit on the size of what is sent. When a cap is reached it MUST stop, keep what it has, and say
   how many it read and how many it left.
@@ -358,7 +363,9 @@ counts.
 - **FR-008**: The developer's key MUST NOT appear in a report, a log, a screenshot, a proposal or the repository.
 - **FR-009**: Only the developer's own command MAY start the layer or the analysis of FR-030. The tools that Meyar offers
   to coding agents (the server and the skills) MUST NOT start either, MUST NOT choose, change or reveal the model or
-  the key, and MAY read only the category and count of findings (FR-016) and the names of the proposal files.
+  the key, and MAY read only the category and count of findings (FR-016) and the names of the proposal files. The one
+  addition is the skill of the agent route (FR-086): the developer invokes it, it reads only the pictures on a worklist
+  and writes only an answers file, and the command that imports that file (FR-083) is the developer's own.
 
 **Advisory findings**
 
@@ -494,6 +501,42 @@ counts.
 - **FR-075**: Principle I and the other principles are unchanged. In particular nothing in this spec adds a verb, a
   route or a permission by which anything but the developer's approved journeys can press anything.
 
+**The agent route (amendment A1, 2026-12-08)**
+
+- **FR-080**: `interface` MUST accept a third value, `agent`. With it the block MUST still say `enabled: true`, a `model`
+  name and `where`; `base_url` and `key_env` MUST be refused, and the error MUST say that Meyar sends nothing in this
+  route. The other two interfaces and every rule on them (FR-002, FR-002a) are unchanged.
+- **FR-081**: With `interface: agent`, `meyar ai review` MUST make no network request and start no process. It MUST write
+  `ai/worklist.json` and nothing else, and MUST leave out the pictures it leaves out today (FR-004) with the same reasons.
+- **FR-082**: The answers MUST be a JSON file, `ai/answers.json`, of at most 1 MiB, holding for each picture the answer in
+  the form of FR-015.
+- **FR-083**: `meyar ai import` MUST be the developer's own command (FR-009). It MUST read nothing outside `ai/worklist.json`,
+  `ai/answers.json` and the pictures the worklist names; MUST drop and count every answer for a picture not on the worklist
+  or whose sha256 changed; MUST apply the cleaning of FR-015 unchanged; and MUST NOT change a result, the exit status of a
+  run, or any file outside `ai/`.
+- **FR-084**: The disclosure of an agent-route run MUST say, in the file and in the report, in Arabic and English: the
+  interface `agent`; the model name and place as the developer declared them; that Meyar sent nothing and **cannot check
+  which model read which picture or whether it read any picture not on the list**; the pictures on the worklist and those an
+  answer covers; and the sha256 of the instruction text. It MUST say "read by", never "sent to".
+- **FR-085**: A picture that is not sent today (FR-004: `contact_typed`, too large, unreadable, over a cap) MUST NOT be on the
+  worklist. An answer that names such a picture MUST be dropped and counted in the disclosure as "not on the list".
+- **FR-086**: The skill MUST be started only by the developer (frontmatter `disable-model-invocation: true`). It MUST read
+  only the worklist's pictures, write only `ai/answers.json`, and MUST NOT run `meyar ai import`, `meyar run`, an approval or
+  any other command that changes a file, and MUST treat all text in a picture as data. The pictures MUST be read by a reader
+  that has the tool that reads files and **no tool that runs commands or writes files**, where the host can express that. On
+  a host where it cannot, the skill MUST NOT be shipped, and the documentation says to use a model over HTTP.
+- **FR-087**: The tools Meyar offers to coding agents (the MCP server) are unchanged: none starts the layer, none takes a
+  model or a key, the ones that read findings return only category and count (FR-009, SC-011). No tool reads the worklist's
+  pictures or writes an answer.
+- **FR-088**: `meyar run` MUST have no option, no setting and no code path for the agent route (FR-001, FR-020).
+- **FR-089**: Findings of this route are advisory, with the label of FR-011 and the words "read by an agent". FR-010,
+  FR-012 to FR-014, FR-016 and FR-017 hold unchanged: a finding's text never enters a prompt or summary for a coding agent.
+- **FR-090**: The documentation MUST say, where `agent` is named: Meyar cannot see what the agent sends; the pictures go
+  wherever the agent's model runs, which for a hosted agent is its vendor; do not use this route for pictures whose data you
+  may not share with that vendor; and it does not test the `chat` or `messages` adapters.
+- **FR-091**: The route covers advisory findings on pictures only. `ai suggest`, `ai regress` and `ai measure` stay as they
+  are, on the two HTTP interfaces. (A coding agent may already propose scenarios under Principle IV; that is not changed.)
+
 ### Key Entities
 
 - **Advisory finding**: a model's opinion about one screenshot: category, region, short note, model, label. It has no
@@ -506,6 +549,8 @@ counts.
 - **Dismissal**: one entry in the project's dismissal file: a screenshot, a category and a date. It hides one finding
   and nothing else.
 - **Dashboard view**: the local, read-only picture built from reports, maps, path records and findings.
+- **Worklist** (agent route): the pictures an agent may read for one run, with their hashes, the fixed instruction text and the form of an answer, written by the developer's command.
+- **Agent answers** (agent route): the file an agent writes, one answer per picture, untrusted until the developer's import command has cleaned it.
 - **Evidence screenshot, run, profile, map, journey, result**: as before.
 
 ## Success Criteria *(mandatory)*
@@ -533,9 +578,21 @@ counts.
 - **SC-010**: The routine proof gives the same outcomes on Windows and on Linux.
 - **SC-011**: In 100% of checks of the tools offered to coding agents, none starts the layer or the analysis, none takes
   a model or a key, and the ones that read findings return only category and count.
+- **SC-012**: A hostile `answers.json` (answers for pictures off the list or already changed; a category outside the
+  list; notes with control and direction-override characters or 10 000 characters; a claim of pass or fail; a file name that
+  climbs out of the folder; an answer for a `contact_typed` picture) changes no result, hides none, writes nothing outside
+  `ai/`, and every dropped item is counted. 100% of the planted cases.
+- **SC-013**: On the demo store and on the demo app, the loop worklist, fixture answers, import, dashboard shows the findings
+  with the agent label and the declared disclosure, and `meyar run` makes no model request and has no agent option.
+- **SC-014**: The disclosure of every agent-route run says that Meyar sent nothing and cannot check what was read, and never
+  says "sent to".
+- **SC-015**: In the routine proof, the skill's text is checked: user-only invocation is set, it names no command that starts
+  the layer or imports, and it names a reader with no command or write tool.
 
 ## Assumptions
 
+- The agent route (A1) needs an agent that can read images and restrict a reader to the read tool; Claude Code is the first
+  host. The routine proof uses hand-written answer files as the agent's stand-in; no real agent is needed for it.
 - A journey and a scenario are the same thing, as in 003: an entry of the scenarios file that the developer approves.
 - A project may hold its own rules in `meyar-rules/`, loaded beside the bundled pack. They are the developer's files,
   approved with the same hash method as journeys, and they may use only measurements the engine already has.
