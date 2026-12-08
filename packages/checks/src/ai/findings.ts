@@ -5,13 +5,18 @@ import type { DisclosureFile, FindingCategory, FindingsFile } from "../report/ai
 import { readEvidence, writeFileAtomic } from "../report/files.js";
 import { ADVISORY_HEADING, type Bilingual } from "../report/text.js";
 import {
+  AGENT_DROPPED,
+  AGENT_LABEL_SUFFIX,
+  AGENT_MODEL_LINE,
   AI_LABEL,
   ANSWERS_UNUSABLE,
   CATEGORY_NAMES,
   DISMISSED_LINE,
   MODEL_LINE,
+  NOT_LISTED,
   NOT_SENT,
   PICTURES_BESIDE,
+  PICTURES_READ,
   PICTURES_SENT,
   REPORTED_NOTHING,
   STOPPED_EARLY,
@@ -151,7 +156,21 @@ function shotHtml(
   return `<figure class="ai-shot"><div style="position:relative;display:inline-block;max-width:100%"><img src="${uri}" alt="" style="display:block;max-width:100%;height:auto">${boxes}</div></figure>`;
 }
 
+/* The agent route's model line: the plain words of AGENT_MODEL_LINE, with the declared name wrapped, escaped. */
+function agentModelLineHtml(findings: FindingsFile): string {
+  const { name, where } = findings.model;
+  const bdi = `<bdi dir="ltr">${esc(name)}</bdi>`;
+  const withName = (line: string): string => {
+    /* A control character cannot occur in a declared model name, so the placeholder marks the name's place. */
+    const [head, tail] = line.split("\u0000");
+    return `${esc(head ?? "")}${bdi}${esc(tail ?? "")}`;
+  };
+  const line = AGENT_MODEL_LINE("\u0000", where);
+  return `<p><span data-l="ar" lang="ar">${withName(line.ar)}</span><span data-l="en" lang="en">${withName(line.en)}</span></p>`;
+}
+
 function modelLineHtml(findings: FindingsFile, disclosure: DisclosureFile): string {
+  if (findings.model.interface === "agent") return agentModelLineHtml(findings);
   const { name, interface: via } = findings.model;
   const where = MODEL_LINE(findings.model.where);
   const en = `Read by <bdi dir="ltr">${esc(name)}</bdi> (<code dir="ltr">${esc(via)}</code> interface), ${esc(where.en)}, at <bdi dir="ltr">${esc(disclosure.model.host)}</bdi>.`;
@@ -174,17 +193,33 @@ export function renderAdvisoryInner(
     list.push(finding);
     byPicture.set(finding.picture, list);
   }
+  const agent = findings.model.interface === "agent";
   const parts: string[] = [
     `<h2>${bi(ADVISORY_HEADING)}</h2>`,
-    `<p class="ai-label">${bi(AI_LABEL)}</p>`,
+    agent
+      ? `<p class="ai-label">${bi(AI_LABEL)} ${bi(AGENT_LABEL_SUFFIX)}</p>`
+      : `<p class="ai-label">${bi(AI_LABEL)}</p>`,
     modelLineHtml(findings, disclosure),
-    `<p>${bi(PICTURES_SENT(disclosure.sent.count))}</p>`,
+    agent
+      ? `<p>${bi(PICTURES_READ(disclosure.sent.count))}</p>`
+      : `<p>${bi(PICTURES_SENT(disclosure.sent.count))}</p>`,
   ];
   if (disclosure.answersUnusable > 0) {
     parts.push(`<p>${bi(ANSWERS_UNUSABLE(disclosure.answersUnusable))}</p>`);
   }
   if (disclosure.notSent.length > 0)
-    parts.push(`<p>${bi(NOT_SENT(disclosure.notSent.length))}</p>`);
+    parts.push(
+      `<p>${bi(agent ? NOT_LISTED(disclosure.notSent.length) : NOT_SENT(disclosure.notSent.length))}</p>`,
+    );
+  if (agent && disclosure.agent) {
+    const counts = disclosure.agent;
+    const dropped =
+      counts.answersNotOnList +
+      counts.answersForLeftOutPictures +
+      counts.answersDuplicate +
+      counts.answersChangedPicture;
+    if (dropped > 0) parts.push(`<p>${bi(AGENT_DROPPED(dropped))}</p>`);
+  }
   if (disclosure.capReached !== null) {
     parts.push(`<p>${bi(STOPPED_EARLY(disclosure.capReached))}</p>`);
   }

@@ -75,6 +75,16 @@ interface Disclosure {
   notSent: { file: string; why: string }[];
   capReached: string | null;
   answersUnusable: number;
+  agent?: {
+    meyarSentNothing: true;
+    readCheckedByMeyar: false;
+    listed: number;
+    answered: number;
+    answersNotOnList: number;
+    answersForLeftOutPictures: number;
+    answersDuplicate: number;
+    answersChangedPicture: number;
+  };
 }
 interface RunDetail {
   id: number;
@@ -272,7 +282,13 @@ const WORDS = {
   local: { ar: "على هذا الجهاز", en: "on this machine" },
   hosted: { ar: "خدمة مستضافة", en: "hosted service" },
   sentCount: { ar: "الصور المرسلة", en: "Pictures sent" },
+  sentCountAgent: { ar: "الصور التي قرأها الوكيل", en: "Pictures read by the agent" },
   notSent: { ar: "صور لم تُرسل", en: "Pictures not sent" },
+  notSentAgent: { ar: "صور لم تُدرج", en: "Pictures not listed" },
+  agentNothingSent: {
+    ar: "لم يرسل معيار شيئًا ولا يستطيع التحقق من النموذج الذي قرأ كل صورة.",
+    en: "Meyar sent nothing and cannot check which model read which picture.",
+  },
   unusable: { ar: "إجابات تعذّر استخدامها", en: "Answers that could not be used" },
   stoppedEarly: { ar: "توقفت القراءة مبكرًا", en: "Reading stopped early" },
   asked: { ar: "وقت الطلب", en: "Asked at" },
@@ -1137,6 +1153,7 @@ function disclosureSection(): HTMLElement {
       const label = typeof key === "string" ? word(key) : bi(key);
       list.append(h("dt", {}, label), h("dd", {}, ...value));
     };
+    const agent = disclosure.model.interface === "agent";
     row("model", [
       isolated(disclosure.model.name),
       ` (`,
@@ -1144,7 +1161,9 @@ function disclosureSection(): HTMLElement {
       `)`,
     ]);
     row("where", [word(disclosure.model.where), " · ", isolated(disclosure.model.host)]);
-    row("sentCount", [`${disclosure.sent.count} · ${disclosure.sent.bytes} ${word("bytes")}`]);
+    row(agent ? "sentCountAgent" : "sentCount", [
+      `${disclosure.sent.count} · ${disclosure.sent.bytes} ${word("bytes")}`,
+    ]);
     row("unusable", [String(disclosure.answersUnusable)]);
     if (disclosure.capReached !== null) row("stoppedEarly", [isolated(disclosure.capReached)]);
     row("asked", [isolated(disclosure.askedAt)]);
@@ -1160,7 +1179,7 @@ function disclosureSection(): HTMLElement {
     }
     if (disclosure.notSent.length > 0) {
       section.append(
-        h("p", { class: "quiet" }, word("notSent")),
+        h("p", { class: "quiet" }, word(agent ? "notSentAgent" : "notSent")),
         h(
           "ul",
           { class: "files" },
@@ -1176,6 +1195,7 @@ function disclosureSection(): HTMLElement {
         ),
       );
     }
+    if (agent) section.append(h("p", { class: "quiet" }, word("agentNothingSent")));
   });
   return section;
 }

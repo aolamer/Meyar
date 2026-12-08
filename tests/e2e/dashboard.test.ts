@@ -724,3 +724,56 @@ describe("the dashboard page over the Android report folders recorded on the emu
     },
   );
 });
+
+/*
+ * The agent route's disclosure (contracts/agent-route.md sections 5 and 6): a run whose disclosure names
+ * the agent interface says what the agent read and that Meyar sent nothing, and the page never says a
+ * picture was sent. The disclosure of a real run is replaced by an agent one, as the import would write it.
+ */
+describe("the dashboard page over an agent route's disclosure", () => {
+  let folder = "";
+
+  beforeAll(async () => {
+    folder = path.join(temp("meyar-dash-agent-"), "run");
+    await runDemo([], folder);
+    fs.mkdirSync(path.join(folder, "ai"), { recursive: true });
+    writeJson(path.join(folder, "ai", "disclosure.json"), {
+      version: "1.1",
+      layerVersion: "0.1.0",
+      askedAt: "2026-12-08T04:30:00.000Z",
+      model: { interface: "agent", name: "claude-code", where: "hosted", host: "agent (declared)" },
+      sent: { count: 1, bytes: 10, files: [{ file: "evidence/screen-1.png", sha256: "abc" }] },
+      notSent: [{ file: "evidence/screen-2.png", why: "contact_typed" }],
+      capReached: null,
+      answersUnusable: 0,
+      instructionsSha256: "abc",
+      agent: {
+        meyarSentNothing: true,
+        readCheckedByMeyar: false,
+        listed: 1,
+        answered: 1,
+        answersNotOnList: 0,
+        answersForLeftOutPictures: 0,
+        answersDuplicate: 0,
+        answersChangedPicture: 0,
+      },
+    });
+  }, TIMEOUT);
+
+  it("says the agent read the pictures and that Meyar sent nothing, and never says sent", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const dashboard = await open([folder]);
+    const { page, requests, problems } = await watch();
+    await page.goto(dashboard.address);
+    await page.waitForSelector(".run");
+    await page.locator(".run").first().click();
+    await page.waitForSelector(".disclosure");
+    const text = (await page.locator(".disclosure").textContent()) ?? "";
+    expect(text).toContain("Pictures read by the agent");
+    expect(text).toContain("Meyar sent nothing");
+    expect(text).not.toContain("Pictures sent");
+    expect(problems).toEqual([]);
+    expectOnlyLoopback(requests, dashboard);
+  });
+});
