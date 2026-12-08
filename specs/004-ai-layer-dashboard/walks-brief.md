@@ -31,6 +31,7 @@ installed and how it is served (for example `ollama list`). Do not guess any of 
 git clone https://github.com/aolamer/Meyar.git meyar-walk && cd meyar-walk
 git log -1 --oneline                      # note the commit; it must contain the AI layer (main at 331c585 or later)
 npm install && npx playwright install chromium && npm run build
+npm rebuild --ignore-scripts              # links the `meyar` command; without it `npx meyar` says "not found" (the Mac agent met this)
 npx meyar --version                       # expect 0.2.0
 ```
 

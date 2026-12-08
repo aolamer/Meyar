@@ -484,6 +484,47 @@ Owner decisions 13 to 19 are in "Owner decisions, third round" above. Built on t
   of mine (a note in `docs/pivot/ledger.md` used `*...*` where the formatter wants `_..._`) was found by the first lint
   run and fixed before the push.
 
+## The walks on the Mac, first part (T129), 2026-12-08
+
+The brief (`walks-brief.md`) went to the Mac agent (the session `Spec 005 [979928]`) at the owner's request after Spec 005
+released the Mac; Remote Control had to be on for this session to reach it. The agent asked the owner for the project, the
+address and the model. The owner's answers: the project folder "create a folder for it" (the agent copied the demo store's
+three Meyar files), the address "anything" (the clone's own demo store on port 4200), and the local model **"nothing for now"**:
+no Ollama or other runtime is installed on that Mac. So **no model was called and no picture was sent**. Done: a clone at
+`5c19ef0`, `npm install`, `playwright install chromium`, `npm run build`, `meyar --version` = 0.2.0.
+
+| Step | Result |
+|---|---|
+| T119 `run` | `report-a`: exit 0, 5 passed, 0 failed, 1 not applicable, 9 could not test ("the page was never reached": only one journey is approved), 0 stale, score 100. |
+| T119 `ai review --dry-run` | With a placeholder `ai` block (a model name that does not exist, `where: local`, address on this machine), it listed "Would send 8 pictures" and "Nothing was sent." The real review, the disclosure and findings, the dismissal and the counts of right, false and missed findings: **not done** (needs a model). |
+| T121 dashboard | `report-b` = the demo store with `--bugs wrong-vat`: exit 1, 4 passed, 1 failed (`checkout.vat`), score 77. `meyar dashboard report-a report-b` read in headless Chromium: both runs listed with their counts; a card for each of product, cart and checkout; code checks and expected and measured values; the advisory section says "The AI layer was not run on this run"; "What was sent to a model" says no picture was sent; with both runs chosen, the list of differing rules had exactly the one line `checkout.vat`, passed to failed (the right difference); the Arabic button switched the page to Arabic; no console error, **zero requests outside `127.0.0.1:4180`**, no `http(s)` address in the page. The network was not switched off on the Mac (the evidence is the zero off-origin requests). |
+| T121 `ai suggest` | `--dry-run` only: "15 rules, 11 pages, 23 elements, 1 approved journeys, 0 personas", 3555 bytes, "Nothing was sent." No proposals, nothing accepted or approved. **Not done** (needs a model). |
+| T124 `ai measure --dry-run` | "12 with a planted problem, 2 clean" (14 cases), 116 pictures would be sent, nothing sent. The table and the sentence: **not done** (needs a model). |
+
+What the walk found, and what was done (the one follow-up round the rule allows):
+
+1. **A defect in the dashboard's comparison, fixed.** The line for a rule whose result differs read
+   `checkout.vat ()product-to-checkout` (an empty pair of brackets before the journey's name). Cause: the page built the
+   brackets as a string `" ()"` and added the name after it (`dashboard/ui/app.ts`, `diffBlock`). Now the name is inside the
+   brackets. My end-to-end test of the comparison checked only the rule id and never a rule with a journey (the two demo runs
+   it compared have no differing rule), so it could not see this; a new test, "names the journey of a rule whose result
+   differs inside one pair of brackets", changes one passed journey result in a copy of a run and checks the line
+   (`tests/e2e/dashboard.test.ts`). It fails on the old code with the very text the agent saw and passes now.
+2. **`npx meyar` said "not found" in a fresh clone.** Reproduced here with a fresh clone of `main` (npm 10.9.4): after
+   `npm install` and `npm run build` there is no `node_modules/.bin/meyar`, because npm links a workspace's command only when
+   its file exists, and the build is what makes it. A second `npm install`, or `npm rebuild --ignore-scripts` (0.4 s), links it.
+   The README, `examples/README.md`, the quickstart and the walks brief now say so. This had been wrong in the README's "Try
+   it on the demo store" since spec 002 (the tests call the built file directly, so none noticed). Not changed: the `build`
+   script itself.
+3. **`package-lock.json` modified by `npm install` on the Mac.** Not reproduced: a fresh `npm install` here left the tree clean.
+   Most likely a different npm version on the Mac; nothing changed. If it persists, the owner should send the diff.
+4. **Not examined further:** the agent saw "✓ 7 ✕ 1" on the checkout card with two runs chosen and was unsure what it meant;
+   it is not a reported wrong value.
+5. **Still open, waiting for a model on the Mac:** T119 steps 4 and 5, T121 steps 3 and 4 (the findings of `report-a` under
+   their own heading, `ai suggest`, a proposal), T124. The owner says no local model is installed for now. The Mac was
+   released to Spec 005 afterwards. Left on it: `~/meyar-walk` (the clone) and `~/meyar-walk-project` (reports, scratch
+   scripts and pictures of the dashboard check, and a config with the placeholder `ai` block; the original is saved beside it).
+
 ## `main` and the constitution, rechecked (T115, T117), 2026-12-07
 
 `main` has not moved since the branch was made: `origin/main` is an ancestor of the branch head (checked before each push), so
@@ -539,5 +580,6 @@ request filter's WebSocket test), the deletion of old proof-log branches and the
 fast-forward after its own gate (typecheck, lint, 140 test files and 2833 tests) and a green `CI` run, because the
 owner asked for the hardening now and the publish of 0.2.0 waits for `main` to be settled. The Android proof was not
 repeated: no file under `packages/checks/src`, the demo app or `tests/e2e/android` changed.
+A fourth, named: **the follow-up round for the defects the walks found** (T135, 2026-12-08), which the rule itself allows: the dashboard's comparison line and the setup step in four documents. Its gate: typecheck exit 0, lint exit 0, 140 test files and 2834 tests passed (the first typecheck caught a read-only assignment in my new test, fixed; the dashboard end-to-end file was run again after it, 18 passed), then `CI` and the Android workflow (it starts because the dashboard is under `packages/checks/src`) on the pushed head.
 The extra emulator runs of the second round were diagnosis of one failing test on throwaway branches, not a second gate, a
 second landing or a deploy.

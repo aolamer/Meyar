@@ -21,6 +21,7 @@ Build once, start a store with a bug switched on, and work in a scratch folder w
 npm install
 npx playwright install chromium
 npm run build
+npm rebuild --ignore-scripts                        # links the `meyar` command (it does not exist before the build)
 npm run demo -- --bugs wrong-vat --port 4155        # terminal 1
 
 mkdir scratch && cd scratch                         # terminal 2; git ignores scratch

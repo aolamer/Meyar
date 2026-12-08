@@ -29,6 +29,7 @@ The repository holds a small Arabic store with bugs you can switch on, which is 
 npm install
 npx playwright install chromium       # the browser Meyar drives, once
 npm run build
+npm rebuild --ignore-scripts           # links the `meyar` command: npm cannot link it before the build has made it
 
 # Terminal 1: a store whose VAT is wrong. No bug switched on gives a clean store.
 npm run demo -- --bugs wrong-vat --port 4155

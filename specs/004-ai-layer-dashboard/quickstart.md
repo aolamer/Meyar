@@ -1,6 +1,6 @@
 # Quickstart: prove the AI layer and the dashboard
 
-Prerequisites: Node 22.12 or later, `npm install` done, `npx playwright install chromium`, `npm run build`. The Android
+Prerequisites: Node 22.12 or later, `npm install` done, `npx playwright install chromium`, `npm run build`, then `npm rebuild --ignore-scripts` (it links the `meyar` command, which npm cannot do before the build has made it). The Android
 parts need the emulator job of spec 003. Commands are those of
 [contracts/config-and-cli.md](contracts/config-and-cli.md); the routine proof needs no model, no key and no network.
 

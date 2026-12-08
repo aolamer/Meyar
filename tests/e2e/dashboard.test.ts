@@ -554,6 +554,33 @@ describe("the dashboard page over files it must not trust or cannot fully read",
     expect(problems).toEqual([]);
   });
 
+  it("names the journey of a rule whose result differs inside one pair of brackets, and nothing else changes", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const first = copyFolder(source, "diff-a");
+    const second = copyFolder(source, "diff-b");
+    const original = readJson(path.join(second, "report.json")) as unknown as RunReport;
+    const target = original.results.find((r) => r.scenario !== null && r.status === "pass");
+    expect(target, "the demo run has a passed result of a journey").toBeDefined();
+    if (target === undefined || target.scenario === null) return;
+    const changed = {
+      ...original,
+      results: original.results.map((r) => (r === target ? { ...r, status: "fail" as const } : r)),
+    };
+    writeJson(path.join(second, "report.json"), changed);
+    const dashboard = await open([first, second]);
+    const { page, problems } = await watch();
+    await page.goto(dashboard.address);
+    await page.waitForSelector(".run");
+    await page.locator(".run").nth(1).click();
+    await page.waitForSelector(".diff");
+    expect(await page.locator(".diff li").count()).toBe(1);
+    const line = ((await page.locator(".diff li").textContent()) ?? "").replace(/\s+/gu, " ");
+    expect(line).toContain(`${target.ruleId} (${target.scenario}):`);
+    expect(line).not.toContain("()");
+    expect(problems).toEqual([]);
+  });
+
   it("shows the first card of a run of 50 screens within 5 seconds", {
     timeout: TIMEOUT,
   }, async () => {
