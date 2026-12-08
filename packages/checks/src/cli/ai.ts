@@ -9,6 +9,7 @@ import { regressCheck } from "../ai/regress.js";
 import { type ModelSummary, reviewReport } from "../ai/review.js";
 import { ANALYSIS_FILE, type AnalysisCounts, suggestJourneys } from "../ai/suggest.js";
 import type { AiSettings } from "../ai/types.js";
+import { planWorklist, writeWorklist } from "../ai/worklist.js";
 import type {
   AiArgs,
   AiDismissArgs,
@@ -291,13 +292,76 @@ async function regress(args: AiRegressArgs, io: Io, deps: AiDeps): Promise<numbe
 
 /** The model's name, and where it runs: this machine, or the host of a hosted service. Never a key or an address with a path. */
 function modelLine(model: ModelSummary): string {
+  // The agent route names no address (it sends nothing), so it says where the model runs in the report's words.
+  if (model.interface === "agent") {
+    const agentWhere = model.where === "local" ? "on this machine" : "elsewhere";
+    return `Model: ${model.name} (agent, ${agentWhere})`;
+  }
   const where = model.where === "local" ? "local machine" : `hosted service at ${model.host}`;
   return `Model: ${model.name} (${model.interface}, ${where})`;
+}
+
+/**
+ * `meyar ai review` with `interface: agent`: writes the worklist of pictures the developer's agent may read. Sends
+ * nothing, reads no key and makes no client (contracts/agent-route.md section 2).
+ */
+async function reviewForAgent(
+  args: AiReviewArgs,
+  settings: AiSettings,
+  io: Io,
+  layerVersion: string,
+): Promise<number> {
+  const outcome = await planWorklist({
+    reportDir: args.reportDir,
+    settings,
+    layerVersion,
+    maxImages: args.maxImages ?? undefined,
+  });
+  if (outcome.kind === "stopped") {
+    io.err(`${outcome.message}\n`);
+    return 2;
+  }
+  const { model, worklist } = outcome;
+  const listed = worklist.pictures.length;
+  const leftOut = worklist.notListed.length;
+  if (listed === 0) {
+    const out = [modelLine(model), `No picture can be listed for the agent: ${leftOut} left out`];
+    if (args.dryRun) out.push("Nothing was written. Nothing was sent.");
+    io.out(`${out.join("\n")}\n`);
+    return 0;
+  }
+
+  if (args.dryRun) {
+    const out = [modelLine(model), `Would list ${listed} pictures for the agent:`];
+    for (const picture of worklist.pictures) {
+      out.push(`  ${picture.file}  ${picture.bytes} bytes  sha256 ${picture.sha256.slice(0, 12)}`);
+    }
+    if (leftOut > 0) {
+      out.push(`Would leave out ${leftOut}:`);
+      for (const item of worklist.notListed) out.push(`  ${item.file}  ${item.why}`);
+    }
+    out.push("Nothing was written. Nothing was sent.");
+    io.out(`${out.join("\n")}\n`);
+    return 0;
+  }
+
+  await writeWorklist(args.reportDir, worklist);
+  io.out(
+    `${[
+      modelLine(model),
+      `Pictures listed for the agent: ${listed}, left out: ${leftOut}`,
+      `Written: ${path.join(args.reportDir, "ai", "worklist.json")}`,
+      `Nothing was sent by Meyar. In your agent run /meyar:ai-review ${args.reportDir}, then run: meyar ai import ${args.reportDir}`,
+    ].join("\n")}\n`,
+  );
+  return 0;
 }
 
 async function review(args: AiReviewArgs, io: Io, deps: AiDeps): Promise<number> {
   const settings = layerSettings(args.config, io);
   if (settings === null) return 2;
+  // The agent route reads no key and makes no client: it returns before the dismissals file or a client is touched.
+  if (settings.interface === "agent") return reviewForAgent(args, settings, io, deps.layerVersion);
 
   let dismissed: Awaited<ReturnType<typeof readDismissedFile>>;
   try {

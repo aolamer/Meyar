@@ -18,7 +18,7 @@ export interface DisclosureInput {
 
 const VENDOR_HOST = "api.anthropic.com";
 /** The host of the agent route: no address exists to name, so the disclosure says the route instead. */
-const AGENT_HOST = "agent (declared)";
+export const AGENT_HOST = "agent (declared)";
 
 /** `host[:port]` of `baseUrl`, or `api.anthropic.com` when null. No scheme, no path, no query, no user name. */
 export function hostOf(baseUrl: string | null): string {
@@ -29,6 +29,11 @@ export function hostOf(baseUrl: string | null): string {
     // The address itself is kept out of the message: it may carry a user name.
     throw new Error("the model address is not a web address");
   }
+}
+
+/** The host the settings name: `agent (declared)` for the agent route, else `hostOf(baseUrl)`. */
+export function hostOfSettings(settings: Pick<AiSettings, "interface" | "baseUrl">): string {
+  return settings.interface === "agent" ? AGENT_HOST : hostOf(settings.baseUrl);
 }
 
 /** The disclosure of one layer run: which pictures went to which model. It holds no key and no answer text. */
