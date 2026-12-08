@@ -1,7 +1,23 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 4.0.1 → 5.0.0 (MAJOR, 2026-12-07: the owner decided that the amended wording about keys in Principle II counts as
+Version change: 5.0.0 → 6.0.0 (MAJOR, 2026-12-08, amendment A1 of spec 004, "the agent as the model": the optional layer may take
+its opinion from an agent the developer invokes, in which case the tool sends nothing and cannot check what the agent read. This
+weakens the promise of Principle II that what leaves the machine is only what the tool sends and only to the model named, so
+Governance makes it MAJOR, as the owner counted the smaller change of 4.0.1 (decision 13). The number is settled at landing
+against the amendment of spec 005, which also bumps the version; see specs/004-ai-layer-dashboard/amendment-a1-agent-as-model.md
+section 5 and decision A1-6.)
+
+Modified principles (6.0.0):
+- II. Stay in Bounds and Protect People: the AI bullet gains a duty for the agent route. The tool then sends nothing; it lists
+  only pictures it could send under this bullet; it accepts an opinion only for a listed picture whose file is unchanged; what
+  the agent returns is untrusted as what a model returns is; and the report says that the tool cannot check what the agent read.
+- IV. Code Decides; an Agent Only Maps: the optional-layer bullet gains that the layer MAY take its opinion from an agent the
+  developer invokes instead of sending pictures itself, under the same bounds.
+- Technology and Platform Constraints: "over plain HTTP, with no SDK" gains "or reads the answers of an agent the developer
+  invokes, from a file".
+
+Previous version change: 4.0.1 → 5.0.0 (MAJOR, 2026-12-07: the owner decided that the amended wording about keys in Principle II counts as
 weakening Principle II, which Governance makes a MAJOR change. The wording is not changed, only its classification: the
 bullet said the layer MUST NOT send "keys", and 4.0.1 made it say which key is sent, to whom and how, so it is an exception to
 a Principle II prohibition. The behaviour is the one 4.0.0 shipped and 4.0.1 described, and no capability is added.)
@@ -95,6 +111,10 @@ an agent, so a wrong entry must never be able to click "Place order".
   they named, as the credential of that host only, never in a body, a log, a report or a result. What a model returns is untrusted text:
   it MUST be shown to people as plain text and MUST NOT reach a coding agent, a prompt, a file name
   or a command.*
+- *When the developer has the optional AI layer take its opinion from an agent they invoke, instead of a model the tool calls,
+  the tool sends nothing. It MUST then list only pictures it could send under the bullet above, MUST accept an opinion only for a
+  listed picture whose file has not changed, MUST treat what the agent returns as it treats what a model returns, and MUST say
+  in the report that it cannot check what the agent read or which model read it.*
 - Users MUST be told to scan only stores they own or have permission to test.
 - A rule pack MAY add words to a safety word list and MUST NOT remove or weaken one.
 
@@ -129,6 +149,8 @@ and a hostile page can try to instruct the coding agent that reads what the tool
   by the developer's own command; MUST work only on files a run already wrote, with no way to open a
   page, start an app, press, type or approve; MUST NOT decide, change or hide a result; MUST send
   nothing until the developer names the model; and MUST state in the report which model saw what.
+  It MAY take its opinion from an agent the developer invokes, in place of sending pictures itself: the tool then sends
+  nothing, accepts findings only for pictures it listed, and states in the report that it cannot check what the agent read.
   What it proposes MUST be validated like a hand-written file and takes effect only after the
   developer approves it.
 
@@ -170,7 +192,7 @@ opinion that people see labelled and that never changes a verdict.
 
 - The project is written in TypeScript on Node.js and drives the browser with Playwright. It has no
   .NET dependencies, and no AI service is needed to run it; the optional AI layer reaches a model the
-  developer names over plain HTTP, with no SDK.
+  developer names over plain HTTP, with no SDK, or reads the answers of an agent the developer invokes, from a file.
 - Models and APIs of any vendor surface (plugins, skills, MCP) MUST be taken from current official
   documentation, not from memory, and the date checked MUST be recorded.
 - The tool MUST run on Windows and Linux and give the same results on the demo store on both.
@@ -202,4 +224,4 @@ opinion that people see labelled and that never changes a verdict.
 - Principles I and II cannot be waived by justifying complexity in a plan. Any other departure MUST
   be recorded in the plan with its reason and the simpler option that was rejected.
 
-**Version**: 5.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-07
+**Version**: 6.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-08

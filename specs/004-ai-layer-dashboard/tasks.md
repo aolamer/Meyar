@@ -411,5 +411,5 @@ closed on its targeted tests; the full gate runs once, after the last one.
 - [X] T142 (2026-12-08) The skill and its reader: `plugins/meyar/skills/ai-review/SKILL.md`, `plugins/meyar/agents/meyar-picture-reader.md`, the plugin README. (orchestrator)
 - [ ] T143 Tests of the boundaries and the proof: hostile answers (SC-012), the loop on the demo cases (SC-013), the disclosure words (SC-014), the skill's text (SC-015), `run` has no agent option, the MCP tools unchanged. (GLM flash and Haiku, from the contract only)
 - [ ] T144 Documents: `docs/ai.md` (the route, FR-090), `README.md`, `CHANGELOG.md`, the Arabic review sheet rows, `quickstart.md` section 11. (GLM flash)
-- [ ] T145 The constitution amendment (Principles II and IV, the technology line, MAJOR, the number settled with the Spec 005 session at landing). (orchestrator)
+- [X] T145 (2026-12-08, the number is settled at landing) The constitution amendment (Principles II and IV, the technology line, MAJOR, the number settled with the Spec 005 session at landing). (orchestrator)
 - [ ] T146 One gate, then push, `CI` and the Android proof, then the landing. (orchestrator)
