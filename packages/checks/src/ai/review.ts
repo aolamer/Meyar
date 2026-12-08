@@ -4,7 +4,7 @@ import { isEvidencePath, readEvidence } from "../report/files.js";
 import { type ReportFolder, ReportReadError, readReportFolder } from "../report/read.js";
 import { cleanReview } from "./clean.js";
 import type { AskResult, ModelClient, PictureMime } from "./client/client.js";
-import { buildDisclosure, hostOf, writeDisclosure } from "./disclosure.js";
+import { buildDisclosure, hostOfSettings, writeDisclosure } from "./disclosure.js";
 import {
   buildFindingsFile,
   type Dismissal,
@@ -14,12 +14,7 @@ import {
 } from "./findings.js";
 import { instructionsSha256, reviewInstructions } from "./instructions.js";
 import { REVIEW_SCHEMA } from "./schema.js";
-import {
-  type AiSettings,
-  asHttpInterface,
-  type CleanedAnswer,
-  type HttpInterface,
-} from "./types.js";
+import type { AiSettings, CleanedAnswer } from "./types.js";
 
 export interface ReviewInput {
   readonly reportDir: string;
@@ -43,7 +38,7 @@ export interface PlannedPicture {
 
 export interface ModelSummary {
   readonly name: string;
-  readonly interface: HttpInterface;
+  readonly interface: AiSettings["interface"];
   readonly where: "local" | "hosted";
   readonly host: string;
 }
@@ -103,9 +98,9 @@ export async function reviewReport(input: ReviewInput): Promise<ReviewOutcome> {
 
   const model: ModelSummary = {
     name: settings.model,
-    interface: asHttpInterface(settings.interface),
+    interface: settings.interface,
     where: settings.where,
-    host: hostOf(settings.baseUrl),
+    host: hostOfSettings(settings),
   };
   const candidates = candidatesOf(folder);
   if (candidates.length === 0) return { kind: "stopped", why: "no_pictures", message: NO_PICTURES };

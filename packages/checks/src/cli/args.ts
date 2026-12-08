@@ -976,6 +976,7 @@ Usage:
   meyar skill install|zip|instructions [options]      put Meyar's agent skills where your agent reads them
   meyar mcp [--dir <project>]                         serve Meyar's tools to Claude Desktop (stdio)
   meyar ai review <report-dir> [options]              read a report's pictures with your model (off by default)
+                                                      with interface: agent it writes ai/worklist.json for your agent and sends nothing
   meyar ai dismiss <report-dir> <finding-id> [options]  dismiss a finding the team has seen
   meyar ai suggest [options]                          propose journeys for the project (off by default)
   meyar ai regress <report-dir> <finding-id> [options]  propose a check for a bug a finding shows (off by default)
