@@ -284,7 +284,8 @@ describe("meyar ai measure: its words and options", () => {
   it("names measure in the list of ai actions", () => {
     expect(parseCommand(["ai", "bogus"])).toEqual({
       command: "error",
-      message: "meyar ai takes review, dismiss, suggest, regress or measure. See meyar --help.",
+      message:
+        "meyar ai takes review, import, dismiss, suggest, regress or measure. See meyar --help.",
     });
   });
 });

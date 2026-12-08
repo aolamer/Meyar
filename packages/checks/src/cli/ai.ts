@@ -3,6 +3,7 @@ import type { ModelClient } from "../ai/client/client.js";
 import { createModelClient } from "../ai/client/index.js";
 import { keyFromEnv, readAiSettings } from "../ai/config.js";
 import { dismissFinding, readDismissedFile } from "../ai/dismiss.js";
+import { importAnswers } from "../ai/import.js";
 import { formatMeasure, measureModel } from "../ai/measure.js";
 import { PROPOSALS_DIR } from "../ai/proposals.js";
 import { regressCheck } from "../ai/regress.js";
@@ -13,6 +14,7 @@ import { planWorklist, writeWorklist } from "../ai/worklist.js";
 import type {
   AiArgs,
   AiDismissArgs,
+  AiImportArgs,
   AiMeasureArgs,
   AiRegressArgs,
   AiReviewArgs,
@@ -38,6 +40,7 @@ export async function runAi(args: AiArgs, io: Io, deps: AiDeps): Promise<number>
   if (args.action === "suggest") return suggest(args, io, deps);
   if (args.action === "regress") return regress(args, io, deps);
   if (args.action === "measure") return measure(args, io, deps);
+  if (args.action === "import") return importForAgent(args, io, deps);
   return review(args, io, deps);
 }
 
@@ -355,6 +358,54 @@ async function reviewForAgent(
     ].join("\n")}\n`,
   );
   return 0;
+}
+
+/**
+ * `meyar ai import`: cleans the answers file the developer's agent wrote, and writes the findings and the
+ * disclosure. Makes no client and reads no key: the agent route sends nothing (contracts/agent-route.md section 4).
+ * It prints counts only — never a note, a finding's text, or any text taken from the answers or a picture.
+ */
+async function importForAgent(args: AiImportArgs, io: Io, deps: AiDeps): Promise<number> {
+  const settings = layerSettings(args.config, io);
+  if (settings === null) return 2;
+
+  let dismissed: Awaited<ReturnType<typeof readDismissedFile>>;
+  try {
+    dismissed = await readDismissedFile(path.resolve(args.dismissed));
+  } catch (error) {
+    // The one error here is the fixed sentence of the dismissals reader; it carries no value from the file.
+    if (!(error instanceof Error)) throw error;
+    io.err(`${error.message}\n`);
+    return 2;
+  }
+
+  const outcome = await importAnswers({
+    reportDir: args.reportDir,
+    settings,
+    layerVersion: deps.layerVersion,
+    dismissed,
+  });
+  if (outcome.kind === "stopped") {
+    io.err(`${outcome.message}\n`);
+    return 2;
+  }
+
+  // A picture left out of the worklist is counted once, in notOnList; forLeftOutPictures is inside it.
+  const dropped = outcome.drops.notOnList + outcome.drops.duplicate + outcome.drops.changedPicture;
+  const found = Object.entries(outcome.byCategory)
+    .filter(([, count]) => count > 0)
+    .map(([category, count]) => `${category}=${count}`);
+  const out = [
+    modelLine(outcome.model),
+    `Pictures read: ${outcome.read}, not listed: ${outcome.notListed}`,
+    found.length === 0 ? "Findings: none" : `Findings: ${found.join(", ")}`,
+    `Answers dropped: ${dropped} (not on the list ${outcome.drops.notOnList}, changed picture ${outcome.drops.changedPicture}, repeated ${outcome.drops.duplicate})`,
+    `Answers that could not be used: ${outcome.answersUnusable}`,
+    `Findings dismissed by the team: ${outcome.dismissedLeftOut}`,
+  ];
+  for (const file of outcome.written) out.push(`Written: ${path.join(args.reportDir, file)}`);
+  io.out(`${out.join("\n")}\n`);
+  return outcome.exit;
 }
 
 async function review(args: AiReviewArgs, io: Io, deps: AiDeps): Promise<number> {

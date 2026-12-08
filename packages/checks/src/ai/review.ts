@@ -71,7 +71,7 @@ export type ReviewOutcome =
     };
 
 /* The fixed sentences: none carries a path, a picture name or any text from the report or the model. */
-const NOT_A_REPORT = "The folder is not a report: report.json is missing or cannot be read.";
+export const NOT_A_REPORT = "The folder is not a report: report.json is missing or cannot be read.";
 const NO_PICTURES = "The report has no picture the layer can read.";
 const ASK_TEXT = "Report what is wrong in this picture, in the listed categories only.";
 const MAX_OUTPUT_TOKENS = 1500;
@@ -209,7 +209,7 @@ export async function reviewReport(input: ReviewInput): Promise<ReviewOutcome> {
   };
 }
 
-interface Candidate {
+export interface Candidate {
   readonly file: string;
   readonly contactTyped: boolean;
   /** The rule id of a failed result of the same scenario, or null. A link for people, never a merge. */
@@ -217,7 +217,7 @@ interface Candidate {
 }
 
 /** The pictures to consider: each screen's picture in path order, then the evidence photos not already listed. */
-function candidatesOf(folder: ReportFolder): Candidate[] {
+export function candidatesOf(folder: ReportFolder): Candidate[] {
   const out: Candidate[] = [];
   const listed = new Set<string>();
   for (const screen of folder.path?.screens ?? []) {
@@ -251,7 +251,7 @@ interface LoadedPicture {
 }
 
 /** The bytes of an evidence file and its type, or null when it is missing or not a PNG or JPEG. */
-async function loadPicture(dir: string, file: string): Promise<LoadedPicture | null> {
+export async function loadPicture(dir: string, file: string): Promise<LoadedPicture | null> {
   if (!isEvidencePath(file)) return null;
   let bytes: Uint8Array | null;
   try {
@@ -270,7 +270,7 @@ function mimeOf(bytes: Uint8Array): PictureMime | null {
   return null;
 }
 
-function sha256Hex(bytes: Uint8Array): string {
+export function sha256Hex(bytes: Uint8Array): string {
   return crypto.createHash("sha256").update(bytes).digest("hex");
 }
 

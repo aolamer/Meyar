@@ -84,13 +84,19 @@ export function buildFindingsFile(input: {
     }
   }
   return {
-    version: "1.0",
+    version: input.settings.interface === "agent" ? "1.1" : "1.0",
     model: {
       interface: input.settings.interface,
       name: input.settings.model,
       where: input.settings.where,
     },
-    label: AI_LABEL,
+    label:
+      input.settings.interface === "agent"
+        ? {
+            ar: `${AI_LABEL.ar} ${AGENT_LABEL_SUFFIX.ar}`,
+            en: `${AI_LABEL.en} ${AGENT_LABEL_SUFFIX.en}`,
+          }
+        : AI_LABEL,
     findings,
     reportedNothing,
     dismissedLeftOut,

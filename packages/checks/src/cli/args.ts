@@ -179,7 +179,25 @@ export interface AiMeasureArgs {
   readonly maxMinutes: number | null;
 }
 
-export type AiArgs = AiReviewArgs | AiDismissArgs | AiSuggestArgs | AiRegressArgs | AiMeasureArgs;
+/**
+ * `meyar ai import <report-dir>`: the developer's command that reads the agent's answers file, drops and
+ * counts what the contract refuses, and writes the findings and the disclosure. It takes no cap and no
+ * --dry-run: it sends nothing by design.
+ */
+export interface AiImportArgs {
+  readonly action: "import";
+  readonly reportDir: string;
+  readonly config: string;
+  readonly dismissed: string;
+}
+
+export type AiArgs =
+  | AiReviewArgs
+  | AiDismissArgs
+  | AiSuggestArgs
+  | AiRegressArgs
+  | AiMeasureArgs
+  | AiImportArgs;
 
 /** The folder `meyar ai measure` reads when --cases is not given. */
 export const DEFAULT_CASES_FOLDER = "fixtures/ai/cases";
@@ -514,6 +532,7 @@ export const AI_OPTIONS = {
   suggest: ["config", "dry-run", "max-minutes", "map", "scenarios", "pack", "platform"],
   regress: ["config", "dry-run", "max-minutes", "map", "scenarios", "pack", "note", "picture"],
   measure: ["config", "dry-run", "max-minutes", "cases"],
+  import: ["config", "dismissed"],
 } as const;
 
 /** The most characters a --note may hold, once its ends are trimmed. */
@@ -535,9 +554,12 @@ function parseAi(values: ParsedValues, operands: readonly string[]): ParsedComma
     action !== "dismiss" &&
     action !== "suggest" &&
     action !== "regress" &&
-    action !== "measure"
+    action !== "measure" &&
+    action !== "import"
   ) {
-    return fail("meyar ai takes review, dismiss, suggest, regress or measure. See meyar --help.");
+    return fail(
+      "meyar ai takes review, import, dismiss, suggest, regress or measure. See meyar --help.",
+    );
   }
   const allowed: readonly string[] = AI_OPTIONS[action];
   for (const [name, value] of Object.entries(values)) {
@@ -573,6 +595,16 @@ function parseAi(values: ParsedValues, operands: readonly string[]): ParsedComma
     };
   }
   const dismissed = values.dismissed ?? DEFAULT_DISMISSED_FILE;
+  if (action === "import") {
+    const [reportDir] = rest;
+    if (rest.length !== 1 || reportDir === undefined) {
+      return fail("meyar ai import takes one report folder. See meyar --help.");
+    }
+    return {
+      command: "ai",
+      args: { action, reportDir, config: values.config ?? DEFAULT_CONFIG_FILE, dismissed },
+    };
+  }
   if (action === "dismiss") {
     const [reportDir, findingId] = rest;
     if (rest.length !== 2 || reportDir === undefined || findingId === undefined) {
@@ -977,6 +1009,7 @@ Usage:
   meyar mcp [--dir <project>]                         serve Meyar's tools to Claude Desktop (stdio)
   meyar ai review <report-dir> [options]              read a report's pictures with your model (off by default)
                                                       with interface: agent it writes ai/worklist.json for your agent and sends nothing
+  meyar ai import <report-dir> [options]              read your agent's ai/answers.json and write the findings (interface: agent)
   meyar ai dismiss <report-dir> <finding-id> [options]  dismiss a finding the team has seen
   meyar ai suggest [options]                          propose journeys for the project (off by default)
   meyar ai regress <report-dir> <finding-id> [options]  propose a check for a bug a finding shows (off by default)
