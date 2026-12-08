@@ -7,7 +7,7 @@ import { isEvidencePath } from "../report/files.js";
 import type { ModelClient } from "./client/client.js";
 import { hostOf } from "./disclosure.js";
 import { type ModelSummary, reviewReport } from "./review.js";
-import type { AiSettings } from "./types.js";
+import { type AiSettings, asHttpInterface } from "./types.js";
 
 export interface MeasureInput {
   readonly casesDir: string;
@@ -177,7 +177,7 @@ function rowLine(row: CategoryRow): string {
 function modelSummary(settings: AiSettings): ModelSummary {
   return {
     name: settings.model,
-    interface: settings.interface,
+    interface: asHttpInterface(settings.interface),
     where: settings.where,
     host: hostOf(settings.baseUrl),
   };

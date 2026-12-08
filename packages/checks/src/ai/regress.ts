@@ -23,7 +23,7 @@ import {
   analysisLists,
   writeAnalysisFile,
 } from "./suggest.js";
-import type { AiSettings } from "./types.js";
+import { type AiSettings, asHttpInterface } from "./types.js";
 
 /*
  * One check for one bug (contracts/model-interface.md section 5, spec FR-050 to FR-054). ONE call to the developer's model asks for
@@ -234,7 +234,7 @@ export async function regressCheck(input: RegressInput): Promise<RegressOutcome>
     } else {
       const proposedBy: ProposedBy = {
         model: settings.model,
-        interface: settings.interface,
+        interface: asHttpInterface(settings.interface),
         on: today(),
         from: {
           report: target.report,
@@ -425,7 +425,7 @@ function itemsOr(items: readonly string[]): string[] {
 function modelOf(settings: AiSettings): ModelSummary {
   return {
     name: settings.model,
-    interface: settings.interface,
+    interface: asHttpInterface(settings.interface),
     where: settings.where,
     host: hostOf(settings.baseUrl),
   };

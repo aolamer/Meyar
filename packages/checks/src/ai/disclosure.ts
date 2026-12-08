@@ -12,9 +12,13 @@ export interface DisclosureInput {
   readonly capReached: string | null;
   readonly answersUnusable: number;
   readonly instructionsSha256: string;
+  /** The agent route's counts; written only when the interface is `agent` (contracts/agent-route.md section 5). */
+  readonly agent?: DisclosureFile["agent"];
 }
 
 const VENDOR_HOST = "api.anthropic.com";
+/** The host of the agent route: no address exists to name, so the disclosure says the route instead. */
+const AGENT_HOST = "agent (declared)";
 
 /** `host[:port]` of `baseUrl`, or `api.anthropic.com` when null. No scheme, no path, no query, no user name. */
 export function hostOf(baseUrl: string | null): string {
@@ -30,15 +34,16 @@ export function hostOf(baseUrl: string | null): string {
 /** The disclosure of one layer run: which pictures went to which model. It holds no key and no answer text. */
 export function buildDisclosure(input: DisclosureInput): DisclosureFile {
   const { settings } = input;
+  const agent = settings.interface === "agent";
   return {
-    version: "1.0",
+    version: agent ? "1.1" : "1.0",
     layerVersion: input.layerVersion,
     askedAt: input.askedAt,
     model: {
       interface: settings.interface,
       name: settings.model,
       where: settings.where,
-      host: hostOf(settings.baseUrl),
+      host: agent ? AGENT_HOST : hostOf(settings.baseUrl),
     },
     sent: {
       count: input.sent.length,
@@ -49,6 +54,7 @@ export function buildDisclosure(input: DisclosureInput): DisclosureFile {
     capReached: input.capReached,
     answersUnusable: input.answersUnusable,
     instructionsSha256: input.instructionsSha256,
+    ...(agent ? { agent: input.agent } : {}),
   };
 }
 

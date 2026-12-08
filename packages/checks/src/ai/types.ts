@@ -35,13 +35,19 @@ export type CleanResult =
 /** The language of the model's notes and of nothing else. */
 export type NotesLanguage = "ar" | "en";
 
+/**
+ * The interfaces that reach a model over HTTP: everything but the agent route, where Meyar sends nothing and a coding
+ * agent writes the answers file itself.
+ */
+export type HttpInterface = "messages" | "chat";
+
 /** The settings of the `ai` block after they were checked (contracts/config-and-cli.md section 1). */
 export interface AiSettings {
   readonly enabled: boolean;
-  readonly interface: "messages" | "chat";
+  readonly interface: "messages" | "chat" | "agent";
   readonly model: string;
   readonly where: "local" | "hosted";
-  /** Null only for `messages`, which then uses the vendor's own address. */
+  /** Null for `messages`, which then uses the vendor's own address, and for `agent`, which sends nothing. */
   readonly baseUrl: string | null;
   /** The NAME of the environment variable that holds the key, never the key. Null when the model takes none. */
   readonly keyEnv: string | null;
@@ -49,4 +55,13 @@ export interface AiSettings {
   readonly maxMinutes: number;
   readonly maxImageKb: number;
   readonly notesIn: NotesLanguage;
+}
+
+/**
+ * The interface narrowed to the ones that make an HTTP call. Code that only makes sense over HTTP (the client, a
+ * proposal's `proposed_by`, a model summary) takes this; the agent route has no HTTP call, so it throws.
+ */
+export function asHttpInterface(iface: AiSettings["interface"]): HttpInterface {
+  if (iface === "agent") throw new Error("the agent route has no HTTP client");
+  return iface;
 }
