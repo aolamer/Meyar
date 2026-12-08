@@ -65,6 +65,7 @@ Asked by interview for the open items, after `main` was at `331c585`.
 | 21 | Is `meyar@0.1.0` on npm? | **No: 0.2.0 is the first published version.** `CHANGELOG.md` and `README.md` say so; the old step "publish `meyar@0.1.0`" in `docs/pivot/ledger.md` carries a note. The rule pack `sa-commerce` stays at 0.1.0 (its own number). |
 | 22 | Which owner walks gate the release of 0.2.0? | **Neither T120 (hosted model) nor T122 (Windows).** The release waits for the Arabic review (T123) only; T120 and T122 stay open in `tasks.md`. |
 | 23 | Which cleanups now? | **Delete the eleven old `ci/android-proof-log-*` branches** of spec 003 (done) and **harden the `request-filter` WebSocket test** (see "Fourth round" below). Not chosen: three more Android quick proofs for `long-cart`. |
+| 24 | Could the model be an agent (Meyar run as a skill inside an agent), with no API key and no local model? (asked 2026-12-08, after the walks found no local model on the Mac) | **Keep the local model as an option, and draft "agent as the model" as a spec amendment.** Drafted as `amendment-a1-agent-as-model.md`; not part of `spec.md`, not built, awaits the owner's decisions A1-1 to A1-6. |
 
 ## Changes to the spec (T003)
 
