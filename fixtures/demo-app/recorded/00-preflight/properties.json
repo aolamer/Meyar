@@ -1,0 +1,8 @@
+{
+  "ro.build.version.release": "16",
+  "ro.build.version.sdk": "36",
+  "ro.boot.qemu": "1",
+  "ro.kernel.qemu": "1",
+  "persist.sys.locale": "",
+  "ro.product.locale": "en-US"
+}

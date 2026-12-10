@@ -1,0 +1,412 @@
+{
+  "app": {
+    "id": "dev.meyar.demo.store",
+    "versionName": "1.0"
+  },
+  "backend": {
+    "confirmedNotProduction": "2026-12-06",
+    "signedIn": false,
+    "url": "http://10.0.2.2:4100"
+  },
+  "blockedNavigations": [],
+  "counts": {
+    "could_not_test": 6,
+    "fail": 2,
+    "map_stale": 0,
+    "not_applicable": 4,
+    "pass": 3
+  },
+  "environment": {
+    "androidRelease": "16",
+    "animations": {
+      "animator": 0,
+      "transition": 0,
+      "window": 0
+    },
+    "fontScale": 1,
+    "locale": "en-US",
+    "nightMode": "no",
+    "screen": {
+      "height": 800,
+      "width": 300
+    },
+    "sdk": 36,
+    "serial": "emulator-5554"
+  },
+  "evidence": [
+    {
+      "element": "checkout.total",
+      "file": "evidence/screenshot-1.png",
+      "page": "checkout"
+    },
+    {
+      "element": "checkout.items",
+      "file": "evidence/screenshot-2.png",
+      "page": "checkout"
+    },
+    {
+      "element": "checkout.shipping",
+      "file": "evidence/screenshot-3.png",
+      "page": "checkout"
+    },
+    {
+      "element": "checkout.vat",
+      "file": "evidence/screenshot-4.png",
+      "page": "checkout"
+    },
+    {
+      "element": "payments.mada",
+      "file": "evidence/screenshot-5.png",
+      "page": "checkout"
+    }
+  ],
+  "generatedAt": "<time>",
+  "leftApp": [],
+  "pack": {
+    "currency": "SAR",
+    "id": "sa-commerce",
+    "version": "0.2.0"
+  },
+  "platform": "android",
+  "profile": {
+    "businessType": "store",
+    "countries": ["SA"],
+    "customerType": "b2c",
+    "environment": null,
+    "flags": ["vat_registered"],
+    "languages": ["ar"],
+    "mode": "builder",
+    "paymentMethods": [],
+    "platform": "android",
+    "scope": null,
+    "stage": "pre_launch"
+  },
+  "reportVersion": "1.0",
+  "results": [
+    {
+      "elements": [],
+      "expected": null,
+      "legal": false,
+      "measured": null,
+      "reason": "not_on_platform",
+      "ruleId": "arabic.clipped",
+      "scenario": null,
+      "severity": "advice",
+      "source": null,
+      "status": "not_applicable",
+      "title": {
+        "ar": "لا يُقطع أي نص عربي داخل صندوقه دون علامة اقتطاع",
+        "en": "No Arabic text is cut off inside its box without an ellipsis"
+      }
+    },
+    {
+      "elements": ["layout.page"],
+      "expected": null,
+      "legal": false,
+      "measured": null,
+      "reason": "page_not_reached",
+      "ruleId": "arabic.direction",
+      "scenario": null,
+      "severity": "blocker",
+      "source": null,
+      "status": "could_not_test",
+      "title": {
+        "ar": "صفحة المتجر العربية تُعرض من اليمين إلى اليسار",
+        "en": "The Arabic page reads right to left"
+      }
+    },
+    {
+      "elements": [],
+      "expected": null,
+      "legal": false,
+      "measured": null,
+      "reason": "not_on_platform",
+      "ruleId": "arabic.overflow",
+      "scenario": null,
+      "severity": "advice",
+      "source": null,
+      "status": "not_applicable",
+      "title": {
+        "ar": "لا تتجاوز الصفحة عرض شاشة الجوال فلا يلزم التمرير أفقيًا",
+        "en": "The page fits the width of a phone screen, with no sideways scrolling"
+      }
+    },
+    {
+      "elements": ["catalogue.prices"],
+      "expected": null,
+      "legal": false,
+      "measured": null,
+      "reason": "page_not_reached",
+      "ruleId": "catalogue.sort",
+      "scenario": null,
+      "severity": "advice",
+      "source": null,
+      "status": "could_not_test",
+      "title": {
+        "ar": "الترتيب حسب السعر من الأقل إلى الأعلى يعرض الأرخص أولًا",
+        "en": "Sorting by lowest price lists the cheapest first"
+      }
+    },
+    {
+      "elements": ["checkout.additional_number"],
+      "expected": null,
+      "legal": false,
+      "measured": null,
+      "reason": "page_not_reached",
+      "ruleId": "checkout.additional-number",
+      "scenario": null,
+      "severity": "blocker",
+      "source": null,
+      "status": "could_not_test",
+      "title": {
+        "ar": "حقل الرقم الإضافي يقبل رقمًا من أربعة أرقام بصيغة العنوان الوطني",
+        "en": "The additional number field accepts a four-digit number in the national address format"
+      }
+    },
+    {
+      "elements": ["checkout.building_number"],
+      "expected": null,
+      "legal": false,
+      "measured": null,
+      "reason": "page_not_reached",
+      "ruleId": "checkout.building-number",
+      "scenario": null,
+      "severity": "blocker",
+      "source": null,
+      "status": "could_not_test",
+      "title": {
+        "ar": "حقل رقم المبنى يقبل رقمًا من أربعة أرقام بصيغة العنوان الوطني",
+        "en": "The building number field accepts a four-digit number in the national address format"
+      }
+    },
+    {
+      "elements": ["checkout.mobile"],
+      "expected": null,
+      "legal": false,
+      "measured": null,
+      "reason": "page_not_reached",
+      "ruleId": "checkout.phone",
+      "scenario": null,
+      "severity": "blocker",
+      "source": null,
+      "status": "could_not_test",
+      "title": {
+        "ar": "حقل الجوال يقبل الأشكال الأربعة لكتابة الرقم السعودي",
+        "en": "The mobile field accepts all four ways of writing a Saudi number"
+      }
+    },
+    {
+      "elements": ["checkout.postal_code"],
+      "expected": null,
+      "legal": false,
+      "measured": null,
+      "reason": "page_not_reached",
+      "ruleId": "checkout.postal-code",
+      "scenario": null,
+      "severity": "blocker",
+      "source": null,
+      "status": "could_not_test",
+      "title": {
+        "ar": "حقل الرمز البريدي يقبل رمزًا من خمسة أرقام بصيغة العنوان الوطني",
+        "en": "The postal code field accepts a five-digit code in the national address format"
+      }
+    },
+    {
+      "elements": [
+        "checkout.total",
+        "checkout.items",
+        "checkout.shipping",
+        "checkout.fees",
+        "checkout.discount"
+      ],
+      "expected": {
+        "comparison": "not_equals",
+        "tolerance": 0.05,
+        "value": 114.99999999999999
+      },
+      "legal": true,
+      "measured": {
+        "as": "value",
+        "element": "checkout.total",
+        "value": 115
+      },
+      "reason": null,
+      "ruleId": "checkout.prices-include-vat",
+      "scenario": "product-to-checkout",
+      "severity": "blocker",
+      "source": "https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Guideline-For-Retail-Sector-under-VAT-Provisions.pdf",
+      "status": "fail",
+      "title": {
+        "ar": "الأسعار المعروضة تشمل ضريبة القيمة المضافة، فلا تُضاف عليها عند الدفع",
+        "en": "The prices shown include VAT, so checkout does not add 15% on top of them"
+      }
+    },
+    {
+      "elements": [
+        "checkout.total",
+        "checkout.items",
+        "checkout.shipping",
+        "checkout.fees",
+        "checkout.discount"
+      ],
+      "expected": {
+        "comparison": "equals",
+        "tolerance": 0.05,
+        "value": 100
+      },
+      "legal": false,
+      "measured": {
+        "as": "value",
+        "element": "checkout.total",
+        "value": 115
+      },
+      "reason": null,
+      "ruleId": "checkout.totals",
+      "scenario": "product-to-checkout",
+      "severity": "blocker",
+      "source": null,
+      "status": "fail",
+      "title": {
+        "ar": "الإجمالي يساوي الأسعار والشحن والرسوم بعد الخصم",
+        "en": "The total equals the items, shipping and fees less discounts"
+      }
+    },
+    {
+      "elements": ["checkout.vat"],
+      "expected": {
+        "comparison": "equals",
+        "tolerance": 0,
+        "value": 1
+      },
+      "legal": true,
+      "measured": {
+        "as": "present",
+        "element": "checkout.vat",
+        "value": 1
+      },
+      "reason": null,
+      "ruleId": "checkout.vat-shown",
+      "scenario": "product-to-checkout",
+      "severity": "blocker",
+      "source": "https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Guideline-For-Retail-Sector-under-VAT-Provisions.pdf",
+      "status": "pass",
+      "title": {
+        "ar": "المتجر المسجّل في ضريبة القيمة المضافة يعرض سطر الضريبة عند الدفع",
+        "en": "A VAT-registered store shows its VAT line at checkout"
+      }
+    },
+    {
+      "elements": ["checkout.vat", "checkout.total"],
+      "expected": {
+        "comparison": "equals",
+        "tolerance": 0.05,
+        "value": 15.000000000000002
+      },
+      "legal": true,
+      "measured": {
+        "as": "value",
+        "element": "checkout.vat",
+        "value": 15
+      },
+      "reason": null,
+      "ruleId": "checkout.vat",
+      "scenario": "product-to-checkout",
+      "severity": "blocker",
+      "source": "https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Guideline-For-Retail-Sector-under-VAT-Provisions.pdf",
+      "status": "pass",
+      "title": {
+        "ar": "ضريبة القيمة المضافة (15%) تساوي الإجمالي × 15 ÷ 115",
+        "en": "VAT is 15% and equals the total × 15 ÷ 115"
+      }
+    },
+    {
+      "elements": ["payments.mada"],
+      "expected": {
+        "comparison": "at_least",
+        "tolerance": 0,
+        "value": 1
+      },
+      "legal": false,
+      "measured": {
+        "as": "present",
+        "element": "payments.mada",
+        "value": 1
+      },
+      "reason": null,
+      "ruleId": "payments.mada",
+      "scenario": "product-to-checkout",
+      "severity": "blocker",
+      "source": null,
+      "status": "pass",
+      "title": {
+        "ar": "يقبل المتجر الدفع بمدى",
+        "en": "The store accepts mada"
+      }
+    },
+    {
+      "elements": [],
+      "expected": null,
+      "legal": false,
+      "measured": null,
+      "reason": "not_on_platform",
+      "ruleId": "search.spelling",
+      "scenario": null,
+      "severity": "advice",
+      "source": null,
+      "status": "not_applicable",
+      "title": {
+        "ar": "البحث بكتابة أخرى للكلمة نفسها (ة بدل ه، أ بدل ا) يجد المنتجات نفسها",
+        "en": "Searching the same word spelled another way finds the same products"
+      }
+    },
+    {
+      "elements": [],
+      "expected": null,
+      "legal": false,
+      "measured": null,
+      "reason": "not_on_platform",
+      "ruleId": "trust.returns",
+      "scenario": null,
+      "severity": "advice",
+      "source": null,
+      "status": "not_applicable",
+      "title": {
+        "ar": "سياسة الاسترجاع والاستبدال لها رابط في الصفحة",
+        "en": "The returns and exchange policy has a link on the page"
+      }
+    }
+  ],
+  "score": 60,
+  "steps": [
+    {
+      "element": null,
+      "index": 0,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "product-to-checkout",
+      "verb": "open"
+    },
+    {
+      "element": null,
+      "index": 1,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "product-to-checkout",
+      "verb": "add_to_cart"
+    },
+    {
+      "element": null,
+      "index": 2,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "product-to-checkout",
+      "verb": "checkout"
+    }
+  ],
+  "store": "dev.meyar.demo.store",
+  "timedOut": false,
+  "tool": {
+    "name": "meyar",
+    "version": "<version>"
+  }
+}

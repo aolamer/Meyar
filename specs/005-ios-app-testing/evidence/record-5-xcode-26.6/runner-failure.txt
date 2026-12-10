@@ -1,0 +1,7 @@
+Test Case '-[MeyarHelper.MeyarHelperTests testServeUntilShutdown]' started.
+/Users/runner/work/Meyar/Meyar/helper-ios/Sources/MeyarHelper/State.swift:39: error: -[MeyarHelper.MeyarHelperTests testServeUntilShutdown] : Failed to get matching snapshots: Lost connection to the application (pid 7091). (Underlying Error: Couldn’t communicate with a helper application. Try your operation again. If that fails, quit and relaunch the application and try again. The connection to service created from a
+    t =   135.42s Tear Down
+Test Case '-[MeyarHelper.MeyarHelperTests testServeUntilShutdown]' failed (135.601 seconds).
+	 Executed 1 test, with 1 failure (0 unexpected) in 135.601 (135.604) seconds
+	 Executed 1 test, with 1 failure (0 unexpected) in 135.601 (135.605) seconds
+	 Executed 1 test, with 1 failure (0 unexpected) in 135.601 (135.606) seconds

@@ -1,0 +1,16 @@
+id: catalogue.sort
+title:
+  ar: الترتيب حسب السعر من الأقل إلى الأعلى يعرض الأرخص أولًا
+  en: Sorting by lowest price lists the cheapest first
+# The prices come from the page the sort step lands on, so only a sorted list is read.
+needs:
+  - catalogue.prices
+measure:
+  element: catalogue.prices
+  as: order
+expect:
+  equals: 1
+severity: advice
+applies_to:
+  countries: [SA]
+  platforms: [web, android, ios]

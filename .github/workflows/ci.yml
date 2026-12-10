@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    # The feature branches of the spec-kit flow (`003-android-app-testing`) run the gate too, as the android workflow does.
+    branches: [main, "0*-*"]
+  pull_request:
+  # The release workflow runs this gate on the tagged commit before it publishes.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Typecheck, lint and test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Chromium is the one thing npm does not install. --with-deps adds the system libraries on Linux.
+      - name: Install Chromium (Linux)
+        if: runner.os == 'Linux'
+        run: npx playwright install --with-deps chromium
+      - name: Install Chromium (Windows)
+        if: runner.os == 'Windows'
+        run: npx playwright install chromium
+      - run: npm run typecheck
+      - run: npm run lint
+      # Builds the package first, then runs the unit and end-to-end tests against the demo store.
+      - run: npm test
+
+  extension:
+    name: Claude Desktop extension (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Packs the package, installs its production dependencies, zips meyar.mcpb and starts it over stdio.
+      - run: npm run mcpb

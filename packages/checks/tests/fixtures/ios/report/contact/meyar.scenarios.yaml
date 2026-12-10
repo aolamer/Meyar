@@ -1,0 +1,19 @@
+version: 1
+scenarios:
+  - id: contact-checkout
+    title: إضافة منتج إلى السلة وإدخال بيانات التواصل في صفحة إتمام الشراء
+    from: contact-checkout
+    platform: ios
+    steps:
+      - open: meyardemo://product/dates-sukkari
+        page: product
+      - add_to_cart: true
+        page: cart
+      - checkout
+      - fill_contact: phone
+        page: checkout
+      - fill_contact: address
+        page: checkout
+    approved:
+      on: 2026-12-07
+      hash: sha256:210ef56175e4cb96360fe4ffaf72580e61fdcdd495c1867820c730693b086636

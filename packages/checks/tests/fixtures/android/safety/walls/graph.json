@@ -1,0 +1,27 @@
+{
+  "app": "dev.meyar.demo.store",
+  "start": "cart",
+  "display": { "width": 1080, "height": 2400 },
+  "screens": {
+    "cart": { "xml": "../screens/cart.xml" },
+    "login": { "xml": "../screens/login.xml" },
+    "card": { "xml": "../screens/checkout.xml", "fields": ["field_mobile", "field_card_number"] },
+    "otp": { "xml": "../screens/otp.xml", "fields": ["field_otp"] },
+    "permission": {
+      "xml": "../screens/plain.xml",
+      "windows": "com.google.android.permissioncontroller"
+    },
+    "home": { "xml": "../screens/plain.xml" },
+    "update": { "xml": "../screens/update.xml" }
+  },
+  "transitions": [
+    { "from": "*", "on": { "link": "meyardemo://cart" }, "to": "cart" },
+    { "from": "*", "on": { "link": "meyardemo://card" }, "to": "card" },
+    { "from": "*", "on": { "link": "meyardemo://otp" }, "to": "otp" },
+    { "from": "*", "on": { "link": "meyardemo://permission" }, "to": "permission" },
+    { "from": "*", "on": { "link": "meyardemo://home" }, "to": "home" },
+    { "from": "*", "on": { "link": "meyardemo://update" }, "to": "update" },
+    { "from": "cart", "on": { "tapId": "btn_checkout" }, "to": "login" }
+  ],
+  "processRunning": true
+}

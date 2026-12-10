@@ -1,0 +1,29 @@
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+{"app":"foreground","modal":"none","screen":{"width":402,"scale":3,"height":874},"springboard":"4","keyboardUp":false}
+$ POST /type on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {"identifier":"spike_field","text":"123"}
+{"ok":true}
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+{"app":"foreground","modal":"none","screen":{"width":402,"scale":3,"height":874},"springboard":"4","keyboardUp":true}
+$ POST /key on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {"key":"tab"}
+{"ok":true}
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+{"app":"foreground","modal":"none","screen":{"width":402,"height":874,"scale":3},"springboard":"4","keyboardUp":true}
+$ POST /tap on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {"identifier":"spike_fetch_result"}
+{"ok":true}
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+{"app":"foreground","modal":"none","screen":{"scale":3,"height":874,"width":402},"springboard":"4","keyboardUp":true}
+$ POST /tap on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {"identifier":"spike_neutral"}
+{"ok":true}
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+{"app":"foreground","modal":"none","screen":{"height":874,"width":402,"scale":3},"springboard":"4","keyboardUp":true}
+$ POST /type on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {"identifier":"spike_field","text":"\n"}
+{"ok":true}
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+{"app":"foreground","modal":"none","screen":{"width":402,"height":874,"scale":3},"springboard":"4","keyboardUp":false}
+$ xcrun simctl terminate 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+
+$ xcrun simctl launch 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+dev.meyar.demo.store: 12845
+
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+{"app":"foreground","modal":"none","screen":{"width":402,"scale":3,"height":874},"springboard":"4","keyboardUp":false}

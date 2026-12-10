@@ -1,0 +1,251 @@
+{
+  "app": "dev.meyar.demo.store",
+  "start": "plain",
+  "display": {
+    "width": 1080,
+    "height": 2400
+  },
+  "screens": {
+    "plain": {
+      "xml": "plain.xml"
+    },
+    "list_top": {
+      "xml": "list_top.xml"
+    },
+    "list_bottom": {
+      "xml": "list_bottom.xml"
+    },
+    "list_stuck": {
+      "xml": "list_stuck.xml"
+    },
+    "chain_0": {
+      "xml": "chain_0.xml"
+    },
+    "chain_1": {
+      "xml": "chain_1.xml"
+    },
+    "chain_2": {
+      "xml": "chain_2.xml"
+    },
+    "chain_3": {
+      "xml": "chain_3.xml"
+    },
+    "chain_4": {
+      "xml": "chain_4.xml"
+    },
+    "password": {
+      "xml": "password.xml",
+      "fields": ["pin"]
+    },
+    "other_field": {
+      "xml": "other_field.xml",
+      "fields": ["field_x"]
+    },
+    "payment": {
+      "xml": "payment.xml",
+      "fields": ["card_number"]
+    },
+    "permission": {
+      "xml": "plain.xml",
+      "windows": "com.google.android.permissioncontroller"
+    },
+    "settings": {
+      "xml": "plain.xml",
+      "windows": "com.android.settings"
+    },
+    "unstable": {
+      "xml": "unstable.xml",
+      "unstableDumps": 1000,
+      "churn": "all"
+    },
+    "small": {
+      "xml": "small.xml"
+    },
+    "list_scrolled": {
+      "xml": "list_scrolled.xml"
+    },
+    "edge_cut": {
+      "xml": "edge_cut.xml"
+    },
+    "edge_whole": {
+      "xml": "edge_whole.xml"
+    },
+    "edge_text": {
+      "xml": "edge_text.xml"
+    },
+    "edge_fixed": {
+      "xml": "edge_cut.xml"
+    }
+  },
+  "transitions": [
+    {
+      "from": "plain",
+      "on": {
+        "swipe": true
+      },
+      "to": "list_bottom"
+    },
+    {
+      "from": "list_top",
+      "on": {
+        "swipe": true
+      },
+      "to": "list_bottom"
+    },
+    {
+      "from": "list_scrolled",
+      "on": {
+        "swipe": true
+      },
+      "to": "list_top"
+    },
+    {
+      "from": "chain_0",
+      "on": {
+        "swipe": true
+      },
+      "to": "chain_1"
+    },
+    {
+      "from": "chain_1",
+      "on": {
+        "swipe": true
+      },
+      "to": "chain_2"
+    },
+    {
+      "from": "chain_2",
+      "on": {
+        "swipe": true
+      },
+      "to": "chain_3"
+    },
+    {
+      "from": "chain_3",
+      "on": {
+        "swipe": true
+      },
+      "to": "chain_4"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://plain"
+      },
+      "to": "plain"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://list"
+      },
+      "to": "list_top"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://stuck"
+      },
+      "to": "list_stuck"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://chain"
+      },
+      "to": "chain_0"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://password"
+      },
+      "to": "password"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://other-field"
+      },
+      "to": "other_field"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://payment"
+      },
+      "to": "payment"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://permission"
+      },
+      "to": "permission"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://settings"
+      },
+      "to": "settings"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://unstable"
+      },
+      "to": "unstable"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://small"
+      },
+      "to": "small"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://scrolled"
+      },
+      "to": "list_scrolled"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://crash"
+      },
+      "crash": true
+    },
+    {
+      "from": "edge_cut",
+      "on": {
+        "swipe": true
+      },
+      "to": "edge_whole"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://edge-cut"
+      },
+      "to": "edge_cut"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://edge-text"
+      },
+      "to": "edge_text"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://edge-fixed"
+      },
+      "to": "edge_fixed"
+    }
+  ],
+  "processRunning": true
+}

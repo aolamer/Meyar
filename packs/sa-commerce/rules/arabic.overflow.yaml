@@ -1,0 +1,16 @@
+id: arabic.overflow
+title:
+  ar: لا تتجاوز الصفحة عرض شاشة الجوال فلا يلزم التمرير أفقيًا
+  en: The page fits the width of a phone screen, with no sideways scrolling
+needs:
+  - layout.page
+measure:
+  element: layout.page
+  as: overflow
+expect:
+  # One pixel is rounding, not a layout fault.
+  at_most: 1
+severity: advice
+applies_to:
+  countries: [SA]
+  languages: [ar]

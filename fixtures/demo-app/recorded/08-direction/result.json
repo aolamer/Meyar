@@ -1,0 +1,13 @@
+{
+  "fact": "08-direction",
+  "ok": true,
+  "files": [
+    "08-direction/rtl-dump.txt",
+    "08-direction/ltr-dump.txt",
+    "08-direction/direction.json"
+  ],
+  "notes": [
+    "rtl: row_first [960,42,1038,115] row_second [831,42,918,115] firstIsLeftOfSecond false",
+    "ltr: row_first [42,42,120,115] row_second [162,42,249,115] firstIsLeftOfSecond true"
+  ]
+}

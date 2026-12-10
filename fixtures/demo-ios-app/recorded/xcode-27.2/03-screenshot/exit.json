@@ -1,0 +1,23 @@
+{
+  "code": 0,
+  "signal": null,
+  "ms": 4749,
+  "steps": [
+    {
+      "command": "xcrun simctl io 79C39062-C95E-4A7E-AACE-1D4AE134039F screenshot --type=png screenshot.png",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 3461
+    },
+    {
+      "command": "xcrun simctl io 79C39062-C95E-4A7E-AACE-1D4AE134039F screenshot --type=png -",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1288
+    }
+  ]
+}

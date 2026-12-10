@@ -1,0 +1,31 @@
+{
+  "code": 0,
+  "signal": null,
+  "ms": 1902,
+  "steps": [
+    {
+      "command": "GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 875
+    },
+    {
+      "command": "POST /tap on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {\"identifier\":\"spike_fetch\"}",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 705
+    },
+    {
+      "command": "GET /snapshot on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 322
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+{
+  "app": "dev.meyar.demo.store",
+  "start": "home",
+  "display": {
+    "width": 300,
+    "height": 800
+  },
+  "screens": {
+    "home": {
+      "xml": "home.xml"
+    },
+    "product": {
+      "xml": "product.xml"
+    },
+    "cart": {
+      "xml": "cart.xml"
+    },
+    "sorted": {
+      "xml": "sorted.xml"
+    },
+    "checkout": {
+      "xml": "checkout.xml",
+      "fields": [
+        "field_mobile",
+        "field_building_number",
+        "field_street",
+        "field_district",
+        "field_city",
+        "field_postal_code",
+        "field_additional_number"
+      ]
+    },
+    "checkout_error_mobile": {
+      "xml": "checkout.xml",
+      "fields": [
+        "field_mobile",
+        "field_building_number",
+        "field_street",
+        "field_district",
+        "field_city",
+        "field_postal_code",
+        "field_additional_number"
+      ]
+    },
+    "checkout_error_building": {
+      "xml": "checkout.xml",
+      "fields": [
+        "field_mobile",
+        "field_building_number",
+        "field_street",
+        "field_district",
+        "field_city",
+        "field_postal_code",
+        "field_additional_number"
+      ]
+    },
+    "checkout_error_postal": {
+      "xml": "checkout.xml",
+      "fields": [
+        "field_mobile",
+        "field_building_number",
+        "field_street",
+        "field_district",
+        "field_city",
+        "field_postal_code",
+        "field_additional_number"
+      ]
+    },
+    "checkout_error_additional": {
+      "xml": "checkout.xml",
+      "fields": [
+        "field_mobile",
+        "field_building_number",
+        "field_street",
+        "field_district",
+        "field_city",
+        "field_postal_code",
+        "field_additional_number"
+      ]
+    }
+  },
+  "transitions": [
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://home"
+      },
+      "to": "home"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://product/dates-sukkari"
+      },
+      "to": "product"
+    },
+    {
+      "from": "product",
+      "on": {
+        "tapId": "add_to_cart"
+      },
+      "to": "cart"
+    },
+    {
+      "from": "cart",
+      "on": {
+        "tapId": "btn_checkout"
+      },
+      "to": "checkout"
+    },
+    {
+      "from": "home",
+      "on": {
+        "tapId": "sort_price_asc"
+      },
+      "to": "sorted"
+    },
+    {
+      "from": "*",
+      "on": {
+        "tab": true
+      },
+      "if": {
+        "field": "field_mobile",
+        "matches": "^(?:|05[0-9]{8}|\\+9665[0-9]{8}|009665[0-9]{8}|9665[0-9]{8})$",
+        "negate": true
+      },
+      "to": "checkout_error_mobile"
+    },
+    {
+      "from": "*",
+      "on": {
+        "tab": true
+      },
+      "if": {
+        "field": "field_building_number",
+        "matches": "^(?:|[0-9]{4})$",
+        "negate": true
+      },
+      "to": "checkout_error_building"
+    },
+    {
+      "from": "*",
+      "on": {
+        "tab": true
+      },
+      "if": {
+        "field": "field_postal_code",
+        "matches": "^(?:|[0-9]{5})$",
+        "negate": true
+      },
+      "to": "checkout_error_postal"
+    },
+    {
+      "from": "*",
+      "on": {
+        "tab": true
+      },
+      "if": {
+        "field": "field_additional_number",
+        "matches": "^(?:|[0-9]{4})$",
+        "negate": true
+      },
+      "to": "checkout_error_additional"
+    },
+    {
+      "from": "*",
+      "on": {
+        "tab": true
+      },
+      "to": "checkout"
+    }
+  ],
+  "processRunning": true
+}

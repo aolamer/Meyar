@@ -1,0 +1,6 @@
+# A test pack for the English test store (tests/fixtures/explore-en). English words only.
+id: en-explore
+version: 0.1.0
+countries: [GB]
+# The engine reads prices marked SAR (or unmarked); a price marked in another currency is not read.
+currency: SAR

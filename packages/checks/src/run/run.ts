@@ -1,0 +1,528 @@
+import fs from "node:fs";
+import path from "node:path";
+import type { AndroidSurface } from "../android/session.js";
+import { type PersonaRecord, recordOf, type WebPersona } from "../browser/persona.js";
+import { ScreenshotSaver } from "../browser/screenshot.js";
+import type { BlockedNavigation } from "../browser/session.js";
+import { createBrowserSession } from "../browser/session.js";
+import type { Contact } from "../config/schema.js";
+import { checkPageElements } from "../map/check.js";
+import { isAbsent, type MeyarMap } from "../map/schema.js";
+import type { LoadedPack, LoadedRule } from "../pack/load.js";
+import { PRODUCT_NAME } from "../product.js";
+import { appliesTo, inScope, normalizeProfile, type ProfileInput } from "../profile.js";
+import { createSiteScope, type SiteScope } from "../safety/scope.js";
+import { RunError } from "../scan/errors.js";
+import { readStaticElements } from "../static/read.js";
+import type { Platform, Surface } from "../surface/surface.js";
+import { WebSurface } from "../surface/web.js";
+import {
+  ANDROID_STEP_LIMIT_MS,
+  type AndroidRunOptions,
+  androidMapView,
+  DEFAULT_ANDROID_MAX_MINUTES,
+  openAndroidSurface,
+  preflightAndroid,
+  verifyAndroidPersona,
+} from "./android.js";
+import { type Blocking, evaluateRule } from "./evaluate.js";
+import {
+  DEFAULT_IOS_MAX_MINUTES,
+  IOS_STEP_LIMIT_MS,
+  type IosPreflight,
+  type IosRunOptions,
+  iosMapView,
+  openIosSurface,
+  preflightIos,
+  stopOnInterrupt,
+  verifyIosPersona,
+} from "./ios.js";
+import { PathRecorder, pictureSize, writePath } from "./path.js";
+import { runScenario } from "./runner.js";
+import { readOnlyRefusal, readOnlyViolations, type Scenario } from "./scenario.js";
+import {
+  type BlockedNavigationRecord,
+  countResults,
+  type EvidenceRecord,
+  type IosEnvironmentReport,
+  type IosLeftAppRecord,
+  type LeftAppRecord,
+  type Observation,
+  REPORT_VERSION,
+  type RuleResult,
+  type RunReport,
+  STATIC_PAGE,
+  type StepRecord,
+  scoreOf,
+} from "./types.js";
+
+export interface RunChecksOptions {
+  /** The platform the run drives; the web when absent. */
+  readonly platform?: Platform;
+  /** The web store's address; an Android run names its app in `android` instead and ignores this. */
+  readonly storeUrl: string;
+  /** Android only: the app, the declared backend, which emulator and the test seams. */
+  readonly android?: AndroidRunOptions;
+  /** iOS only: the app, the declared backend, which Simulator and the test seams. */
+  readonly ios?: IosRunOptions;
+  readonly pack: LoadedPack;
+  readonly map: MeyarMap;
+  readonly scenarios: readonly Scenario[];
+  readonly profile: ProfileInput;
+  readonly version: string;
+  /** The time cap in minutes; every run has one. */
+  readonly maxMinutes?: number;
+  /** Chromium's sandbox; on unless the caller says otherwise. */
+  readonly sandbox?: boolean;
+  readonly headed?: boolean;
+  readonly settleMs?: number;
+  /** What the project supplied for steps that fill a checkout form; none when absent. */
+  readonly contact?: Contact | null;
+  /** Where to keep a photo of each element the rules read; no photos when absent. */
+  readonly evidenceDir?: string;
+  /** The conditions a web run sets and reads back before any page is visited; none when absent. */
+  readonly persona?: WebPersona;
+}
+
+export const DEFAULT_MAX_MINUTES = 5;
+export { DEFAULT_ANDROID_MAX_MINUTES };
+
+/** A surface opened for one scenario, and what it refused while it was open. */
+export interface OpenedSurface {
+  readonly surface: Surface;
+  /** What the browser was set to and read back as; null when the surface has no persona. */
+  readonly persona: PersonaRecord | null;
+  blockedNavigations(): readonly BlockedNavigation[];
+  close(): Promise<void>;
+}
+
+/**
+ * The one place a run opens its web surfaces: one over a fresh browser session. An Android surface is opened by
+ * `openAndroidSurface` from the preflight, which has the device; a web surface needs nothing of the kind.
+ */
+export async function openSurface(
+  platform: Platform,
+  options: {
+    readonly scope: SiteScope;
+    readonly startUrl: string;
+    readonly version: string;
+    readonly sandbox?: boolean;
+    readonly headed?: boolean;
+    readonly settleMs?: number;
+    readonly persona?: WebPersona;
+  },
+): Promise<OpenedSurface> {
+  if (platform === "android") {
+    throw new Error("An Android surface is opened from the preflight, not from a browser session");
+  }
+  const session = await createBrowserSession({
+    scope: options.scope,
+    startUrl: options.startUrl,
+    productName: PRODUCT_NAME,
+    productVersion: options.version,
+    sandbox: options.sandbox,
+    headed: options.headed,
+    settleMs: options.settleMs,
+    persona: options.persona,
+  });
+  const surface = new WebSurface(session);
+  return {
+    surface,
+    persona: session.persona,
+    blockedNavigations: () => surface.blockedNavigations,
+    close: () => surface.close(),
+  };
+}
+
+function parseStoreUrl(storeUrl: string): URL {
+  let url: URL;
+  try {
+    url = new URL(storeUrl);
+  } catch {
+    throw new RunError("invalid_options", "The store address is not a valid address");
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new RunError("invalid_options", "The store address must start with http:// or https://");
+  }
+  if (url.username !== "" || url.password !== "") {
+    throw new RunError(
+      "invalid_options",
+      "The store address must not contain a user name or password",
+    );
+  }
+  return url;
+}
+
+/** Elements the active rules read, by the page they sit on in the map. */
+function needsByPage(pack: LoadedPack, map: MeyarMap): Map<string, string[]> {
+  const byPage = new Map<string, string[]>();
+  for (const rule of pack.rules) {
+    for (const { element: need, layer } of rule.needs) {
+      // A static element is read from the served page, never from a mapped place in the browser.
+      if (layer === "static") continue;
+      const mapped = map.elements[need];
+      if (mapped === undefined || isAbsent(mapped)) continue;
+      const list = byPage.get(mapped.page) ?? [];
+      if (!list.includes(need)) list.push(need);
+      byPage.set(mapped.page, list);
+    }
+  }
+  return byPage;
+}
+
+/** The static elements the active rules need, each once. */
+function staticNeeds(rules: LoadedPack["rules"]): string[] {
+  return [
+    ...new Set(
+      rules.flatMap((rule) =>
+        rule.needs.filter((need) => need.layer === "static").map((need) => need.element),
+      ),
+    ),
+  ];
+}
+
+/**
+ * Runs the scenarios against the store and decides every rule of the pack. Rules that apply to
+ * another country are not applicable and need no browser. Nothing here asks a model.
+ */
+export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
+  const platform = options.platform ?? "web";
+  const android = platform === "android";
+  const ios = platform === "ios";
+  if (android && options.android === undefined) {
+    throw new RunError(
+      "invalid_options",
+      "An Android run needs the android settings of the project",
+    );
+  }
+  if (ios && options.ios === undefined) {
+    throw new RunError("invalid_options", "An iOS run needs the ios settings of the project");
+  }
+  /** An app run (Android or iOS) names its app, takes no address and runs its surface on the device. */
+  const appRun = android || ios;
+  const profile = normalizeProfile(appRun ? { ...options.profile, platform } : options.profile);
+  /** What the shared code reads: the map's `elements`, which for an app run are its entries for that platform. */
+  const map = ios ? iosMapView(options.map) : android ? androidMapView(options.map) : options.map;
+  // The options are checked before anything touches a device or the network.
+  const maxMinutes =
+    options.maxMinutes ??
+    (ios ? DEFAULT_IOS_MAX_MINUTES : android ? DEFAULT_ANDROID_MAX_MINUTES : DEFAULT_MAX_MINUTES);
+  if (!Number.isFinite(maxMinutes) || maxMinutes <= 0 || maxMinutes > 120) {
+    throw new RunError("invalid_options", "The time cap must be between 0 and 120 minutes");
+  }
+  // A read-only production run presses nothing that adds, saves or sends: the first journey step
+  // outside READ_ONLY_VERBS stops the run here, before the preflight touches the device.
+  const backend = android ? options.android?.backend : ios ? options.ios?.backend : undefined;
+  if (backend?.kind === "production" && backend.scope === "read_only") {
+    const first = readOnlyViolations(options.scenarios)[0];
+    if (first !== undefined) throw new RunError("invalid_options", readOnlyRefusal(first));
+  }
+  // An app run names its app, not an address: the preflight below is the first thing that touches the device.
+  const preflight =
+    android && options.android !== undefined ? await preflightAndroid(options.android) : null;
+  // The slots' schemes are checked inside the preflight, before the Simulator is touched.
+  const iosPreflight: IosPreflight | null =
+    ios && options.ios !== undefined ? await preflightIos(options.ios) : null;
+  const storeUrl = android
+    ? new URL(`android-app://${options.android?.app ?? ""}`)
+    : ios
+      ? new URL(`ios-app://${options.ios?.app ?? ""}`)
+      : parseStoreUrl(options.storeUrl);
+  const generatedAt = new Date().toISOString();
+  const deadline = Date.now() + maxMinutes * 60_000;
+  const scope = appRun ? null : createSiteScope(storeUrl.origin);
+  const observations = new Map<string, Map<string, Observation>>();
+  /** The first scenario to read each element supplies its reading. */
+  const observedIn = new Map<string, string>();
+  const evidence = new Map<string, EvidenceRecord>();
+  const saver = options.evidenceDir === undefined ? null : new ScreenshotSaver(options.evidenceDir);
+  /** The plain screen pictures have their own label and counter, so the evidence photos keep the names they always had. */
+  const screenSaver =
+    options.evidenceDir === undefined ? null : new ScreenshotSaver(options.evidenceDir, "screen");
+  /** The path of the run: the screens reached with a plain picture each, and where each press landed. */
+  const recorder = new PathRecorder(platform);
+  const steps: StepRecord[] = [];
+  const blockedNavigations: BlockedNavigationRecord[] = [];
+  const leftApp: (LeftAppRecord | IosLeftAppRecord)[] = [];
+  let blocking: Blocking | null = null;
+  let timedOut = false;
+  /** The Simulator's screen as the helper reads it; "unknown" when no run of the helper read it. */
+  let iosScreen: IosEnvironmentReport["screen"] = "unknown";
+  /** The persona as the first surface read it back; every later surface verified it again or the run stopped. */
+  let personaRecord: PersonaRecord | null = null;
+  // An Android persona is read from the emulator, never set: a mismatch stops the run before any surface is opened.
+  if (preflight !== null && options.persona !== undefined) {
+    personaRecord = verifyAndroidPersona(options.persona, preflight.environment);
+  }
+  // An iOS persona is read from the Simulator and compared: a difference stops the run before any surface is opened.
+  if (iosPreflight !== null && options.persona !== undefined) {
+    personaRecord = verifyIosPersona(options.persona, iosPreflight.environment);
+  }
+
+  const applicable = options.pack.rules.filter(
+    (rule) => inScope(rule.id, profile) && appliesTo(rule.appliesTo, profile),
+  );
+  const needs = needsByPage({ ...options.pack, rules: applicable }, map);
+
+  if (applicable.length > 0) {
+    // The static layer first: it needs no browser, so it answers even when no scenario runs.
+    if (scope !== null) {
+      const staticRead = await readStaticElements({
+        storeUrl,
+        scope,
+        pack: options.pack,
+        ids: staticNeeds(applicable),
+        userAgent: `${PRODUCT_NAME}/${options.version}`,
+        deadline,
+      });
+      if (staticRead.size > 0) observations.set(STATIC_PAGE, staticRead);
+    }
+    // The iOS helper runs for the whole run: it starts once here and is stopped on every exit, a thrown error or the time
+    // cap included. A run that stopped before the helper started has nothing to stop.
+    const iosSim = iosPreflight === null ? null : iosPreflight.sim;
+    // An interrupt (Ctrl+C, a terminate signal) stops the helper too, so a killed run leaves nothing in the Simulator.
+    const releaseInterrupt =
+      iosSim === null ? () => undefined : stopOnInterrupt(() => iosSim.helperStop());
+    try {
+      if (iosSim !== null) {
+        await iosSim.helperStart();
+        iosScreen = await iosSim.state().then(
+          (state) => ({
+            width: state.screen.width,
+            height: state.screen.height,
+            scale: state.screen.scale,
+          }),
+          () => "unknown" as const,
+        );
+      }
+      for (const scenario of options.scenarios) {
+        recorder.beginScenario(scenario.id);
+        const opened = await openSurfaceFor(options, preflight, iosPreflight, scope, storeUrl);
+        const { surface } = opened;
+        personaRecord ??= opened.persona;
+        try {
+          const outcome = await runScenario({
+            surface,
+            scenario,
+            pack: options.pack,
+            map: map,
+            needsByPage: needs,
+            storeUrl,
+            contact: options.contact,
+            deadline,
+            ...(appRun ? { stepLimitMs: ios ? IOS_STEP_LIMIT_MS : ANDROID_STEP_LIMIT_MS } : {}),
+            path: recorder,
+            afterPage:
+              saver === null
+                ? undefined
+                : async (page) => {
+                    // The plain picture of the screen comes first, before any outlined photo changes the page.
+                    if (screenSaver !== null) {
+                      await recordScreen(surface, page, screenSaver, recorder, options.evidenceDir);
+                    }
+                    // A photo is a courtesy: failing to take one never changes a result.
+                    try {
+                      const wanted = (needs.get(page) ?? []).filter((id) => !evidence.has(id));
+                      const elements = Object.fromEntries(
+                        wanted.flatMap((id) => {
+                          const mapped = map.elements[id];
+                          return mapped === undefined ? [] : [[id, mapped] as const];
+                        }),
+                      );
+                      if (wanted.length === 0) return;
+                      const found = await checkPageElements(
+                        surface,
+                        page,
+                        { ...map, elements },
+                        options.pack,
+                        saver,
+                      );
+                      for (const check of found) {
+                        if (check.status === "ok" && check.screenshot !== null) {
+                          evidence.set(check.element, {
+                            element: check.element,
+                            page,
+                            file: check.screenshot,
+                          });
+                        }
+                      }
+                    } catch {
+                      // no photo for these elements
+                    }
+                  },
+          });
+          steps.push(...outcome.steps);
+          for (const [page, seen] of outcome.observations) {
+            const merged = observations.get(page) ?? new Map<string, Observation>();
+            for (const [id, observation] of seen) {
+              if (merged.has(id)) continue;
+              merged.set(id, observation);
+              observedIn.set(id, scenario.id);
+            }
+            observations.set(page, merged);
+          }
+          blocking ??= outcome.blocking;
+          leftApp.push(...outcome.leftApp);
+          if (outcome.blocking?.kind === "time_cap") timedOut = true;
+          for (const blocked of opened.blockedNavigations()) {
+            blockedNavigations.push({ url: blocked.url, via: blocked.via });
+          }
+        } finally {
+          await opened.close();
+        }
+        if (timedOut) break;
+      }
+    } finally {
+      releaseInterrupt();
+      if (iosSim !== null) await iosSim.helperStop();
+    }
+  }
+  // Written beside report.json, also when the time cap stopped the run; a failure to write it changes nothing.
+  if (options.evidenceDir !== undefined) await writePath(options.evidenceDir, recorder.toRecord());
+
+  const results = options.pack.rules.map((rule) => {
+    const result = evaluateRule(rule, {
+      map: map,
+      constants: options.pack.constants,
+      profile,
+      observations,
+      blocking,
+    });
+    const scenario =
+      result.elements.map((element) => observedIn.get(element)).find((id) => id !== undefined) ??
+      null;
+    return withRegression(rule, { ...result, scenario });
+  });
+
+  return {
+    reportVersion: REPORT_VERSION,
+    generatedAt,
+    tool: { name: PRODUCT_NAME, version: options.version },
+    pack: {
+      id: options.pack.id,
+      version: options.pack.version,
+      currency: options.pack.currency,
+    },
+    store: android
+      ? (options.android?.app ?? "")
+      : ios
+        ? (options.ios?.app ?? "")
+        : storeUrl.origin,
+    profile,
+    results,
+    steps,
+    blockedNavigations,
+    counts: countResults(results),
+    score: scoreOf(results),
+    timedOut,
+    evidence: [...evidence.values()],
+    // With no surface opened (no rule applies, or no scenario) the persona is still stated as asked.
+    ...(options.persona === undefined
+      ? {}
+      : { persona: personaRecord ?? recordOf(options.persona, null) }),
+    ...(android && preflight !== null
+      ? {
+          platform: "android" as const,
+          app: preflight.app,
+          environment: preflight.environment,
+          backend: preflight.backend,
+          leftApp,
+        }
+      : {}),
+    ...(iosPreflight !== null
+      ? {
+          platform: "ios" as const,
+          app: iosPreflight.app,
+          environment: { ...iosPreflight.environment, screen: iosScreen },
+          backend: iosPreflight.backend,
+          leftApp,
+        }
+      : {}),
+  };
+}
+
+/**
+ * Adds the developer's regression note to the result of a rule that carries one. A rule without a note gets a result
+ * with no `regression` key at all, so its report.json is the same as before the note existed. The status never changes.
+ */
+export function withRegression(rule: LoadedRule, result: RuleResult): RuleResult {
+  if (rule.regression === null) return result;
+  const note = rule.regression;
+  return {
+    ...result,
+    regression: {
+      from: note.from,
+      bugPresent: note.bugPresent,
+      on: note.on,
+      doesNotCatch: note.bugPresent && result.status === "pass",
+    },
+  };
+}
+
+/**
+ * Takes the plain picture of a page the shopper has just reached and records it, once per page and scenario. A picture
+ * that cannot be taken is recorded as missing: the path record never changes a result.
+ */
+async function recordScreen(
+  surface: Surface,
+  page: string,
+  saver: ScreenshotSaver,
+  recorder: PathRecorder,
+  dir: string | undefined,
+): Promise<void> {
+  if (recorder.hasScreen(page)) {
+    recorder.screen(page, null, null);
+    return;
+  }
+  let picture: string | null = null;
+  let size: { width: number; height: number } | null = null;
+  try {
+    picture = await surface.screenPicture(saver);
+    if (picture !== null && dir !== undefined) {
+      size = pictureSize(await fs.promises.readFile(path.join(dir, ...picture.split("/"))));
+    }
+  } catch {
+    // no picture or no size for this screen
+  }
+  recorder.screen(page, picture, size);
+}
+
+/** The surface for one journey: a browser session on the web, the emulator on Android, the Simulator on iOS. */
+async function openSurfaceFor(
+  options: RunChecksOptions,
+  preflight: Awaited<ReturnType<typeof preflightAndroid>> | null,
+  iosPreflight: IosPreflight | null,
+  scope: SiteScope | null,
+  storeUrl: URL,
+): Promise<OpenedSurface> {
+  if (preflight !== null) {
+    const surface: AndroidSurface = await openAndroidSurface(preflight, {
+      restartLink: options.android?.restartLink ?? null,
+    });
+    return {
+      surface,
+      persona: null,
+      blockedNavigations: () => [],
+      close: () => surface.close(),
+    };
+  }
+  if (iosPreflight !== null) {
+    const surface = await openIosSurface(iosPreflight);
+    return {
+      surface,
+      persona: null,
+      blockedNavigations: () => [],
+      close: () => surface.close(),
+    };
+  }
+  if (scope === null) throw new RunError("invalid_options", "The run has no scope");
+  return openSurface("web", {
+    scope,
+    startUrl: storeUrl.href,
+    version: options.version,
+    sandbox: options.sandbox,
+    headed: options.headed,
+    settleMs: options.settleMs,
+    persona: options.persona,
+  });
+}

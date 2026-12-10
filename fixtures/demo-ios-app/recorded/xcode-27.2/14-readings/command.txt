@@ -1,0 +1,3 @@
+xcrun simctl ui 79C39062-C95E-4A7E-AACE-1D4AE134039F content_size
+xcrun simctl ui 79C39062-C95E-4A7E-AACE-1D4AE134039F appearance
+xcrun simctl spawn 79C39062-C95E-4A7E-AACE-1D4AE134039F defaults read NSGlobalDomain AppleLanguages

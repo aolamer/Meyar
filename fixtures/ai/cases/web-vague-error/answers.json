@@ -1,0 +1,19 @@
+{
+  "authored": true,
+  "looked_at": "evidence/screen-payment-error.jpg",
+  "sha256": "ee2613c924bb43ebaaecc76254b78b3ba803ffd43eddc174224ae44b1c1a462e",
+  "answer": {
+    "nothing_wrong": false,
+    "findings": [
+      {
+        "category": "confusing_wording",
+        "has_region": true,
+        "x": 0.04,
+        "y": 0.847,
+        "w": 0.92,
+        "h": 0.063,
+        "note": "The error for the phone number says only 'Error 17', not what to correct."
+      }
+    ]
+  }
+}

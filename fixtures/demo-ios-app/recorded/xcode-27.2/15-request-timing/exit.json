@@ -1,0 +1,103 @@
+{
+  "code": 0,
+  "signal": null,
+  "ms": 6836,
+  "steps": [
+    {
+      "command": "xcrun simctl list devices -j",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 968
+    },
+    {
+      "command": "xcrun simctl list devices -j",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1014
+    },
+    {
+      "command": "xcrun simctl list devices -j",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1092
+    },
+    {
+      "command": "xcrun simctl ui 79C39062-C95E-4A7E-AACE-1D4AE134039F appearance",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 660
+    },
+    {
+      "command": "xcrun simctl ui 79C39062-C95E-4A7E-AACE-1D4AE134039F appearance",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1482
+    },
+    {
+      "command": "xcrun simctl ui 79C39062-C95E-4A7E-AACE-1D4AE134039F appearance",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 519
+    },
+    {
+      "command": "GET /health on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 16
+    },
+    {
+      "command": "GET /health on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 7
+    },
+    {
+      "command": "GET /health on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 15
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 432
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 293
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 338
+    }
+  ]
+}

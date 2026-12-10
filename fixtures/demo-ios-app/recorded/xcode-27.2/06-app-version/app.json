@@ -1,0 +1,6 @@
+{
+  "bundle": "DemoStore.app",
+  "present": true,
+  "version": "1.0",
+  "build": "1"
+}

@@ -1,0 +1,19 @@
+{
+  "authored": true,
+  "looked_at": "evidence/screen-3.png",
+  "sha256": "9a2a5213d4ae8efc4a8668e4f752a524bf0bc395578073c3b2ad6009a665da7f",
+  "answer": {
+    "nothing_wrong": false,
+    "findings": [
+      {
+        "category": "not_translated",
+        "has_region": true,
+        "x": 0.74,
+        "y": 0.103,
+        "w": 0.23,
+        "h": 0.028,
+        "note": "The shipping label reads 'Delivery fee' in English on an Arabic screen, while every other label is Arabic."
+      }
+    ]
+  }
+}

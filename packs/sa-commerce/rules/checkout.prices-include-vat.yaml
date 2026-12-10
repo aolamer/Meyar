@@ -1,0 +1,25 @@
+id: checkout.prices-include-vat
+title:
+  ar: الأسعار المعروضة تشمل ضريبة القيمة المضافة، فلا تُضاف عليها عند الدفع
+  en: The prices shown include VAT, so checkout does not add 15% on top of them
+needs:
+  - checkout.total
+  - checkout.items
+  - element: checkout.shipping
+    if_absent: zero
+  - element: checkout.fees
+    if_absent: zero
+  - element: checkout.discount
+    if_absent: zero
+measure: checkout.total
+expect:
+  not_equals: (checkout.items + checkout.shipping + checkout.fees - abs(checkout.discount)) * (1 + rate)
+  within: 0.05
+severity: blocker
+legal: true
+source: https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Guideline-For-Retail-Sector-under-VAT-Provisions.pdf
+applies_to:
+  countries: [SA]
+  # Prices shown to consumers include VAT; a business-to-business store may show them without.
+  customer_types: [b2c, both]
+  platforms: [web, android, ios]

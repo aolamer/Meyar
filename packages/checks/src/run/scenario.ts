@@ -1,0 +1,416 @@
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import { z } from "zod";
+import { FileError, parseStructured, validateFile } from "../files.js";
+import { PLATFORMS, type Platform } from "../profile.js";
+import { RunError } from "../scan/errors.js";
+
+/** The verbs a scenario may use. None of them pays or places an order, and none ever will. */
+export const ALL_VERBS = [
+  "open",
+  "search",
+  "open_result",
+  "sort",
+  "add_to_cart",
+  "open_cart",
+  "set_quantity",
+  "checkout",
+  "fill_contact",
+  "switch_language",
+] as const;
+
+/** The verbs the engine runs so far. */
+export const AVAILABLE_VERBS = [
+  "open",
+  "search",
+  "sort",
+  "add_to_cart",
+  "checkout",
+  "fill_contact",
+] as const;
+
+/** The verbs an app journey (Android or iOS) may use: every verb the engine runs except `search`, which needs a search box the app does not have yet. */
+export const APP_VERBS: readonly Verb[] = AVAILABLE_VERBS.filter((verb) => verb !== "search");
+/** The same list under its Android name, kept for the Android tests and callers. */
+export const ANDROID_VERBS: readonly Verb[] = APP_VERBS;
+
+/** The verbs a read-only production run may press: steps that only look. Every other verb is refused (deny by default). */
+export const READ_ONLY_VERBS = ["open", "sort"] as const;
+
+/** How each app platform is named in a message. */
+const APP_NAMES: Readonly<Record<"android" | "ios", string>> = { android: "Android", ios: "iOS" };
+
+/** The verbs a platform runs. A journey that uses another one is refused before any run. */
+export function verbsOf(platform: Platform): readonly Verb[] {
+  return platform === "web" ? AVAILABLE_VERBS : APP_VERBS;
+}
+
+/** Verbs that act on what they are told: words to search for, an order, a part of a form. */
+const VERBS_WITH_TARGET: ReadonlySet<string> = new Set(["search", "sort", "fill_contact"]);
+
+export const SORT_ORDERS = ["price_asc", "price_desc"] as const;
+export const CONTACT_PARTS = ["phone", "address"] as const;
+export const SEARCH_VARIANTS = ["spelling"] as const;
+export type Verb = (typeof AVAILABLE_VERBS)[number];
+
+const PageName = z
+  .string()
+  .regex(/^[a-z][a-z0-9_]*$/u, { message: "one lower-case word, such as checkout" });
+const VerbName = z.enum(ALL_VERBS);
+
+const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u, { message: "a date such as 2026-12-06" });
+export const SCENARIO_ID = /^[a-z][a-z0-9_-]*$/u;
+const SCENARIO_HASH = /^sha256:[0-9a-f]{64}$/u;
+
+/** The developer's approval of one scenario: the day, and a fingerprint of the id and steps approved. */
+const ApprovalSchema = z.object({ on: IsoDate, hash: z.string().regex(SCENARIO_HASH) }).strict();
+
+const BareStep = VerbName;
+const OpenStep = z.object({ open: z.string().min(1).max(500), page: PageName }).strict();
+const AddToCartStep = z.object({ add_to_cart: z.literal(true), page: PageName }).strict();
+const CheckoutStep = z.object({ checkout: z.literal(true), page: PageName }).strict();
+/** Types words into the store's search box. `variant: spelling` writes them the way a shopper might. */
+const SearchStep = z
+  .object({
+    search: z.string().min(1).max(100),
+    variant: z.enum(SEARCH_VARIANTS).optional(),
+    page: PageName,
+  })
+  .strict();
+const SortStep = z.object({ sort: z.enum(SORT_ORDERS), page: PageName }).strict();
+/** Types the contact details the project supplied into a checkout form; it never submits the form. */
+const FillContactStep = z.object({ fill_contact: z.enum(CONTACT_PARTS), page: PageName }).strict();
+
+export const StepSchema = z.union([
+  BareStep,
+  OpenStep,
+  AddToCartStep,
+  CheckoutStep,
+  SearchStep,
+  SortStep,
+  FillContactStep,
+]);
+
+const ScenarioFileSchema = z
+  .object({
+    version: z.literal(1),
+    scenarios: z
+      .array(
+        z
+          .object({
+            id: z.string().regex(SCENARIO_ID, { message: "lower-case words joined by hyphens" }),
+            title: z.string().min(1).max(200),
+            /** The template of the pack this scenario was proposed from. */
+            from: z.string().regex(SCENARIO_ID).optional(),
+            /** The platform the journey runs on; absent means the web. */
+            platform: z.enum(PLATFORMS).optional(),
+            steps: z.array(StepSchema).min(1).max(40),
+            approved: ApprovalSchema.optional(),
+          })
+          .strict(),
+      )
+      .max(40),
+  })
+  .strict();
+
+export type AnyVerb = (typeof ALL_VERBS)[number];
+
+/** A step as written, before the engine checks that it can run the verb. */
+export interface RawStep {
+  readonly verb: AnyVerb;
+  readonly target: string | null;
+  readonly page: string | null;
+  /** How a search is worded, when it is not as the project wrote it. */
+  readonly variant: string | null;
+}
+
+export interface Step extends RawStep {
+  readonly verb: Verb;
+  /** A path or address for `open`. */
+  readonly target: string | null;
+  /** The page the step leaves the shopper on, when it names one. */
+  readonly page: string | null;
+}
+
+export interface Approval {
+  readonly on: string;
+  readonly hash: string;
+}
+
+export interface Scenario {
+  readonly id: string;
+  readonly title: string;
+  readonly from: string | null;
+  readonly steps: readonly Step[];
+  readonly approval: Approval | null;
+  readonly platform: Platform;
+}
+
+export function toStep(raw: z.infer<typeof StepSchema>): RawStep {
+  if (typeof raw === "string") return { verb: raw, target: null, page: null, variant: null };
+  if ("open" in raw) return { verb: "open", target: raw.open, page: raw.page, variant: null };
+  if ("search" in raw) {
+    return { verb: "search", target: raw.search, page: raw.page, variant: raw.variant ?? null };
+  }
+  if ("sort" in raw) return { verb: "sort", target: raw.sort, page: raw.page, variant: null };
+  if ("fill_contact" in raw) {
+    return { verb: "fill_contact", target: raw.fill_contact, page: raw.page, variant: null };
+  }
+  return {
+    verb: "add_to_cart" in raw ? "add_to_cart" : "checkout",
+    target: null,
+    page: raw.page,
+    variant: null,
+  };
+}
+
+/**
+ * The verbs a journey uses that its platform does not have, each once, in the order they first
+ * appear. Pure: the caller decides when to refuse, before any device or browser is touched.
+ */
+export function verbsUnavailableOn(platform: Platform, steps: readonly RawStep[]): AnyVerb[] {
+  const available = verbsOf(platform) as readonly string[];
+  const missing = new Set<AnyVerb>();
+  for (const step of steps) {
+    if (!available.includes(step.verb)) missing.add(step.verb);
+  }
+  return [...missing];
+}
+
+/**
+ * Reads `meyar.scenarios.yaml` and returns the journeys of one platform (the web by default). A
+ * verb the engine does not run yet is refused with the ones it does.
+ */
+export function loadScenarios(file: string, platform: Platform = "web"): Scenario[] {
+  let text: string;
+  try {
+    text = fs.readFileSync(file, "utf8");
+  } catch {
+    throw new FileError({ file, line: 0, message: "The scenarios file cannot be read" });
+  }
+  return parseScenarios(file, text, platform);
+}
+
+/** The scenarios of a file's text, checked exactly as loadScenarios checks a file; `file` only names it in a message. */
+export function parseScenarios(file: string, text: string, platform: Platform = "web"): Scenario[] {
+  const parsed = parseStructured(file, text);
+  const data = validateFile(file, parsed, ScenarioFileSchema);
+  const seen = new Set<string>();
+  const loaded = data.scenarios.map((scenario, scenarioIndex) => {
+    if (seen.has(scenario.id)) {
+      throw new FileError({
+        file,
+        line: parsed.lineOf(["scenarios", scenarioIndex, "id"]),
+        message: `The scenario ${scenario.id} appears twice`,
+      });
+    }
+    seen.add(scenario.id);
+    const steps = scenario.steps.map((raw, stepIndex): Step => {
+      const step = toStep(raw);
+      if (!(AVAILABLE_VERBS as readonly string[]).includes(step.verb)) {
+        throw new FileError({
+          file,
+          line: parsed.lineOf(["scenarios", scenarioIndex, "steps", stepIndex]),
+          message: `The verb ${step.verb} is not available yet. Available: ${AVAILABLE_VERBS.join(", ")}`,
+        });
+      }
+      if (VERBS_WITH_TARGET.has(step.verb) && step.target === null) {
+        throw new FileError({
+          file,
+          line: parsed.lineOf(["scenarios", scenarioIndex, "steps", stepIndex]),
+          message: `The verb ${step.verb} needs what to act on, written as - ${step.verb}: <value> with a page`,
+        });
+      }
+      return { ...step, verb: step.verb as Verb };
+    });
+    const journeyPlatform = scenario.platform ?? "web";
+    if (journeyPlatform !== "web") {
+      const unavailable = verbsUnavailableOn(journeyPlatform, steps);
+      if (unavailable.length > 0) {
+        const firstStep = steps.findIndex((step) => unavailable.includes(step.verb));
+        throw new FileError({
+          file,
+          line: parsed.lineOf(["scenarios", scenarioIndex, "steps", firstStep]),
+          message: `Journey ${scenario.id} uses ${unavailable.join(", ")}, which is not available on ${APP_NAMES[journeyPlatform]}.`,
+        });
+      }
+    }
+    return {
+      id: scenario.id,
+      title: scenario.title,
+      from: scenario.from ?? null,
+      steps,
+      approval: scenario.approved ?? null,
+      platform: journeyPlatform,
+    };
+  });
+  return loaded.filter((scenario) => scenario.platform === platform);
+}
+
+/** A fingerprint of what a scenario does: its id and its steps. A new title does not change it. */
+export function scenarioHash(id: string, steps: readonly RawStep[], platform?: Platform): string {
+  // A step without a variant hashes as it always did, and so does a web journey: the platform is
+  // added only for the apps (Android and iOS), so every earlier approval stays valid.
+  const stepsCanonical = steps.map((step) =>
+    step.variant === null
+      ? [step.verb, step.target, step.page]
+      : [step.verb, step.target, step.page, step.variant],
+  );
+  const canonical = JSON.stringify(
+    platform === undefined || platform === "web"
+      ? [id, stepsCanonical]
+      : [id, stepsCanonical, platform],
+  );
+  return `sha256:${createHash("sha256").update(canonical).digest("hex")}`;
+}
+
+export type ApprovalStatus = "approved" | "unapproved" | "changed";
+
+export function approvalStatus(scenario: Scenario): ApprovalStatus {
+  if (scenario.approval === null) return "unapproved";
+  return scenario.approval.hash === scenarioHash(scenario.id, scenario.steps, scenario.platform)
+    ? "approved"
+    : "changed";
+}
+
+/** The shape a step has in a scenarios file. */
+export function stepToFile(step: RawStep): string | Record<string, unknown> {
+  if (step.verb === "open") return { open: step.target, page: step.page };
+  if (step.verb === "search") {
+    return {
+      search: step.target,
+      ...(step.variant === null ? {} : { variant: step.variant }),
+      page: step.page,
+    };
+  }
+  if (step.verb === "sort" || step.verb === "fill_contact") {
+    return { [step.verb]: step.target, page: step.page };
+  }
+  if ((step.verb === "add_to_cart" || step.verb === "checkout") && step.page !== null) {
+    return { [step.verb]: true, page: step.page };
+  }
+  return step.verb;
+}
+
+/** A journey on one line: `open /product/x → add to cart → checkout`. */
+export function journeyText(steps: readonly RawStep[]): string {
+  return steps
+    .map((step) => {
+      const verb = step.verb.replaceAll("_", " ");
+      if (step.verb === "open") return `open ${step.target}`;
+      if (step.verb === "search") {
+        return `search "${step.target}"${step.variant === null ? "" : ` (${step.variant})`}`;
+      }
+      return step.target === null ? verb : `${verb} ${step.target.replaceAll("_", " ")}`;
+    })
+    .join(" → ");
+}
+
+/** One step a read-only production run refuses: the journey, the step's 1-based position and its verb. */
+export interface ReadOnlyViolation {
+  readonly id: string;
+  readonly step: number;
+  readonly verb: string;
+}
+
+/**
+ * The steps of the journeys a read-only production run refuses, each once, in the order of the
+ * journeys and their steps. Pure: the caller refuses before any device or browser is touched. Deny
+ * by default: a verb outside READ_ONLY_VERBS is a violation, whatever the platform runs.
+ */
+export function readOnlyViolations(scenarios: readonly Scenario[]): ReadOnlyViolation[] {
+  const allowed: ReadonlySet<string> = new Set(READ_ONLY_VERBS);
+  const violations: ReadOnlyViolation[] = [];
+  for (const scenario of scenarios) {
+    for (const [index, step] of scenario.steps.entries()) {
+      if (!allowed.has(step.verb)) {
+        violations.push({ id: scenario.id, step: index + 1, verb: step.verb });
+      }
+    }
+  }
+  return violations;
+}
+
+/**
+ * The journeys a read-only map check on a production backend walks (those with no refused step), and the first refused
+ * step of each it leaves out. A map check is not refused as a whole: the elements of the journeys it walks are still
+ * checked, and those only a left-out journey reaches are listed as not reached.
+ */
+export function readOnlyWalk(scenarios: readonly Scenario[]): {
+  readonly walk: Scenario[];
+  readonly left: ReadOnlyViolation[];
+} {
+  const walk: Scenario[] = [];
+  const left: ReadOnlyViolation[] = [];
+  for (const scenario of scenarios) {
+    const first = readOnlyViolations([scenario])[0];
+    if (first === undefined) walk.push(scenario);
+    else left.push(first);
+  }
+  return { walk, left };
+}
+
+/** The note of a journey a read-only map check leaves out: the journey, its 1-based step and the verb are named. */
+export function readOnlyLeftOut(violation: ReadOnlyViolation): string {
+  return (
+    `This map check is read-only on a production backend, so journey ${violation.id} is not walked: ` +
+    `step ${violation.step} (${violation.verb}) is refused. Only ${READ_ONLY_VERBS.join(" and ")} are allowed. ` +
+    "The elements only it reaches are listed as not reached."
+  );
+}
+
+/** The exact refusal of a read-only violation: the journey, its 1-based step and the verb are named. */
+export function readOnlyRefusal(violation: ReadOnlyViolation): string {
+  return (
+    `This run is read-only on a production backend, so journey ${violation.id} ` +
+    `step ${violation.step} (${violation.verb}) is refused. ` +
+    `Only ${READ_ONLY_VERBS.join(" and ")} are allowed. Nothing was run.`
+  );
+}
+
+/**
+ * Nothing runs unconfirmed: a scenario the developer has not approved, or that changed after they
+ * did, stops the command before the store is opened, and the message says how to approve it. An
+ * app run (Android or iOS) names each problem on its own line, with the command that approves the journey.
+ */
+export function requireApproved(
+  scenarios: readonly Scenario[],
+  file: string,
+  platform: Platform = "web",
+): void {
+  if (platform !== "web") {
+    const lines = scenarios.flatMap((scenario) => {
+      const status = approvalStatus(scenario);
+      const approve = `Run: meyar scenarios approve ${scenario.id} --platform ${platform}`;
+      if (status === "approved") return [];
+      return [
+        status === "unapproved"
+          ? `Journey ${scenario.id} is not approved. ${approve}`
+          : `Journey ${scenario.id} was changed after it was approved. ${approve}`,
+      ];
+    });
+    if (lines.length === 0) return;
+    throw new RunError("invalid_options", lines.join("\n"));
+  }
+  const problems = scenarios.flatMap((scenario) => {
+    const status = approvalStatus(scenario);
+    if (status === "approved") return [];
+    return [
+      status === "unapproved"
+        ? `${scenario.id} (not approved)`
+        : `${scenario.id} (changed after it was approved on ${scenario.approval?.on})`,
+    ];
+  });
+  if (problems.length === 0) return;
+  throw new RunError(
+    "invalid_options",
+    `${file}: these scenarios are not confirmed: ${problems.join(", ")}. Nothing was run. Read them with meyar scenarios status, then approve with meyar scenarios approve <id>.`,
+  );
+}
+
+/** Reads a scenarios file and refuses it unless every journey of the platform is approved. The web by default. */
+export function loadApprovedScenarios(file: string, platform: Platform = "web"): Scenario[] {
+  const scenarios = loadScenarios(file, platform);
+  requireApproved(scenarios, file, platform);
+  return scenarios;
+}

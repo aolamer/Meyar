@@ -1,0 +1,295 @@
+name: android
+
+# The Android proof lives in its own workflow so that ci.yml stays unchanged. It needs a hardware-accelerated emulator,
+# which the owner's own server cannot run, so the record mode pushes its result to a branch that the owner reads
+# through the public API. Pushes and pull requests run only when Android paths change.
+#
+# Modes (MEYAR_ANDROID_MODE, read by fixtures/demo-app/scripts/ci-android.sh):
+#   record  captures what Android reports (the spike) and pushes it to a new branch. Also chosen by pushing a tag android-record-*.
+#   quick   every case of the proof once. Pull requests and branch pushes always run this.
+#           Both quick and full run every file in tests/e2e/android/, which now includes the AI layer's ai-*.test.ts, persona.test.ts
+#           and regression-check.test.ts (spec 004). packages/checks/src/** already covers src/ai/ and src/dashboard/.
+#   full    the five-run cases of SC-001 as well. Started by hand (workflow_dispatch) before landing, or by pushing a tag android-full-*.
+# An emulator that fails to boot is retried once, and the retry is reported as a warning. A failure after the
+# proof started is a real failure and is never retried.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "record: capture what Android reports (spike). quick or full: run the emulator proof tests."
+        type: choice
+        options:
+          - record
+          - quick
+          - full
+        default: quick
+  pull_request:
+    paths:
+      - "fixtures/demo-app/**"
+      - "fixtures/demo-store/**"
+      - "fixtures/ai/**"
+      - "packages/checks/src/**"
+      - "tests/e2e/android/**"
+      - ".github/workflows/android.yml"
+  push:
+    branches:
+      - main
+      - "0*-*"
+    paths:
+      - "fixtures/demo-app/**"
+      - "fixtures/demo-store/**"
+      - "fixtures/ai/**"
+      - "packages/checks/src/**"
+      - "tests/e2e/android/**"
+      - ".github/workflows/android.yml"
+    # Pushing a tag with this prefix records what Android reports, for when the workflow cannot be started by hand
+    # (workflow_dispatch needs the file on the default branch). The paths filter is not applied to tags, which a branch
+    # push of commits that already exist would fail: `git tag android-record-1 && git push origin android-record-1`.
+    tags:
+      - "android-record-*"
+      # The same for the full proof (the five-run cases): `git tag android-full-1 && git push origin android-full-1`.
+      - "android-full-*"
+
+permissions:
+  contents: read
+
+# One run per ref: a newer push cancels the older emulator run instead of queueing behind it.
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    name: Android emulator proof
+    runs-on: ubuntu-latest
+    # A journey takes about a minute on the runner's emulator. One pass of every case is about 45 minutes of journeys;
+    # the five-run cases (full mode) repeat the rule and map cases five times.
+    timeout-minutes: ${{ (inputs.mode == 'full' || startsWith(github.ref_name, 'android-full-')) && 240 || 90 }}
+    # Only the record mode and a failed build push a branch (a recording, a build log); that needs write access.
+    permissions:
+      contents: write
+    env:
+      # Pull requests and pushes have no inputs: they run quick, except a push of a tag android-record-* or android-full-*.
+      MEYAR_ANDROID_MODE: ${{ inputs.mode || (startsWith(github.ref_name, 'android-record-') && 'record') || (startsWith(github.ref_name, 'android-full-') && 'full') || 'quick' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Gradle needs a JDK; 17 is the version pinned for the demo app's build.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Caches Gradle's downloads and checks the committed wrapper jar's checksum before it runs.
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          validate-wrappers: true
+
+      # GitHub's documented rule: lets the runner user open /dev/kvm, so the emulator can use hardware acceleration.
+      # Without it the emulator cannot be accelerated on the runner.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Built before the emulator starts, so a compile error fails fast without booting a device.
+      - name: Build the debug APK
+        id: build
+        working-directory: fixtures/demo-app
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/reports/android"
+          set -o pipefail
+          ./gradlew assembleDebug --console=plain 2>&1 | tee "$GITHUB_WORKSPACE/reports/android/gradle-build.log"
+
+      # The Actions log needs a sign-in to read. A failed build is for the people who can fix it, so its log (the last 1500
+      # lines) goes to a new public branch, as the recording does: nothing in it but compiler output.
+      - name: Publish the build log of a failed build
+        if: ${{ failure() && steps.build.outcome == 'failure' }}
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BRANCH="ci/android-build-log-${RUN_ID}"
+          git switch -c "$BRANCH"
+          mkdir -p build-log
+          tail -n 1500 reports/android/gradle-build.log > build-log/gradle-build.log
+          git add -f build-log
+          git commit -m "ci: gradle build log of a failed build (run ${RUN_ID})"
+          git push origin "HEAD:refs/heads/${BRANCH}"
+          echo "::notice::Build log pushed to branch ${BRANCH}"
+
+      # The system image is large; the SDK manager would download it on every run. A cache miss only costs time.
+      - name: Cache the system image
+        uses: actions/cache@v4
+        with:
+          path: /usr/local/lib/android/sdk/system-images/android-36/google_apis/x86_64
+          key: android-system-image-36-google_apis-x86_64-v1
+
+      # The first boot of a new AVD is slow and fails more often. Booting once and saving the snapshot lets later runs
+      # start from it. The cache holds the AVD and the adb keys; a miss creates them here.
+      - name: Cache the emulator device
+        id: avd-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-api36-google_apis-x86_64-pixel_6-v1
+
+      - name: Create the emulator snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-window -gpu auto -noaudio -no-boot-anim
+          disable-animations: false
+          script: echo "Generated the AVD snapshot for caching."
+
+      # The emulator runs the script file below. The script installs the APK, then runs the chosen mode.
+      # x86_64 and google_apis are set explicitly because the action defaults to x86.
+      # continue-on-error: whether this was a boot failure (the script never started) is decided below.
+      - name: Boot the emulator and run the proof
+        id: emulator
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          # swiftshader is the action's default and is listed as deprecated by the emulator, so it is not used.
+          emulator-options: -no-window -gpu auto -no-snapshot-save -noaudio -no-boot-anim
+          disable-animations: true
+          force-avd-creation: false
+          script: bash fixtures/demo-app/scripts/ci-android.sh
+
+      # The script writes this marker the moment the proof starts. A failure without it means the emulator never
+      # came up, so the whole step is tried once more. A failure with it is a real failure and is not retried.
+      - name: Was it a boot failure?
+        id: boot
+        if: steps.emulator.outcome == 'failure'
+        run: |
+          if [ -f reports/android/proof-started ]; then
+            echo "retry=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "retry=yes" >> "$GITHUB_OUTPUT"
+            echo "::warning::The emulator did not come up on the first try. Trying once more."
+          fi
+
+      - name: Boot the emulator and run the proof (retry after a boot failure)
+        id: emulator-retry
+        if: steps.boot.outputs.retry == 'yes'
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu auto -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          force-avd-creation: true
+          script: bash fixtures/demo-app/scripts/ci-android.sh
+
+      # Only the record mode produces a recording. It is pushed to a new branch, never to an existing one.
+      - name: Push the recording to a new branch
+        # A partial recording is still worth reading, so this runs after a failed emulator step too.
+        if: ${{ !cancelled() && env.MEYAR_ANDROID_MODE == 'record' }}
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BRANCH="ci/android-recorded-${RUN_ID}"
+          git switch -c "$BRANCH"
+          git add -f fixtures/demo-app/recorded
+          if git diff --cached --quiet; then
+            echo "::notice::The record run produced no change under fixtures/demo-app/recorded; no branch pushed."
+            exit 0
+          fi
+          git commit -m "ci: record what Android reports (run ${RUN_ID})"
+          git push origin "HEAD:refs/heads/${BRANCH}"
+          echo "::notice::Recording pushed to branch ${BRANCH}"
+
+      # The Actions log needs a sign-in to read, and so does an artifact. A failed proof is for the people who can fix it,
+      # so the end of its output goes to a new public branch, as a failed build's log does: test output, the backend's
+      # counters and the device log of an emulator that holds nothing but the demo app. Never an existing branch.
+      - name: Publish the output of a failed proof
+        if: ${{ !cancelled() && env.MEYAR_ANDROID_MODE != 'record' && steps.emulator.outcome == 'failure' && steps.emulator-retry.outcome != 'success' }}
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          if [ ! -f reports/android/proof-output.txt ]; then
+            echo "::notice::The proof left no output (the emulator did not come up); nothing to publish."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BRANCH="ci/android-proof-log-${RUN_ID}"
+          git switch -c "$BRANCH"
+          mkdir -p proof-log
+          tail -n 4000 reports/android/proof-output.txt > proof-log/proof-output.txt
+          for file in demo-stats.json; do
+            [ -f "reports/android/$file" ] && cp "reports/android/$file" "proof-log/$file"
+          done
+          [ -f reports/android/demo-backend.log ] && tail -n 200 reports/android/demo-backend.log > proof-log/demo-backend.log
+          [ -f reports/android/emulator-logcat.txt ] && tail -n 600 reports/android/emulator-logcat.txt > proof-log/emulator-logcat.txt
+          git add -f proof-log
+          git commit -m "ci: output of a failed Android proof (run ${RUN_ID})"
+          git push origin "HEAD:refs/heads/${BRANCH}"
+          echo "::notice::Proof output pushed to branch ${BRANCH}"
+
+      # Uploaded even when a step failed, because the failure is what the report is for.
+      - name: Upload the report folder
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: android-reports-${{ github.run_id }}
+          path: |
+            reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload the recording
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: android-recorded-${{ github.run_id }}
+          path: |
+            fixtures/demo-app/recorded/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # The emulator steps above do not fail the job on their own, so the verdict is given here, after the reports and
+      # the recording have been uploaded: the job fails when the proof failed, or when both boot attempts failed.
+      - name: Verdict
+        if: always()
+        run: |
+          first="${{ steps.emulator.outcome }}"
+          retry="${{ steps.emulator-retry.outcome }}"
+          if [ "$first" = "success" ]; then
+            echo "The proof passed."
+            exit 0
+          fi
+          if [ "$retry" = "success" ]; then
+            echo "::warning::The proof passed after one emulator boot retry."
+            exit 0
+          fi
+          echo "::error::The Android proof failed (first attempt: ${first}, retry: ${retry})."
+          exit 1

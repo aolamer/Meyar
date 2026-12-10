@@ -1,0 +1,120 @@
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_share"}
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"bundles":["com.apple.springboard","com.apple.mobilesafari","com.apple.Preferences","com.apple.AppStore"]}
+
+$ xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png spike_share.png
+Note: No display specified. Defaulting to display: 7C5EE9C9-8296-4AED-A09C-5404DDF34CEE (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/recorded/21-app-leave-buttons/spike_share.png
+
+$ GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_tel"}
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"bundles":["com.apple.springboard","com.apple.mobilesafari","com.apple.Preferences","com.apple.AppStore"]}
+
+$ xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png spike_tel.png
+Note: No display specified. Defaulting to display: 7C5EE9C9-8296-4AED-A09C-5404DDF34CEE (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/recorded/21-app-leave-buttons/spike_tel.png
+
+$ GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_mail"}
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"bundles":["com.apple.springboard","com.apple.mobilesafari","com.apple.Preferences","com.apple.AppStore"]}
+
+$ xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png spike_mail.png
+Note: No display specified. Defaulting to display: 7C5EE9C9-8296-4AED-A09C-5404DDF34CEE (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/recorded/21-app-leave-buttons/spike_mail.png
+
+$ GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_appstore"}
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"bundles":["com.apple.springboard","com.apple.mobilesafari","com.apple.Preferences","com.apple.AppStore"]}
+
+$ xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png spike_appstore.png
+Note: No display specified. Defaulting to display: 7C5EE9C9-8296-4AED-A09C-5404DDF34CEE (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/recorded/21-app-leave-buttons/spike_appstore.png
+
+$ GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_safari"}
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+timeout
+$ POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"bundles":["com.apple.springboard","com.apple.mobilesafari","com.apple.Preferences","com.apple.AppStore"]}
+timeout
+$ xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png spike_safari.png
+Note: No display specified. Defaulting to display: 7C5EE9C9-8296-4AED-A09C-5404DDF34CEE (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/recorded/21-app-leave-buttons/spike_safari.png
+
+$ GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+timeout
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_settings"}
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"bundles":["com.apple.springboard","com.apple.mobilesafari","com.apple.Preferences","com.apple.AppStore"]}
+timeout
+$ xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png spike_settings.png
+Note: No display specified. Defaulting to display: 7C5EE9C9-8296-4AED-A09C-5404DDF34CEE (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/recorded/21-app-leave-buttons/spike_settings.png
+
+$ GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+timeout
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+timeout

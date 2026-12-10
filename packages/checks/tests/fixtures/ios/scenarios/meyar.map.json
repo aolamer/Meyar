@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "ios": {
+    "elements": {},
+    "slots": {
+      "product": "meyardemo://product/dates-sukkari",
+      "second_product": "meyardemo://product/ajwa",
+      "arabic_home": "meyardemo://ar"
+    }
+  }
+}

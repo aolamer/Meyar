@@ -1,0 +1,9 @@
+{
+  "id": "F6",
+  "name": "app-version",
+  "ok": false,
+  "ms": 1087,
+  "folder": "06-app-version",
+  "error": "no version in appinfo",
+  "details": {}
+}

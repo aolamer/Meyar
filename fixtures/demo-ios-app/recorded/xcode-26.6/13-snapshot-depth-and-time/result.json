@@ -1,0 +1,52 @@
+{
+  "id": "F13",
+  "name": "snapshot-depth-and-time",
+  "ok": true,
+  "ms": 2002,
+  "folder": "13-snapshot-depth-and-time",
+  "details": {
+    "shots": [
+      {
+        "status": 200,
+        "ms": 518,
+        "count": 105,
+        "maxDepth": 11,
+        "truncated": false
+      },
+      {
+        "status": 200,
+        "ms": 508,
+        "count": 105,
+        "maxDepth": 11,
+        "truncated": false
+      },
+      {
+        "status": 200,
+        "ms": 568,
+        "count": 105,
+        "maxDepth": 11,
+        "truncated": false
+      }
+    ],
+    "clipped": {
+      "frame": {
+        "width": 116,
+        "height": 20.33333333333337,
+        "x": 266,
+        "y": 435
+      },
+      "label": "هذا نص عربي طويل جدا يجب أن يقطع عند حافة الشاشة لأن العرض ضيق",
+      "value": null
+    },
+    "unclipped": {
+      "frame": {
+        "height": 42.33333333333337,
+        "width": 323.3333333333333,
+        "x": 16,
+        "y": 471.33333333333337
+      },
+      "label": "هذا نص عربي طويل جدا يجب أن يقطع عند حافة الشاشة لأن العرض ضيق",
+      "value": null
+    }
+  }
+}

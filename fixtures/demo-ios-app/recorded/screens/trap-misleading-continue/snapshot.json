@@ -1,0 +1,1234 @@
+{
+  "elements": [
+    {
+      "enabled": true,
+      "value": null,
+      "placeholder": null,
+      "identifier": "",
+      "frame": {
+        "height": 874,
+        "x": 0,
+        "y": 0,
+        "width": 402
+      },
+      "focused": false,
+      "depth": 0,
+      "label": "Demo Store",
+      "selected": false,
+      "parent": null,
+      "secure": false,
+      "order": 0,
+      "children": [
+        1
+      ],
+      "type": "application"
+    },
+    {
+      "focused": false,
+      "depth": 1,
+      "selected": false,
+      "order": 1,
+      "parent": 0,
+      "frame": {
+        "height": 874,
+        "y": 0,
+        "x": 0,
+        "width": 402
+      },
+      "value": null,
+      "placeholder": null,
+      "children": [
+        2
+      ],
+      "type": "window",
+      "secure": false,
+      "enabled": true,
+      "identifier": "",
+      "label": ""
+    },
+    {
+      "label": "",
+      "value": null,
+      "enabled": true,
+      "secure": false,
+      "frame": {
+        "width": 402,
+        "y": 0,
+        "height": 874,
+        "x": 0
+      },
+      "type": "other",
+      "order": 2,
+      "depth": 2,
+      "identifier": "",
+      "parent": 1,
+      "children": [
+        3
+      ],
+      "selected": false,
+      "placeholder": null,
+      "focused": false
+    },
+    {
+      "placeholder": null,
+      "order": 3,
+      "value": null,
+      "parent": 2,
+      "depth": 3,
+      "type": "other",
+      "label": "",
+      "selected": false,
+      "children": [
+        4
+      ],
+      "identifier": "",
+      "enabled": true,
+      "focused": false,
+      "secure": false,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "height": 874,
+        "width": 402
+      }
+    },
+    {
+      "value": null,
+      "children": [
+        5
+      ],
+      "depth": 4,
+      "placeholder": null,
+      "secure": false,
+      "parent": 3,
+      "order": 4,
+      "label": "",
+      "enabled": true,
+      "selected": false,
+      "type": "other",
+      "identifier": "",
+      "frame": {
+        "height": 874,
+        "width": 402,
+        "x": 0,
+        "y": 0
+      },
+      "focused": false
+    },
+    {
+      "value": null,
+      "type": "other",
+      "placeholder": null,
+      "focused": false,
+      "selected": false,
+      "depth": 5,
+      "identifier": "",
+      "children": [
+        6
+      ],
+      "order": 5,
+      "frame": {
+        "x": 0,
+        "height": 874,
+        "width": 402,
+        "y": 0
+      },
+      "enabled": true,
+      "secure": false,
+      "parent": 4,
+      "label": ""
+    },
+    {
+      "focused": false,
+      "order": 6,
+      "parent": 5,
+      "type": "other",
+      "label": "",
+      "selected": false,
+      "depth": 6,
+      "children": [
+        7,
+        9,
+        53
+      ],
+      "value": null,
+      "identifier": "",
+      "placeholder": null,
+      "frame": {
+        "y": 0,
+        "width": 402,
+        "height": 874,
+        "x": 0
+      },
+      "enabled": true,
+      "secure": false
+    },
+    {
+      "identifier": "_TtGC7SwiftUI32NavigationStackHosting",
+      "value": null,
+      "depth": 7,
+      "focused": false,
+      "placeholder": null,
+      "secure": false,
+      "children": [
+        8
+      ],
+      "label": "",
+      "type": "other",
+      "parent": 6,
+      "selected": false,
+      "order": 7,
+      "frame": {
+        "width": 402,
+        "x": 0,
+        "height": 54,
+        "y": 62
+      },
+      "enabled": true
+    },
+    {
+      "depth": 8,
+      "frame": {
+        "height": 44,
+        "x": 342,
+        "y": 62,
+        "width": 44
+      },
+      "children": [],
+      "placeholder": null,
+      "value": null,
+      "enabled": true,
+      "selected": false,
+      "type": "button",
+      "order": 8,
+      "identifier": "BackButton",
+      "focused": false,
+      "secure": false,
+      "label": "Back",
+      "parent": 7
+    },
+    {
+      "secure": false,
+      "parent": 6,
+      "type": "other",
+      "focused": false,
+      "frame": {
+        "width": 402,
+        "x": 0,
+        "y": 0,
+        "height": 874
+      },
+      "order": 9,
+      "identifier": "",
+      "selected": false,
+      "depth": 7,
+      "value": null,
+      "children": [
+        10
+      ],
+      "label": "",
+      "enabled": true,
+      "placeholder": null
+    },
+    {
+      "placeholder": null,
+      "parent": 9,
+      "value": null,
+      "frame": {
+        "x": 0,
+        "height": 874,
+        "width": 402,
+        "y": 0
+      },
+      "children": [
+        11
+      ],
+      "identifier": "",
+      "label": "",
+      "focused": false,
+      "depth": 8,
+      "type": "other",
+      "order": 10,
+      "enabled": true,
+      "selected": false,
+      "secure": false
+    },
+    {
+      "frame": {
+        "y": 0,
+        "width": 402,
+        "height": 874,
+        "x": 0
+      },
+      "parent": 10,
+      "focused": false,
+      "order": 11,
+      "value": null,
+      "identifier": "",
+      "children": [
+        12
+      ],
+      "secure": false,
+      "label": "",
+      "enabled": true,
+      "type": "other",
+      "depth": 9,
+      "selected": false,
+      "placeholder": null
+    },
+    {
+      "depth": 10,
+      "frame": {
+        "width": 402,
+        "x": 0,
+        "height": 874,
+        "y": 0
+      },
+      "enabled": true,
+      "order": 12,
+      "parent": 11,
+      "focused": false,
+      "type": "other",
+      "identifier": "",
+      "label": "",
+      "value": null,
+      "secure": false,
+      "selected": false,
+      "placeholder": null,
+      "children": [
+        13
+      ]
+    },
+    {
+      "parent": 12,
+      "selected": false,
+      "children": [
+        14,
+        16,
+        17,
+        49,
+        51
+      ],
+      "depth": 11,
+      "type": "scrollView",
+      "placeholder": null,
+      "enabled": true,
+      "focused": false,
+      "value": null,
+      "frame": {
+        "x": 0,
+        "height": 874,
+        "y": 0,
+        "width": 402
+      },
+      "label": "",
+      "order": 13,
+      "identifier": "",
+      "secure": false
+    },
+    {
+      "secure": false,
+      "focused": false,
+      "selected": false,
+      "children": [
+        15
+      ],
+      "parent": 13,
+      "label": "",
+      "placeholder": null,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "height": 874,
+        "width": 402
+      },
+      "order": 14,
+      "type": "other",
+      "value": null,
+      "enabled": true,
+      "depth": 12,
+      "identifier": ""
+    },
+    {
+      "depth": 13,
+      "type": "other",
+      "label": "",
+      "parent": 14,
+      "order": 15,
+      "placeholder": null,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 402,
+        "height": 170.8
+      },
+      "selected": false,
+      "value": null,
+      "enabled": true,
+      "focused": false,
+      "children": [],
+      "identifier": "",
+      "secure": false
+    },
+    {
+      "identifier": "",
+      "parent": 13,
+      "secure": false,
+      "enabled": true,
+      "order": 16,
+      "children": [],
+      "frame": {
+        "height": 874,
+        "width": 402,
+        "y": 0,
+        "x": 0
+      },
+      "focused": false,
+      "selected": false,
+      "label": "",
+      "depth": 12,
+      "placeholder": null,
+      "type": "other",
+      "value": null
+    },
+    {
+      "selected": false,
+      "focused": false,
+      "parent": 13,
+      "children": [
+        18,
+        19,
+        26,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48
+      ],
+      "secure": false,
+      "placeholder": null,
+      "type": "other",
+      "identifier": "",
+      "enabled": true,
+      "value": null,
+      "order": 17,
+      "depth": 12,
+      "label": "",
+      "frame": {
+        "x": 0,
+        "width": 402,
+        "y": 116,
+        "height": 936.3333333333333
+      }
+    },
+    {
+      "focused": false,
+      "type": "staticText",
+      "identifier": "",
+      "selected": false,
+      "secure": false,
+      "label": "إتمام الشراء",
+      "value": null,
+      "order": 18,
+      "placeholder": null,
+      "depth": 13,
+      "children": [],
+      "frame": {
+        "width": 97.66666666666663,
+        "y": 132,
+        "height": 26.333333333333314,
+        "x": 288.33333333333337
+      },
+      "parent": 17,
+      "enabled": true
+    },
+    {
+      "type": "other",
+      "identifier": "order_summary",
+      "order": 19,
+      "enabled": true,
+      "secure": false,
+      "focused": false,
+      "placeholder": null,
+      "label": "",
+      "frame": {
+        "width": 370,
+        "height": 77,
+        "x": 16,
+        "y": 174.3333282470703
+      },
+      "selected": false,
+      "value": null,
+      "depth": 13,
+      "parent": 17,
+      "children": [
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ]
+    },
+    {
+      "placeholder": null,
+      "depth": 14,
+      "identifier": "",
+      "enabled": true,
+      "value": null,
+      "focused": false,
+      "type": "staticText",
+      "label": "الشحن",
+      "frame": {
+        "y": 174.33333333333331,
+        "x": 340.3333333333333,
+        "width": 45.666666666666686,
+        "height": 20.333333333333343
+      },
+      "children": [],
+      "order": 20,
+      "selected": false,
+      "secure": false,
+      "parent": 19
+    },
+    {
+      "parent": 19,
+      "enabled": true,
+      "depth": 14,
+      "order": 21,
+      "type": "staticText",
+      "frame": {
+        "x": 16.00000000000003,
+        "y": 174.33333333333331,
+        "height": 20.333333333333343,
+        "width": 67.66666666666666
+      },
+      "secure": false,
+      "selected": false,
+      "label": "0.00 ر.س",
+      "focused": false,
+      "children": [],
+      "placeholder": null,
+      "value": null,
+      "identifier": "summary_shipping_value"
+    },
+    {
+      "placeholder": null,
+      "frame": {
+        "y": 202.66666666666666,
+        "width": 252.33333333333331,
+        "x": 133.66666666666669,
+        "height": 20.333333333333343
+      },
+      "selected": false,
+      "type": "staticText",
+      "parent": 19,
+      "identifier": "",
+      "depth": 14,
+      "children": [],
+      "label": "ضريبة القيمة المضافة (15%) مشمولة",
+      "enabled": true,
+      "value": null,
+      "order": 22,
+      "focused": false,
+      "secure": false
+    },
+    {
+      "placeholder": null,
+      "identifier": "summary_vat_value",
+      "selected": false,
+      "depth": 14,
+      "focused": false,
+      "children": [],
+      "type": "staticText",
+      "secure": false,
+      "enabled": true,
+      "order": 23,
+      "parent": 19,
+      "value": null,
+      "frame": {
+        "y": 202.66666666666666,
+        "height": 20.333333333333343,
+        "width": 67.66666666666666,
+        "x": 15.999999999999972
+      },
+      "label": "0.00 ر.س"
+    },
+    {
+      "secure": false,
+      "depth": 14,
+      "frame": {
+        "y": 231,
+        "width": 55,
+        "height": 20.333333333333314,
+        "x": 331
+      },
+      "enabled": true,
+      "identifier": "",
+      "children": [],
+      "selected": false,
+      "focused": false,
+      "type": "staticText",
+      "order": 24,
+      "parent": 19,
+      "label": "الإجمالي",
+      "value": null,
+      "placeholder": null
+    },
+    {
+      "placeholder": null,
+      "focused": false,
+      "parent": 19,
+      "secure": false,
+      "order": 25,
+      "selected": false,
+      "value": null,
+      "frame": {
+        "x": 16,
+        "width": 67.66666666666666,
+        "y": 231,
+        "height": 20.333333333333314
+      },
+      "enabled": true,
+      "depth": 14,
+      "label": "0.00 ر.س",
+      "type": "staticText",
+      "children": [],
+      "identifier": "summary_total_value"
+    },
+    {
+      "parent": 17,
+      "frame": {
+        "y": 267.3333435058594,
+        "x": 250.3333282470703,
+        "width": 135.6666717529297,
+        "height": 162
+      },
+      "focused": false,
+      "type": "other",
+      "children": [
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "depth": 13,
+      "value": null,
+      "selected": false,
+      "identifier": "accepted_payments",
+      "label": "",
+      "placeholder": null,
+      "order": 26,
+      "enabled": true,
+      "secure": false
+    },
+    {
+      "children": [],
+      "frame": {
+        "x": 250.33333333333334,
+        "height": 20.333333333333314,
+        "y": 267.3333333333333,
+        "width": 135.66666666666666
+      },
+      "parent": 26,
+      "value": null,
+      "focused": false,
+      "enabled": true,
+      "identifier": "",
+      "type": "staticText",
+      "placeholder": null,
+      "secure": false,
+      "order": 27,
+      "selected": false,
+      "label": "طرق الدفع المقبولة",
+      "depth": 14
+    },
+    {
+      "children": [],
+      "parent": 26,
+      "label": "مدى",
+      "type": "staticText",
+      "identifier": "",
+      "enabled": true,
+      "order": 28,
+      "depth": 14,
+      "secure": false,
+      "value": null,
+      "frame": {
+        "height": 20.33333333333337,
+        "x": 355,
+        "y": 295.66666666666663,
+        "width": 31
+      },
+      "placeholder": null,
+      "selected": false,
+      "focused": false
+    },
+    {
+      "depth": 14,
+      "focused": false,
+      "frame": {
+        "x": 310,
+        "height": 20.33333333333337,
+        "y": 324,
+        "width": 76
+      },
+      "placeholder": null,
+      "enabled": true,
+      "parent": 26,
+      "value": null,
+      "selected": false,
+      "type": "staticText",
+      "label": "Apple Pay",
+      "children": [],
+      "order": 29,
+      "identifier": "",
+      "secure": false
+    },
+    {
+      "focused": false,
+      "order": 30,
+      "selected": false,
+      "frame": {
+        "height": 20.333333333333314,
+        "width": 88.33333333333331,
+        "x": 297.6666666666667,
+        "y": 352.33333333333337
+      },
+      "parent": 26,
+      "label": "تابي (Tabby)",
+      "secure": false,
+      "depth": 14,
+      "value": null,
+      "identifier": "",
+      "placeholder": null,
+      "type": "staticText",
+      "children": [],
+      "enabled": true
+    },
+    {
+      "order": 31,
+      "frame": {
+        "x": 285,
+        "width": 101,
+        "y": 380.6666666666667,
+        "height": 20.333333333333314
+      },
+      "depth": 14,
+      "placeholder": null,
+      "enabled": true,
+      "selected": false,
+      "type": "staticText",
+      "label": "تمارا (Tamara)",
+      "secure": false,
+      "parent": 26,
+      "value": null,
+      "focused": false,
+      "children": [],
+      "identifier": ""
+    },
+    {
+      "placeholder": null,
+      "selected": false,
+      "frame": {
+        "height": 20.333333333333314,
+        "x": 268.6666666666667,
+        "width": 117.33333333333331,
+        "y": 409
+      },
+      "parent": 26,
+      "depth": 14,
+      "order": 32,
+      "type": "staticText",
+      "enabled": true,
+      "label": "الدفع عند الاستلام",
+      "value": null,
+      "identifier": "",
+      "focused": false,
+      "secure": false,
+      "children": []
+    },
+    {
+      "enabled": true,
+      "children": [],
+      "selected": false,
+      "frame": {
+        "height": 20.333333333333314,
+        "y": 445.3333333333333,
+        "x": 344.66666666666663,
+        "width": 41.333333333333314
+      },
+      "order": 33,
+      "secure": false,
+      "identifier": "btn_continue_order",
+      "value": null,
+      "focused": false,
+      "placeholder": null,
+      "label": "متابعة",
+      "depth": 13,
+      "parent": 17,
+      "type": "button"
+    },
+    {
+      "depth": 13,
+      "children": [],
+      "label": "رقم الجوال",
+      "parent": 17,
+      "identifier": "",
+      "selected": false,
+      "frame": {
+        "x": 313.6666666666667,
+        "height": 20.333333333333314,
+        "width": 72.33333333333331,
+        "y": 481.66666666666663
+      },
+      "order": 34,
+      "focused": false,
+      "type": "staticText",
+      "placeholder": null,
+      "enabled": true,
+      "value": null,
+      "secure": false
+    },
+    {
+      "label": "",
+      "type": "textField",
+      "order": 35,
+      "children": [],
+      "selected": false,
+      "focused": false,
+      "identifier": "field_mobile",
+      "value": "",
+      "depth": 13,
+      "placeholder": "",
+      "secure": false,
+      "frame": {
+        "x": 16,
+        "height": 34,
+        "width": 370,
+        "y": 508
+      },
+      "parent": 17,
+      "enabled": true
+    },
+    {
+      "placeholder": null,
+      "children": [],
+      "secure": false,
+      "focused": false,
+      "label": "رقم المبنى",
+      "identifier": "",
+      "value": null,
+      "frame": {
+        "x": 317.33333333333337,
+        "y": 558,
+        "width": 68.66666666666663,
+        "height": 20.333333333333258
+      },
+      "parent": 17,
+      "enabled": true,
+      "selected": false,
+      "type": "staticText",
+      "depth": 13,
+      "order": 36
+    },
+    {
+      "depth": 13,
+      "enabled": true,
+      "children": [],
+      "label": "",
+      "focused": false,
+      "order": 37,
+      "identifier": "field_building_number",
+      "parent": 17,
+      "value": "",
+      "frame": {
+        "width": 370,
+        "height": 34,
+        "y": 584.3333333333333,
+        "x": 16
+      },
+      "type": "textField",
+      "placeholder": "",
+      "selected": false,
+      "secure": false
+    },
+    {
+      "children": [],
+      "frame": {
+        "width": 85,
+        "height": 20.33333333333337,
+        "y": 634.3333333333333,
+        "x": 301
+      },
+      "parent": 17,
+      "enabled": true,
+      "identifier": "",
+      "focused": false,
+      "secure": false,
+      "label": "الرمز البريدي",
+      "placeholder": null,
+      "selected": false,
+      "depth": 13,
+      "order": 38,
+      "value": null,
+      "type": "staticText"
+    },
+    {
+      "depth": 13,
+      "selected": false,
+      "label": "",
+      "type": "textField",
+      "identifier": "field_postal_code",
+      "parent": 17,
+      "frame": {
+        "width": 370,
+        "height": 34,
+        "x": 16,
+        "y": 660.6666666666666
+      },
+      "secure": false,
+      "value": "",
+      "enabled": true,
+      "children": [],
+      "focused": false,
+      "order": 39,
+      "placeholder": ""
+    },
+    {
+      "placeholder": null,
+      "label": "الرقم الإضافي",
+      "selected": false,
+      "depth": 13,
+      "parent": 17,
+      "secure": false,
+      "children": [],
+      "identifier": "",
+      "order": 40,
+      "value": null,
+      "frame": {
+        "width": 88,
+        "height": 20.33333333333337,
+        "x": 298,
+        "y": 710.6666666666666
+      },
+      "enabled": true,
+      "focused": false,
+      "type": "staticText"
+    },
+    {
+      "children": [],
+      "identifier": "field_additional_number",
+      "value": "",
+      "parent": 17,
+      "depth": 13,
+      "focused": false,
+      "label": "",
+      "enabled": true,
+      "secure": false,
+      "type": "textField",
+      "selected": false,
+      "order": 41,
+      "frame": {
+        "width": 370,
+        "x": 16,
+        "y": 737,
+        "height": 34
+      },
+      "placeholder": ""
+    },
+    {
+      "label": "الشارع",
+      "order": 42,
+      "value": null,
+      "focused": false,
+      "placeholder": null,
+      "identifier": "",
+      "enabled": true,
+      "type": "staticText",
+      "frame": {
+        "height": 20.33333333333337,
+        "x": 342,
+        "width": 44,
+        "y": 787
+      },
+      "selected": false,
+      "secure": false,
+      "children": [],
+      "parent": 17,
+      "depth": 13
+    },
+    {
+      "value": "",
+      "enabled": true,
+      "depth": 13,
+      "frame": {
+        "x": 16,
+        "width": 370,
+        "y": 813.3333333333333,
+        "height": 34
+      },
+      "parent": 17,
+      "order": 43,
+      "children": [],
+      "type": "textField",
+      "identifier": "field_street",
+      "selected": false,
+      "secure": false,
+      "placeholder": "",
+      "focused": false,
+      "label": ""
+    },
+    {
+      "depth": 13,
+      "order": 44,
+      "label": "الحي",
+      "placeholder": null,
+      "type": "staticText",
+      "value": null,
+      "children": [],
+      "enabled": true,
+      "focused": false,
+      "secure": false,
+      "selected": false,
+      "identifier": "",
+      "parent": 17,
+      "frame": {
+        "height": 20.33333333333337,
+        "x": 353.6666666666667,
+        "width": 32.333333333333314,
+        "y": 863.3333333333334
+      }
+    },
+    {
+      "secure": false,
+      "selected": false,
+      "enabled": true,
+      "focused": false,
+      "depth": 13,
+      "children": [],
+      "identifier": "field_district",
+      "label": "",
+      "order": 45,
+      "parent": 17,
+      "type": "textField",
+      "value": "",
+      "frame": {
+        "y": 889.6666666666666,
+        "width": 370,
+        "x": 16,
+        "height": 34
+      },
+      "placeholder": ""
+    },
+    {
+      "enabled": true,
+      "secure": false,
+      "depth": 13,
+      "parent": 17,
+      "children": [],
+      "identifier": "",
+      "label": "المدينة",
+      "focused": false,
+      "frame": {
+        "height": 20.33333333333337,
+        "y": 939.6666666666667,
+        "width": 47.333333333333314,
+        "x": 338.6666666666667
+      },
+      "selected": false,
+      "order": 46,
+      "placeholder": null,
+      "type": "staticText",
+      "value": null
+    },
+    {
+      "secure": false,
+      "value": "",
+      "selected": false,
+      "depth": 13,
+      "identifier": "field_city",
+      "label": "",
+      "frame": {
+        "width": 370,
+        "height": 34,
+        "x": 16,
+        "y": 966
+      },
+      "type": "textField",
+      "focused": false,
+      "order": 47,
+      "enabled": true,
+      "placeholder": "",
+      "parent": 17,
+      "children": []
+    },
+    {
+      "type": "button",
+      "placeholder": null,
+      "enabled": true,
+      "focused": false,
+      "value": null,
+      "identifier": "btn_continue",
+      "depth": 13,
+      "frame": {
+        "x": 344.66666666666663,
+        "y": 1016,
+        "width": 41.333333333333314,
+        "height": 20.333333333333485
+      },
+      "selected": false,
+      "secure": false,
+      "order": 48,
+      "children": [],
+      "parent": 17,
+      "label": "متابعة"
+    },
+    {
+      "children": [
+        50
+      ],
+      "type": "other",
+      "enabled": true,
+      "depth": 12,
+      "placeholder": null,
+      "focused": false,
+      "secure": false,
+      "label": "Vertical scroll bar, 2 pages",
+      "frame": {
+        "height": 696,
+        "width": 30,
+        "y": 116,
+        "x": -24
+      },
+      "order": 49,
+      "parent": 13,
+      "identifier": "",
+      "selected": false,
+      "value": "0%"
+    },
+    {
+      "value": null,
+      "enabled": true,
+      "type": "other",
+      "frame": {
+        "y": 141.33333333333331,
+        "width": 3,
+        "height": 677,
+        "x": 3
+      },
+      "selected": false,
+      "focused": false,
+      "secure": false,
+      "identifier": "",
+      "parent": 49,
+      "order": 50,
+      "depth": 13,
+      "children": [],
+      "label": "",
+      "placeholder": null
+    },
+    {
+      "label": "Vertical scroll bar, 2 pages",
+      "value": "0%",
+      "parent": 13,
+      "secure": false,
+      "placeholder": null,
+      "selected": false,
+      "order": 51,
+      "type": "other",
+      "enabled": true,
+      "depth": 12,
+      "children": [
+        52
+      ],
+      "identifier": "",
+      "frame": {
+        "y": 116,
+        "height": 696,
+        "x": -24,
+        "width": 30
+      },
+      "focused": false
+    },
+    {
+      "frame": {
+        "height": 677,
+        "y": 141.33333333333331,
+        "width": 3,
+        "x": 3
+      },
+      "label": "",
+      "depth": 13,
+      "parent": 51,
+      "placeholder": null,
+      "identifier": "",
+      "value": null,
+      "children": [],
+      "focused": false,
+      "secure": false,
+      "order": 52,
+      "selected": false,
+      "enabled": true,
+      "type": "other"
+    },
+    {
+      "label": "",
+      "value": null,
+      "enabled": true,
+      "parent": 6,
+      "identifier": "",
+      "selected": false,
+      "children": [
+        54
+      ],
+      "type": "other",
+      "frame": {
+        "y": 0,
+        "width": 402,
+        "height": 874,
+        "x": 0
+      },
+      "order": 53,
+      "secure": false,
+      "focused": false,
+      "depth": 7,
+      "placeholder": null
+    },
+    {
+      "identifier": "",
+      "enabled": true,
+      "depth": 8,
+      "parent": 53,
+      "focused": false,
+      "placeholder": null,
+      "secure": false,
+      "order": 54,
+      "frame": {
+        "y": 0,
+        "width": 402,
+        "height": 874,
+        "x": 0
+      },
+      "selected": false,
+      "type": "other",
+      "children": [],
+      "value": null,
+      "label": ""
+    }
+  ],
+  "truncated": false
+}

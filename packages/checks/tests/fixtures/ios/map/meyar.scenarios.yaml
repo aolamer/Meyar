@@ -1,0 +1,14 @@
+version: 1
+scenarios:
+  - id: product-to-checkout
+    title: إضافة منتج إلى السلة والوصول إلى صفحة إتمام الشراء
+    platform: ios
+    steps:
+      - open: meyardemo://product/dates-sukkari
+        page: product
+      - add_to_cart: true
+        page: cart
+      - checkout
+    approved:
+      on: 2026-12-07
+      hash: sha256:610338b7f7c189b1c3eb3414cddf626c8f34fdfde5fd5a02419cd7618fabce85

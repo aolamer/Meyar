@@ -1,0 +1,23 @@
+$ xcrun simctl appinfo 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+{
+    ApplicationType = User;
+    Bundle = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/79C39062-C95E-4A7E-AACE-1D4AE134039F/data/Containers/Bundle/Application/6E3932C5-EC58-4E91-B939-96E529B4427C/DemoStore.app/";
+    BundleContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/79C39062-C95E-4A7E-AACE-1D4AE134039F/data/Containers/Bundle/Application/6E3932C5-EC58-4E91-B939-96E529B4427C/";
+    CFBundleDisplayName = "Demo Store";
+    CFBundleExecutable = DemoStore;
+    CFBundleIdentifier = "dev.meyar.demo.store";
+    CFBundleName = DemoStore;
+    CFBundleShortVersionString = "1.0";
+    CFBundleVersion = 1;
+    DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/79C39062-C95E-4A7E-AACE-1D4AE134039F/data/Containers/Data/Application/7BD55F2B-B9B2-4DBC-877D-18A37FD33BC4/";
+    GroupContainers =     {
+    };
+    IsAppClip = 0;
+    IsDeveloperApp = 1;
+    IsFirstParty = 0;
+    IsHidden = 0;
+    IsRemovable = 1;
+    Path = "/Users/runner/Library/Developer/CoreSimulator/Devices/79C39062-C95E-4A7E-AACE-1D4AE134039F/data/Containers/Bundle/Application/6E3932C5-EC58-4E91-B939-96E529B4427C/DemoStore.app";
+    SBAppTags =     (
+    );
+}

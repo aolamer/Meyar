@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "android": {
+    "slots": {
+      "product": "meyardemo://product/dates-sukkari",
+      "home": "meyardemo://home",
+      "category": "meyardemo://home",
+      "arabic_home": "meyardemo://home"
+    },
+    "elements": {
+      "product.add_to_cart": {
+        "screen": "product",
+        "find": {
+          "id": "add_to_cart"
+        }
+      },
+      "cart.checkout": {
+        "screen": "cart",
+        "find": {
+          "id": "btn_checkout"
+        }
+      },
+      "checkout.vat": {
+        "screen": "checkout",
+        "find": {
+          "id": "summary_vat_value"
+        }
+      },
+      "checkout.total": {
+        "screen": "checkout",
+        "find": {
+          "id": "summary_total_value"
+        }
+      },
+      "checkout.items": {
+        "screen": "checkout",
+        "find": {
+          "id": "summary_items_value"
+        }
+      },
+      "checkout.shipping": {
+        "screen": "checkout",
+        "find": {
+          "id": "summary_shipping_value"
+        }
+      },
+      "checkout.fees": {
+        "screen": "checkout",
+        "state": "absent",
+        "confirmed": "2026-12-06"
+      },
+      "checkout.discount": {
+        "screen": "checkout",
+        "state": "absent",
+        "confirmed": "2026-12-06"
+      },
+      "payments.mada": {
+        "screen": "checkout",
+        "find": {
+          "text": "مدى"
+        }
+      },
+      "layout.page": {
+        "screen": "home",
+        "find": {
+          "id": "home_list"
+        }
+      },
+      "home.open_cart": {
+        "screen": "home",
+        "find": {
+          "id": "btn_open_cart"
+        }
+      },
+      "checkout.mobile": {
+        "screen": "checkout_phone",
+        "find": {
+          "id": "field_mobile"
+        },
+        "error": {
+          "id": "field_mobile_error"
+        }
+      },
+      "checkout.building_number": {
+        "screen": "checkout_address",
+        "find": {
+          "id": "field_building_number"
+        },
+        "error": {
+          "id": "field_building_number_error"
+        }
+      },
+      "checkout.street": {
+        "screen": "checkout_address",
+        "find": {
+          "id": "field_street"
+        }
+      },
+      "checkout.district": {
+        "screen": "checkout_address",
+        "find": {
+          "id": "field_district"
+        }
+      },
+      "checkout.city": {
+        "screen": "checkout_address",
+        "find": {
+          "id": "field_city"
+        }
+      },
+      "checkout.postal_code": {
+        "screen": "checkout_address",
+        "find": {
+          "id": "field_postal_code"
+        },
+        "error": {
+          "id": "field_postal_code_error"
+        }
+      },
+      "checkout.additional_number": {
+        "screen": "checkout_address",
+        "find": {
+          "id": "field_additional_number"
+        },
+        "error": {
+          "id": "field_additional_number_error"
+        }
+      },
+      "catalogue.sort_price_asc": {
+        "screen": "category",
+        "find": {
+          "id": "sort_price_asc"
+        }
+      },
+      "catalogue.sort_price_desc": {
+        "screen": "category",
+        "find": {
+          "id": "sort_price_desc"
+        }
+      },
+      "catalogue.prices": {
+        "screen": "sorted",
+        "find": {
+          "id": "product_price"
+        }
+      }
+    }
+  }
+}

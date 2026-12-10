@@ -1,0 +1,31 @@
+{
+  "code": 0,
+  "signal": null,
+  "ms": 7541,
+  "steps": [
+    {
+      "command": "xcrun simctl listapps 79C39062-C95E-4A7E-AACE-1D4AE134039F",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 954
+    },
+    {
+      "command": "xcrun simctl uninstall 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.helper.xctrunner",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 2376
+    },
+    {
+      "command": "xcrun simctl listapps 79C39062-C95E-4A7E-AACE-1D4AE134039F",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 4211
+    }
+  ]
+}

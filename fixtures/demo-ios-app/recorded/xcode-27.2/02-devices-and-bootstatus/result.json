@@ -1,0 +1,17 @@
+{
+  "id": "F2",
+  "name": "devices-and-bootstatus",
+  "ok": true,
+  "ms": 2193,
+  "folder": "02-devices-and-bootstatus",
+  "details": {
+    "device": {
+      "name": "iPhone 17",
+      "udid": "79C39062-C95E-4A7E-AACE-1D4AE134039F",
+      "state": "Booted",
+      "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+      "isAvailable": true
+    },
+    "firstCallMs": 1041
+  }
+}

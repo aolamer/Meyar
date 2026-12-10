@@ -1,0 +1,7 @@
+$ xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png screenshot.png
+Note: No display specified. Defaulting to display: 7C5EE9C9-8296-4AED-A09C-5404DDF34CEE (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/recorded/03-screenshot/screenshot.png
+
+$ xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png -
+Note: No display specified. Defaulting to display: 7C5EE9C9-8296-4AED-A09C-5404DDF34CEE (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/recorded/03-screenshot/-

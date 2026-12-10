@@ -1,0 +1,88 @@
+# Meyar against your iOS app in CI: select Xcode, boot a Simulator, install your debug build, walk the journeys you
+# approved, and fail the job when a rule fails. Copy this to .github/workflows/meyar-ios.yml in your project and change
+# the steps marked CHANGE.
+#
+# Once, in your project:   npm install --save-dev meyar
+# and commit meyar.config.yaml (with its ios block: your app's bundle id, your URL schemes and your TEST backend, never
+# production), meyar.map.json (with its ios part) and meyar.scenarios.yaml (your approval, journey by journey).
+#
+# Meyar never installs or changes your app: this workflow installs it, before Meyar starts. It reads the screen
+# through the Simulator only, and it types digits only. It needs a Simulator, not a device, and it needs a Mac runner.
+#
+# Not run on a real runner yet, and meyar 0.1.0 is not on npm yet: until it is, read this as the shape.
+name: Meyar (iOS)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  app-checks:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # CHANGE: the Xcode you build with. The log then says which Xcode ran, and so does Meyar's report.
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version
+          xcrun --version
+
+      # CHANGE: build your debug app for the Simulator the way you build it. Meyar tests a debug build, never a release
+      # build, and it needs no signing: the Simulator accepts an unsigned app. The build folder is never uploaded.
+      - name: Build the debug app
+        run: |
+          xcodebuild -project YourApp.xcodeproj -scheme YourApp -sdk iphonesimulator -configuration Debug \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+
+      # CHANGE: start your TEST backend and wait until it answers. The Simulator shares the runner's network, so the
+      # ios.backend.url in meyar.config.yaml is http://127.0.0.1:<port>. You are the one who confirms it is not production:
+      # Meyar does not look at the app's network traffic.
+      - name: Start the test backend
+        run: |
+          npm run start:test-backend &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:3000 > /dev/null && break; sleep 1; done
+
+      # The first call to simctl on a fresh runner image can take minutes. Making it here, before the Simulator is
+      # needed, keeps that wait out of the boot.
+      - name: Warm up the Simulator tool
+        run: xcrun simctl list > /dev/null
+
+      # One iPhone 17 is booted, and no other Simulator is. Meyar runs against the one booted Simulator and refuses
+      # when there are several, so the boot waits until the Simulator has finished starting (bootstatus -b).
+      - name: Boot the Simulator
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -m1 "iPhone 17 (" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+          echo "Booting $UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+
+      # CHANGE: the path of your built app. It is installed before Meyar starts, so Meyar finds it on the Simulator.
+      - name: Install the debug app
+        run: xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/YourApp.app
+
+      # Exit codes: 0 means nothing failed, 1 means a rule failed and fails the job, and 2 means Meyar could not start
+      # (a missing file, a journey you have not approved, no booted Simulator). A check that could not be measured in the
+      # time cap is reported as could_not_test and does not fail the job by itself.
+      - name: Run Meyar
+        run: npx meyar run --platform ios --report-dir meyar-ios-report
+
+      # report.html opens offline, in Arabic or English, with a prompt for your coding agent for each finding.
+      # report.junit.xml is there for any JUnit reader. The screenshots are the evidence for each result.
+      # Only the report folder is kept: the built app, the test products and the build folder never leave the job.
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: meyar-ios-report
+          path: meyar-ios-report

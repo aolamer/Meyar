@@ -1,0 +1,186 @@
+{
+  "elements": [
+    {
+      "value": null,
+      "children": [
+        1
+      ],
+      "parent": null,
+      "frame": {
+        "x": 0,
+        "width": 402,
+        "y": 0,
+        "height": 874
+      },
+      "order": 0,
+      "identifier": "",
+      "placeholder": null,
+      "label": "Demo Store",
+      "depth": 0,
+      "type": "application",
+      "focused": false,
+      "secure": false,
+      "selected": false,
+      "enabled": true
+    },
+    {
+      "type": "window",
+      "selected": false,
+      "secure": false,
+      "identifier": "",
+      "order": 1,
+      "depth": 1,
+      "enabled": true,
+      "children": [
+        2
+      ],
+      "parent": 0,
+      "value": null,
+      "focused": false,
+      "placeholder": null,
+      "label": "",
+      "frame": {
+        "y": 0,
+        "x": 0,
+        "height": 874,
+        "width": 402
+      }
+    },
+    {
+      "order": 2,
+      "depth": 2,
+      "parent": 1,
+      "type": "other",
+      "identifier": "",
+      "value": null,
+      "children": [
+        3
+      ],
+      "focused": false,
+      "selected": false,
+      "label": "",
+      "secure": false,
+      "frame": {
+        "x": 0,
+        "height": 874,
+        "y": 0,
+        "width": 402
+      },
+      "placeholder": null,
+      "enabled": true
+    },
+    {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "height": 874,
+        "width": 402
+      },
+      "value": null,
+      "placeholder": null,
+      "secure": false,
+      "enabled": true,
+      "order": 3,
+      "children": [
+        4
+      ],
+      "parent": 2,
+      "identifier": "",
+      "selected": false,
+      "label": "",
+      "focused": false,
+      "type": "other",
+      "depth": 3
+    },
+    {
+      "depth": 4,
+      "selected": false,
+      "secure": false,
+      "identifier": "",
+      "focused": false,
+      "order": 4,
+      "type": "other",
+      "children": [
+        5
+      ],
+      "value": null,
+      "label": "",
+      "parent": 3,
+      "enabled": true,
+      "placeholder": null,
+      "frame": {
+        "y": 0,
+        "width": 402,
+        "x": 0,
+        "height": 874
+      }
+    },
+    {
+      "selected": false,
+      "parent": 4,
+      "depth": 5,
+      "children": [
+        6,
+        7
+      ],
+      "identifier": "update_prompt",
+      "order": 5,
+      "label": "",
+      "value": null,
+      "frame": {
+        "y": 422.6666564941406,
+        "x": 103.33333587646484,
+        "width": 195.33331298828125,
+        "height": 56.66668701171875
+      },
+      "enabled": true,
+      "secure": false,
+      "type": "other",
+      "focused": false,
+      "placeholder": null
+    },
+    {
+      "secure": false,
+      "frame": {
+        "y": 422.6666666666667,
+        "width": 195.3333333333333,
+        "height": 20.333333333333314,
+        "x": 103.33333333333334
+      },
+      "enabled": true,
+      "label": "يجب تحديث التطبيق للمتابعة",
+      "identifier": "",
+      "type": "staticText",
+      "focused": false,
+      "children": [],
+      "value": null,
+      "selected": false,
+      "depth": 6,
+      "parent": 5,
+      "order": 6,
+      "placeholder": null
+    },
+    {
+      "value": null,
+      "frame": {
+        "height": 20.333333333333314,
+        "y": 459,
+        "width": 47,
+        "x": 177.66666666666666
+      },
+      "depth": 6,
+      "order": 7,
+      "type": "button",
+      "identifier": "btn_update",
+      "secure": false,
+      "parent": 5,
+      "label": "تحديث",
+      "placeholder": null,
+      "enabled": true,
+      "selected": false,
+      "focused": false,
+      "children": []
+    }
+  ],
+  "truncated": false
+}

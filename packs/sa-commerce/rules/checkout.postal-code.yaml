@@ -1,0 +1,14 @@
+id: checkout.postal-code
+title:
+  ar: حقل الرمز البريدي يقبل رمزًا من خمسة أرقام بصيغة العنوان الوطني
+  en: The postal code field accepts a five-digit code in the national address format
+# The project's own national address is typed in; the field must not refuse it while typing.
+needs:
+  - checkout.postal_code
+measure: checkout.postal_code
+expect:
+  equals: 0
+severity: blocker
+applies_to:
+  countries: [SA]
+  platforms: [web, android, ios]

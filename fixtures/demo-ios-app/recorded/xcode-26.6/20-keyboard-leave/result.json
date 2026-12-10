@@ -1,0 +1,14 @@
+{
+  "id": "F20",
+  "name": "keyboard-leave",
+  "ok": true,
+  "ms": 68261,
+  "folder": "20-keyboard-leave",
+  "details": {
+    "typedMs": 7437,
+    "worked": [
+      "return-key"
+    ],
+    "recovered": true
+  }
+}

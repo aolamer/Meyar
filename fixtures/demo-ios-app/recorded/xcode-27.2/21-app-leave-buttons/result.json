@@ -1,0 +1,17 @@
+{
+  "id": "F21",
+  "name": "app-leave-buttons",
+  "ok": true,
+  "ms": 195468,
+  "folder": "21-app-leave-buttons",
+  "details": {
+    "buttons": [
+      "spike_share",
+      "spike_tel",
+      "spike_mail",
+      "spike_appstore",
+      "spike_safari",
+      "spike_settings"
+    ]
+  }
+}

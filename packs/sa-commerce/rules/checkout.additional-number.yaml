@@ -1,0 +1,14 @@
+id: checkout.additional-number
+title:
+  ar: حقل الرقم الإضافي يقبل رقمًا من أربعة أرقام بصيغة العنوان الوطني
+  en: The additional number field accepts a four-digit number in the national address format
+# The project's own national address is typed in; the field must not refuse it while typing.
+needs:
+  - checkout.additional_number
+measure: checkout.additional_number
+expect:
+  equals: 0
+severity: blocker
+applies_to:
+  countries: [SA]
+  platforms: [web, android, ios]

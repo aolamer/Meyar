@@ -1,0 +1,16 @@
+<hierarchy rotation="0"><node text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="dev.meyar.demo.store" bounds="[0,0][1080,2400]">
+<node text="رقم الجوال" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,200][1020,260]" />
+<node text="" resource-id="field_mobile" class="android.widget.EditText" focused="false" package="dev.meyar.demo.store" clickable="true" bounds="[60,280][1020,380]" />
+<node text="رقم المبنى" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,420][1020,480]" />
+<node text="" resource-id="field_building_number" class="android.widget.EditText" focused="false" package="dev.meyar.demo.store" clickable="true" bounds="[60,500][1020,600]" />
+<node text="الشارع" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,640][1020,700]" />
+<node text="" resource-id="field_street" class="android.widget.EditText" focused="false" package="dev.meyar.demo.store" clickable="true" bounds="[60,720][1020,820]" />
+<node text="الحي" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,860][1020,920]" />
+<node text="" resource-id="field_district" class="android.widget.EditText" focused="false" package="dev.meyar.demo.store" clickable="true" bounds="[60,940][1020,1040]" />
+<node text="المدينة" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,1080][1020,1140]" />
+<node text="" resource-id="field_city" class="android.widget.EditText" focused="false" package="dev.meyar.demo.store" clickable="true" bounds="[60,1160][1020,1260]" />
+<node text="الرمز البريدي" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,1300][1020,1360]" />
+<node text="" resource-id="field_postal_code" class="android.widget.EditText" focused="false" package="dev.meyar.demo.store" clickable="true" bounds="[60,1380][1020,1480]" />
+<node text="الرقم الإضافي" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,1520][1020,1580]" />
+<node text="" resource-id="field_additional_number" class="android.widget.EditText" focused="false" package="dev.meyar.demo.store" clickable="true" bounds="[60,1600][1020,1700]" />
+</node></hierarchy>

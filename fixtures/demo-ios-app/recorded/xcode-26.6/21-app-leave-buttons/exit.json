@@ -1,0 +1,439 @@
+{
+  "code": null,
+  "signal": null,
+  "ms": 129161,
+  "steps": [
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 181
+    },
+    {
+      "command": "POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {\"identifier\":\"spike_share\"}",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1352
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 849
+    },
+    {
+      "command": "POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {\"bundles\":[\"com.apple.springboard\",\"com.apple.mobilesafari\",\"com.apple.Preferences\",\"com.apple.AppStore\"]}",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 312
+    },
+    {
+      "command": "xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png spike_share.png",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 3350
+    },
+    {
+      "command": "GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 649
+    },
+    {
+      "command": "xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 435
+    },
+    {
+      "command": "xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1817
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 402
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 153
+    },
+    {
+      "command": "POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {\"identifier\":\"spike_tel\"}",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 477
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 133
+    },
+    {
+      "command": "POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {\"bundles\":[\"com.apple.springboard\",\"com.apple.mobilesafari\",\"com.apple.Preferences\",\"com.apple.AppStore\"]}",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 148
+    },
+    {
+      "command": "xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png spike_tel.png",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 4059
+    },
+    {
+      "command": "GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 281
+    },
+    {
+      "command": "xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1060
+    },
+    {
+      "command": "xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 3982
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1789
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 369
+    },
+    {
+      "command": "POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {\"identifier\":\"spike_mail\"}",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 475
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 274
+    },
+    {
+      "command": "POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {\"bundles\":[\"com.apple.springboard\",\"com.apple.mobilesafari\",\"com.apple.Preferences\",\"com.apple.AppStore\"]}",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 306
+    },
+    {
+      "command": "xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png spike_mail.png",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1628
+    },
+    {
+      "command": "GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 231
+    },
+    {
+      "command": "xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 633
+    },
+    {
+      "command": "xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1785
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 519
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 181
+    },
+    {
+      "command": "POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {\"identifier\":\"spike_appstore\"}",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 467
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 120
+    },
+    {
+      "command": "POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {\"bundles\":[\"com.apple.springboard\",\"com.apple.mobilesafari\",\"com.apple.Preferences\",\"com.apple.AppStore\"]}",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 184
+    },
+    {
+      "command": "xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png spike_appstore.png",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1468
+    },
+    {
+      "command": "GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 193
+    },
+    {
+      "command": "xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 663
+    },
+    {
+      "command": "xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1736
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1961
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 144
+    },
+    {
+      "command": "POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {\"identifier\":\"spike_safari\"}",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1349
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": true,
+      "ms": 5020
+    },
+    {
+      "command": "POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {\"bundles\":[\"com.apple.springboard\",\"com.apple.mobilesafari\",\"com.apple.Preferences\",\"com.apple.AppStore\"]}",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": true,
+      "ms": 30009
+    },
+    {
+      "command": "xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png spike_safari.png",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1493
+    },
+    {
+      "command": "GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": true,
+      "ms": 5004
+    },
+    {
+      "command": "xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 915
+    },
+    {
+      "command": "xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 2563
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 666
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 350
+    },
+    {
+      "command": "POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {\"identifier\":\"spike_settings\"}",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1603
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 951
+    },
+    {
+      "command": "POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {\"bundles\":[\"com.apple.springboard\",\"com.apple.mobilesafari\",\"com.apple.Preferences\",\"com.apple.AppStore\"]}",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": true,
+      "ms": 30025
+    },
+    {
+      "command": "xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png spike_settings.png",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 2604
+    },
+    {
+      "command": "GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": true,
+      "ms": 5004
+    },
+    {
+      "command": "xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 743
+    },
+    {
+      "command": "xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1093
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": true,
+      "ms": 5003
+    }
+  ]
+}

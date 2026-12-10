@@ -1,0 +1,12 @@
+# A rule pack of your own: the checks a store sets for itself. Copy this folder, change the id and the
+# numbers, add rules. Nothing here changes the engine.
+#
+#   npx meyar pack check examples/starter-pack      read every file, no store needed
+#   npx meyar run <address> --pack examples/starter-pack
+id: starter-pack
+version: 0.1.0
+countries: [SA]
+currency: SAR
+# Numbers a rule's `expect` may use by name, so the number is written once.
+constants:
+  max_shipping: 50

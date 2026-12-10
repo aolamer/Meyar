@@ -1,0 +1,19 @@
+{
+  "fact": "01-dump",
+  "ok": true,
+  "files": [
+    "01-dump/dump-tty.txt",
+    "01-dump/dump-tty-compressed.txt",
+    "01-dump/file-ls-before.txt",
+    "01-dump/file-dump-stdout.txt",
+    "01-dump/file-dump.xml",
+    "01-dump/file-rm.txt",
+    "01-dump/file-ls-after-rm.txt"
+  ],
+  "notes": [
+    "tty route trailing line: <?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=\"0\"><node index=\"0\" text=\"\" resource-id=\"\" class=\"android.widget.FrameLayout\" package=\"com.google.android.apps.nexuslauncher\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[0,0][1080,2400]\" drawing-order=\"0\" hint=\"\" /></hierarchy>UI hierchary dumped to: /dev/tty",
+    "compressed tty trailing line: Killed",
+    "file route trailing line: UI hierchary dumped to: /sdcard/mdump.xml",
+    "file left on the device after rm: false"
+  ]
+}

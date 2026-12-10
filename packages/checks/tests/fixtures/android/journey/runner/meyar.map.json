@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "android": {
+    "elements": {
+      "checkout.mobile": {
+        "screen": "checkout",
+        "find": {
+          "id": "field_mobile"
+        },
+        "error": {
+          "id": "field_mobile_error"
+        }
+      },
+      "checkout.building_number": {
+        "screen": "checkout",
+        "find": {
+          "id": "field_building_number"
+        },
+        "error": {
+          "id": "field_building_number_error"
+        }
+      },
+      "checkout.street": {
+        "screen": "checkout",
+        "find": {
+          "id": "field_street"
+        }
+      },
+      "checkout.district": {
+        "screen": "checkout",
+        "find": {
+          "id": "field_district"
+        }
+      },
+      "checkout.city": {
+        "screen": "checkout",
+        "find": {
+          "id": "field_city"
+        }
+      },
+      "checkout.postal_code": {
+        "screen": "checkout",
+        "find": {
+          "id": "field_postal_code"
+        },
+        "error": {
+          "id": "field_postal_code_error"
+        }
+      },
+      "checkout.additional_number": {
+        "screen": "checkout",
+        "find": {
+          "id": "field_additional_number"
+        },
+        "error": {
+          "id": "field_additional_number_error"
+        }
+      },
+      "checkout.vat": {
+        "screen": "checkout",
+        "find": {
+          "id": "summary_vat_value"
+        }
+      },
+      "checkout.total": {
+        "screen": "checkout",
+        "find": {
+          "id": "summary_total_value"
+        }
+      },
+      "product.add_to_cart": {
+        "screen": "product",
+        "find": {
+          "id": "add_to_cart"
+        }
+      }
+    }
+  }
+}

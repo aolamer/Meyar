@@ -1,0 +1,3 @@
+GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_fetch"}
+GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>

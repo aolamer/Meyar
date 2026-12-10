@@ -1,0 +1,31 @@
+{
+  "code": 0,
+  "signal": null,
+  "ms": 5231,
+  "steps": [
+    {
+      "command": "xcrun simctl listapps C231B9E7-0AAD-424B-AE62-E5FDB90E8C57",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 804
+    },
+    {
+      "command": "xcrun simctl uninstall C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.helper.xctrunner",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 3064
+    },
+    {
+      "command": "xcrun simctl listapps C231B9E7-0AAD-424B-AE62-E5FDB90E8C57",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1363
+    }
+  ]
+}

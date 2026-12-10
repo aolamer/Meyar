@@ -1,0 +1,16 @@
+id: arabic.direction
+title:
+  ar: صفحة المتجر العربية تُعرض من اليمين إلى اليسار
+  en: The Arabic page reads right to left
+needs:
+  - layout.page
+measure:
+  element: layout.page
+  as: direction
+expect:
+  equals: 1
+severity: blocker
+applies_to:
+  countries: [SA]
+  languages: [ar]
+  platforms: [web, android, ios]

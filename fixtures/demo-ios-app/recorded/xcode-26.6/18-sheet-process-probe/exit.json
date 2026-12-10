@@ -1,0 +1,127 @@
+{
+  "code": null,
+  "signal": null,
+  "ms": 92445,
+  "steps": [
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": true,
+      "ms": 5047
+    },
+    {
+      "command": "xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 2444
+    },
+    {
+      "command": "POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {\"bundles\":[\"com.apple.PassbookUIService\",\"com.apple.springboard\",\"com.apple.mobilesafari\",\"com.apple.Preferences\",\"com.apple.AppStore\",\"com.apple.SafariViewService\"]}",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": true,
+      "ms": 30065
+    },
+    {
+      "command": "POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {\"identifier\":\"spike_apple_pay\"}",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": true,
+      "ms": 5003
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": true,
+      "ms": 5024
+    },
+    {
+      "command": "POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {\"bundles\":[\"com.apple.PassbookUIService\",\"com.apple.springboard\",\"com.apple.mobilesafari\",\"com.apple.Preferences\",\"com.apple.AppStore\",\"com.apple.SafariViewService\"]}",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 26274
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 11
+    },
+    {
+      "command": "POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {\"bundles\":[\"com.apple.PassbookUIService\",\"com.apple.springboard\",\"com.apple.mobilesafari\",\"com.apple.Preferences\",\"com.apple.AppStore\",\"com.apple.SafariViewService\"]}",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 5
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 27
+    },
+    {
+      "command": "POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {\"bundles\":[\"com.apple.PassbookUIService\",\"com.apple.springboard\",\"com.apple.mobilesafari\",\"com.apple.Preferences\",\"com.apple.AppStore\",\"com.apple.SafariViewService\"]}",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 64
+    },
+    {
+      "command": "xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png sheet.png",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 10680
+    },
+    {
+      "command": "GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 6
+    },
+    {
+      "command": "xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 2223
+    },
+    {
+      "command": "xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 5007
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 565
+    }
+  ]
+}

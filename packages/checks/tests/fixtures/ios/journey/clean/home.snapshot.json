@@ -1,0 +1,49 @@
+{
+  "truncated": false,
+  "elements": [
+    {
+      "order": 0,
+      "depth": 0,
+      "parent": null,
+      "children": [1],
+      "type": "application",
+      "identifier": "",
+      "label": "Meyar Demo",
+      "value": null,
+      "placeholder": null,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844
+      },
+      "enabled": true,
+      "selected": false,
+      "focused": false,
+      "hittable": false,
+      "secure": false
+    },
+    {
+      "order": 1,
+      "depth": 1,
+      "parent": 0,
+      "children": [],
+      "type": "staticText",
+      "identifier": "",
+      "label": "متجر ميار التجريبي",
+      "value": null,
+      "placeholder": null,
+      "frame": {
+        "x": 24,
+        "y": 120,
+        "width": 342,
+        "height": 40
+      },
+      "enabled": true,
+      "selected": false,
+      "focused": false,
+      "hittable": false,
+      "secure": false
+    }
+  ]
+}

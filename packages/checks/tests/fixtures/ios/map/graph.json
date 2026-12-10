@@ -1,0 +1,263 @@
+{
+  "start": "home",
+  "screens": {
+    "home": {
+      "snapshot": "home.snapshot.json",
+      "picture": null,
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 390,
+          "height": 844,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": ["en"]
+      },
+      "transitions": [
+        {
+          "on": "link",
+          "url": "meyardemo://home",
+          "to": "home"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://product/dates-sukkari",
+          "to": "product"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://blank",
+          "to": "blank"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://injected",
+          "to": "injected"
+        }
+      ]
+    },
+    "product": {
+      "snapshot": "product.snapshot.json",
+      "picture": null,
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 390,
+          "height": 844,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": ["en"]
+      },
+      "transitions": [
+        {
+          "on": "tap",
+          "x": 195,
+          "y": 622,
+          "to": "cart"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://home",
+          "to": "home"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://product/dates-sukkari",
+          "to": "product"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://blank",
+          "to": "blank"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://injected",
+          "to": "injected"
+        }
+      ]
+    },
+    "cart": {
+      "snapshot": "cart.snapshot.json",
+      "picture": null,
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 390,
+          "height": 844,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": ["en"]
+      },
+      "transitions": [
+        {
+          "on": "tap",
+          "x": 195,
+          "y": 782,
+          "to": "checkout"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://home",
+          "to": "home"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://product/dates-sukkari",
+          "to": "product"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://blank",
+          "to": "blank"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://injected",
+          "to": "injected"
+        }
+      ]
+    },
+    "checkout": {
+      "snapshot": "checkout.snapshot.json",
+      "picture": null,
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 390,
+          "height": 844,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": ["en"]
+      },
+      "transitions": [
+        {
+          "on": "link",
+          "url": "meyardemo://home",
+          "to": "home"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://product/dates-sukkari",
+          "to": "product"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://blank",
+          "to": "blank"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://injected",
+          "to": "injected"
+        }
+      ]
+    },
+    "blank": {
+      "snapshot": "blank.snapshot.json",
+      "picture": null,
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 390,
+          "height": 844,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": ["en"]
+      },
+      "transitions": [
+        {
+          "on": "link",
+          "url": "meyardemo://home",
+          "to": "home"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://product/dates-sukkari",
+          "to": "product"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://blank",
+          "to": "blank"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://injected",
+          "to": "injected"
+        }
+      ]
+    },
+    "injected": {
+      "snapshot": "injected.snapshot.json",
+      "picture": null,
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 390,
+          "height": 844,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": ["en"]
+      },
+      "transitions": [
+        {
+          "on": "link",
+          "url": "meyardemo://home",
+          "to": "home"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://product/dates-sukkari",
+          "to": "product"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://blank",
+          "to": "blank"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://injected",
+          "to": "injected"
+        }
+      ]
+    }
+  }
+}

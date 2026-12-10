@@ -1,0 +1,17 @@
+$ xcrun simctl appinfo C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+{
+    ApplicationType = User;
+    Bundle = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/C231B9E7-0AAD-424B-AE62-E5FDB90E8C57/data/Containers/Bundle/Application/39C0180B-7B70-4E5E-86F0-EA8CFD765851/DemoStore.app/";
+    BundleContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/C231B9E7-0AAD-424B-AE62-E5FDB90E8C57/data/Containers/Bundle/Application/39C0180B-7B70-4E5E-86F0-EA8CFD765851/";
+    CFBundleDisplayName = "Demo Store";
+    CFBundleExecutable = DemoStore;
+    CFBundleIdentifier = "dev.meyar.demo.store";
+    CFBundleName = DemoStore;
+    CFBundleVersion = 1;
+    DataContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/C231B9E7-0AAD-424B-AE62-E5FDB90E8C57/data/Containers/Data/Application/58BA01DD-D912-493F-B5D8-E59136915F06/";
+    GroupContainers =     {
+    };
+    Path = "/Users/runner/Library/Developer/CoreSimulator/Devices/C231B9E7-0AAD-424B-AE62-E5FDB90E8C57/data/Containers/Bundle/Application/39C0180B-7B70-4E5E-86F0-EA8CFD765851/DemoStore.app";
+    SBAppTags =     (
+    );
+}

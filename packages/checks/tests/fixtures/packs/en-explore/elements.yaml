@@ -1,0 +1,21 @@
+version: 1
+elements:
+  # Where a customer adds the product to the cart.
+  product.add_to_cart:
+    type: action
+    roles: [button, link]
+    label_any: [add to cart, add to bag]
+  # The controls that sort a category by price, as a link or a button.
+  catalogue.sort_price_asc:
+    type: action
+    roles: [link, button]
+  catalogue.sort_price_desc:
+    type: action
+    roles: [link, button]
+  # The prices of the products listed, in the order the page shows them.
+  catalogue.prices:
+    type: money
+    many: true
+  # The whole page, for the readings that are about layout.
+  layout.page:
+    type: layout

@@ -1,0 +1,33 @@
+# The profile of the demo iOS app, as meyar init would write it for a store with an app. The
+# test backend is the demo store's own JSON API, which counts orders and payments and never takes one.
+version: 1
+mode: builder
+countries: [SA]
+project:
+  business_type: store
+  customer_type: b2c
+languages: [ar]
+stage: pre_launch
+scope: all
+# The demo store is registered for VAT: its checkout shows a VAT line, so the rule that asks for one applies.
+flags: [vat_registered]
+ios:
+  app: dev.meyar.demo.store
+  # The Simulator shares the machine's network, so the backend is reached on the loopback address. Port 4100 is the demo store's.
+  backend:
+    url: http://127.0.0.1:4100
+    confirmed_not_production: 2026-12-07
+  signed_in: false
+  # The scheme the app registers; a map slot may open links on this scheme only.
+  url_schemes: [meyardemo]
+# Values for steps that type into the checkout form. They are made up for the local demo store, which
+# takes no order and sends nothing anywhere; in a real project they are your own test number and address.
+contact:
+  phone: "0512345678"
+  address:
+    building_number: "1234"
+    street: شارع الملك فهد
+    district: العليا
+    city: الرياض
+    postal_code: "12345"
+    additional_number: "5678"

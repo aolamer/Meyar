@@ -1,0 +1,28 @@
+version: 1
+scenarios:
+  - id: product-to-checkout
+    title: إضافة منتج إلى السلة والوصول إلى صفحة إتمام الشراء
+    from: product-to-checkout
+    platform: ios
+    steps:
+      - open: meyardemo://product/dates-sukkari
+        page: product
+      - add_to_cart: true
+        page: cart
+      - checkout
+    approved:
+      on: 2026-12-07
+      hash: sha256:610338b7f7c189b1c3eb3414cddf626c8f34fdfde5fd5a02419cd7618fabce85
+  - id: product-to-checkout-again
+    title: إضافة المنتج نفسه إلى السلة مرة ثانية والوصول إلى صفحة إتمام الشراء
+    from: product-to-checkout-again
+    platform: ios
+    steps:
+      - open: meyardemo://product/dates-sukkari
+        page: product
+      - add_to_cart: true
+        page: cart
+      - checkout
+    approved:
+      on: 2026-12-07
+      hash: sha256:cd02f09fba365d890b51801e38cafa63a87de1a22255caccc590ea26ac91ece2

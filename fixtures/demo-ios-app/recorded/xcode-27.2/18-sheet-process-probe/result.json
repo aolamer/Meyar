@@ -1,0 +1,13 @@
+{
+  "id": "F18",
+  "name": "sheet-process-probe",
+  "ok": false,
+  "ms": 43113,
+  "folder": "18-sheet-process-probe",
+  "error": "the press of spike_apple_pay was refused",
+  "details": {
+    "pressed": false,
+    "snapshotStatus": null,
+    "recovered": false
+  }
+}

@@ -1,0 +1,6 @@
+# The generated Xcode project and the build output are never committed (research 12).
+build/
+DemoStore.xcodeproj
+*.xcuserstate
+xcuserdata/
+Sources/DemoStore/Info.plist

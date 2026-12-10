@@ -1,0 +1,49 @@
+{
+  "series": [
+    {
+      "afterMs": 2000,
+      "state": null
+    },
+    {
+      "afterMs": 4000,
+      "state": null
+    },
+    {
+      "afterMs": 6000,
+      "state": null
+    },
+    {
+      "afterMs": 8000,
+      "state": null
+    },
+    {
+      "afterMs": 10000,
+      "state": null
+    },
+    {
+      "afterMs": 12000,
+      "state": null
+    },
+    {
+      "afterMs": 14000,
+      "state": null
+    },
+    {
+      "afterMs": 16000,
+      "state": null
+    },
+    {
+      "afterMs": 18000,
+      "state": null
+    },
+    {
+      "afterMs": 20000,
+      "state": null
+    }
+  ],
+  "board": {
+    "status": null,
+    "ms": 3,
+    "apps": null
+  }
+}

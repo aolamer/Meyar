@@ -1,0 +1,30 @@
+version: 1
+scenarios:
+  - id: web-one
+    title: On the web
+    steps:
+      - open: /
+        page: home
+  - id: app-one
+    title: In the Android app
+    platform: android
+    steps:
+      - open: /product/a
+        page: product
+      - add_to_cart: true
+        page: cart
+  - id: ios-one
+    title: In the iOS app
+    platform: ios
+    steps:
+      - open: meyardemo://product/dates-sukkari
+        page: product
+      - add_to_cart: true
+        page: cart
+      - checkout
+  - id: ios-two
+    title: In the iOS app, not yet approved
+    platform: ios
+    steps:
+      - open: meyardemo://product/ajwa
+        page: product

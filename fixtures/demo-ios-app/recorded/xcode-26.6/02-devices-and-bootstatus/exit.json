@@ -1,0 +1,23 @@
+{
+  "code": 0,
+  "signal": null,
+  "ms": 983,
+  "steps": [
+    {
+      "command": "xcrun simctl list devices -j",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 498
+    },
+    {
+      "command": "xcrun simctl bootstatus C231B9E7-0AAD-424B-AE62-E5FDB90E8C57",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 485
+    }
+  ]
+}

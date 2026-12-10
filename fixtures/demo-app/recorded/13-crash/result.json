@@ -1,0 +1,17 @@
+{
+  "fact": "13-crash",
+  "ok": true,
+  "files": [
+    "13-crash/crash-window-displays.txt",
+    "13-crash/crash-dump.txt",
+    "13-crash/pidof.txt",
+    "13-crash/logcat-crash-tail.txt",
+    "13-crash/after-back-window-displays.txt",
+    "13-crash/after-back-dump.txt"
+  ],
+  "notes": [
+    "crash focus: [\"mCurrentFocus=Window{cc5bd9 u0 com.android.settings/com.android.settings.homepage.SettingsHomepageActivity}\",\"mFocusedApp=ActivityRecord{172502842 u0 com.android.settings/.homepage.SettingsHomepageActivity t12}\"]",
+    "\"has stopped\" text on the screen: false",
+    "after BACK focus: [\"mCurrentFocus=Window{762b467 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}\",\"mFocusedApp=ActivityRecord{204333129 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t6}\"]"
+  ]
+}

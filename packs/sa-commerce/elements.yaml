@@ -1,0 +1,113 @@
+version: 1
+elements:
+  # Where a customer adds the product to the cart.
+  product.add_to_cart:
+    type: action
+    roles: [button, link]
+    label_any: [أضف إلى السلة, أضف للسلة, أضف الى السلة, add to cart, add to bag, add to basket]
+    # A wishlist button sits beside the cart button and is not it.
+    label_none: [المفضلة, wishlist]
+  # Where a customer leaves the cart for the checkout.
+  cart.checkout:
+    type: action
+    roles: [link, button]
+    label_any: [إتمام الشراء, اتمام الشراء, إتمام الطلب, اتمام الطلب, checkout, check out]
+  # The VAT amount the order summary shows.
+  checkout.vat:
+    type: money
+    label_any: [ضريبة, VAT, tax]
+    # A shipping tax line looks like the VAT line and is not it. Nor is the VAT registration number line.
+    label_none: [الشحن, shipping, delivery, الرقم الضريبي, tax number]
+  # The total the customer pays.
+  checkout.total:
+    type: money
+    label_any: [الإجمالي, المجموع, total, amount due]
+    label_none: [ضريبة, VAT, tax, subtotal, فرعي]
+  # The price lines of the order, one per product. All of them are read and added together.
+  checkout.items:
+    type: money
+    many: true
+    label_none:
+      [
+        الشحن,
+        shipping,
+        delivery,
+        ضريبة,
+        VAT,
+        tax,
+        الإجمالي,
+        المجموع,
+        total,
+        خصم,
+        discount,
+        رسوم,
+        fee,
+      ]
+  # What the customer pays for delivery.
+  checkout.shipping:
+    type: money
+    label_any: [الشحن, التوصيل, shipping, delivery]
+    label_none: [ضريبة, VAT, tax]
+  # Handling or service charges added to the order.
+  checkout.fees:
+    type: money
+    label_any: [رسوم, fee, handling, service charge]
+  # A coupon or discount taken off the order. It may be shown as a negative amount.
+  checkout.discount:
+    type: money
+    label_any: [خصم, تخفيض, كوبون, discount, coupon, savings]
+    label_none: [ضريبة, VAT, tax]
+  # A payment method the checkout page lists as accepted (a name in a list, nothing to choose).
+  payments.mada:
+    type: text
+    label_any: [مدى, mada]
+  # The whole page, for the readings that are about layout: direction, overflow and clipped text.
+  layout.page:
+    type: layout
+  # The store's search box. A step types the words the project gave and presses Enter.
+  search.input:
+    type: field
+    label_any: [بحث, search]
+  # The products a search found, counted on the results page. Nothing found is a count of zero.
+  search.results:
+    type: count
+  search.results_variant:
+    type: count
+  # The controls that sort a category by price, as a link or a button.
+  catalogue.sort_price_asc:
+    type: action
+    roles: [link, button]
+  catalogue.sort_price_desc:
+    type: action
+    roles: [link, button]
+  # The prices of the products listed, in the order the page shows them.
+  catalogue.prices:
+    type: money
+    many: true
+  # Checkout fields a step types the project's own contact details into, one element per field.
+  checkout.mobile:
+    type: field
+    label_any: [جوال, هاتف, موبايل, mobile, phone, tel]
+  checkout.building_number:
+    type: field
+    label_any: [المبنى, building]
+  checkout.street:
+    type: field
+    label_any: [الشارع, street]
+  checkout.district:
+    type: field
+    label_any: [الحي, district, neighborhood, neighbourhood]
+  checkout.city:
+    type: field
+    label_any: [المدينة, city]
+  checkout.postal_code:
+    type: field
+    label_any: [البريدي, postal, zip]
+  checkout.additional_number:
+    type: field
+    label_any: [الإضافي, additional]
+  # Read from the page the store's address serves, with no browser and no locator in the map. The
+  # words are matched in a link's own text; only a link with no words is matched by its address.
+  trust.returns:
+    type: link
+    label_any: [الاسترجاع, الإرجاع, الارجاع, الاستبدال, returns, return policy, refund, exchange]

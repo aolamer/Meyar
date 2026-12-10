@@ -1,0 +1,4 @@
+# The Gradle wrapper scripts must keep their line endings: cmd.exe needs CRLF, sh needs LF.
+*.bat text eol=crlf
+gradlew text eol=lf
+*.jar binary

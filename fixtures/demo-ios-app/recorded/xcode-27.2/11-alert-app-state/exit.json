@@ -1,0 +1,71 @@
+{
+  "code": 0,
+  "signal": null,
+  "ms": 5253,
+  "steps": [
+    {
+      "command": "GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 244
+    },
+    {
+      "command": "POST /tap on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {\"identifier\":\"spike_notification_permission\"}",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 576
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 337
+    },
+    {
+      "command": "xcrun simctl io 79C39062-C95E-4A7E-AACE-1D4AE134039F screenshot --type=png alert.png",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1802
+    },
+    {
+      "command": "GET /snapshot on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 418
+    },
+    {
+      "command": "xcrun simctl terminate 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 627
+    },
+    {
+      "command": "xcrun simctl launch 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1082
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 167
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+id: payments.mada
+title:
+  ar: يقبل المتجر الدفع بمدى
+  en: The store accepts mada
+# Reads the list of payment methods the checkout page shows. It never chooses one or pays.
+needs:
+  - payments.mada
+measure:
+  element: payments.mada
+  as: present
+expect:
+  at_least: 1
+severity: blocker
+severity_by_stage:
+  prototype: advice
+applies_to:
+  countries: [SA]
+  platforms: [web, android, ios]

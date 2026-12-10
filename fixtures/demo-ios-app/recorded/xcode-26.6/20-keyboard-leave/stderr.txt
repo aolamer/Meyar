@@ -1,0 +1,29 @@
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+timeout
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ POST /type on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_field","text":"123"}
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /key on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"key":"tab"}
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_fetch_result"}
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_neutral"}
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /type on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_field","text":"\n"}
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>

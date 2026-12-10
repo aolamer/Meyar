@@ -1,0 +1,19 @@
+xcrun simctl openurl 79C39062-C95E-4A7E-AACE-1D4AE134039F tel:+966500000000
+GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+xcrun simctl terminate 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+xcrun simctl launch 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+xcrun simctl openurl 79C39062-C95E-4A7E-AACE-1D4AE134039F mailto:test@example.com
+GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+xcrun simctl terminate 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+xcrun simctl launch 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+xcrun simctl openurl 79C39062-C95E-4A7E-AACE-1D4AE134039F itms-apps://itunes.apple.com/app/id0
+GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+xcrun simctl terminate 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+xcrun simctl launch 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+xcrun simctl openurl 79C39062-C95E-4A7E-AACE-1D4AE134039F https://example.com
+GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+xcrun simctl terminate 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+xcrun simctl launch 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+xcrun simctl terminate 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+xcrun simctl launch 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>

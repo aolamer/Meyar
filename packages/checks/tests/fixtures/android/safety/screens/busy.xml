@@ -1,0 +1,4 @@
+<hierarchy rotation="0"><node text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="dev.meyar.demo.store" bounds="[0,0][1080,2400]">
+<node text="الإجمالي" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,440][600,500]" />
+<node text="45.00" resource-id="summary_total_value" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,440][1000,500]" />
+</node></hierarchy>

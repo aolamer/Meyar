@@ -1,0 +1,31 @@
+{
+  "code": 0,
+  "signal": null,
+  "ms": 21654,
+  "steps": [
+    {
+      "command": "xcrun simctl ui 79C39062-C95E-4A7E-AACE-1D4AE134039F content_size",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 9613
+    },
+    {
+      "command": "xcrun simctl ui 79C39062-C95E-4A7E-AACE-1D4AE134039F appearance",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 10153
+    },
+    {
+      "command": "xcrun simctl spawn 79C39062-C95E-4A7E-AACE-1D4AE134039F defaults read NSGlobalDomain AppleLanguages",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1888
+    }
+  ]
+}

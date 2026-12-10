@@ -1,0 +1,484 @@
+name: ios
+
+# The iOS proof lives in its own workflow so that ci.yml and android.yml stay unchanged. It needs a Mac and a Simulator,
+# which the owner's own server cannot run, so the record mode pushes what the Simulator reports to a new branch that the
+# owner reads through the public API. Pushes and pull requests run only when iOS paths change.
+#
+# Modes (chosen by the first step of the job):
+#   build   selects Xcode, generates the projects and builds the helper and the demo app. Boots no Simulator.
+#   record  build, then boots the Simulator and saves what it reports, and pushes the recording to a new branch.
+#           Also chosen by pushing a tag ios-record-*.
+#   quick   build, then boots the Simulator, installs the demo app and runs every file in tests/e2e/ios once, with the demo
+#           backend started per case. Also chosen by pushing a tag ios-quick-*. This is what a push or a pull request on the
+#           watched paths runs (DEFAULT_MODE below); it takes about 75 minutes on the macOS runner, so a newer push on the
+#           same ref cancels the older run (concurrency below).
+#   full    quick, and the five-run cases of SC-001. Chosen by pushing a tag ios-full-*; the release gate reads it (FR-064).
+#   A tag ios-build-* forces a build.
+#
+# A Simulator that fails to boot is retried once, and the retry is reported as a warning. The marker that a proof has
+# started is written after the boot, and a failure after it is never retried.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "record: capture what the iOS Simulator reports. build: compile only. quick: the proof once. full: the proof with the five-run cases."
+        type: choice
+        options:
+          - record
+          - build
+          - quick
+          - full
+        default: build
+  pull_request:
+    paths:
+      - "helper-ios/**"
+      - "fixtures/demo-ios-app/**"
+      - "fixtures/demo-store/**"
+      - "fixtures/ai/**"
+      - "packages/checks/src/**"
+      - "tests/e2e/ios/**"
+      - ".github/workflows/ios.yml"
+  push:
+    branches:
+      - main
+      - "0*-*"
+    paths:
+      - "helper-ios/**"
+      - "fixtures/demo-ios-app/**"
+      - "fixtures/demo-store/**"
+      - "fixtures/ai/**"
+      - "packages/checks/src/**"
+      - "tests/e2e/ios/**"
+      - ".github/workflows/ios.yml"
+    # Pushing a tag with one of these prefixes starts the workflow for when workflow_dispatch cannot be used (the file must
+    # be on the default branch). The paths filter is not applied to tags:
+    # `git tag ios-record-1 && git push origin ios-record-1`.
+    tags:
+      - "ios-record-*"
+      - "ios-quick-*"
+      - "ios-full-*"
+      - "ios-build-*"
+
+# Read-only by default. The job itself needs write access, because a step pushes a ci/ios-* branch; GitHub cannot scope
+# that to one step.
+permissions:
+  contents: read
+
+# One run per ref: a newer push cancels the older Simulator run instead of queueing behind it.
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: iOS build and record (${{ matrix.leg }})
+    # Leg A blocks. Leg B (Xcode 27) is advisory until its quick proof has been green five times in a row.
+    # Required check (the owner's decision 5, ledger.md): leg A, "iOS build and record (a)", is a required check for pull
+    # requests that touch an iOS path from the day the first green `quick` run is in the ledger; leg B, "(b)", becomes
+    # one after five green `quick` runs in a row, and `optional: false` in the matrix below changes with it. A release that
+    # contains iOS support is made from a commit with a green `ios-full-*` run on the leg the release claims (FR-064).
+    continue-on-error: ${{ matrix.optional }}
+    runs-on: ${{ matrix.runner }}
+    # The minutes of the job and the seconds the proof itself may take come from the leg (the matrix below), for the quick proof
+    # and for the full one (a tag ios-full-* or the input full). The quick proof was given 60 first; on a GitHub runner the
+    # proof alone is about three times the Mac mini's (a step that opens a link took 5 to 12 s there against 2.5 s), and the
+    # Simulator's boot is 4 minutes, so it did not fit (run 47918068772, see the ledger). Quick took 73 minutes on leg A and
+    # more than 100 on leg B (run 47943975928: the cap of 100 cut it in the last file), so leg B has more room.
+    timeout-minutes: ${{ (inputs.mode == 'full' || (github.ref_type == 'tag' && startsWith(github.ref_name, 'ios-full-'))) && matrix.full_minutes || matrix.quick_minutes }}
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - leg: a
+            runner: macos-26
+            xcode: "26.6"
+            optional: false
+            # Pushed branches carry the run id only, so leg B adds its suffix to keep the two legs' branches apart.
+            branch_suffix: ""
+            # The job's minutes, and the proof's seconds, which end 10 minutes or more before the job does (the setup takes 15).
+            quick_minutes: 120
+            quick_cap: 6000
+            # ios-full-1 took 9457 s on this leg and ios-full-2 7408 s: the runner's speed varies by a quarter, and the looks for
+            # an element that is not there (the map stale cases) add some minutes, so the cap is 190 minutes.
+            full_minutes: 220
+            full_cap: 11400
+          - leg: b
+            runner: xcode-27
+            xcode: "27.2"
+            optional: true
+            branch_suffix: "-xcode-27"
+            quick_minutes: 160
+            quick_cap: 8400
+            full_minutes: 240
+            full_cap: 12600
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: package.json
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      # The mode is read from the input, or from the tag prefix; a push or a pull request builds.
+      - name: Choose the mode
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.mode }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            mode="$INPUT_MODE"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            case "$REF_NAME" in
+              ios-record-*) mode=record ;;
+              ios-quick-*) mode=quick ;;
+              ios-full-*) mode=full ;;
+              ios-build-*) mode=build ;;
+              *) echo "::error::No mode for the tag ${REF_NAME}."; exit 1 ;;
+            esac
+          else
+            # A push or a pull request on the watched paths: the proof once.
+            DEFAULT_MODE=quick
+            mode="$DEFAULT_MODE"
+          fi
+          case "$mode" in
+            build|record|quick|full) ;;
+            *) echo "::error::The mode ${mode} is not one of build, record, quick and full."; exit 1 ;;
+          esac
+          echo "mode=${mode}" >> "$GITHUB_OUTPUT"
+          echo "Mode: ${mode}"
+
+      - name: Select Xcode
+        env:
+          XCODE_VERSION: ${{ matrix.xcode }}
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          xcodebuild -version
+          xcrun --version
+
+      - name: Install XcodeGen
+        run: |
+          brew install xcodegen
+          xcodegen --version
+
+      # The first call to simctl can take minutes on a fresh runner image. `timeout` is not on macOS by default, so the
+      # coreutils one (gtimeout) is used when needed. Later steps read TIMEOUT_BIN from the environment.
+      - name: Warm up the Simulator tool
+        run: |
+          if command -v timeout > /dev/null; then
+            TIMEOUT_BIN=timeout
+          else
+            brew install coreutils > /dev/null
+            TIMEOUT_BIN=gtimeout
+          fi
+          echo "TIMEOUT_BIN=${TIMEOUT_BIN}" >> "$GITHUB_ENV"
+          "$TIMEOUT_BIN" 300 xcrun simctl list > /dev/null
+
+      - name: Generate the projects
+        run: |
+          (cd helper-ios && xcodegen generate)
+          (cd fixtures/demo-ios-app && xcodegen generate)
+
+      # A committed helper project must equal a fresh generation. When it does not, the fresh one goes to a new branch
+      # first, so the owner can take it, and then the job fails. When none is committed yet, the fresh one goes to a branch
+      # and the job goes on.
+      - name: Check the committed helper project
+        env:
+          RUN_ID: ${{ github.run_id }}
+          BRANCH_SUFFIX: ${{ matrix.branch_suffix }}
+        run: |
+          project="helper-ios/MeyarHelper.xcodeproj"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BRANCH="ci/ios-generated-${RUN_ID}${BRANCH_SUFFIX}"
+          if [ -z "$(git ls-files -- "$project")" ]; then
+            # Nothing is committed yet (plan decision 7: developers need Xcode only, so the project is committed):
+            # the fresh one goes to a branch for the owner to take, and the job goes on.
+            git switch -c "$BRANCH"
+            git add -f -- "$project"
+            git commit -m "ci: generated helper project (run ${RUN_ID})"
+            git push origin "HEAD:refs/heads/${BRANCH}"
+            # Switching back removes the files the new commit added, so the project is generated again for the build.
+            git switch -
+            (cd helper-ios && xcodegen generate)
+            echo "::notice::${project} is not committed; the generated one is on branch ${BRANCH}."
+            exit 0
+          fi
+          if git diff --exit-code -- "$project"; then
+            exit 0
+          fi
+          git switch -c "$BRANCH"
+          git add -f -- "$project"
+          git commit -m "ci: freshly generated helper project (run ${RUN_ID})"
+          git push origin "HEAD:refs/heads/${BRANCH}"
+          echo "::error::The committed helper project differs from a fresh XcodeGen generation. The generated project is on branch ${BRANCH}."
+          exit 1
+
+      - name: Build the helper
+        id: helper-build
+        run: |
+          set -o pipefail
+          mkdir -p ci-logs
+          xcodebuild build-for-testing \
+            -project helper-ios/MeyarHelper.xcodeproj \
+            -scheme MeyarHelper \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath helper-ios/build \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee ci-logs/helper-build.log
+
+      - name: Build the demo app
+        id: demo-build
+        run: |
+          set -o pipefail
+          mkdir -p ci-logs
+          xcodebuild build \
+            -project fixtures/demo-ios-app/DemoStore.xcodeproj \
+            -scheme DemoStore \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -derivedDataPath fixtures/demo-ios-app/build \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee ci-logs/demo-build.log
+
+      # Only the logs of a failed build are pushed, as a new public branch: the Actions log needs a sign-in to read. Each
+      # log keeps its last 4000 lines. Nothing else leaves the job on a failed build.
+      - name: Publish the build logs of a failed build
+        if: ${{ always() && (steps.helper-build.outcome == 'failure' || steps.demo-build.outcome == 'failure') }}
+        env:
+          RUN_ID: ${{ github.run_id }}
+          BRANCH_SUFFIX: ${{ matrix.branch_suffix }}
+        run: |
+          set +e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BRANCH="ci/ios-build-log-${RUN_ID}${BRANCH_SUFFIX}"
+          mkdir -p build-log
+          for file in ci-logs/*.log; do
+            [ -f "$file" ] && tail -n 4000 "$file" > "build-log/$(basename "$file")"
+          done
+          git checkout --orphan "$BRANCH" || echo "::error::git checkout --orphan failed ($?)"
+          git rm -r -q -f --cached --ignore-unmatch . || echo "::error::git rm failed ($?)"
+          git add -f build-log || echo "::error::git add failed ($?)"
+          git commit -m "ci: build logs of a failed iOS build (run ${RUN_ID})" || echo "::error::git commit failed ($?)"
+          git push origin "HEAD:refs/heads/${BRANCH}" || echo "::error::git push failed ($?)"
+          echo "::notice::Build logs pushed to branch ${BRANCH}"
+
+      # Every mode but build, from here to the end of the proof steps.
+      - name: Choose the Simulator device
+        id: device
+        if: ${{ steps.mode.outputs.mode != 'build' }}
+        run: |
+          set -o pipefail
+          mkdir -p ci-logs
+          xcrun simctl list devices available -j > ci-logs/simctl-devices.json
+          python3 - ci-logs/simctl-devices.json <<'PY' | tee -a "$GITHUB_OUTPUT"
+          import json, sys
+          with open(sys.argv[1]) as f:
+              data = json.load(f)
+          best = None
+          for runtime, devices in data.get("devices", {}).items():
+              if "iOS-" not in runtime:
+                  continue
+              version = tuple(int(p) for p in runtime.rsplit("iOS-", 1)[1].split("-") if p.isdigit())
+              for device in devices:
+                  if device.get("name") == "iPhone 17" and device.get("isAvailable", False):
+                      if best is None or version > best[0]:
+                          best = (version, runtime, device["udid"])
+          if best is None:
+              sys.exit("No available iPhone 17 on any iOS runtime.")
+          version, runtime, udid = best
+          print("udid=" + udid)
+          print("runtime=" + runtime)
+          print("version=" + ".".join(str(p) for p in version))
+          PY
+
+      # A Simulator that does not finish booting is retried once, and the retry is reported as a warning.
+      - name: Boot the Simulator
+        id: boot
+        if: ${{ steps.mode.outputs.mode != 'build' }}
+        env:
+          UDID: ${{ steps.device.outputs.udid }}
+        run: |
+          attempt() {
+            xcrun simctl boot "$UDID" 2> /dev/null || true
+            "$TIMEOUT_BIN" 420 xcrun simctl bootstatus "$UDID" -b
+          }
+          if attempt; then
+            exit 0
+          fi
+          echo "::warning::The Simulator did not finish booting on the first try. Trying once more."
+          xcrun simctl shutdown "$UDID" 2> /dev/null || true
+          attempt
+
+      # Written only after the boot. A failure after this marker is a real failure and is never retried.
+      - name: Mark the proof as started
+        if: ${{ steps.mode.outputs.mode != 'build' }}
+        run: |
+          mkdir -p reports/ios
+          date -u +%Y-%m-%dT%H:%M:%SZ > reports/ios/proof-started
+
+      # Record mode saves the screens of the store and of every trap, through Meyar's own sink and the real helper
+      # (tests/e2e/ios/record-screens.test.ts), for the fake Simulator of the routine suite. It runs first: the spike
+      # recorder below has hung a helper before, and its step runs after this one even when this one failed.
+      - name: Install the demo app and record the screens of the store
+        id: screens
+        if: ${{ steps.mode.outputs.mode == 'record' }}
+        env:
+          UDID: ${{ steps.device.outputs.udid }}
+        run: |
+          set -o pipefail
+          mkdir -p ci-logs
+          APP="fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app"
+          xcrun simctl install "$UDID" "$APP"
+          MEYAR_IOS=1 MEYAR_IOS_UDID="$UDID" MEYAR_RECORD_SCREENS="fixtures/demo-ios-app/recorded/screens" \
+            npx vitest run tests/e2e/ios/record-screens.test.ts 2>&1 | tee ci-logs/record-screens.log
+
+      - name: Install the demo app and record what the Simulator reports
+        if: ${{ !cancelled() && steps.mode.outputs.mode == 'record' }}
+        env:
+          UDID: ${{ steps.device.outputs.udid }}
+        run: |
+          set -o pipefail
+          mkdir -p ci-logs
+          APP="fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app"
+          XCTESTRUN=$(find helper-ios/build/Build/Products -maxdepth 1 -name '*.xctestrun' | head -n 1)
+          if [ -z "$XCTESTRUN" ]; then
+            echo "::error::No .xctestrun file was built for the helper."
+            exit 1
+          fi
+          xcrun simctl install "$UDID" "$APP"
+          PORT=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')
+          node fixtures/demo-ios-app/scripts/record.mjs \
+            --udid "$UDID" \
+            --app "$APP" \
+            --helper-xctestrun "$XCTESTRUN" \
+            --port "$PORT" 2>&1 | tee ci-logs/record.log
+
+      # The dashboard case draws the dashboard of an iOS run in a headless browser (tests/e2e/ios/dashboard.test.ts).
+      - name: Install the browser of the dashboard case
+        if: ${{ steps.mode.outputs.mode == 'quick' || steps.mode.outputs.mode == 'full' }}
+        run: npx playwright install chromium
+
+      # Quick and full: the demo app is installed here, in the job, never by Meyar. Each case of tests/e2e/ios starts the demo
+      # backend itself, runs Meyar, and reads GET /api/stats afterwards: a case fails unless it is
+      # { "orders": 0, "paymentAttempts": 0 }. A failure after the marker is never retried.
+      - name: Install the demo app and run the proof
+        id: proof
+        if: ${{ steps.mode.outputs.mode == 'quick' || steps.mode.outputs.mode == 'full' }}
+        env:
+          UDID: ${{ steps.device.outputs.udid }}
+          PROOF_MODE: ${{ steps.mode.outputs.mode }}
+          QUICK_CAP: ${{ matrix.quick_cap }}
+          FULL_CAP: ${{ matrix.full_cap }}
+        run: |
+          set -o pipefail
+          mkdir -p ci-logs reports/ios
+          APP="fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app"
+          xcrun simctl install "$UDID" "$APP"
+          # The proof is stopped 10 minutes before the job's own limit, so the step that publishes its log still has time.
+          CAP="$QUICK_CAP"
+          [ "$PROOF_MODE" = "full" ] && CAP="$FULL_CAP"
+          # MEYAR_DEBUG=1 prints, on the error output, why a step failed (never a report's content): the log is the proof's only record.
+          MEYAR_DEBUG=1 MEYAR_IOS=1 MEYAR_IOS_UDID="$UDID" MEYAR_IOS_MODE="$PROOF_MODE" \
+            "$TIMEOUT_BIN" "$CAP" npx vitest run tests/e2e/ios 2>&1 | tee ci-logs/proof.log
+
+      # Only the last 4000 lines of each text log of a failed proof go to a new public branch (the Actions log needs a sign-in
+      # to read). No report folder, picture or bundle leaves the job this way.
+      - name: Publish the log of a failed proof
+        if: ${{ always() && (steps.proof.outcome == 'failure' || steps.proof.outcome == 'cancelled') }}
+        env:
+          RUN_ID: ${{ github.run_id }}
+          BRANCH_SUFFIX: ${{ matrix.branch_suffix }}
+        run: |
+          # Not -e: every command that fails says so, and the others still run.
+          set +e
+          mkdir -p proof-log ci-logs
+          # The log the sink wrote when a helper did not answer (the token is replaced in it), one per helper version.
+          n=0
+          for file in "$HOME"/Library/Caches/meyar/ios-helper/*/helper-run*.log; do
+            [ -f "$file" ] || continue
+            n=$((n + 1))
+            cp "$file" "ci-logs/helper-run-${n}.log"
+          done
+          # The proof's own log is long (a full run prints more than 100000 lines); the last 4000 lines left out the case
+          # that failed in ios-full-1 (run 48000365527), so it keeps 20000.
+          for file in ci-logs/*.log; do
+            lines=4000
+            [ "$(basename "$file")" = "proof.log" ] && lines=20000
+            [ -f "$file" ] && tail -n "$lines" "$file" > "proof-log/$(basename "$file")"
+          done
+          ls -l proof-log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BRANCH="ci/ios-proof-log-${RUN_ID}${BRANCH_SUFFIX}"
+          git checkout --orphan "$BRANCH" || echo "::error::git checkout --orphan failed ($?)"
+          git rm -r -q -f --cached --ignore-unmatch . || echo "::error::git rm failed ($?)"
+          git add -f proof-log || echo "::error::git add failed ($?)"
+          git commit -m "ci: logs of a failed iOS proof (run ${RUN_ID})" || echo "::error::git commit failed ($?)"
+          git push origin "HEAD:refs/heads/${BRANCH}" || echo "::error::git push failed ($?)"
+          echo "::notice::Proof logs pushed to branch ${BRANCH}"
+
+      # A partial recording is still worth reading, so this runs after a failed step too. The branch is new and holds only
+      # the recorded folder, as an orphan-style commit.
+      - name: Push the recording to a new branch
+        if: ${{ !cancelled() && steps.mode.outputs.mode == 'record' }}
+        env:
+          RUN_ID: ${{ github.run_id }}
+          BRANCH_SUFFIX: ${{ matrix.branch_suffix }}
+        run: |
+          if [ ! -d fixtures/demo-ios-app/recorded ]; then
+            echo "::notice::The record run left no fixtures/demo-ios-app/recorded folder; no branch pushed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BRANCH="ci/ios-recorded-${RUN_ID}${BRANCH_SUFFIX}"
+          git checkout --orphan "$BRANCH"
+          # -f: the recorder overwrites files that are already committed (the recording of the last round), and without it
+          # git refuses to leave them out of the new index ("staged content different from both the file and the HEAD"):
+          # record-9 (run 47972927029) lost both recordings to that.
+          git rm -r -q -f --cached --ignore-unmatch .
+          git add -f fixtures/demo-ios-app/recorded
+          # The last 4000 lines of each text log go with the recording, so a recorder that failed can be read without a sign-in
+          # (the Actions log and the artifact need one). Text only, as in a failed proof.
+          mkdir -p recorded-logs ci-logs
+          n=0
+          for file in "$HOME"/Library/Caches/meyar/ios-helper/*/helper-run*.log; do
+            [ -f "$file" ] || continue
+            n=$((n + 1))
+            cp "$file" "ci-logs/helper-run-${n}.log"
+          done
+          for file in ci-logs/*.log; do
+            [ -f "$file" ] && tail -n 4000 "$file" > "recorded-logs/$(basename "$file")"
+          done
+          git add -f recorded-logs
+          if git diff --cached --quiet; then
+            echo "::notice::The record run produced no change under fixtures/demo-ios-app/recorded; no branch pushed."
+            exit 0
+          fi
+          git commit -m "ci: record what the iOS Simulator reports (run ${RUN_ID})"
+          git push origin "HEAD:refs/heads/${BRANCH}"
+          echo "::notice::Recording pushed to branch ${BRANCH}"
+
+      # Always uploaded: text logs and reports only. A built .app, .xctest, .xctestrun, result bundle or derived-data folder
+      # is never uploaded.
+      - name: Upload the text logs and reports
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: ios-logs-${{ matrix.leg }}-${{ github.run_id }}
+          path: |
+            ci-logs/
+            reports/ios/
+          if-no-files-found: ignore
+          retention-days: 14

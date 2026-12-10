@@ -1,0 +1,8 @@
+# Saudi e-commerce rules. One rule per file in rules/; elements.yaml says what each mapped
+# element must look like, so a wrong entry in a store map is caught instead of trusted.
+id: sa-commerce
+version: 0.2.0
+countries: [SA]
+currency: SAR
+constants:
+  rate: 0.15

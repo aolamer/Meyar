@@ -1,0 +1,23 @@
+{
+  "code": 0,
+  "signal": null,
+  "ms": 23432,
+  "steps": [
+    {
+      "command": "xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png screenshot.png",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 10840
+    },
+    {
+      "command": "xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png -",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 12592
+    }
+  ]
+}

@@ -1,0 +1,230 @@
+import fs from "node:fs";
+import path from "node:path";
+import type { Platform } from "../profile.js";
+import { isEvidencePath } from "../report/files.js";
+import { type ReportFolder, readReportFolder, reportFilePath } from "../report/read.js";
+import { type PersonaFacts, personaText } from "../report/text.js";
+import type { ResultStatus, RunReport } from "../run/types.js";
+import type { Diff, DiffRow, PersonaHeader, RunCounts, RunDetail, RunSummary } from "./api.js";
+
+/** The longest persona text the dashboard shows (a real sentence is about 210 at most, its whole fixed-pixel statement included); a longer one is cut, never rejected. */
+const PERSONA_TEXT_LIMIT = 240;
+const REPORT_FILE = "report.json";
+
+/** A request the dashboard refuses, with a message that is safe to print. */
+export class DashboardArgError extends Error {}
+
+/** A report folder the dashboard has read. `id` is its index in the list; `name` its base name. */
+export interface Run {
+  readonly id: number;
+  readonly name: string;
+  readonly folder: ReportFolder;
+}
+
+/** The absolute report folders named by the arguments, in order, without duplicates. */
+export async function discoverRunFolders(args: readonly string[]): Promise<string[]> {
+  if (args.length === 0) throw new DashboardArgError("Give one or more report folders.");
+  const found: string[] = [];
+  for (const arg of args) {
+    const folders = await reportFoldersIn(arg);
+    if (folders === null) {
+      throw new DashboardArgError(`${arg} is not a report folder and holds no report folders.`);
+    }
+    found.push(...folders);
+  }
+  return [...new Set(found)];
+}
+
+/** Reads each report folder; a folder that cannot be read is an error, never skipped. */
+export async function loadRuns(folders: readonly string[]): Promise<Run[]> {
+  const runs: Run[] = [];
+  for (const [id, folder] of folders.entries()) {
+    const name = path.basename(folder);
+    try {
+      runs.push({ id, name, folder: await readReportFolder(folder) });
+    } catch {
+      throw new DashboardArgError(`${name} is not a readable report.`);
+    }
+  }
+  return runs;
+}
+
+/** The runs bar: one summary per run, with the five counts kept apart. */
+export function runSummaries(runs: readonly Run[]): RunSummary[] {
+  return runs.map((run) => ({
+    id: run.id,
+    folder: run.name,
+    generatedAt: run.folder.report.generatedAt,
+    platform: platformOf(run.folder.report),
+    persona: personaOf(run.folder.report),
+    counts: countsOf(run.folder.report),
+  }));
+}
+
+/**
+ * The platform a report states, read from the report itself. This mirrors platformOf in run/types.ts
+ * because src/dashboard may import only types from run/ (ai-boundary test).
+ */
+function platformOf(report: RunReport): Platform {
+  return report.platform ?? "web";
+}
+
+/**
+ * The level of a run against a production backend, read from report.json's backend record. This
+ * mirrors the shape in run/types.ts because src/dashboard may import only types from run/. Null
+ * unless the record names kind "production" with a scope of the two levels, so an old report and a
+ * hand-edited one that is not a production record both read as a test run.
+ */
+function productionOf(report: RunReport): "read_only" | "full" | null {
+  const value: unknown = "backend" in report ? report.backend : undefined;
+  if (typeof value !== "object" || value === null) return null;
+  const record = value as Record<string, unknown>;
+  if (record.kind !== "production") return null;
+  return record.scope === "read_only" || record.scope === "full" ? record.scope : null;
+}
+
+/** One run in full: its header, its results as written, and the optional files it has or lacks. */
+export function runDetail(run: Run): RunDetail {
+  const report = run.folder.report;
+  return {
+    id: run.id,
+    folder: run.name,
+    header: {
+      generatedAt: report.generatedAt,
+      store: report.store,
+      platform: platformOf(report),
+      persona: personaOf(report),
+      toolVersion: report.tool.version,
+      packId: report.pack.id,
+      packVersion: report.pack.version,
+      score: report.score,
+      timedOut: report.timedOut,
+      production: productionOf(report),
+    },
+    results: [...report.results],
+    path: run.folder.path,
+    findings: run.folder.findings,
+    disclosure: run.folder.disclosure,
+    evidence: [...run.folder.evidence],
+    evidenceRecords: Array.isArray(report.evidence)
+      ? report.evidence.map((item) => ({ ...item }))
+      : [],
+    missing: [...run.folder.missing],
+  };
+}
+
+/** The result of each rule in run a and in run b: one row per rule and scenario found in either. */
+export function diffRuns(a: Run, b: Run): Diff {
+  const statusA = statusesOf(a);
+  const statusB = statusesOf(b);
+  const keys = new Set([...statusA.keys(), ...statusB.keys()]);
+  const rows: DiffRow[] = [];
+  for (const key of keys) {
+    const [ruleId, scenario] = JSON.parse(key) as [string, string | null];
+    const inA = statusA.get(key) ?? null;
+    const inB = statusB.get(key) ?? null;
+    rows.push({ ruleId, scenario, a: inA, b: inB, differs: inA !== inB });
+  }
+  return { a: a.id, b: b.id, rows };
+}
+
+/**
+ * The absolute path of an evidence picture of a run, or null. Only a plain `evidence/<file>` name that the
+ * folder lists is accepted; a path, a traversal or any other file is refused.
+ */
+export function evidenceFile(run: Run, name: string): string | null {
+  if (!isEvidencePath(name)) return null;
+  if (!run.folder.evidence.includes(name)) return null;
+  return reportFilePath(run.folder.dir, name);
+}
+
+/** The report folders a single argument names: itself when it holds a report, else its direct children that do. */
+async function reportFoldersIn(arg: string): Promise<string[] | null> {
+  const dir = path.resolve(arg);
+  if (!(await isDirectory(dir))) return null;
+  if (await isFile(path.join(dir, REPORT_FILE))) return [dir];
+  const children = (await fs.promises.readdir(dir, { withFileTypes: true }))
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+  const reports: string[] = [];
+  for (const name of children) {
+    const child = path.join(dir, name);
+    if (await isFile(path.join(child, REPORT_FILE))) reports.push(child);
+  }
+  return reports.length === 0 ? null : reports;
+}
+
+async function isDirectory(target: string): Promise<boolean> {
+  try {
+    return (await fs.promises.stat(target)).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+async function isFile(target: string): Promise<boolean> {
+  try {
+    return (await fs.promises.stat(target)).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/** The persona from report.json, stated as its sentence; null unless every field the sentence uses has its type. */
+function personaOf(report: RunReport): PersonaHeader | null {
+  const value: unknown = "persona" in report ? report.persona : undefined;
+  const facts = personaFactsOf(value);
+  if (facts === null) return null;
+  const text = personaText(facts).en;
+  return { id: facts.id, text: Array.from(text).slice(0, PERSONA_TEXT_LIMIT).join("") };
+}
+
+/** A persona record read from a file that may be hand-edited; null when a field the sentence uses is the wrong type. */
+function personaFactsOf(value: unknown): PersonaFacts | null {
+  if (typeof value !== "object" || value === null) return null;
+  const record = value as Record<string, unknown>;
+  const { id, screen, language, textSize, textSizePixels, darkMode } = record;
+  if (typeof id !== "string" || typeof textSize !== "string") return null;
+  if (language !== "ar" && language !== "en") return null;
+  if (typeof darkMode !== "boolean") return null;
+  if (textSizePixels !== null && typeof textSizePixels !== "number") return null;
+  if (typeof screen !== "object" || screen === null) return null;
+  const { width, height, scale } = screen as Record<string, unknown>;
+  if (typeof width !== "number" || typeof height !== "number" || typeof scale !== "number") {
+    return null;
+  }
+  return {
+    id,
+    screen: { width, height, scale },
+    language,
+    textSize: textSize as PersonaFacts["textSize"],
+    textSizePixels,
+    darkMode,
+  };
+}
+
+/** The five counts as the report wrote them; a missing count reads as zero. */
+function countsOf(report: RunReport): RunCounts {
+  const count = (status: ResultStatus): number => {
+    const value: unknown = report.counts[status];
+    return typeof value === "number" ? value : 0;
+  };
+  return {
+    pass: count("pass"),
+    fail: count("fail"),
+    notApplicable: count("not_applicable"),
+    couldNotTest: count("could_not_test"),
+    mapStale: count("map_stale"),
+  };
+}
+
+/** The first status of each rule and scenario in a run, keyed by the pair. */
+function statusesOf(run: Run): Map<string, ResultStatus> {
+  const statuses = new Map<string, ResultStatus>();
+  for (const result of run.folder.report.results) {
+    const key = JSON.stringify([result.ruleId, result.scenario]);
+    if (!statuses.has(key)) statuses.set(key, result.status);
+  }
+  return statuses;
+}

@@ -1,0 +1,19 @@
+{
+  "authored": true,
+  "looked_at": "evidence/screen-2.png",
+  "sha256": "26a84a2dcd4fb1da7dde563a38dd898cb178c7739bb427350a23dd8ed0e6d0a0",
+  "answer": {
+    "nothing_wrong": false,
+    "findings": [
+      {
+        "category": "cut_off_or_overlap",
+        "has_region": true,
+        "x": 0.62,
+        "y": 0.07,
+        "w": 0.36,
+        "h": 0.03,
+        "note": "The price 58.00 is drawn on top of the product name in the cart line; the two texts overlap and neither can be read."
+      }
+    ]
+  }
+}

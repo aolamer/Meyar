@@ -1,0 +1,14 @@
+# The profile of the iOS map fixture: the demo store's iOS app, checked on the fake Simulator (no Mac needed).
+version: 1
+mode: builder
+countries: [SA]
+languages: [ar]
+stage: pre_launch
+flags: [vat_registered]
+ios:
+  app: dev.meyar.demo.store
+  backend:
+    url: http://127.0.0.1:4100
+    confirmed_not_production: 2026-12-07
+  signed_in: false
+  url_schemes: [meyardemo]

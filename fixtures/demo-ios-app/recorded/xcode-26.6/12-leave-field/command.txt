@@ -1,0 +1,7 @@
+GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+POST /type on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_field","text":"abc"}
+GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+POST /key on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"key":"tab"}
+GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_neutral"}
+GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>

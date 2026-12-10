@@ -1,0 +1,3 @@
+xcrun simctl listapps C231B9E7-0AAD-424B-AE62-E5FDB90E8C57
+xcrun simctl uninstall C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.helper.xctrunner
+xcrun simctl listapps C231B9E7-0AAD-424B-AE62-E5FDB90E8C57

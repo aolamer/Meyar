@@ -1,0 +1,15 @@
+{
+  "code": 0,
+  "signal": null,
+  "ms": 899,
+  "steps": [
+    {
+      "command": "xcrun simctl appinfo 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 899
+    }
+  ]
+}

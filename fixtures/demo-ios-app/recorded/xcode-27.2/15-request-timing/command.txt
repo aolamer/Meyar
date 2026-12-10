@@ -1,0 +1,12 @@
+xcrun simctl list devices -j
+xcrun simctl list devices -j
+xcrun simctl list devices -j
+xcrun simctl ui 79C39062-C95E-4A7E-AACE-1D4AE134039F appearance
+xcrun simctl ui 79C39062-C95E-4A7E-AACE-1D4AE134039F appearance
+xcrun simctl ui 79C39062-C95E-4A7E-AACE-1D4AE134039F appearance
+GET /health on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+GET /health on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+GET /health on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>

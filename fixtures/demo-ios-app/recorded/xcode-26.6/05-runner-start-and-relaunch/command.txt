@@ -1,0 +1,9 @@
+xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+TEST_RUNNER_MEYAR_APP=dev.meyar.demo.store
+TEST_RUNNER_MEYAR_PORT=49687
+TEST_RUNNER_MEYAR_TOKEN=<redacted>
+xcodebuild test-without-building -xctestrun MeyarHelper_MeyarHelper_iphonesimulator26.5-arm64-x86_64.xctestrun -destination id=C231B9E7-0AAD-424B-AE62-E5FDB90E8C57
+GET /health on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+GET /health on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>

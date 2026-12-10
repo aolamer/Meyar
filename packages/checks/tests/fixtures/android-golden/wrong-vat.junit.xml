@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="meyar.android.dev.meyar.demo.store" tests="15" failures="3" errors="0" skipped="10" time="0">
+  <properties>
+      <property name="tool" value="meyar <version>"/>
+      <property name="pack" value="sa-commerce 0.2.0"/>
+      <property name="profile" value="builder · SA · pre_launch · b2c · ar · vat_registered"/>
+      <property name="store" value="dev.meyar.demo.store"/>
+      <property name="score" value="40"/>
+      <property name="reportVersion" value="1.0"/>
+      <property name="notice" value="Not legal advice. Rules that rest on a legal duty cite their source in the pack."/>
+      <property name="platform" value="android"/>
+      <property name="androidRelease" value="16"/>
+      <property name="sdk" value="36"/>
+      <property name="appVersionName" value="1.0"/>
+  </properties>
+  <testsuite name="arabic" tests="3" failures="0" errors="0" skipped="3" time="0" timestamp="<time>">
+    <testcase classname="arabic" name="arabic.clipped No Arabic text is cut off inside its box without an ellipsis" time="0">
+      <skipped message="Not applicable: This check does not apply to this platform"/>
+      <system-out>لا يُقطع أي نص عربي داخل صندوقه دون علامة اقتطاع
+لا ينطبق هذا الفحص على هذه المنصة</system-out>
+    </testcase>
+    <testcase classname="arabic" name="arabic.direction The Arabic page reads right to left" time="0">
+      <skipped message="Could not test: the page was never reached (layout.page)"/>
+      <system-out>صفحة المتجر العربية تُعرض من اليمين إلى اليسار
+لم يتم الوصول إلى الصفحة (layout.page)</system-out>
+    </testcase>
+    <testcase classname="arabic" name="arabic.overflow The page fits the width of a phone screen, with no sideways scrolling" time="0">
+      <skipped message="Not applicable: This check does not apply to this platform"/>
+      <system-out>لا تتجاوز الصفحة عرض شاشة الجوال فلا يلزم التمرير أفقيًا
+لا ينطبق هذا الفحص على هذه المنصة</system-out>
+    </testcase>
+  </testsuite>
+  <testsuite name="catalogue" tests="1" failures="0" errors="0" skipped="1" time="0" timestamp="<time>">
+    <testcase classname="catalogue" name="catalogue.sort Sorting by lowest price lists the cheapest first" time="0">
+      <skipped message="Could not test: the page was never reached (catalogue.prices)"/>
+      <system-out>الترتيب حسب السعر من الأقل إلى الأعلى يعرض الأرخص أولًا
+لم يتم الوصول إلى الصفحة (catalogue.prices)</system-out>
+    </testcase>
+  </testsuite>
+  <testsuite name="checkout" tests="8" failures="3" errors="0" skipped="4" time="0" timestamp="<time>">
+    <testcase classname="checkout" name="checkout.additional-number The additional number field accepts a four-digit number in the national address format" time="0">
+      <skipped message="Could not test: the page was never reached (checkout.additional_number)"/>
+      <system-out>حقل الرقم الإضافي يقبل رقمًا من أربعة أرقام بصيغة العنوان الوطني
+لم يتم الوصول إلى الصفحة (checkout.additional_number)</system-out>
+    </testcase>
+    <testcase classname="checkout" name="checkout.building-number The building number field accepts a four-digit number in the national address format" time="0">
+      <skipped message="Could not test: the page was never reached (checkout.building_number)"/>
+      <system-out>حقل رقم المبنى يقبل رقمًا من أربعة أرقام بصيغة العنوان الوطني
+لم يتم الوصول إلى الصفحة (checkout.building_number)</system-out>
+    </testcase>
+    <testcase classname="checkout" name="checkout.phone The mobile field accepts all four ways of writing a Saudi number" time="0">
+      <skipped message="Could not test: the page was never reached (checkout.mobile)"/>
+      <system-out>حقل الجوال يقبل الأشكال الأربعة لكتابة الرقم السعودي
+لم يتم الوصول إلى الصفحة (checkout.mobile)</system-out>
+    </testcase>
+    <testcase classname="checkout" name="checkout.postal-code The postal code field accepts a five-digit code in the national address format" time="0">
+      <skipped message="Could not test: the page was never reached (checkout.postal_code)"/>
+      <system-out>حقل الرمز البريدي يقبل رمزًا من خمسة أرقام بصيغة العنوان الوطني
+لم يتم الوصول إلى الصفحة (checkout.postal_code)</system-out>
+    </testcase>
+    <testcase classname="checkout" name="checkout.prices-include-vat The prices shown include VAT, so checkout does not add 15% on top of them" time="0">
+      <failure message="measured 115.00 SAR, expected anything but 115.00 SAR (within 0.05)" type="blocker">Failed: measured 115.00 SAR, expected anything but 115.00 SAR (within 0.05)</failure>
+      <system-out>الأسعار المعروضة تشمل ضريبة القيمة المضافة، فلا تُضاف عليها عند الدفع
+القيمة المقروءة 115.00 ر.س، المتوقع أي قيمة غير 115.00 ر.س (بفارق لا يزيد عن 0.05)</system-out>
+    </testcase>
+    <testcase classname="checkout" name="checkout.totals The total equals the items, shipping and fees less discounts" time="0">
+      <failure message="measured 115.00 SAR, expected 100.00 SAR (within 0.05)" type="blocker">Failed: measured 115.00 SAR, expected 100.00 SAR (within 0.05)</failure>
+      <system-out>الإجمالي يساوي الأسعار والشحن والرسوم بعد الخصم
+القيمة المقروءة 115.00 ر.س، المتوقع 100.00 ر.س (بفارق لا يزيد عن 0.05)</system-out>
+    </testcase>
+    <testcase classname="checkout" name="checkout.vat-shown A VAT-registered store shows its VAT line at checkout" time="0">
+      <system-out>المتجر المسجّل في ضريبة القيمة المضافة يعرض سطر الضريبة عند الدفع
+checkout.vat موجود في الصفحة، والمتوقع: موجود في الصفحة</system-out>
+    </testcase>
+    <testcase classname="checkout" name="checkout.vat VAT is 15% and equals the total × 15 ÷ 115" time="0">
+      <failure message="measured 11.50 SAR, expected 15.00 SAR (within 0.05)" type="blocker">Failed: measured 11.50 SAR, expected 15.00 SAR (within 0.05)</failure>
+      <system-out>ضريبة القيمة المضافة (15%) تساوي الإجمالي × 15 ÷ 115
+القيمة المقروءة 11.50 ر.س، المتوقع 15.00 ر.س (بفارق لا يزيد عن 0.05)</system-out>
+    </testcase>
+  </testsuite>
+  <testsuite name="payments" tests="1" failures="0" errors="0" skipped="0" time="0" timestamp="<time>">
+    <testcase classname="payments" name="payments.mada The store accepts mada" time="0">
+      <system-out>يقبل المتجر الدفع بمدى
+payments.mada موجود في الصفحة، والمتوقع: موجود في الصفحة</system-out>
+    </testcase>
+  </testsuite>
+  <testsuite name="search" tests="1" failures="0" errors="0" skipped="1" time="0" timestamp="<time>">
+    <testcase classname="search" name="search.spelling Searching the same word spelled another way finds the same products" time="0">
+      <skipped message="Not applicable: This check does not apply to this platform"/>
+      <system-out>البحث بكتابة أخرى للكلمة نفسها (ة بدل ه، أ بدل ا) يجد المنتجات نفسها
+لا ينطبق هذا الفحص على هذه المنصة</system-out>
+    </testcase>
+  </testsuite>
+  <testsuite name="trust" tests="1" failures="0" errors="0" skipped="1" time="0" timestamp="<time>">
+    <testcase classname="trust" name="trust.returns The returns and exchange policy has a link on the page" time="0">
+      <skipped message="Not applicable: This check does not apply to this platform"/>
+      <system-out>سياسة الاسترجاع والاستبدال لها رابط في الصفحة
+لا ينطبق هذا الفحص على هذه المنصة</system-out>
+    </testcase>
+  </testsuite>
+</testsuites>

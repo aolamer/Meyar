@@ -1,0 +1,33 @@
+{
+  "name": "meyar-workspace",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "fixtures/demo-store"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "node packages/checks/scripts/copy-assets.mjs && tsc -p packages/checks/tsconfig.build.json && tsc -p packages/checks/tsconfig.ui.json",
+    "typecheck": "tsc -p packages/checks && tsc -p packages/checks/tsconfig.ui.json --noEmit && tsc -p fixtures/demo-store && tsc -p .",
+    "lint": "biome check .",
+    "test": "npm run build && vitest run",
+    "demo": "tsx fixtures/demo-store/src/server.ts",
+    "test:android": "MEYAR_ANDROID=1 vitest run tests/e2e/android",
+    "test:ios": "MEYAR_IOS=1 vitest run tests/e2e/ios",
+    "mcpb": "npm run build && node scripts/build-mcpb.mjs && node scripts/smoke-mcpb.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@types/node": "24.19.4",
+    "@types/pngjs": "6.0.5",
+    "ajv": "8.20.0",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

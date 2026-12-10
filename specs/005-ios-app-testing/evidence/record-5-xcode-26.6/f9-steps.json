@@ -1,0 +1,79 @@
+{
+  "code": null,
+  "signal": null,
+  "ms": 49938,
+  "steps": [
+    {
+      "command": "GET /state on http://127.0.0.1:50266 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 145
+    },
+    {
+      "command": "GET /snapshot on http://127.0.0.1:50266 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 219
+    },
+    {
+      "command": "POST /tap on http://127.0.0.1:50266 with X-Meyar-Token=<redacted> with body {\"identifier\":\"spike_apple_pay\"}",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 449
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:50266 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 2723
+    },
+    {
+      "command": "xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png sheet.png",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 12040
+    },
+    {
+      "command": "GET /snapshot on http://127.0.0.1:50266 with X-Meyar-Token=<redacted>",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": true,
+      "ms": 5014
+    },
+    {
+      "command": "xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 13742
+    },
+    {
+      "command": "xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 15605
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:50266 with X-Meyar-Token=<redacted>",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1
+    }
+  ]
+}

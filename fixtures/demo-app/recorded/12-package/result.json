@@ -1,0 +1,12 @@
+{
+  "fact": "12-package",
+  "ok": true,
+  "files": [
+    "12-package/dumpsys-package.txt",
+    "12-package/package-lines.txt",
+    "12-package/qemu-properties.json"
+  ],
+  "notes": [
+    "package lines: versionCode=1 minSdk=26 targetSdk=36 | versionName=1.0"
+  ]
+}

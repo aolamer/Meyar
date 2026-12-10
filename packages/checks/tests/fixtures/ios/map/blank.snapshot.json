@@ -1,0 +1,27 @@
+{
+  "truncated": false,
+  "elements": [
+    {
+      "order": 0,
+      "depth": 0,
+      "parent": null,
+      "children": [],
+      "type": "application",
+      "identifier": "",
+      "label": "",
+      "value": null,
+      "placeholder": null,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844
+      },
+      "enabled": true,
+      "selected": false,
+      "focused": false,
+      "hittable": false,
+      "secure": false
+    }
+  ]
+}

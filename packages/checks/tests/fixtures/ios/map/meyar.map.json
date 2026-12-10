@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "ios": {
+    "slots": {
+      "home": "meyardemo://home",
+      "product": "meyardemo://product/dates-sukkari",
+      "blank": "meyardemo://blank",
+      "injected": "meyardemo://injected"
+    },
+    "elements": {
+      "product.add_to_cart": { "screen": "product", "find": { "id": "add_to_cart" } },
+      "cart.checkout": { "screen": "cart", "find": { "role": "button", "name": "إتمام الشراء" } },
+      "checkout.total": { "screen": "checkout", "find": { "id": "summary_total_value" } },
+      "checkout.vat": { "screen": "checkout", "find": { "id": "summary_vat_value" } },
+      "checkout.shipping": { "screen": "checkout", "find": { "id": "summary_shipping_value" } },
+      "payments.mada": { "screen": "checkout", "find": { "id": "summary_total_value" } },
+      "checkout.fees": { "screen": "checkout", "state": "absent", "confirmed": "2026-12-07" }
+    }
+  }
+}

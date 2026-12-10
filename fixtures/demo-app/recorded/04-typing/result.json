@@ -1,0 +1,19 @@
+{
+  "fact": "04-typing",
+  "ok": true,
+  "files": [
+    "04-typing/dump-after-tap.txt",
+    "04-typing/dump-after-digits.txt",
+    "04-typing/dump-after-plus.txt",
+    "04-typing/dump-after-tab.txt",
+    "04-typing/dump-after-clear.txt"
+  ],
+  "notes": [
+    "field_mobile focused after tap: true",
+    "field text after digits: \"0123456789\"",
+    "field text after +966: \"0123456789+966\"",
+    "field_mobile focused after Tab: false",
+    "field_mobile focused before clearing: true",
+    "field text after clear: \"\" (deletes sent: 16)"
+  ]
+}

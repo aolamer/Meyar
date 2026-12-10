@@ -1,0 +1,28 @@
+{
+  "enabled": true,
+  "parent": 10,
+  "focused": false,
+  "selected": false,
+  "depth": 8,
+  "frame": {
+    "x": 16,
+    "width": 370,
+    "height": 76.99998474121094,
+    "y": 150.6666717529297
+  },
+  "identifier": "order_summary",
+  "value": null,
+  "placeholder": null,
+  "order": 13,
+  "children": [
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "type": "other",
+  "secure": false,
+  "label": ""
+}

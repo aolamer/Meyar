@@ -1,0 +1,17 @@
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"modal":"none","app":"foreground","keyboardUp":false,"screen":{"scale":3,"width":320,"height":480},"springboard":"4"}
+$ POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_apple_pay"}
+{"ok":true}
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"modal":"none","app":"foreground","keyboardUp":false,"screen":{"scale":3,"width":320,"height":480},"springboard":"4"}
+$ xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png sheet.png
+
+$ GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+<10211 bytes, not kept>
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+dev.meyar.demo.store: 12752
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"modal":"none","app":"foreground","keyboardUp":false,"screen":{"height":480,"width":320,"scale":3},"springboard":"4"}

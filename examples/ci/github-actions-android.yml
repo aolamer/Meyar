@@ -1,0 +1,87 @@
+# Meyar against your Android app in CI: boot an emulator, install your debug build, walk the journeys you
+# approved, and fail the job when a rule fails. Copy this to .github/workflows/meyar-android.yml in your project
+# and change the steps marked CHANGE.
+#
+# Once, in your project:   npm install --save-dev meyar
+# and commit meyar.config.yaml (with its android block: your app id and your TEST backend, never production),
+# meyar.map.json (with its android part) and meyar.scenarios.yaml (your approval, journey by journey).
+#
+# Meyar never installs or changes your app: this workflow installs it, before Meyar starts. It reads the screen
+# through adb only and types digits only; it needs an emulator, not a phone.
+#
+# Not run on a real runner yet, and meyar 0.2.0 is not on npm yet: until it is, read this as the shape.
+name: Meyar (Android)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  app-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # The runner can open /dev/kvm only after this rule, and without it the emulator is too slow to be useful.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # CHANGE: build your debug APK the way you build it. Meyar tests a debug or test build, never a release build.
+      - name: Build the debug APK
+        run: ./gradlew assembleDebug
+
+      # CHANGE: start your TEST backend and wait until it answers. The emulator reaches the runner as 10.0.2.2, so
+      # android.backend.url in meyar.config.yaml is http://10.0.2.2:<port>. You are the one who confirms it is not
+      # production: Meyar does not look at the app's network traffic.
+      - name: Start the test backend
+        run: |
+          npm run start:test-backend &
+          for i in $(seq 1 60); do curl -sf http://localhost:3000 > /dev/null && break; sleep 1; done
+
+      # CHANGE: the path of the APK. The action boots an emulator, runs the script lines, and shuts it down. Exit code 1
+      # of Meyar means a rule failed and fails the job; 2 means Meyar could not start (a missing file, a journey you
+      # have not approved, no emulator).
+      #
+      # The wait loop is there because a freshly booted emulator is busy for a while, and on a CI runner the launcher
+      # can miss its deadline: the system then puts a "Pixel Launcher isn't responding" window in front of your app.
+      # Meyar never presses in a window it cannot name, so it stops the journey there. The loop waits until the home
+      # screen holds the focus five looks in a row.
+      - name: Boot the emulator and run Meyar
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu auto -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell input keyevent KEYCODE_HOME
+            steady=0; for i in $(seq 1 90); do if adb shell dumpsys window displays | grep -m1 mCurrentFocus | grep -qi launcher; then steady=$((steady + 1)); else steady=0; fi; [ "$steady" -ge 5 ] && break; sleep 2; done
+            npx meyar run --platform android --report-dir meyar-android-report
+
+      # report.html opens offline, in Arabic or English, with a prompt for your coding agent for each finding.
+      # report.junit.xml is there for any JUnit reader. The screenshots are the evidence for each result.
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: meyar-android-report
+          path: meyar-android-report

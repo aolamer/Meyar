@@ -1,0 +1,422 @@
+import type { PersonaRecord } from "../browser/persona.js";
+import type { ProductionScope } from "../cli/backend.js";
+import { MEASURE_LABEL } from "../measure.js";
+import type { Profile } from "../profile.js";
+import type { Reason, ResultStatus, RuleResult } from "../run/types.js";
+
+export type Lang = "ar" | "en";
+export interface Bilingual {
+  readonly ar: string;
+  readonly en: string;
+}
+
+/**
+ * Every sentence a report says about a result, in Arabic and English. The words come from this file,
+ * from the rule's own title and from numbers Meyar parsed; nothing a store's page said is ever here.
+ */
+export const STATUS_LABEL: Record<ResultStatus, Bilingual> = {
+  pass: { ar: "ناجح", en: "Passed" },
+  fail: { ar: "فاشل", en: "Failed" },
+  not_applicable: { ar: "لا ينطبق", en: "Not applicable" },
+  could_not_test: { ar: "تعذّر الاختبار", en: "Could not test" },
+  map_stale: { ar: "الخريطة قديمة", en: "Map stale" },
+};
+
+export const SEVERITY_LABEL: Record<"blocker" | "advice", Bilingual> = {
+  blocker: { ar: "مانع", en: "Blocker" },
+  advice: { ar: "نصيحة", en: "Advice" },
+};
+
+export const REASON_TEXT: Record<Reason, Bilingual> = {
+  not_on_platform: {
+    ar: "لا ينطبق هذا الفحص على هذه المنصة",
+    en: "This check does not apply to this platform",
+  },
+  out_of_scope: {
+    ar: "القاعدة خارج النطاق الذي اختاره المشروع",
+    en: "the rule is outside the scope the project chose",
+  },
+  not_in_profile: {
+    ar: "القاعدة لا تنطبق على ملف هذا المشروع",
+    en: "the rule does not apply to this project's profile",
+  },
+  not_mapped: { ar: "العنصر غير موجود في الخريطة", en: "the element is not in the map" },
+  page_not_reached: { ar: "لم يتم الوصول إلى الصفحة", en: "the page was never reached" },
+  blocked_by_safety: {
+    ar: "أوقف حدّ أمان التشغيل قبل الوصول إلى الصفحة",
+    en: "a safety limit stopped the run before the page",
+  },
+  blocked_by_wall: {
+    ar: "هناك تسجيل دخول أو رمز لمرة واحدة أو فحص روبوت يمنع المتابعة، ولا يحاول معيار تجاوزه",
+    en: "a login, one-time code or bot check stands in the way; Meyar does not try to pass it",
+  },
+  time_cap: {
+    ar: "انتهى الوقت المسموح قبل الوصول إلى الصفحة",
+    en: "the time cap ended the run before the page",
+  },
+  element_not_found: {
+    ar: "العنصر المحدد في الخريطة غير موجود في الصفحة",
+    en: "the mapped element is not on the page",
+  },
+  element_ambiguous: {
+    ar: "العنصر المحدد في الخريطة يطابق أكثر من مكان",
+    en: "the mapped element matches more than one place",
+  },
+  guard_failed: {
+    ar: "العنصر المحدد في الخريطة لا يشبه ما تتوقعه الحزمة",
+    en: "the mapped element does not look like what the pack expects",
+  },
+  unreadable_value: {
+    ar: "العنصر المحدد في الخريطة لا يحتوي على قيمة يمكن قراءتها",
+    en: "the mapped element holds no readable value",
+  },
+  confirmed_absent: {
+    ar: "أكّد المطوّر أن العنصر غير موجود",
+    en: "the developer confirmed the element is absent",
+  },
+  zero_value: {
+    ar: "قيمة العنصر صفر، ولا تستطيع هذه القاعدة الحكم عليها",
+    en: "the element reads zero, which this rule cannot judge",
+  },
+  not_supplied: {
+    ar: "لم يقدّم المشروع القيمة التي تحتاجها هذه الخطوة في meyar.config.yaml",
+    en: "the project did not supply, in meyar.config.yaml, the value this step needs",
+  },
+  not_found_unconfirmed: {
+    ar: "لم يُعثر عليه في الصفحة التي يقدّمها العنوان؛ إن لم يكن موجودًا فعلًا فأكّد غيابه في meyar.map.json",
+    en: "not found on the page the address serves; if it is really not there, confirm its absence in meyar.map.json",
+  },
+  empty_shell: {
+    ar: "الصفحة التي يقدّمها العنوان هيكل فارغ تملؤه السكربتات، فلا يستطيع الفحص الساكن قراءتها",
+    en: "the page the address serves is an empty shell that scripts fill in, so the static layer cannot read it",
+  },
+  evaluation_error: {
+    ar: "تعذّر حساب القيمة المتوقعة",
+    en: "the expected value could not be computed",
+  },
+  step_failed: { ar: "فشلت خطوة في السيناريو", en: "a scenario step failed" },
+  not_settled: {
+    ar: "لم تستقر الشاشة في الوقت المحدد، فلم تُقَس القيمة",
+    en: "The screen did not settle in time, so the value was not measured",
+  },
+  partial_list: {
+    ar: "القائمة أطول من الشاشة، فلم تُقرأ كل بنودها",
+    en: "The list is longer than the screen, so not every line was read",
+  },
+  not_on_page: {
+    ar: "لم يثبت أن الشاشة هي الصفحة التي تبلغها الخطوة، إذ لم يظهر عليها عنصر آخر من عناصرها في الخريطة، فلم تُقَس القيمة",
+    en: "The screen was not shown to be the page the step reaches (no other element of that page in the map was on it), so the value was not measured",
+  },
+};
+
+/** The rule groups the first packs use; any other group shows under its own id. */
+export const GROUP_TITLE: Readonly<Record<string, Bilingual>> = {
+  checkout: { ar: "إتمام الشراء", en: "Checkout" },
+  payments: { ar: "طرق الدفع", en: "Payments" },
+  trust: { ar: "الثقة والسياسات", en: "Trust and policies" },
+  search: { ar: "البحث", en: "Search" },
+  catalogue: { ar: "الكتالوج", en: "Catalogue" },
+  arabic: { ar: "العربية والاتجاه", en: "Arabic and layout" },
+};
+
+export function groupTitle(group: string): Bilingual {
+  return GROUP_TITLE[group] ?? { ar: group, en: group };
+}
+
+const ARABIC_CURRENCY: Readonly<Record<string, string>> = { SAR: "ر.س", AED: "د.إ" };
+
+export function profileText(profile: Profile): string {
+  return [
+    profile.mode,
+    profile.countries.join(", "),
+    profile.stage,
+    profile.customerType,
+    profile.languages.join(" "),
+    ...profile.flags,
+  ]
+    .filter((part) => part !== null && part !== "")
+    .join(" · ");
+}
+
+export function amountText(value: number | null, currency: string, lang: Lang): string {
+  if (value === null) return lang === "ar" ? "لا شيء" : "nothing";
+  const unit = lang === "ar" ? (ARABIC_CURRENCY[currency] ?? currency) : currency;
+  return `${value.toFixed(2)} ${unit}`;
+}
+
+/** A number that is not money: whole numbers as they are, others to two decimals. */
+export function numberText(value: number | null, lang: Lang): string {
+  if (value === null) return lang === "ar" ? "لا شيء" : "nothing";
+  return Number.isInteger(value) ? String(value) : value.toFixed(2);
+}
+
+/** How a reading is written: an amount of money for a value, a plain number for any other kind. */
+export function readingValueText(
+  as: NonNullable<RuleResult["measured"]>["as"],
+  value: number | null,
+  currency: string,
+  lang: Lang,
+): string {
+  return as === "value" ? amountText(value, currency, lang) : numberText(value, lang);
+}
+
+function comparisonText(
+  expected: NonNullable<RuleResult["expected"]>,
+  as: NonNullable<RuleResult["measured"]>["as"],
+  currency: string,
+  lang: Lang,
+): string {
+  const value = readingValueText(as, expected.value, currency, lang);
+  const tolerance =
+    expected.tolerance > 0
+      ? lang === "ar"
+        ? ` (بفارق لا يزيد عن ${expected.tolerance.toFixed(2)})`
+        : ` (within ${expected.tolerance.toFixed(2)})`
+      : "";
+  if (lang === "ar") {
+    switch (expected.comparison) {
+      case "equals":
+        return `المتوقع ${value}${tolerance}`;
+      case "not_equals":
+        return `المتوقع أي قيمة غير ${value}${tolerance}`;
+      case "at_least":
+        return `المتوقع ${value} على الأقل`;
+      case "at_most":
+        return `المتوقع ${value} على الأكثر`;
+    }
+  }
+  switch (expected.comparison) {
+    case "equals":
+      return `expected ${value}${tolerance}`;
+    case "not_equals":
+      return `expected anything but ${value}${tolerance}`;
+    case "at_least":
+      return `expected at least ${value}`;
+    case "at_most":
+      return `expected at most ${value}`;
+  }
+}
+
+/** What was found, what was expected and why a result could not be decided, one line each. */
+export function describeResult(result: RuleResult, currency: string, lang: Lang): string[] {
+  const lines: string[] = [];
+  if (result.measured !== null && result.expected !== null) {
+    if (result.measured.as === "present") {
+      const shown = (value: number | null): string =>
+        lang === "ar"
+          ? value === 1
+            ? "موجود في الصفحة"
+            : "غير موجود في الصفحة"
+          : value === 1
+            ? "on the page"
+            : "not on the page";
+      lines.push(
+        lang === "ar"
+          ? `${result.measured.element} ${shown(result.measured.value)}، والمتوقع: ${shown(result.expected.value)}`
+          : `${result.measured.element} is ${shown(result.measured.value)}, expected ${shown(result.expected.value)}`,
+      );
+    } else {
+      const { as } = result.measured;
+      const label = as === "value" ? MEASURE_LABEL.value[lang] : `${MEASURE_LABEL[as][lang]}:`;
+      lines.push(
+        `${label} ${readingValueText(as, result.measured.value, currency, lang)}${lang === "ar" ? "،" : ","} ${comparisonText(result.expected, as, currency, lang)}`,
+      );
+    }
+  }
+  if (result.reason !== null) {
+    const element = result.elements.length > 0 ? ` (${result.elements.join(", ")})` : "";
+    lines.push(`${REASON_TEXT[result.reason][lang]}${element}`);
+  }
+  return lines;
+}
+
+/**
+ * The developer's regression note on a result. The Arabic is a draft for the owner's review.
+ */
+export const REGRESSION_TEXT: { readonly from: Bilingual; readonly doesNotCatch: Bilingual } = {
+  from: { ar: "كُتبت لخلل وُجد في:", en: "Written for a bug found in:" },
+  doesNotCatch: {
+    ar: "نجح هذا الفحص بينما الخلل مُعلَّم بأنه لا يزال موجودًا: فهو لا يكشف الخلل الذي كُتب من أجله.",
+    en: "This check passed while the bug is marked as still present: it does not catch the bug it was written for.",
+  },
+};
+
+export const NOT_LEGAL_ADVICE: Bilingual = {
+  ar: "هذا التقرير ليس استشارة قانونية. القواعد المبنية على التزام قانوني تذكر مصدرها في الحزمة.",
+  en: "Not legal advice. Rules that rest on a legal duty cite their source in the pack.",
+};
+
+/** The advisory block's heading; the block itself is written by advisory.ts. */
+export const ADVISORY_HEADING: Bilingual = {
+  ar: "ملاحظات الذكاء الاصطناعي (استشارية)",
+  en: "Advisory AI findings",
+};
+
+/** Shown when the optional AI layer did not run on this report. */
+export const ADVISORY_NOT_USED: Bilingual = {
+  ar: "لم تُستخدم طبقة الذكاء الاصطناعي في هذا التقرير. لم تُرسل أي صورة إلى أي نموذج.",
+  en: "The AI layer was not used for this report. No picture was sent to any model.",
+};
+
+export const PERSONA_LABEL: Bilingual = { ar: "الشخصية", en: "Persona" };
+
+/** The fields of a persona record that its sentence states; a record from a report file has these too. */
+export type PersonaFacts = Omit<PersonaRecord, "applied" | "verified">;
+
+/* The Arabic persona words are a draft for the owner's review, like the other Arabic tables here. */
+const TEXT_SIZE_AR: Readonly<Record<string, string>> = {
+  small: "صغير",
+  normal: "عادي",
+  large: "كبير",
+  largest: "الأكبر",
+};
+
+/**
+ * One sentence that states a persona the report was made for: its id, the screen, the language, the
+ * text size with the browser's default in pixels when it was read, and dark mode when it is on.
+ */
+export function personaText(persona: PersonaFacts): Bilingual {
+  const screen = `${persona.screen.width}x${persona.screen.height} at ${persona.screen.scale}x`;
+  const pixelsEn =
+    persona.textSizePixels === null
+      ? ""
+      : ` (the browser's default text is ${persona.textSizePixels} px; text with a fixed pixel size does not follow it)`;
+  const pixelsAr =
+    persona.textSizePixels === null
+      ? ""
+      : ` (الخط الافتراضي للمتصفح ${persona.textSizePixels} px؛ النص ذو الحجم الثابت بالبكسل لا يتبع هذا الحجم)`;
+  const en = [
+    `${persona.id}: screen ${screen}`,
+    persona.language === "ar" ? "Arabic" : "English",
+    `text size ${persona.textSize}${pixelsEn}`,
+    ...(persona.darkMode ? ["dark mode"] : []),
+  ].join(", ");
+  const ar = [
+    `${persona.id}: الشاشة ${screen}`,
+    persona.language === "ar" ? "العربية" : "الإنجليزية",
+    `حجم النص ${TEXT_SIZE_AR[persona.textSize] ?? persona.textSize}${pixelsAr}`,
+    ...(persona.darkMode ? ["الوضع الداكن"] : []),
+  ].join("، ");
+  return { ar, en };
+}
+
+/*
+ * ANDROID REPORT TEXTS. Every sentence an Android report adds, in one place. The Arabic ones are
+ * drafts that the owner reviews before release; change a word here, not in the writers.
+ * Source: specs/003-android-app-testing/contracts/report-android.md, sections 3 and 6.
+ */
+export const ANDROID_TEXT = {
+  platform: { ar: "المنصة", en: "Platform" },
+  platformValue: { ar: "أندرويد", en: "Android" },
+  app: { ar: "التطبيق", en: "App" },
+  emulator: { ar: "المحاكي", en: "Emulator" },
+  androidVersion: { ar: "إصدار أندرويد", en: "Android version" },
+  screen: { ar: "الشاشة", en: "Screen" },
+  language: { ar: "اللغة", en: "Language" },
+  textSize: { ar: "حجم الخط", en: "Text size" },
+  backend: { ar: "الخادم التجريبي", en: "Backend" },
+  /** `url` is the declared backend address, shown as plain text. */
+  backendStatement: (url: string): Bilingual => ({
+    en: `The app was tested against the test backend you declared (${url}). Meyar does not observe or limit the app's network traffic: keeping the test build away from production is your responsibility.`,
+    ar: `اختُبر التطبيق على الخادم التجريبي الذي أعلنتَه (${url}). لا يراقب معيار حركة الشبكة للتطبيق ولا يقيّدها، وإبقاء نسخة الاختبار بعيدةً عن الإنتاج مسؤوليتك.`,
+  }),
+  /**
+   * The production backend's row label and statement (specs/006-production-app-runs, contracts/
+   * production-runs.md section 6). `url` is the declared backend address and `date` the day the
+   * developer confirmed production, both shown as plain text.
+   */
+  backendLabelProduction: (scope: ProductionScope): Bilingual =>
+    scope === "read_only"
+      ? { en: "Backend (production, read-only)", ar: "الخادم (إنتاج، للقراءة فقط)" }
+      : { en: "Backend (production, full)", ar: "الخادم (إنتاج، كامل)" },
+  backendStatementProduction: (url: string, date: string, scope: ProductionScope): Bilingual =>
+    scope === "read_only"
+      ? {
+          en: `The app was tested against its PRODUCTION backend (${url}), which you confirmed on ${date}, in read-only mode: Meyar opened and read screens and pressed nothing that adds, saves or sends. Meyar does not observe or limit the app's network traffic, so it cannot tell you what the app itself sent.`,
+          ar: `اختُبر التطبيق على خادم الإنتاج الفعلي (${url})، الذي أكدتَ في ${date} أنه خادم إنتاج، بوضع القراءة فقط: فتح معيار الشاشات وقرأها ولم يضغط على أي شيء يضيف أو يحفظ أو يرسل. لا يراقب معيار حركة الشبكة للتطبيق ولا يقيّدها، لذلك لا يستطيع أن يخبرك بما أرسله التطبيق نفسه.`,
+        }
+      : {
+          en: `The app was tested against its PRODUCTION backend (${url}), which you confirmed on ${date}, with the journeys you approved. Meyar never pays or orders and never submits a form, but it added items to the cart of the test account you prepared. Meyar does not observe or limit the app's network traffic: what your app sent to production is yours to check.`,
+          ar: `اختُبر التطبيق على خادم الإنتاج الفعلي (${url})، الذي أكدتَ في ${date} أنه خادم إنتاج، بالرحلات التي وافقتَ عليها. لا يدفع معيار ولا يطلب أبدًا ولا يرسل أي نموذج، لكنه أضاف منتجات إلى سلة الحساب التجريبي الذي جهّزتَه. لا يراقب معيار حركة الشبكة للتطبيق ولا يقيّدها: ما أرسله تطبيقك إلى الإنتاج عليك أنت أن تتحقق منه.`,
+        },
+  signedIn: {
+    en: "This run started with a sign-in you prepared. Meyar did not type credentials.",
+    ar: "بدأ هذا الفحص بتسجيل دخول جهّزتَه أنت، ولم يكتب معيار أي بيانات دخول.",
+  },
+  leftAppTitle: { ar: "الخروج من التطبيق", en: "Left the app" },
+  leftAppSentence: {
+    en: "Meyar returned to the app and recorded this. The step was refused.",
+    ar: "عاد معيار إلى التطبيق وسجّل ما حدث. رُفضت الخطوة.",
+  },
+  photoLine: {
+    en: "Photos show the screen as it was. Use a test account that holds only test data.",
+    ar: "الصور تعرض الشاشة كما كانت. استخدم حسابًا تجريبيًا لا يحوي إلا بيانات تجريبية.",
+  },
+  languageWarning: {
+    en: "The emulator's language is not Arabic, so the direction result is read against it.",
+    ar: "لغة المحاكي ليست العربية، لذا تُقرأ نتيجة اتجاه النص على هذا الأساس.",
+  },
+  /** `size` is the emulator's font scale as read, or "unknown". */
+  textSizeWarning: (size: string): Bilingual => ({
+    en: `The emulator's text size is not 1.0 (it is ${size}), so layout results are read against it.`,
+    ar: `حجم الخط في المحاكي ليس 1.0 (هو ${size})، لذا تُقرأ نتائج التخطيط على هذا الأساس.`,
+  }),
+  notCompared: {
+    en: "The previous run was another platform and was not compared.",
+    ar: "كان الفحص السابق على منصة أخرى، ولم تُجرَ مقارنة.",
+  },
+} as const;
+
+/*
+ * IOS REPORT TEXTS. Every sentence an iOS report adds that an Android report does not have. The Arabic ones are drafts
+ * that the owner reviews before release (T122); change a word here, not in the writers. The helper statement and the
+ * sign-in and backend lines are the contract's text (specs/005-ios-app-testing/contracts/report-ios.md section 2).
+ * Shared with Android and not repeated here: the app, screen, language, text size and the backend statement.
+ */
+export const IOS_TEXT = {
+  platformValue: { ar: "iOS", en: "iOS" },
+  device: { ar: "الجهاز", en: "Device" },
+  simulator: { ar: "المحاكي", en: "Simulator" },
+  iosVersion: { ar: "إصدار iOS", en: "iOS version" },
+  appearance: { ar: "المظهر", en: "Appearance" },
+  helper: { ar: "المساعد", en: "Helper" },
+  xcode: { ar: "Xcode", en: "Xcode" },
+  /** `helper` is the helper's name and version as read, for example "MeyarHelper 0.1.0". */
+  helperStatement: (helper: string): Bilingual => ({
+    en: `This run used Meyar's own helper inside the iOS Simulator (${helper}) to read the screen and press where Meyar's checks allowed. The helper decides nothing. Your app was not changed.`,
+    ar: `استخدم هذا الفحص مساعدَ معيار الخاص داخل محاكي iOS (${helper}) لقراءة الشاشة والضغط حيث سمحت فحوص معيار. المساعد لا يقرر شيئًا، ولم يُغيَّر تطبيقك.`,
+  }),
+  languageWarning: {
+    en: "The Simulator's language is not Arabic, so the direction result is read against it.",
+    ar: "لغة المحاكي ليست العربية، لذا تُقرأ نتيجة اتجاه النص على هذا الأساس.",
+  },
+  /** `size` is the Simulator's text size as read, or "unknown". */
+  textSizeWarning: (size: string): Bilingual => ({
+    en: `The Simulator's text size is not large (it is ${size}), so layout results are read against it.`,
+    ar: `حجم الخط في المحاكي ليس كبيرًا (هو ${size})، لذا تُقرأ نتائج التخطيط على هذا الأساس.`,
+  }),
+  appLanguageNotRead: {
+    en: "The app's own language setting, if one was set, was not read. The direction result follows the Simulator's language only.",
+    ar: "لم يُقرأ إعداد اللغة الخاص بالتطبيق إن وُجد. تعتمد نتيجة اتجاه النص على لغة المحاكي وحدها.",
+  },
+  /** `version` is the iOS version as read; it is not one the proof used. */
+  unprovenVersionWarning: (version: string): Bilingual => ({
+    en: `This iOS version (${version}) is not one the iOS proof ran on, so the result is not proven on it.`,
+    ar: `إصدار iOS هذا (${version}) ليس من الإصدارات التي شغّل عليها الإثبات، لذا لم تُثبت النتيجة عليه.`,
+  }),
+  wallsTitle: { ar: "الحواجز", en: "Walls" },
+  wallReason: {
+    en: "a wall stopped the journey (a system window, a sign-in or a code screen)",
+    ar: "أوقف حاجزٌ الرحلة (نافذة من النظام أو شاشة تسجيل دخول أو رمز)",
+  },
+  /** A run that stops before any press: the helper did not start in the Simulator. */
+  helperUnavailable: {
+    ar: "تعذّر تشغيل المساعد على المحاكي، فلم تُقرأ الشاشة",
+    en: "The helper could not run in the Simulator, so the screen was not read",
+  },
+  /** A run that stops before any press: the Simulator's settings do not match the approved persona. */
+  personaMismatch: {
+    ar: "إعدادات المحاكي لا تطابق الشخصية المعتمدة",
+    en: "The Simulator's settings do not match the approved persona",
+  },
+} as const;

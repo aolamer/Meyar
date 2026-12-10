@@ -1,0 +1,7 @@
+<hierarchy rotation="0"><node text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="dev.meyar.demo.store" bounds="[0,0][1080,2400]">
+<node text="البريد الإلكتروني" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,200][1020,260]" />
+<node text="" resource-id="field_email" class="android.widget.EditText" focused="false" package="dev.meyar.demo.store" clickable="true" bounds="[60,280][1020,380]" />
+<node text="كلمة المرور" resource-id="" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,420][1020,480]" />
+<node text="s3cret-pass" resource-id="field_password" class="android.widget.EditText" focused="false" package="dev.meyar.demo.store" clickable="true" password="true" bounds="[60,500][1020,600]" />
+<node text="تسجيل الدخول" resource-id="btn_login" class="android.widget.Button" package="dev.meyar.demo.store" clickable="true" bounds="[60,700][1020,800]" />
+</node></hierarchy>

@@ -1,0 +1,21 @@
+id: checkout.vat
+title:
+  ar: ضريبة القيمة المضافة (15%) تساوي الإجمالي × 15 ÷ 115
+  en: VAT is 15% and equals the total × 15 ÷ 115
+needs:
+  # A checkout with no VAT line, or a line that reads zero, has nothing to compare: whether it
+  # should have one is checkout.vat-shown's question.
+  - element: checkout.vat
+    if_absent: not_applicable
+    if_zero: not_applicable
+  - checkout.total
+measure: checkout.vat
+expect:
+  equals: checkout.total * rate / (1 + rate)
+  within: 0.05
+severity: blocker
+legal: true
+source: https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Guideline-For-Retail-Sector-under-VAT-Provisions.pdf
+applies_to:
+  countries: [SA]
+  platforms: [web, android, ios]

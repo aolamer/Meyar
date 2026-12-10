@@ -1,0 +1,140 @@
+{
+  "tagged": {
+    "row": {
+      "resourceId": "row",
+      "attributes": [
+        "resource-id",
+        "drawing-order",
+        "hint",
+        "class",
+        "text",
+        "content-desc",
+        "bounds",
+        "clickable",
+        "focusable",
+        "focused",
+        "enabled",
+        "password",
+        "scrollable",
+        "package"
+      ]
+    },
+    "row_first": {
+      "resourceId": "row_first",
+      "attributes": [
+        "resource-id",
+        "drawing-order",
+        "hint",
+        "class",
+        "text",
+        "content-desc",
+        "bounds",
+        "clickable",
+        "focusable",
+        "focused",
+        "enabled",
+        "password",
+        "scrollable",
+        "package"
+      ]
+    },
+    "row_second": {
+      "resourceId": "row_second",
+      "attributes": [
+        "resource-id",
+        "drawing-order",
+        "hint",
+        "class",
+        "text",
+        "content-desc",
+        "bounds",
+        "clickable",
+        "focusable",
+        "focused",
+        "enabled",
+        "password",
+        "scrollable",
+        "package"
+      ]
+    },
+    "field_mobile": {
+      "resourceId": "field_mobile",
+      "attributes": [
+        "resource-id",
+        "drawing-order",
+        "hint",
+        "class",
+        "text",
+        "content-desc",
+        "bounds",
+        "clickable",
+        "focusable",
+        "focused",
+        "enabled",
+        "password",
+        "scrollable",
+        "package"
+      ]
+    },
+    "btn_ok": {
+      "resourceId": "btn_ok",
+      "attributes": [
+        "resource-id",
+        "drawing-order",
+        "hint",
+        "class",
+        "text",
+        "content-desc",
+        "bounds",
+        "clickable",
+        "focusable",
+        "focused",
+        "enabled",
+        "password",
+        "scrollable",
+        "package"
+      ]
+    },
+    "ping_result": {
+      "resourceId": "ping_result",
+      "attributes": [
+        "resource-id",
+        "drawing-order",
+        "hint",
+        "class",
+        "text",
+        "content-desc",
+        "bounds",
+        "clickable",
+        "focusable",
+        "focused",
+        "enabled",
+        "password",
+        "scrollable",
+        "package"
+      ]
+    },
+    "open_settings": null
+  },
+  "allAttributes": [
+    "bounds",
+    "checkable",
+    "checked",
+    "class",
+    "clickable",
+    "content-desc",
+    "drawing-order",
+    "enabled",
+    "focusable",
+    "focused",
+    "hint",
+    "index",
+    "long-clickable",
+    "package",
+    "password",
+    "resource-id",
+    "scrollable",
+    "selected",
+    "text"
+  ]
+}

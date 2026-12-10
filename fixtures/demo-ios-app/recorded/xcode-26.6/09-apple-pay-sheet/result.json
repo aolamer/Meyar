@@ -1,0 +1,16 @@
+{
+  "id": "F9",
+  "name": "apple-pay-sheet",
+  "ok": true,
+  "ms": 25582,
+  "folder": "09-apple-pay-sheet",
+  "details": {
+    "pressed": true,
+    "modal": "none",
+    "springboard": "4",
+    "snapshotStatus": 200,
+    "snapshotBytes": 10211,
+    "recovered": true,
+    "notRecorded": "the text a sheet shows"
+  }
+}

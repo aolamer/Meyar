@@ -1,0 +1,113 @@
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"screen":{"height":480,"width":320,"scale":3},"app":"foreground","keyboardUp":false,"springboard":"4","modal":"none"}
+$ POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_share"}
+{"ok":true}
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"keyboardUp":false,"screen":{"height":480,"width":320,"scale":3},"springboard":"4","app":"foreground","modal":"none"}
+$ POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"bundles":["com.apple.springboard","com.apple.mobilesafari","com.apple.Preferences","com.apple.AppStore"]}
+{"ok":true,"apps":{"com.apple.Preferences":{"state":1},"com.apple.springboard":{"alerts":0,"sheets":0,"state":4,"windows":15,"buttons":0,"staticTexts":1},"com.apple.mobilesafari":{"state":2},"com.apple.AppStore":{"state":1}}}
+$ xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png spike_share.png
+
+$ GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+<17115 bytes, not kept>
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+dev.meyar.demo.store: 16844
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"keyboardUp":false,"screen":{"scale":3,"height":480,"width":320},"springboard":"4","app":"foreground","modal":"none"}
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"keyboardUp":false,"screen":{"scale":3,"width":320,"height":480},"springboard":"4","app":"foreground","modal":"none"}
+$ POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_tel"}
+{"ok":true}
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"keyboardUp":false,"screen":{"scale":3,"width":320,"height":480},"springboard":"4","app":"foreground","modal":"none"}
+$ POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"bundles":["com.apple.springboard","com.apple.mobilesafari","com.apple.Preferences","com.apple.AppStore"]}
+{"apps":{"com.apple.Preferences":{"state":1},"com.apple.mobilesafari":{"state":2},"com.apple.AppStore":{"state":1},"com.apple.springboard":{"alerts":0,"sheets":0,"state":4,"windows":15,"buttons":0,"staticTexts":1}},"ok":true}
+$ xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png spike_tel.png
+
+$ GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+<10211 bytes, not kept>
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+dev.meyar.demo.store: 17454
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"keyboardUp":false,"modal":"none","screen":{"height":480,"scale":3,"width":320},"springboard":"4","app":"foreground"}
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"keyboardUp":false,"modal":"none","screen":{"height":480,"scale":3,"width":320},"springboard":"4","app":"foreground"}
+$ POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_mail"}
+{"ok":true}
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"keyboardUp":false,"modal":"none","screen":{"height":480,"scale":3,"width":320},"springboard":"4","app":"foreground"}
+$ POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"bundles":["com.apple.springboard","com.apple.mobilesafari","com.apple.Preferences","com.apple.AppStore"]}
+{"apps":{"com.apple.mobilesafari":{"state":2},"com.apple.AppStore":{"state":1},"com.apple.springboard":{"sheets":0,"buttons":0,"windows":15,"state":4,"alerts":0,"staticTexts":1},"com.apple.Preferences":{"state":1}},"ok":true}
+$ xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png spike_mail.png
+
+$ GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+<10211 bytes, not kept>
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+dev.meyar.demo.store: 17681
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"keyboardUp":false,"screen":{"height":480,"scale":3,"width":320},"springboard":"4","app":"foreground","modal":"none"}
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"keyboardUp":false,"screen":{"scale":3,"width":320,"height":480},"springboard":"4","app":"foreground","modal":"none"}
+$ POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_appstore"}
+{"ok":true}
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"keyboardUp":false,"screen":{"scale":3,"width":320,"height":480},"springboard":"4","app":"foreground","modal":"none"}
+$ POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"bundles":["com.apple.springboard","com.apple.mobilesafari","com.apple.Preferences","com.apple.AppStore"]}
+{"ok":true,"apps":{"com.apple.Preferences":{"state":1},"com.apple.mobilesafari":{"state":2},"com.apple.AppStore":{"state":1},"com.apple.springboard":{"alerts":0,"sheets":0,"state":4,"windows":15,"buttons":0,"staticTexts":1}}}
+$ xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png spike_appstore.png
+
+$ GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+<10211 bytes, not kept>
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+dev.meyar.demo.store: 18276
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"keyboardUp":false,"modal":"none","screen":{"height":480,"scale":3,"width":320},"springboard":"4","app":"foreground"}
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"keyboardUp":false,"modal":"none","screen":{"width":320,"height":480,"scale":3},"springboard":"4","app":"foreground"}
+$ POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_safari"}
+{"ok":true}
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"bundles":["com.apple.springboard","com.apple.mobilesafari","com.apple.Preferences","com.apple.AppStore"]}
+
+$ xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png spike_safari.png
+
+$ GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+<0 bytes, not kept>
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+dev.meyar.demo.store: 20527
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"screen":{"height":480,"scale":3,"width":320},"app":"foreground","modal":"none","keyboardUp":false,"springboard":"4"}
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"screen":{"width":320,"scale":3,"height":480},"app":"foreground","modal":"none","keyboardUp":false,"springboard":"4"}
+$ POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_settings"}
+{"ok":true}
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"screen":{"width":320,"scale":3,"height":480},"app":"foreground","modal":"none","keyboardUp":false,"springboard":"4"}
+$ POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"bundles":["com.apple.springboard","com.apple.mobilesafari","com.apple.Preferences","com.apple.AppStore"]}
+
+$ xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png spike_settings.png
+
+$ GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+<0 bytes, not kept>
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+dev.meyar.demo.store: 22548
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>

@@ -1,0 +1,42 @@
+{
+  "name": "meyar",
+  "version": "0.2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aolamer/Meyar.git",
+    "directory": "packages/checks"
+  },
+  "license": "MIT",
+  "description": "Deterministic QA checks for web projects built with AI coding tools, starting with Saudi e-commerce",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "packs",
+    "skills",
+    "agents",
+    "helper-ios"
+  ],
+  "dependencies": {
+    "parse5": "8.1.1",
+    "playwright": "1.65.2",
+    "pngjs": "7.0.0",
+    "tldts": "7.6.4",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "bin": {
+    "meyar": "dist/cli/main.js"
+  },
+  "scripts": {
+    "prepack": "node scripts/copy-assets.mjs && tsc -p tsconfig.build.json && tsc -p tsconfig.ui.json"
+  }
+}

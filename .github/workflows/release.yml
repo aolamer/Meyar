@@ -1,0 +1,149 @@
+name: release
+
+# Publishes the `meyar` package (packages/checks) to npm with trusted publishing: npm trusts this workflow through
+# GitHub's OIDC token, so no npm token is stored for it, and npm adds a provenance statement to every version.
+#
+# Pushing a tag `v<version>` (the version in packages/checks/package.json) on a commit of main starts it:
+#   git tag v0.2.0 <sha> && git push origin v0.2.0
+# Nothing is published until the owner approves the `npm` environment's deployment in the run's page: the
+# constitution's "Publishing a release or a package requires the project owner's explicit approval". The environment
+# has the owner as its required reviewer, and npm's trusted publisher names this file and that environment, so no
+# other workflow or job can publish. An agent may push the tag; it cannot approve.
+#
+# Before the approval is asked for, the run checks, in this order:
+#   1. the tag names the package's version;
+#   2. the commit is on main;
+#   3. the commit has a green `ios-full-*` run on leg A of the ios workflow (a release that contains iOS support, FR-064);
+#   4. the demo store verification on Linux and Windows (ci.yml, called on the tagged commit).
+#
+# Running it by hand (workflow_dispatch) is a dry run: the same checks, as far as they apply, then
+# `npm publish --dry-run`. It never publishes and never asks for the environment.
+#
+# The first version only: npm cannot trust a workflow for a package that does not exist yet. For that one publish, the
+# owner puts a short-lived granular npm token in the `npm` environment as the secret NPM_FIRST_PUBLISH_TOKEN, approves
+# the run, then deletes the secret and the token and sets up the trusted publisher. See CONTRIBUTING.md, Releasing.
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release per tag at a time; a second push of the same tag never cancels a publish in flight.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: The tag, main and the iOS proof
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Reads the ios workflow's runs and jobs for this commit.
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: The tag names the package's version
+        if: github.event_name == 'push'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(node -p "require('./packages/checks/package.json').version")
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::The tag $TAG does not name the package's version, $version: the tag must be v$version."
+            exit 1
+          fi
+          echo "Publishing meyar $version from $GITHUB_SHA."
+      - name: The commit is on main
+        # A dry run reports, and does not stop.
+        continue-on-error: ${{ github.event_name != 'push' }}
+        run: |
+          git fetch --quiet origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_SHA is not on main. A release is made from a commit of main."
+            exit 1
+          fi
+      - name: The commit has a green full iOS proof on leg A
+        continue-on-error: ${{ github.event_name != 'push' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ios.yml/runs?head_sha=$GITHUB_SHA&per_page=100" \
+            --jq '.workflow_runs[] | select(.head_branch | startswith("ios-full-")) | .id')
+          for run in $runs; do
+            green=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" \
+              --jq '.jobs[] | select(.name == "iOS build and record (a)" and .conclusion == "success") | .id')
+            if [ -n "$green" ]; then
+              echo "The full iOS proof passed on leg A: run $run."
+              exit 0
+            fi
+          done
+          echo "::error::$GITHUB_SHA has no green ios-full-* run on leg A. Push a tag ios-full-<n> on it, wait for leg A, then tag the release again."
+          exit 1
+
+  verify:
+    name: The demo store verification
+    needs: preflight
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publish to npm
+    needs: [preflight, verify]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    # The owner approves here. npm's trusted publisher names this environment.
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/meyar
+    permissions:
+      contents: read
+      # The OIDC token npm trusts, and the provenance statement's signature.
+      id-token: write
+    env:
+      # Empty, except for the first version (see the top of this file).
+      FIRST_PUBLISH_TOKEN: ${{ secrets.NPM_FIRST_PUBLISH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      # No registry-url and no cache: setup-node would write a token line into .npmrc, and nothing is cached into a
+      # publishing job.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install --global npm@11
+      - run: npm --version
+      - run: npm ci
+      # Built before npm reads the manifest, which warns about, and may drop, a bin whose file is not there yet.
+      - run: npm run build
+      - name: Publish, trusted by npm
+        if: env.FIRST_PUBLISH_TOKEN == ''
+        run: npm publish --workspace packages/checks --access public
+      - name: Publish the first version, with the owner's short-lived token
+        if: env.FIRST_PUBLISH_TOKEN != ''
+        run: |
+          npm config set //registry.npmjs.org/:_authToken "$FIRST_PUBLISH_TOKEN"
+          npm publish --workspace packages/checks --access public --provenance
+          npm config delete //registry.npmjs.org/:_authToken
+
+  dry-run:
+    name: Publish, dry run
+    needs: [preflight, verify]
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run build
+      # Lists the files the package would hold; needs no npm account.
+      - run: npm publish --workspace packages/checks --access public --dry-run

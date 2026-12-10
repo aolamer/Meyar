@@ -1,0 +1,19 @@
+{
+  "authored": true,
+  "looked_at": "evidence/screen-2.jpg",
+  "sha256": "dc1cc58458ccde75a02d46039ae3beb613438905c5efbdf7459f20cdf30eeccc",
+  "answer": {
+    "nothing_wrong": false,
+    "findings": [
+      {
+        "category": "cut_off_or_overlap",
+        "has_region": true,
+        "x": 0.5,
+        "y": 0.28,
+        "w": 0.45,
+        "h": 0.05,
+        "note": "The price 58.00 is drawn over the product name in the cart line."
+      }
+    ]
+  }
+}

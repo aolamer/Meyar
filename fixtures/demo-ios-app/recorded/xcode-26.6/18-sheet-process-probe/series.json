@@ -1,0 +1,36 @@
+{
+  "before": {
+    "status": null,
+    "ms": 30065,
+    "apps": null
+  },
+  "series": [
+    {
+      "afterMs": 2000,
+      "state": null,
+      "probe": {
+        "status": null,
+        "ms": 26274,
+        "apps": null
+      }
+    },
+    {
+      "afterMs": 3000,
+      "state": null,
+      "probe": {
+        "status": null,
+        "ms": 5,
+        "apps": null
+      }
+    },
+    {
+      "afterMs": 5000,
+      "state": null,
+      "probe": {
+        "status": null,
+        "ms": 64,
+        "apps": null
+      }
+    }
+  ]
+}

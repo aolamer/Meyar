@@ -1,0 +1,30 @@
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ TEST_RUNNER_MEYAR_APP=dev.meyar.demo.store
+TEST_RUNNER_MEYAR_PORT=49687
+TEST_RUNNER_MEYAR_TOKEN=<redacted>
+xcodebuild test-without-building -xctestrun MeyarHelper_MeyarHelper_iphonesimulator26.5-arm64-x86_64.xctestrun -destination id=C231B9E7-0AAD-424B-AE62-E5FDB90E8C57
+2026-12-07 16:11:46.361 xcodebuild[5057:22081] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-12-07 16:11:46.433 xcodebuild[5057:22081] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-12-07 16:11:53.847 xcodebuild[5057:22081] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:C231B9E7-0AAD-424B-AE62-E5FDB90E8C57, OS:26.5, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:C231B9E7-0AAD-424B-AE62-E5FDB90E8C57, OS:26.5, name:iPhone 17 }
+2026-12-07 16:11:57.973 xcodebuild[5057:22081] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-12-07 16:11:58.816 xcodebuild[5057:22081] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-12-07 16:22:56.895 xcodebuild[5057:22081] [MT] IDETestOperationsObserverDebug: 658.895 elapsed -- Testing started completed.
+2026-12-07 16:22:56.895 xcodebuild[5057:22081] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-07 16:22:56.895 xcodebuild[5057:22081] [MT] IDETestOperationsObserverDebug: 658.895 sec, +658.895 sec -- end
+Failing tests:
+	MeyarHelperTests.testServeUntilShutdown()
+
+** TEST EXECUTE FAILED **
+
+
+$ GET /health on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ GET /health on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>

@@ -1,0 +1,8 @@
+GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+POST /tap on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {"identifier":"spike_notification_permission"}
+GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+xcrun simctl io 79C39062-C95E-4A7E-AACE-1D4AE134039F screenshot --type=png alert.png
+GET /snapshot on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+xcrun simctl terminate 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+xcrun simctl launch 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>

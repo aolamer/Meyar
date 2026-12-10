@@ -1,0 +1,31 @@
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+dev.meyar.demo.store: 22548
+
+$ POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"bundles":["com.apple.PassbookUIService","com.apple.springboard","com.apple.mobilesafari","com.apple.Preferences","com.apple.AppStore","com.apple.SafariViewService"]}
+
+$ POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_apple_pay"}
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"bundles":["com.apple.PassbookUIService","com.apple.springboard","com.apple.mobilesafari","com.apple.Preferences","com.apple.AppStore","com.apple.SafariViewService"]}
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"bundles":["com.apple.PassbookUIService","com.apple.springboard","com.apple.mobilesafari","com.apple.Preferences","com.apple.AppStore","com.apple.SafariViewService"]}
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ POST /probe on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"bundles":["com.apple.PassbookUIService","com.apple.springboard","com.apple.mobilesafari","com.apple.Preferences","com.apple.AppStore","com.apple.SafariViewService"]}
+
+$ xcrun simctl io C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 screenshot --type=png sheet.png
+
+$ GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+<0 bytes, not kept>
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+dev.meyar.demo.store: 29219
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>

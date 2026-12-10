@@ -1,0 +1,12 @@
+{
+  "fact": "09-timings",
+  "ok": true,
+  "files": [
+    "09-timings/screenshot.png",
+    "09-timings/timings.json"
+  ],
+  "notes": [
+    "screenshot size: {\"width\":1080,\"height\":2400}",
+    "dump median 2023 ms; screenshot median 276 ms; settle median 4466 ms"
+  ]
+}

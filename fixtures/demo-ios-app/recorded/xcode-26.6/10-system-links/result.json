@@ -1,0 +1,81 @@
+{
+  "id": "F10",
+  "name": "system-links",
+  "ok": false,
+  "ms": 112225,
+  "folder": "10-system-links",
+  "details": {
+    "links": [
+      {
+        "url": "tel:+966500000000",
+        "opened": false,
+        "state": "foreground",
+        "modal": "none",
+        "reading": {
+          "screen": {
+            "height": 480,
+            "scale": 3,
+            "width": 320
+          },
+          "modal": "none",
+          "keyboardUp": true,
+          "app": "foreground",
+          "springboard": "4"
+        }
+      },
+      {
+        "url": "mailto:test@example.com",
+        "opened": false,
+        "state": "foreground",
+        "modal": "none",
+        "reading": {
+          "screen": {
+            "scale": 3,
+            "height": 480,
+            "width": 320
+          },
+          "modal": "none",
+          "keyboardUp": false,
+          "app": "foreground",
+          "springboard": "4"
+        }
+      },
+      {
+        "url": "itms-apps://itunes.apple.com/app/id0",
+        "opened": false,
+        "state": "foreground",
+        "modal": "none",
+        "reading": {
+          "screen": {
+            "height": 480,
+            "scale": 3,
+            "width": 320
+          },
+          "modal": "none",
+          "keyboardUp": false,
+          "app": "foreground",
+          "springboard": "4"
+        }
+      },
+      {
+        "url": "https://example.com",
+        "opened": true,
+        "state": "foreground",
+        "modal": "none",
+        "reading": {
+          "modal": "none",
+          "app": "foreground",
+          "keyboardUp": false,
+          "screen": {
+            "scale": 3,
+            "height": 480,
+            "width": 320
+          },
+          "springboard": "4"
+        }
+      }
+    ],
+    "recovered": true,
+    "notRecorded": "the share sheet and the Face ID prompt (no route opens them)"
+  }
+}

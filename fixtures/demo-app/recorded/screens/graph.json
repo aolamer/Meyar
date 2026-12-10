@@ -1,0 +1,74 @@
+{
+  "app": "dev.meyar.demo.store",
+  "start": "home",
+  "display": {
+    "width": 1080,
+    "height": 2400
+  },
+  "screens": {
+    "home": {
+      "xml": "home.xml"
+    },
+    "sorted": {
+      "xml": "sorted.xml"
+    },
+    "product": {
+      "xml": "product.xml"
+    },
+    "cart": {
+      "xml": "cart.xml"
+    },
+    "checkout": {
+      "xml": "checkout.xml"
+    },
+    "checkout_error_mobile": {
+      "xml": "checkout_error_mobile.xml"
+    },
+    "checkout_error_building": {
+      "xml": "checkout_error_building.xml"
+    },
+    "checkout_error_postal": {
+      "xml": "checkout_error_postal.xml"
+    },
+    "checkout_error_additional": {
+      "xml": "checkout_error_additional.xml"
+    }
+  },
+  "transitions": [
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://home"
+      },
+      "to": "home"
+    },
+    {
+      "from": "home",
+      "on": {
+        "tapId": "sort_price_asc"
+      },
+      "to": "sorted"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://product/dates-sukkari"
+      },
+      "to": "product"
+    },
+    {
+      "from": "product",
+      "on": {
+        "tapId": "add_to_cart"
+      },
+      "to": "cart"
+    },
+    {
+      "from": "cart",
+      "on": {
+        "tapId": "btn_checkout"
+      },
+      "to": "checkout"
+    }
+  ]
+}

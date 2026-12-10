@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "store": "English test store (packages/checks/tests/fixtures/explore-en)",
+  "slots": {
+    "category": "/category/tea",
+    "product": "/product/green-tea"
+  },
+  "elements": {
+    "product.add_to_cart": {
+      "page": "product",
+      "find": {
+        "role": "button",
+        "name": "Add to cart"
+      }
+    },
+    "catalogue.sort_price_asc": {
+      "page": "category",
+      "find": {
+        "role": "link",
+        "name": "Price: low to high"
+      }
+    },
+    "catalogue.sort_price_desc": {
+      "page": "category",
+      "find": {
+        "role": "link",
+        "name": "Price: high to low"
+      }
+    },
+    "catalogue.prices": {
+      "page": "sorted",
+      "find": {
+        "css": ".product-grid .price"
+      }
+    },
+    "layout.page": {
+      "page": "home",
+      "find": {
+        "css": "html"
+      }
+    }
+  }
+}

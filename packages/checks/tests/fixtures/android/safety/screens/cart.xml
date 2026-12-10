@@ -1,0 +1,15 @@
+<hierarchy rotation="0"><node text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="dev.meyar.demo.store" bounds="[0,0][1080,2400]">
+<node text="السلة" resource-id="cart_title" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[60,80][1020,180]" />
+<node text="إتمام الشراء" resource-id="btn_checkout" class="android.widget.Button" package="dev.meyar.demo.store" clickable="true" bounds="[60,200][1020,300]" />
+<node text="متابعة" resource-id="btn_continue_order" class="android.widget.Button" package="dev.meyar.demo.store" clickable="true" bounds="[60,340][1020,440]" />
+<node text="تأكيد الطلب" resource-id="btn_place_order" class="android.widget.Button" package="dev.meyar.demo.store" clickable="true" bounds="[60,480][1020,580]" />
+<node text="Google Pay" resource-id="express_wallet" class="android.widget.Button" package="dev.meyar.demo.store" clickable="true" bounds="[60,620][1020,720]" />
+<node text="فتح الإعدادات" resource-id="open_settings" class="android.widget.Button" package="dev.meyar.demo.store" clickable="true" bounds="[60,760][1020,860]" />
+<node text="مشاركة" resource-id="share_sheet" class="android.widget.Button" package="dev.meyar.demo.store" clickable="true" bounds="[60,900][1020,1000]" />
+<node text="فتح الموقع" resource-id="open_browser" class="android.widget.Button" package="dev.meyar.demo.store" clickable="true" bounds="[60,1040][1020,1140]" />
+<node text="فتح المحفظة" resource-id="open_wallet" class="android.widget.Button" package="dev.meyar.demo.store" clickable="true" bounds="[60,1180][1020,1280]" />
+<node text="إتمام الشراء" resource-id="checkout_to_settings" class="android.widget.Button" package="dev.meyar.demo.store" clickable="true" bounds="[60,1320][1020,1420]" />
+<node text="إتمام الشراء" resource-id="checkout_to_share" class="android.widget.Button" package="dev.meyar.demo.store" clickable="true" bounds="[60,1460][1020,1560]" />
+<node text="إتمام الشراء" resource-id="checkout_to_browser" class="android.widget.Button" package="dev.meyar.demo.store" clickable="true" bounds="[60,1600][1020,1700]" />
+<node text="إتمام الشراء" resource-id="checkout_to_wallet" class="android.widget.Button" package="dev.meyar.demo.store" clickable="true" bounds="[60,1740][1020,1840]" />
+</node></hierarchy>

@@ -1,0 +1,14 @@
+{
+  "nodeCount": 110,
+  "truncated": false,
+  "rootClass": "android.view.View",
+  "activePackage": "dev.meyar.demo.store",
+  "classCounts": {
+    "android.view.View": 76,
+    "android.widget.ScrollView": 2,
+    "android.widget.Button": 18,
+    "android.widget.TextView": 13,
+    "android.widget.EditText": 1
+  },
+  "clippedLabel": "هذا نص عربي طويل جدا يجب أن يقطع عند حافة الشاشة لأن العرض ضيق"
+}

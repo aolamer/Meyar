@@ -1,0 +1,166 @@
+[
+  {
+    "id": "spike_share",
+    "pressed": true,
+    "state": {
+      "keyboardUp": false,
+      "screen": {
+        "height": 480,
+        "width": 320,
+        "scale": 3
+      },
+      "springboard": "4",
+      "app": "foreground",
+      "modal": "none"
+    },
+    "apps": {
+      "com.apple.Preferences": {
+        "state": 1
+      },
+      "com.apple.springboard": {
+        "alerts": 0,
+        "sheets": 0,
+        "state": 4,
+        "windows": 15,
+        "buttons": 0,
+        "staticTexts": 1
+      },
+      "com.apple.mobilesafari": {
+        "state": 2
+      },
+      "com.apple.AppStore": {
+        "state": 1
+      }
+    },
+    "snapshotStatus": 200
+  },
+  {
+    "id": "spike_tel",
+    "pressed": true,
+    "state": {
+      "keyboardUp": false,
+      "screen": {
+        "scale": 3,
+        "width": 320,
+        "height": 480
+      },
+      "springboard": "4",
+      "app": "foreground",
+      "modal": "none"
+    },
+    "apps": {
+      "com.apple.Preferences": {
+        "state": 1
+      },
+      "com.apple.mobilesafari": {
+        "state": 2
+      },
+      "com.apple.AppStore": {
+        "state": 1
+      },
+      "com.apple.springboard": {
+        "alerts": 0,
+        "sheets": 0,
+        "state": 4,
+        "windows": 15,
+        "buttons": 0,
+        "staticTexts": 1
+      }
+    },
+    "snapshotStatus": 200
+  },
+  {
+    "id": "spike_mail",
+    "pressed": true,
+    "state": {
+      "keyboardUp": false,
+      "modal": "none",
+      "screen": {
+        "height": 480,
+        "scale": 3,
+        "width": 320
+      },
+      "springboard": "4",
+      "app": "foreground"
+    },
+    "apps": {
+      "com.apple.mobilesafari": {
+        "state": 2
+      },
+      "com.apple.AppStore": {
+        "state": 1
+      },
+      "com.apple.springboard": {
+        "sheets": 0,
+        "buttons": 0,
+        "windows": 15,
+        "state": 4,
+        "alerts": 0,
+        "staticTexts": 1
+      },
+      "com.apple.Preferences": {
+        "state": 1
+      }
+    },
+    "snapshotStatus": 200
+  },
+  {
+    "id": "spike_appstore",
+    "pressed": true,
+    "state": {
+      "keyboardUp": false,
+      "screen": {
+        "scale": 3,
+        "width": 320,
+        "height": 480
+      },
+      "springboard": "4",
+      "app": "foreground",
+      "modal": "none"
+    },
+    "apps": {
+      "com.apple.Preferences": {
+        "state": 1
+      },
+      "com.apple.mobilesafari": {
+        "state": 2
+      },
+      "com.apple.AppStore": {
+        "state": 1
+      },
+      "com.apple.springboard": {
+        "alerts": 0,
+        "sheets": 0,
+        "state": 4,
+        "windows": 15,
+        "buttons": 0,
+        "staticTexts": 1
+      }
+    },
+    "snapshotStatus": 200
+  },
+  {
+    "id": "spike_safari",
+    "pressed": true,
+    "state": null,
+    "apps": null,
+    "snapshotStatus": null
+  },
+  {
+    "id": "spike_settings",
+    "pressed": true,
+    "state": {
+      "screen": {
+        "width": 320,
+        "scale": 3,
+        "height": 480
+      },
+      "app": "foreground",
+      "modal": "none",
+      "keyboardUp": false,
+      "springboard": "4"
+    },
+    "apps": null,
+    "snapshotStatus": null
+  }
+]

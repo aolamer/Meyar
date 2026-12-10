@@ -1,0 +1,29 @@
+{
+  "fact": "14-night-mode",
+  "ok": true,
+  "files": [
+    "14-night-mode/read-original.txt",
+    "14-night-mode/setting-original.txt",
+    "14-night-mode/dumpsys-uimode.txt",
+    "14-night-mode/set-yes.txt",
+    "14-night-mode/read-after-yes.txt",
+    "14-night-mode/setting-after-yes.txt",
+    "14-night-mode/set-no.txt",
+    "14-night-mode/read-after-no.txt",
+    "14-night-mode/setting-after-no.txt",
+    "14-night-mode/set-auto.txt",
+    "14-night-mode/read-after-auto.txt",
+    "14-night-mode/setting-after-auto.txt",
+    "14-night-mode/restore.txt",
+    "14-night-mode/plain-screen.png",
+    "14-night-mode/wm-size.txt"
+  ],
+  "notes": [
+    "original: cmd uimode night -> \"Night mode: no\"; ui_night_mode -> \"1\"",
+    "after-yes: cmd uimode night -> \"Night mode: yes\"; ui_night_mode -> \"2\"",
+    "after-no: cmd uimode night -> \"Night mode: no\"; ui_night_mode -> \"1\"",
+    "after-auto: cmd uimode night -> \"Night mode: auto\"; ui_night_mode -> \"0\"",
+    "night mode put back to no: exit 0",
+    "plain capture size: {\"width\":1080,\"height\":2400}"
+  ]
+}

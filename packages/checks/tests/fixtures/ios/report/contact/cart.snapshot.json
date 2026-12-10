@@ -1,0 +1,93 @@
+{
+  "truncated": false,
+  "elements": [
+    {
+      "order": 0,
+      "depth": 0,
+      "parent": null,
+      "children": [1, 2, 3],
+      "type": "application",
+      "identifier": "",
+      "label": "السلة",
+      "value": null,
+      "placeholder": null,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844
+      },
+      "enabled": true,
+      "selected": false,
+      "focused": false,
+      "hittable": false,
+      "secure": false
+    },
+    {
+      "order": 1,
+      "depth": 1,
+      "parent": 0,
+      "children": [],
+      "type": "other",
+      "identifier": "cart_line_1",
+      "label": "تمر السكري، 100.00 ر.س",
+      "value": null,
+      "placeholder": null,
+      "frame": {
+        "x": 24,
+        "y": 140,
+        "width": 342,
+        "height": 64
+      },
+      "enabled": true,
+      "selected": false,
+      "focused": false,
+      "hittable": false,
+      "secure": false
+    },
+    {
+      "order": 2,
+      "depth": 1,
+      "parent": 0,
+      "children": [],
+      "type": "other",
+      "identifier": "order_summary",
+      "label": "ملخص الطلب",
+      "value": null,
+      "placeholder": null,
+      "frame": {
+        "x": 24,
+        "y": 300,
+        "width": 342,
+        "height": 120
+      },
+      "enabled": true,
+      "selected": false,
+      "focused": false,
+      "hittable": false,
+      "secure": false
+    },
+    {
+      "order": 3,
+      "depth": 1,
+      "parent": 0,
+      "children": [],
+      "type": "button",
+      "identifier": "btn_checkout",
+      "label": "إتمام الشراء",
+      "value": null,
+      "placeholder": null,
+      "frame": {
+        "x": 24,
+        "y": 760,
+        "width": 342,
+        "height": 44
+      },
+      "enabled": true,
+      "selected": false,
+      "focused": false,
+      "hittable": true,
+      "secure": false
+    }
+  ]
+}

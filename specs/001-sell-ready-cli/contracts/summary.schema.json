@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Summary for coding agents: no text from the store or from the AI model",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["formatVersion", "storeUrl", "complete", "verdict", "usage", "results", "blockedNavigationCount", "files"],
+  "properties": {
+    "formatVersion": { "const": "1.0" },
+    "storeUrl": { "type": "string", "description": "exactly as the user gave it" },
+    "complete": { "type": "boolean" },
+    "verdict": { "enum": ["ready", "not_ready", "incomplete"] },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["estimatedCostUsd", "durationSeconds", "limitReached"],
+      "properties": {
+        "estimatedCostUsd": { "type": "number", "minimum": 0 },
+        "durationSeconds": { "type": "number", "minimum": 0 },
+        "limitReached": { "enum": [null, "cost", "tokens", "time"] }
+      }
+    },
+    "results": { "type": "array", "items": { "$ref": "#/$defs/result" } },
+    "blockedNavigationCount": { "type": "integer", "minimum": 0 },
+    "paymentOutcome": { "enum": ["succeeded", "declined", "verification_required", "broken", "unclear", "interrupted"] },
+    "files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reportHtml", "reportJson"],
+      "properties": {
+        "reportHtml": { "const": "report.html" },
+        "reportJson": { "const": "report.json" }
+      }
+    }
+  },
+  "$defs": {
+    "bilingual": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ar", "en"],
+      "properties": { "ar": { "type": "string" }, "en": { "type": "string" } }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ruleId", "severity", "status", "title", "fix"],
+      "properties": {
+        "ruleId": { "type": "string", "pattern": "^[a-z]+\\.[a-z0-9-]+$" },
+        "severity": { "enum": ["blocker", "advice"] },
+        "status": { "enum": ["pass", "fail", "could_not_test"] },
+        "reason": {
+          "enum": ["blocked_by_store", "login_required", "otp_required", "needs_contact_details", "off_site", "not_found", "no_products", "not_observable", "unsafe_to_continue", "limit_reached", "ai_unavailable", "ai_declined", "payment_declined", "verification_required", "outcome_unclear", "interrupted"]
+        },
+        "decidedBy": { "enum": ["code", "model"] },
+        "title": { "$ref": "#/$defs/bilingual" },
+        "fix": { "$ref": "#/$defs/bilingual" },
+        "numbers": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-zA-Z][a-zA-Z0-9]*$" },
+          "additionalProperties": { "type": ["number", "boolean"] }
+        }
+      },
+      "if": { "properties": { "status": { "const": "could_not_test" } } },
+      "then": { "required": ["reason"] },
+      "else": { "required": ["decidedBy"] }
+    }
+  }
+}

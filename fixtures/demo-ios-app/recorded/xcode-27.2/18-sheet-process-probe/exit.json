@@ -1,0 +1,127 @@
+{
+  "code": null,
+  "signal": null,
+  "ms": 10064,
+  "steps": [
+    {
+      "command": "GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1
+    },
+    {
+      "command": "xcrun simctl launch 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 2368
+    },
+    {
+      "command": "POST /probe on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {\"bundles\":[\"com.apple.PassbookUIService\",\"com.apple.springboard\",\"com.apple.mobilesafari\",\"com.apple.Preferences\",\"com.apple.AppStore\",\"com.apple.SafariViewService\"]}",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 6
+    },
+    {
+      "command": "POST /tap on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {\"identifier\":\"spike_apple_pay\"}",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1
+    },
+    {
+      "command": "POST /probe on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {\"bundles\":[\"com.apple.PassbookUIService\",\"com.apple.springboard\",\"com.apple.mobilesafari\",\"com.apple.Preferences\",\"com.apple.AppStore\",\"com.apple.SafariViewService\"]}",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 10
+    },
+    {
+      "command": "POST /probe on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {\"bundles\":[\"com.apple.PassbookUIService\",\"com.apple.springboard\",\"com.apple.mobilesafari\",\"com.apple.Preferences\",\"com.apple.AppStore\",\"com.apple.SafariViewService\"]}",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 20
+    },
+    {
+      "command": "POST /probe on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {\"bundles\":[\"com.apple.PassbookUIService\",\"com.apple.springboard\",\"com.apple.mobilesafari\",\"com.apple.Preferences\",\"com.apple.AppStore\",\"com.apple.SafariViewService\"]}",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 2
+    },
+    {
+      "command": "xcrun simctl io 79C39062-C95E-4A7E-AACE-1D4AE134039F screenshot --type=png sheet.png",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 4477
+    },
+    {
+      "command": "GET /snapshot on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 23
+    },
+    {
+      "command": "xcrun simctl terminate 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1012
+    },
+    {
+      "command": "xcrun simctl launch 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 2140
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": false,
+      "code": null,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1
+    }
+  ]
+}

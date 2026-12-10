@@ -1,0 +1,14 @@
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"modal":"none","screen":{"width":320,"scale":3,"height":480},"app":"foreground","springboard":"4","keyboardUp":false}
+$ POST /type on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_field","text":"abc"}
+{"ok":true}
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"modal":"none","keyboardUp":true,"screen":{"width":320,"scale":3,"height":480},"springboard":"4","app":"foreground"}
+$ POST /key on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"key":"tab"}
+{"ok":true}
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"modal":"none","app":"foreground","keyboardUp":true,"screen":{"width":320,"scale":3,"height":480},"springboard":"4"}
+$ POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_neutral"}
+{"ok":true}
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"modal":"none","app":"foreground","keyboardUp":true,"screen":{"width":320,"scale":3,"height":480},"springboard":"4"}

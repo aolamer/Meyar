@@ -1,0 +1,21 @@
+# Reaches the checkout and types the project's own phone and national address into its fields to see
+# whether the store's validation accepts them. Nothing is submitted and each field is emptied again.
+# The values come from `contact` in meyar.config.yaml; Meyar never makes one up.
+id: checkout-contact-forms
+title:
+  ar: كتابة الجوال والعنوان الوطني في نموذج إتمام الشراء دون إرسال
+  en: Type the phone and national address into the checkout form, without sending it
+applies_to:
+  countries: [SA]
+  platforms: [web, android, ios]
+slots: [product]
+steps:
+  - open: "{product}"
+    page: product
+  - add_to_cart: true
+    page: cart
+  - checkout
+  - fill_contact: phone
+    page: checkout_phone
+  - fill_contact: address
+    page: checkout_address

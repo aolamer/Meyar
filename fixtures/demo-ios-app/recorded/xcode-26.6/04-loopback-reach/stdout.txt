@@ -1,0 +1,6 @@
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"app":"foreground","modal":"none","keyboardUp":false,"screen":{"width":320,"height":480,"scale":3},"springboard":"4"}
+$ POST /tap on http://127.0.0.1:49687 with X-Meyar-Token=<redacted> with body {"identifier":"spike_fetch"}
+{"ok":true}
+$ GET /snapshot on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+<10244 bytes, not kept>

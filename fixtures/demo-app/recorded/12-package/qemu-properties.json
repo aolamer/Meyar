@@ -1,0 +1,4 @@
+{
+  "ro.boot.qemu": "1",
+  "ro.kernel.qemu": "1"
+}

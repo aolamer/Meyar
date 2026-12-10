@@ -1,0 +1,121 @@
+{
+  "start": "home",
+  "screens": {
+    "home": {
+      "snapshot": "home.snapshot.json",
+      "picture": null,
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 390,
+          "height": 844,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": ["en"]
+      },
+      "transitions": [
+        {
+          "on": "link",
+          "url": "meyardemo://product/dates-sukkari",
+          "to": "product"
+        }
+      ]
+    },
+    "product": {
+      "snapshot": "product.snapshot.json",
+      "picture": null,
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 390,
+          "height": 844,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": ["en"]
+      },
+      "transitions": [
+        {
+          "on": "tap",
+          "x": 195,
+          "y": 622,
+          "to": "cart"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://product/dates-sukkari",
+          "to": "product"
+        }
+      ]
+    },
+    "cart": {
+      "snapshot": "cart.snapshot.json",
+      "picture": null,
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 390,
+          "height": 844,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": ["en"]
+      },
+      "transitions": [
+        {
+          "on": "tap",
+          "x": 195,
+          "y": 782,
+          "to": "checkout"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://product/dates-sukkari",
+          "to": "product"
+        }
+      ]
+    },
+    "checkout": {
+      "snapshot": "checkout.snapshot.json",
+      "picture": null,
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 390,
+          "height": 844,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": ["en"]
+      },
+      "transitions": [
+        {
+          "on": "link",
+          "url": "meyardemo://product/dates-sukkari",
+          "to": "product"
+        }
+      ]
+    }
+  }
+}

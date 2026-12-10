@@ -1,0 +1,60 @@
+{
+  "version": "1.0",
+  "platform": "web",
+  "startedAt": "2026-12-07T14:21:07.324Z",
+  "screens": [
+    {
+      "id": "s1",
+      "scenario": "product-to-checkout",
+      "page": "product",
+      "picture": "evidence/screen-1.jpg",
+      "size": {
+        "width": 390,
+        "height": 965
+      },
+      "contactTyped": false
+    },
+    {
+      "id": "s2",
+      "scenario": "product-to-checkout",
+      "page": "cart",
+      "picture": "evidence/screen-2.jpg",
+      "size": {
+        "width": 390,
+        "height": 1016
+      },
+      "contactTyped": false
+    },
+    {
+      "id": "s3",
+      "scenario": "product-to-checkout",
+      "page": "checkout",
+      "picture": "evidence/screen-3.jpg",
+      "size": {
+        "width": 390,
+        "height": 1642
+      },
+      "contactTyped": false
+    }
+  ],
+  "presses": [
+    {
+      "screen": "s1",
+      "step": 1,
+      "verb": "add_to_cart",
+      "element": "product.add_to_cart",
+      "x": 0.48,
+      "y": 0.792,
+      "outcome": "done"
+    },
+    {
+      "screen": "s2",
+      "step": 2,
+      "verb": "checkout",
+      "element": "cart.checkout",
+      "x": 0.798,
+      "y": 0.795,
+      "outcome": "done"
+    }
+  ]
+}

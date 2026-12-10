@@ -1,0 +1,19 @@
+{
+  "fact": "02-attributes",
+  "ok": true,
+  "files": [
+    "02-attributes/dump.txt",
+    "02-attributes/attributes.json"
+  ],
+  "notes": [
+    "settled: true",
+    "row resource-id=\"row\" attributes: resource-id, drawing-order, hint, class, text, content-desc, bounds, clickable, focusable, focused, enabled, password, scrollable, package",
+    "row_first resource-id=\"row_first\" attributes: resource-id, drawing-order, hint, class, text, content-desc, bounds, clickable, focusable, focused, enabled, password, scrollable, package",
+    "row_second resource-id=\"row_second\" attributes: resource-id, drawing-order, hint, class, text, content-desc, bounds, clickable, focusable, focused, enabled, password, scrollable, package",
+    "field_mobile resource-id=\"field_mobile\" attributes: resource-id, drawing-order, hint, class, text, content-desc, bounds, clickable, focusable, focused, enabled, password, scrollable, package",
+    "btn_ok resource-id=\"btn_ok\" attributes: resource-id, drawing-order, hint, class, text, content-desc, bounds, clickable, focusable, focused, enabled, password, scrollable, package",
+    "ping_result resource-id=\"ping_result\" attributes: resource-id, drawing-order, hint, class, text, content-desc, bounds, clickable, focusable, focused, enabled, password, scrollable, package",
+    "open_settings: not on this screen",
+    "attribute names on every node: bounds, checkable, checked, class, clickable, content-desc, drawing-order, enabled, focusable, focused, hint, index, long-clickable, package, password, resource-id, scrollable, selected, text"
+  ]
+}

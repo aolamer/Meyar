@@ -1,0 +1,10 @@
+{
+  "id": "F15",
+  "name": "request-timing",
+  "ok": true,
+  "ms": 6856,
+  "folder": "15-request-timing",
+  "details": {
+    "simctlCalls": 6
+  }
+}

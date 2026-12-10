@@ -1,0 +1,35 @@
+{
+  "app": "dev.meyar.demo.store",
+  "start": "home",
+  "display": { "width": 1080, "height": 2400 },
+  "screens": {
+    "home": { "xml": "home.xml" },
+    "product": { "xml": "product.xml" },
+    "product_added": { "xml": "product_added.xml" },
+    "cart": { "xml": "cart.xml", "unstableDumps": 2 },
+    "checkout": { "xml": "checkout.xml", "fields": ["field_mobile"] },
+    "checkout_phone_error": { "xml": "checkout_phone_error.xml", "fields": ["field_mobile"] }
+  },
+  "transitions": [
+    { "from": "*", "on": { "link": "meyardemo://product/dates" }, "to": "product" },
+    { "from": "product", "on": { "tapId": "add_to_cart" }, "to": "product_added" },
+    { "from": "product_added", "on": { "tapId": "cart_link" }, "to": "cart" },
+    { "from": "*", "on": { "link": "meyardemo://cart" }, "to": "cart" },
+    { "from": "cart", "on": { "tapText": "إتمام الشراء" }, "to": "checkout" },
+    {
+      "from": "checkout",
+      "on": { "tab": true },
+      "if": { "field": "field_mobile", "matches": "^05[0-9]{8}$" },
+      "to": "checkout"
+    },
+    {
+      "from": "checkout",
+      "on": { "tab": true },
+      "if": { "field": "field_mobile", "matches": "^05[0-9]{8}$", "negate": true },
+      "to": "checkout_phone_error"
+    },
+    { "from": "*", "on": { "back": true }, "to": "home" },
+    { "from": "*", "on": { "link": "meyardemo://crash" }, "crash": true }
+  ],
+  "processRunning": true
+}

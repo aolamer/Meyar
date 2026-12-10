@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "store": "demo store (npm run demo)",
+  "slots": {
+    "product": "/product/dates-sukkari",
+    "second_product": "/product/dates-medjool",
+    "arabic_home": "/",
+    "search_page": "/search",
+    "search_term": "قهوة",
+    "category": "/category/coffee"
+  },
+  "elements": {
+    "product.add_to_cart": {
+      "page": "product",
+      "find": {
+        "role": "button",
+        "name": "أضف إلى السلة"
+      }
+    },
+    "cart.checkout": {
+      "page": "cart",
+      "find": {
+        "css": "main a[href='/checkout']"
+      }
+    },
+    "checkout.vat": {
+      "page": "checkout",
+      "find": {
+        "role": "definition",
+        "after": "ضريبة القيمة المضافة"
+      }
+    },
+    "checkout.total": {
+      "page": "checkout",
+      "find": {
+        "role": "definition",
+        "after": "الإجمالي"
+      }
+    },
+    "checkout.items": {
+      "page": "checkout",
+      "find": {
+        "css": ".summary-row.line-item dd"
+      }
+    },
+    "checkout.shipping": {
+      "page": "checkout",
+      "find": {
+        "css": ".summary-row.shipping dd"
+      }
+    },
+    "checkout.fees": {
+      "page": "checkout",
+      "state": "absent",
+      "confirmed": "2026-12-06"
+    },
+    "checkout.discount": {
+      "page": "checkout",
+      "state": "absent",
+      "confirmed": "2026-12-06"
+    },
+    "payments.mada": {
+      "page": "checkout",
+      "find": {
+        "css": ".accepted-payments li:has-text(\"مدى\")"
+      }
+    },
+    "layout.page": {
+      "page": "home",
+      "find": {
+        "css": "html"
+      }
+    },
+    "search.input": {
+      "page": "search",
+      "find": {
+        "css": "main input[type=search]"
+      }
+    },
+    "search.results": {
+      "page": "results",
+      "find": {
+        "css": ".product-grid .product-card"
+      }
+    },
+    "search.results_variant": {
+      "page": "results_variant",
+      "find": {
+        "css": ".product-grid .product-card"
+      }
+    },
+    "catalogue.sort_price_asc": {
+      "page": "category",
+      "find": {
+        "role": "link",
+        "name": "السعر: من الأقل إلى الأعلى"
+      }
+    },
+    "catalogue.sort_price_desc": {
+      "page": "category",
+      "find": {
+        "role": "link",
+        "name": "السعر: من الأعلى إلى الأقل"
+      }
+    },
+    "catalogue.prices": {
+      "page": "sorted",
+      "find": {
+        "css": ".product-grid .price"
+      }
+    },
+    "checkout.mobile": {
+      "page": "checkout_phone",
+      "find": {
+        "css": "input[name=mobile]"
+      }
+    },
+    "checkout.building_number": {
+      "page": "checkout_address",
+      "find": {
+        "css": "input[name=buildingNumber]"
+      }
+    },
+    "checkout.street": {
+      "page": "checkout_address",
+      "find": {
+        "css": "input[name=street]"
+      }
+    },
+    "checkout.district": {
+      "page": "checkout_address",
+      "find": {
+        "css": "input[name=district]"
+      }
+    },
+    "checkout.city": {
+      "page": "checkout_address",
+      "find": {
+        "css": "input[name=city]"
+      }
+    },
+    "checkout.postal_code": {
+      "page": "checkout_address",
+      "find": {
+        "css": "input[name=postalCode]"
+      }
+    },
+    "checkout.additional_number": {
+      "page": "checkout_address",
+      "find": {
+        "css": "input[name=additionalNumber]"
+      }
+    }
+  }
+}

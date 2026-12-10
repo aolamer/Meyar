@@ -1,0 +1,54 @@
+version: 1
+scenarios:
+  - id: arabic-pages
+    title: فتح الصفحة الرئيسية بالعربية وقراءة تخطيطها
+    from: arabic-pages
+    platform: ios
+    steps:
+      - open: meyardemo://home
+        page: home
+    approved:
+      on: 2026-12-07
+      hash: sha256:3135d5c9c918068ceb61ffe6e3b8db04861d17c5f9881447829b7009245765bf
+  - id: checkout-contact-forms
+    title: كتابة الجوال والعنوان الوطني في نموذج إتمام الشراء دون إرسال
+    from: checkout-contact-forms
+    platform: ios
+    steps:
+      - open: meyardemo://product/dates-sukkari
+        page: product
+      - add_to_cart: true
+        page: cart
+      - checkout
+      - fill_contact: phone
+        page: checkout_phone
+      - fill_contact: address
+        page: checkout_address
+    approved:
+      on: 2026-12-07
+      hash: sha256:b3e959c72dda318aa2b2ad080d984fa4193bf86cb01beae7168052900770de4f
+  - id: product-to-checkout
+    title: إضافة منتج إلى السلة والوصول إلى صفحة إتمام الشراء
+    from: product-to-checkout
+    platform: ios
+    steps:
+      - open: meyardemo://product/dates-sukkari
+        page: product
+      - add_to_cart: true
+        page: cart
+      - checkout
+    approved:
+      on: 2026-12-07
+      hash: sha256:610338b7f7c189b1c3eb3414cddf626c8f34fdfde5fd5a02419cd7618fabce85
+  - id: sort-by-price
+    title: ترتيب قسم حسب السعر من الأقل إلى الأعلى
+    from: sort-by-price
+    platform: ios
+    steps:
+      - open: meyardemo://home
+        page: category
+      - sort: price_asc
+        page: sorted
+    approved:
+      on: 2026-12-07
+      hash: sha256:d2c16673bc2d4d0603c1b0784c06c31a0a62154502ec97ddb1657d750f8d5e66

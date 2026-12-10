@@ -1,0 +1,27 @@
+{
+  "typedStatus": 200,
+  "typedMs": 7437,
+  "afterType": true,
+  "attempts": [
+    {
+      "way": "tab",
+      "pressed": true,
+      "keyboardUp": true
+    },
+    {
+      "way": "tap-on-a-label",
+      "pressed": true,
+      "keyboardUp": true
+    },
+    {
+      "way": "tap-on-a-button-row",
+      "pressed": true,
+      "keyboardUp": true
+    },
+    {
+      "way": "return-key",
+      "pressed": true,
+      "keyboardUp": false
+    }
+  ]
+}

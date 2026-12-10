@@ -1,0 +1,49 @@
+$ xcrun simctl openurl C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 tel:+966500000000
+An error was encountered processing the command (domain=LSApplicationWorkspaceErrorDomain, code=115):
+Simulator device failed to open tel:+966500000000.
+Underlying error (domain=LSApplicationWorkspaceErrorDomain, code=115):
+	The operation couldn’t be completed. (LSApplicationWorkspaceErrorDomain error 115.)
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl openurl C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 mailto:test@example.com
+An error was encountered processing the command (domain=LSApplicationWorkspaceErrorDomain, code=115):
+Simulator device failed to open mailto:test@example.com.
+Underlying error (domain=LSApplicationWorkspaceErrorDomain, code=115):
+	The operation couldn’t be completed. (LSApplicationWorkspaceErrorDomain error 115.)
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl openurl C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 itms-apps://itunes.apple.com/app/id0
+An error was encountered processing the command (domain=LSApplicationWorkspaceErrorDomain, code=115):
+Simulator device failed to open itms-apps://itunes.apple.com/app/id0.
+Underlying error (domain=LSApplicationWorkspaceErrorDomain, code=115):
+	The operation couldn’t be completed. (LSApplicationWorkspaceErrorDomain error 115.)
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl openurl C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 https://example.com
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>

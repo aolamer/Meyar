@@ -1,0 +1,173 @@
+# Changelog
+
+## Unreleased
+
+### Added
+
+- **The store explorer, `meyar explore <address>`** (spec 007). It opens the store's own pages one at a time, and presses
+  nothing while it looks around. It proposes `meyar.map.proposed.json`, `meyar.scenarios.proposed.yaml` and a report in
+  `meyar-explore/` (`explore.html`, `explore.json` and `evidence/`). A second run walks each approved journey once, under
+  the run's safety layers, and counts each add-to-cart press. The first run asks six preference questions and keeps the
+  answers in an `explore:` block of `meyar.config.yaml`. It exits 0 when it wrote a proposal and 2 when it proposed
+  nothing. See [`docs/explore.md`](docs/explore.md).
+- **The explorer on apps**: `meyar explore --platform android` or `--platform ios` reads the app's start screen and the
+  deep links declared with `--first`, and taps nothing outside an approved journey. `--serial`, `--udid`,
+  `--confirm-production` and `--production-scope` work as they do for an app run.
+- **`meyar map accept [<element-id>...] [--all] [--slots]`** writes the proposed map into `meyar.map.json`. It adds new
+  elements, replaces a different one only when its id is named, never writes an absent entry, and keeps the previous map
+  as `meyar.map.previous.json`.
+- **Two tools of the Claude Desktop server**, `meyar_explore` and `meyar_map_accept`. The server has thirteen tools now.
+  Neither approves a journey.
+- **`meyar ai choose`**: the optional AI layer's `yes`, `no` or `unsure` for each candidate photo of an element. It
+  writes a `map-element` proposal, which only `meyar proposals accept`, on the command line, writes into the map.
+- **The `sa-commerce` pack 0.2.0** adds `explore.yaml`: the words and page kinds the explorer reads.
+- **The skip reason `language`** in the explorer's report: a link to a language that was not chosen is not followed.
+- **Pages read by their contents** (walk W1). A page whose address matches no path of the pack is a product when it
+  declares itself one (schema.org or `og:type`) and holds an add-to-cart button, and a category when it lists two
+  prices or more and does not declare itself a product. The pack's `explore.yaml` gives these hints in a new
+  `by_content` block (`has`, `min_prices`, `declares`, `declares_none`).
+
+- **A release workflow** (`.github/workflows/release.yml`) publishes the package to npm from a `v<version>` tag, with
+  npm's trusted publishing and a provenance statement, after the owner approves the run. It checks the version, main,
+  the full iOS proof and the Linux and Windows verification first. See CONTRIBUTING.md, Publishing to npm.
+
+### Changed
+
+- **`--from` is refused on commands that never read it.** It was silently ignored. Now the command says
+  `--from goes with scenarios approve and map accept.`
+- **`meyar inspect`'s outline names a search input `searchbox`**, a range `slider` and an image input `button`, as the
+  element facts do. A role find copied from the outline now resolves.
+- **The outline names a field by its accessible name** (aria-labelledby, aria-label, its label, then its title), and by
+  its placeholder only when it has none. A role find written from the outline matched no element when a labelled field
+  also had a placeholder (walk W1). A form field is never proposed as a text element.
+- **The explorer opens a page once.** A start address that redirects to a page a link also names (`/` to `/ar`) opened
+  that page twice and spent two pages of the budget (walk W1).
+
+## 0.2.0 (prepared, not published)
+
+This is the first version to be published on npm: 0.1.0 was only the number in the repository while it was built.
+
+This version adds an optional layer in which a model you choose reads the pictures of a run, and a dashboard that shows
+your reports. Every result of a run is still decided by code: nothing below changes a rule, a measurement or one of the
+five results, and `meyar run` never reaches a model.
+
+### Added
+
+- **Production runs of a mobile app, permitted by the developer.** An Android or iOS run may target a production
+  backend where the project's setup permits it: an `apps.production` block (`none`, `read_only` or `full`), written
+  by the setup interview or preset with `meyar init --apps`, and a `confirmed_production` date named instead of
+  `confirmed_not_production` (exactly one of the two). Every production run also needs `--confirm-production` on the
+  command line, typed by the developer; `--production-scope` can only lower the level of one run. A `read_only` run
+  presses `open` and `sort` only, and refuses every other step before anything runs. The first terminal line, the
+  report and the dashboard (`Production · read-only` / `Production · full`) state the backend, the level and the
+  confirmation date; on production Meyar still never pays or orders, never submits a form, never types credentials,
+  never uses a physical device, and every report still says that it does not observe or limit the app's network
+  traffic. See [`docs/android.md`](docs/android.md) and [`docs/ios.md`](docs/ios.md).
+- **The optional AI layer** (`meyar ai ...`). Off until you name a model in the `ai` block of `meyar.config.yaml`;
+  naming a hosted model is your consent to send it your screenshots, and the report says which model saw what.
+  - `meyar ai review <report-dir>` reads the pictures of a run and writes advisory findings beside the five results
+    (cut-off or overlapping text, text that is not translated, a layout that breaks, confusing wording, a dead end).
+    `--dry-run` shows what would be sent and sends nothing. `meyar ai dismiss` takes a finding you have seen out of the
+    report; it is kept in `meyar.dismissed.yaml` by picture and category, and counted as dismissed by the team.
+  - `meyar ai suggest` proposes journeys and personas from your map and approved journeys. `meyar ai regress`
+    turns one bug, a finding or your own note, into one check or journey. Both write proposals only. `meyar proposals
+    accept` adds one as NOT approved; a journey, a persona or a rule runs only after `meyar scenarios approve`,
+    `meyar personas approve` or `meyar rules approve`.
+  - `meyar ai measure` counts a model on labelled cases: the planted problems it found, the ones it missed, and what it
+    flagged on a clean screen. The demo's cases are in `fixtures/ai/cases`, recorded from the demo store. Their answers are
+    hand-written for a stand-in model and labelled so (see `fixtures/ai/README.md`); a real model's score is yours to
+    measure.
+  - Project rules live in `meyar-rules/`, approved like journeys. Read [`docs/ai.md`](docs/ai.md) before turning it on.
+- **The agent route** (`interface: agent` in the `ai` block). A coding agent can be the model that reads the pictures,
+  and Meyar sends nothing: `meyar ai review` writes `ai/worklist.json` (the pictures your agent may read, with their
+  hashes, and the pictures left out with their reasons), the plugin-only skill `/meyar:ai-review` in Claude Code reads
+  them with a reader that has the read tool only and writes `ai/answers.json`, and `meyar ai import` cleans the answers
+  and writes the findings. `ai/findings.json` and `ai/disclosure.json` are version "1.1" on this route, and the report
+  says that Meyar sent nothing and cannot check which model read which picture. It is Claude Code only, and the
+  constitution is amended to 6.0.0 for it (amendment A1 of spec 004).
+- **The path record.** A run with `--report-dir` writes `path.json` (the screens it reached, in order, and where it
+  pressed) and a plain picture of each screen, on the web and on Android. The layer and the dashboard read them.
+- **The dashboard**, `meyar dashboard <report-dir>...`. Read-only, loopback only, works with the network disconnected:
+  the screens of a run as cards with their pictures and the checks that read each one, the path of the run, the heat of
+  the presses, two runs side by side, and the advisory findings under their own heading. See
+  [`docs/dashboard.md`](docs/dashboard.md).
+- **Personas.** A persona (text size, language, dark mode, right to left) is read back before a run presses anything. On
+  the web the browser's default text size is set and read; on Android Meyar only reads the emulator's setting and stops if
+  it differs, and never changes it.
+- **Six planted visual problems on the demo store and on the demo app** (`overlap`, `narrow-break`, `untranslated-label`,
+  `dead-end`, `vague-error`, and on Android `clipped-label`), switched on from the test backend, so the layer can be
+  measured on both surfaces.
+- **The regression check on Android.** `ai regress` takes the surface from the report folder, so a bug found on an Android
+  run becomes a check that applies to Android only.
+- **`meyar ai suggest --platform android`.** Journeys and personas proposed from the app's part of the map, with the verbs
+  of an Android run. A proposal that opens a deep link of the map is accepted and approved like a web one.
+
+### Changed
+
+- The constitution is at 6.0.0. Principle II now allows pictures to go to a model you name, and says which key the layer
+  sends: your own, only to the host you named. Version 4.0.0 introduced the layer; 4.0.1 amended the wording about keys;
+  5.0.0 counts that amendment as weakening Principle II (a MAJOR change under Governance). The wording is the same in all
+  three; only the number changed. 6.0.0 is amendment A1 of spec 004, the agent route above: Principle II and Principle IV
+  gain the agent route's duties, and the report says that Meyar cannot check what the agent read.
+- On Android, a lookup that finds a tagged button cut off at the bottom of the display, so that its label (drawn in a child)
+  has left the screen dump, swipes once more to see it whole instead of reading it as nameless. This was found while
+  chasing an intermittent failure of one emulator test (the checkout button read as the wrong element once in a few runs);
+  the mechanism is likely but was not proven on a failing run, and `MEYAR_DEBUG=1` now logs the lookups that would show it.
+- On Android, Meyar reads at least four dumps of a screen before it calls the screen unsettled, however long they take.
+  The limit was 10 s from the first dump, and one dump of an animated Flutter app took 4.7 s on an emulator, so a
+  screen that was still drawing got two dumps, they differed, and `meyar inspect` printed "no element of the app is on
+  the screen" for a screen the app was showing. It now says "the screen did not settle" (or "could not be read") in
+  those cases, and `MEYAR_DEBUG=1` logs how long it waited. On a screen that keeps moving the wait is about 20 s instead
+  of 10 s on such an emulator; a screen that holds still is read as fast as before. iOS is unchanged.
+- On Android, a screen with a part that never holds still (a banner that turns over, a ticker) is read apart from that
+  part instead of ending as one "did not settle". Found on the production home page of the iBrand app, where
+  `arabic.direction` could not be tested twice: the carousel and the ticker made every pair of dumps differ. When at
+  least three dumps were read, the last one was read, and at most half of the nodes changed, the nodes that held still
+  are read and the moving ones are set aside: a value is measured only from nodes that were identical in each of the
+  last four dumps, an element on the moving part and an element that is not found (it may be on that part) are still
+  "could not test: not settled", and the page's direction is read from the rows that hold still. The safety read of
+  the screen (payment, walls) now also runs on such a screen, on every node. `meyar inspect` lists the screen and says
+  how many nodes kept changing, and marks an element on the moving part, or one that shows its words, with
+  `(kept changing)`; a label in the outline is given without the moving words. A screen where most nodes change, and
+  lists that must be read in full, are unchanged.
+- On iOS, the same: a screen with a part that never holds still is read apart from that part, by the same rules and the
+  same code as Android (the iOS surface settles with the part set aside, finds, counts, reads labels and the page's
+  direction as Android does, swipes once at most, does not read a list in full, and does not say a store's message is
+  missing on such a screen). One iOS-only change: a field on such a screen is left by a tap on a static text that was
+  the same in three reads, never on the turning banner (the helper refuses a tap on an element that changed, S12, which
+  would have ended the step). `meyar inspect --platform ios` says why an outline is empty ("did not settle", "could not
+  be read") as the Android one does, and how many elements kept changing.
+- On both platforms, a first dump taken while the screen was still drawing no longer stops a screen with a moving part
+  from being read: when more than half of the nodes changed over the last four dumps, the last three are judged. Found
+  on the production run of the iBrand home page after R38: the first dump (17 nodes, the app launching after the link)
+  made 60 of 76 nodes look moving, and `arabic.direction` could not be tested a third time. And while the dumps still
+  look like a screen being drawn, up to two more are taken before the screen is given up: on the fifth re-run the app
+  relaunched and gave two dumps while it launched (17 and 4 nodes) before its home page (74, 75).
+- `meyar map-check --platform android|ios` on a production backend is held to what a run is held to: it needs
+  `--confirm-production` (and takes `--production-scope`), and at the read-only level it walks only the journeys that
+  open and sort, names each journey it leaves out, and lists the elements only those reach as not reached. Until now it
+  needed no flag, on the premise that it presses nothing, but it walks the approved journeys with their presses: on the
+  iBrand production app it pressed add-to-cart twice and left a product in the guest basket.
+- On Android and iOS, a step's page is no longer taken on its word. An element that could be on any screen (a `layout`
+  element such as `layout.page`, or a find by a role alone) is read only when another entry of the same screen, with a
+  find that names one element, is on the screen as it is; else its rules are "could not test", with the new reason
+  `not_on_page`. Found on the fourth Arabic re-run on the iBrand production app: the link launched a freshly cleared
+  app, its first-launch consent and notification screens were in front, the app's content area (`layout.page`) was
+  under them, and their direction passed as the direction of home. An entry the pack does not define is a marker of
+  its screen (nothing is read from it), and `meyar map-check` checks it as the run looks for it. The demo maps name
+  `home.open_cart`. A map that names only `layout.page` on a page now gets "not on the page" for it until it names one
+  more element of that page.
+  The step limit of an Android run is 60 s, not 30 s: on a slow emulator one dump takes about 5 s, a screen with a moving
+  part needs four, and a step that opens a link ran out of 30 s although nothing was stuck (iOS had made the same change).
+- The tool version is 0.2.0 in `packages/checks`, the Claude Desktop extension, the plugin and the skills that quote it.
+  The rule pack `sa-commerce` is still 0.1.0: no rule changed.
+
+### Not built
+
+- A device-side reader for cut-off Arabic text on Android, and iOS.
+- A model's real score on the demo cases: `meyar ai measure` has run only against stand-in models in this repository.
+
+### Before you publish
+
+`meyar@0.2.0` is not on npm. The steps are in `docs/pivot/ledger.md`: publish the package, run `npm run mcpb` and attach
+`meyar.mcpb` to a release. This file and the version numbers are prepared; nothing has been published or tagged.

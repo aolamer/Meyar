@@ -1,0 +1,13 @@
+{
+  "id": "F8",
+  "name": "label-and-value-rtl",
+  "ok": true,
+  "ms": 601,
+  "folder": "08-label-and-value-rtl",
+  "details": {
+    "labelFound": true,
+    "valueFound": true,
+    "labelFirst": true,
+    "rightToLeft": true
+  }
+}

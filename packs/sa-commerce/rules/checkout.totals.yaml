@@ -1,0 +1,21 @@
+id: checkout.totals
+title:
+  ar: الإجمالي يساوي الأسعار والشحن والرسوم بعد الخصم
+  en: The total equals the items, shipping and fees less discounts
+needs:
+  - checkout.total
+  - checkout.items
+  - element: checkout.shipping
+    if_absent: zero
+  - element: checkout.fees
+    if_absent: zero
+  - element: checkout.discount
+    if_absent: zero
+measure: checkout.total
+expect:
+  equals: checkout.items + checkout.shipping + checkout.fees - abs(checkout.discount)
+  within: 0.05
+severity: blocker
+applies_to:
+  countries: [SA]
+  platforms: [web, android, ios]

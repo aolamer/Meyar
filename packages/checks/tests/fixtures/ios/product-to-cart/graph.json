@@ -1,0 +1,29 @@
+{
+  "start": "product",
+  "screens": {
+    "product": {
+      "snapshot": "product.snapshot.json",
+      "picture": null,
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": { "width": 390, "height": 844, "scale": 3 }
+      },
+      "readings": { "contentSize": "large", "appearance": "light", "languages": ["en"] },
+      "transitions": [{ "on": "tap", "x": 195, "y": 622, "to": "cart" }]
+    },
+    "cart": {
+      "snapshot": "cart.snapshot.json",
+      "picture": null,
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": { "width": 390, "height": 844, "scale": 3 }
+      },
+      "readings": { "contentSize": "large", "appearance": "light", "languages": ["en"] },
+      "transitions": []
+    }
+  }
+}

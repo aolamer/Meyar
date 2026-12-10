@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:allowBackup="false"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.MeyarDemo">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="meyardemo" android:host="home" />
+                <data android:scheme="meyardemo" android:host="cart" />
+                <data android:scheme="meyardemo" android:host="checkout" />
+                <data android:scheme="meyardemo" android:host="checkout_phone" />
+                <data android:scheme="meyardemo" android:host="checkout_address" />
+                <data android:scheme="meyardemo" android:host="payment" />
+                <data android:scheme="meyardemo" android:host="help" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="meyardemo" android:host="product" android:pathPrefix="/" />
+            </intent-filter>
+        </activity>
+
+        <!-- The spike screen, kept for the Android recorder (fixtures/demo-app/scripts/record.mjs). -->
+        <activity
+            android:name=".SpikeActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="meyardemo" android:host="spike" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

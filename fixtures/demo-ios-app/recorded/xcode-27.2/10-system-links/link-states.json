@@ -1,0 +1,70 @@
+[
+  {
+    "url": "tel:+966500000000",
+    "opened": false,
+    "state": "foreground",
+    "modal": "none",
+    "reading": {
+      "app": "foreground",
+      "modal": "none",
+      "screen": {
+        "height": 874,
+        "scale": 3,
+        "width": 402
+      },
+      "springboard": "4",
+      "keyboardUp": true
+    }
+  },
+  {
+    "url": "mailto:test@example.com",
+    "opened": false,
+    "state": "foreground",
+    "modal": "none",
+    "reading": {
+      "keyboardUp": false,
+      "springboard": "4",
+      "screen": {
+        "scale": 3,
+        "width": 402,
+        "height": 874
+      },
+      "app": "foreground",
+      "modal": "none"
+    }
+  },
+  {
+    "url": "itms-apps://itunes.apple.com/app/id0",
+    "opened": false,
+    "state": "foreground",
+    "modal": "none",
+    "reading": {
+      "app": "foreground",
+      "modal": "none",
+      "screen": {
+        "width": 402,
+        "height": 874,
+        "scale": 3
+      },
+      "springboard": "4",
+      "keyboardUp": false
+    }
+  },
+  {
+    "url": "https://example.com",
+    "opened": true,
+    "state": "foreground",
+    "modal": "none",
+    "reading": {
+      "app": "foreground",
+      "modal": "none",
+      "screen": {
+        "height": 874,
+        "width": 402,
+        "scale": 3
+      },
+      "springboard": "4",
+      "keyboardUp": false
+    }
+  }
+]

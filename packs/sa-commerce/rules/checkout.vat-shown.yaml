@@ -1,0 +1,19 @@
+id: checkout.vat-shown
+title:
+  ar: المتجر المسجّل في ضريبة القيمة المضافة يعرض سطر الضريبة عند الدفع
+  en: A VAT-registered store shows its VAT line at checkout
+needs: [checkout.vat]
+# The element is measured for being on the page: 1 when it is, 0 when the developer confirmed
+# in the map that it is not.
+measure:
+  element: checkout.vat
+  as: present
+expect:
+  equals: 1
+severity: blocker
+legal: true
+source: https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Guideline-For-Retail-Sector-under-VAT-Provisions.pdf
+applies_to:
+  countries: [SA]
+  flags: [vat_registered]
+  platforms: [web, android, ios]

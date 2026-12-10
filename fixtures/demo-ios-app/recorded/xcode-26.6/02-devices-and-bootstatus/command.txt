@@ -1,0 +1,2 @@
+xcrun simctl list devices -j
+xcrun simctl bootstatus C231B9E7-0AAD-424B-AE62-E5FDB90E8C57

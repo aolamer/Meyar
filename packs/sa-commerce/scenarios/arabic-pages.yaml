@@ -1,0 +1,14 @@
+# Opens the Arabic home page and reads how it is laid out on a phone: direction, sideways scrolling and
+# text cut off in its box. Nothing is clicked or typed. The slot is the path of the Arabic home page.
+id: arabic-pages
+title:
+  ar: فتح الصفحة الرئيسية بالعربية وقراءة تخطيطها
+  en: Open the Arabic home page and read its layout
+applies_to:
+  countries: [SA]
+  languages: [ar]
+  platforms: [web, android, ios]
+slots: [arabic_home]
+steps:
+  - open: "{arabic_home}"
+    page: home

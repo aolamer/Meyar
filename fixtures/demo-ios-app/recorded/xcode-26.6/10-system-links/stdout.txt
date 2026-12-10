@@ -1,0 +1,43 @@
+$ xcrun simctl openurl C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 tel:+966500000000
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"screen":{"height":480,"scale":3,"width":320},"modal":"none","keyboardUp":true,"app":"foreground","springboard":"4"}
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+dev.meyar.demo.store: 8525
+
+$ xcrun simctl openurl C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 mailto:test@example.com
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"screen":{"scale":3,"height":480,"width":320},"modal":"none","keyboardUp":false,"app":"foreground","springboard":"4"}
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+dev.meyar.demo.store: 10061
+
+$ xcrun simctl openurl C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 itms-apps://itunes.apple.com/app/id0
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"screen":{"height":480,"scale":3,"width":320},"modal":"none","keyboardUp":false,"app":"foreground","springboard":"4"}
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+dev.meyar.demo.store: 10600
+
+$ xcrun simctl openurl C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 https://example.com
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"modal":"none","app":"foreground","keyboardUp":false,"screen":{"scale":3,"height":480,"width":320},"springboard":"4"}
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+dev.meyar.demo.store: 11541
+
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+dev.meyar.demo.store: 11774
+
+$ GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"app":"foreground","keyboardUp":false,"screen":{"scale":3,"height":480,"width":320},"springboard":"4","modal":"none"}

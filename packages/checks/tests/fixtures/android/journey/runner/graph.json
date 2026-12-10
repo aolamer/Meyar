@@ -1,0 +1,156 @@
+{
+  "app": "dev.meyar.demo.store",
+  "start": "home",
+  "display": {
+    "width": 1080,
+    "height": 2400
+  },
+  "screens": {
+    "home": {
+      "xml": "home.xml"
+    },
+    "settings": {
+      "xml": "settings.xml",
+      "windows": "com.android.settings"
+    },
+    "checkout": {
+      "xml": "checkout.xml",
+      "fields": [
+        "field_mobile",
+        "field_building_number",
+        "field_street",
+        "field_district",
+        "field_city",
+        "field_postal_code",
+        "field_additional_number"
+      ]
+    },
+    "checkout_error": {
+      "xml": "checkout-error.xml",
+      "fields": [
+        "field_mobile",
+        "field_building_number",
+        "field_street",
+        "field_district",
+        "field_city",
+        "field_postal_code",
+        "field_additional_number"
+      ]
+    },
+    "checkout_slow": {
+      "xml": "checkout.xml",
+      "unstableDumps": 1000,
+      "churn": "all",
+      "fields": [
+        "field_mobile",
+        "field_building_number",
+        "field_street",
+        "field_district",
+        "field_city",
+        "field_postal_code",
+        "field_additional_number"
+      ]
+    },
+    "product_leaves": {
+      "xml": "product.xml"
+    }
+  },
+  "transitions": [
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://home"
+      },
+      "to": "home"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://checkout"
+      },
+      "to": "checkout"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://product-leaves"
+      },
+      "to": "product_leaves"
+    },
+    {
+      "from": "product_leaves",
+      "on": {
+        "tapId": "add_to_cart"
+      },
+      "to": "settings"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://checkout-slow"
+      },
+      "to": "checkout_slow"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://crash"
+      },
+      "crash": true
+    },
+    {
+      "from": "checkout",
+      "on": {
+        "tab": true
+      },
+      "if": {
+        "field": "field_mobile",
+        "matches": "^(?:|05[0-9]{8})$"
+      },
+      "to": "checkout"
+    },
+    {
+      "from": "checkout",
+      "on": {
+        "tab": true
+      },
+      "if": {
+        "field": "field_mobile",
+        "matches": "^(?:|05[0-9]{8})$",
+        "negate": true
+      },
+      "to": "checkout_error"
+    },
+    {
+      "from": "checkout_error",
+      "on": {
+        "tab": true
+      },
+      "if": {
+        "field": "field_mobile",
+        "matches": "^(?:|05[0-9]{8})$"
+      },
+      "to": "checkout"
+    },
+    {
+      "from": "checkout_error",
+      "on": {
+        "tab": true
+      },
+      "if": {
+        "field": "field_mobile",
+        "matches": "^(?:|05[0-9]{8})$",
+        "negate": true
+      },
+      "to": "checkout_error"
+    },
+    {
+      "from": "*",
+      "on": {
+        "back": true
+      },
+      "to": "home"
+    }
+  ],
+  "processRunning": true
+}

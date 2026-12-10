@@ -1,0 +1,648 @@
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+dev.meyar.demo.store: 5021
+
+$ TEST_RUNNER_MEYAR_APP=dev.meyar.demo.store
+TEST_RUNNER_MEYAR_PORT=49687
+TEST_RUNNER_MEYAR_TOKEN=<redacted>
+xcodebuild test-without-building -xctestrun MeyarHelper_MeyarHelper_iphonesimulator26.5-arm64-x86_64.xctestrun -destination id=C231B9E7-0AAD-424B-AE62-E5FDB90E8C57
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -xctestrun /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/MeyarHelper_MeyarHelper_iphonesimulator26.5-arm64-x86_64.xctestrun -destination id=C231B9E7-0AAD-424B-AE62-E5FDB90E8C57
+
+2026-12-07 16:12:24.185688+0000 MeyarHelper-Runner[6832:26753] [Default] Running tests...
+2026-12-07 16:12:24.321622+0000 MeyarHelper-Runner[6832:27082] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-07 16:12:24.367411+0000 MeyarHelper-Runner[6832:27079] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+objc[6832]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x106564310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x106e18398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-07 16:12:33.292.
+Test Suite 'MeyarHelper.xctest' started at 2026-12-07 16:12:33.294.
+Test Suite 'MeyarHelperTests' started at 2026-12-07 16:12:33.294.
+Test Case '-[MeyarHelper.MeyarHelperTests testServeUntilShutdown]' started.
+    t =     0.01s Start Test at 2026-12-07 16:12:33.300
+    t =     1.02s Set Up
+2026-12-07 16:12:34.328974+0000 MeyarHelper-Runner[6832:27079] [] nw_listener_socket_inbox_create_socket setsockopt SO_NECP_LISTENUUID failed [2: No such file or directory]
+    t =    32.97s Get number of matches for: Descendants matching type Alert
+    t =    33.15s Get number of matches for: Descendants matching type Sheet
+    t =    33.18s Get number of matches for: Descendants matching type Alert
+    t =    33.43s Get number of matches for: Descendants matching type Sheet
+    t =    33.46s Get number of matches for: Descendants matching type Keyboard
+    t =    33.49s Checking existence of `"spike_fetch" Any`
+    t =    33.51s Tap "spike_fetch" Any
+    t =    33.51s     Wait for dev.meyar.demo.store to idle
+    t =    33.52s     Find the "spike_fetch" Any
+    t =    33.53s     Check for interrupting elements affecting "spike_fetch" Button
+    t =    33.59s     Synthesize event
+    t =    34.02s     Wait for dev.meyar.demo.store to idle
+    t =    35.45s Get number of matches for: Descendants matching type Alert
+    t =    35.49s Get number of matches for: Descendants matching type Sheet
+    t =    35.52s Get number of matches for: Descendants matching type Alert
+    t =    35.55s Get number of matches for: Descendants matching type Sheet
+    t =    35.57s Get number of matches for: Descendants matching type Keyboard
+    t =    35.60s Find the Application 'dev.meyar.demo.store'
+    t =    39.36s Get number of matches for: Descendants matching type Alert
+    t =    39.40s Get number of matches for: Descendants matching type Sheet
+    t =    39.45s Get number of matches for: Descendants matching type Alert
+    t =    39.70s Get number of matches for: Descendants matching type Sheet
+    t =    40.19s Get number of matches for: Descendants matching type Keyboard
+    t =    40.25s Get number of matches for: Descendants matching type Alert
+    t =    40.28s Get number of matches for: Descendants matching type Sheet
+    t =    40.31s Get number of matches for: Descendants matching type Alert
+    t =    40.33s Get number of matches for: Descendants matching type Sheet
+    t =    40.35s Get number of matches for: Descendants matching type Keyboard
+    t =    40.38s Find the Application 'dev.meyar.demo.store'
+    t =    40.63s Get number of matches for: Descendants matching type Alert
+    t =    40.67s Get number of matches for: Descendants matching type Sheet
+    t =    40.69s Get number of matches for: Descendants matching type Alert
+    t =    40.73s Get number of matches for: Descendants matching type Sheet
+    t =    40.77s Get number of matches for: Descendants matching type Keyboard
+    t =    40.83s Get number of matches for: Descendants matching type Alert
+    t =    40.86s Get number of matches for: Descendants matching type Sheet
+    t =    40.91s Get number of matches for: Descendants matching type Alert
+    t =    40.95s Get number of matches for: Descendants matching type Sheet
+    t =    40.97s Get number of matches for: Descendants matching type Keyboard
+    t =    41.01s Find the Application 'dev.meyar.demo.store'
+    t =    41.14s Get number of matches for: Descendants matching type Alert
+    t =    41.19s Get number of matches for: Descendants matching type Sheet
+    t =    41.24s Get number of matches for: Descendants matching type Alert
+    t =    41.30s Get number of matches for: Descendants matching type Sheet
+    t =    41.32s Get number of matches for: Descendants matching type Keyboard
+    t =    41.36s Checking existence of `"spike_field" Any`
+    t =    41.40s Tap "spike_field" Any
+    t =    41.40s     Wait for dev.meyar.demo.store to idle
+    t =    41.41s     Find the "spike_field" Any
+    t =    41.46s     Check for interrupting elements affecting "spike_field" TextField
+    t =    41.53s     Synthesize event
+    t =    41.84s     Wait for dev.meyar.demo.store to idle
+    t =    44.67s Type 'abc' into "spike_field" TextField
+    t =    44.74s     Wait for dev.meyar.demo.store to idle
+    t =    44.78s     Find the "spike_field" TextField
+    t =    45.02s     Check for interrupting elements affecting "spike_field" TextField
+    t =    45.29s     Synthesize event
+    t =    45.56s     Wait for dev.meyar.demo.store to idle
+    t =    45.67s Get number of matches for: Descendants matching type Alert
+    t =    45.71s Get number of matches for: Descendants matching type Sheet
+    t =    45.74s Get number of matches for: Descendants matching type Alert
+    t =    45.79s Get number of matches for: Descendants matching type Sheet
+    t =    45.84s Get number of matches for: Descendants matching type Keyboard
+    t =    46.03s Type '⇥' key (XCUIKeyboardKeyTab) with no modifiers
+    t =    46.03s     Wait for dev.meyar.demo.store to idle
+    t =    46.04s     Find the Application 'dev.meyar.demo.store'
+    t =    46.11s     Check for interrupting elements affecting "Demo Store" Application
+    t =    46.17s     Synthesize event
+    t =    46.78s     Wait for dev.meyar.demo.store to idle
+    t =    47.19s Get number of matches for: Descendants matching type Alert
+    t =    47.29s Get number of matches for: Descendants matching type Sheet
+    t =    47.38s Get number of matches for: Descendants matching type Alert
+    t =    47.49s Get number of matches for: Descendants matching type Sheet
+    t =    47.58s Get number of matches for: Descendants matching type Keyboard
+    t =    47.82s Checking existence of `"spike_neutral" Any`
+    t =    47.88s Tap "spike_neutral" Any
+    t =    47.88s     Wait for dev.meyar.demo.store to idle
+    t =    47.90s     Find the "spike_neutral" Any
+    t =    47.96s     Check for interrupting elements affecting "spike_neutral" StaticText
+    t =    48.06s     Synthesize event
+    t =    48.10s         Scroll element to visible
+    t =    48.10s         Find the "spike_neutral" StaticText
+    t =    48.21s         Computed hit point {309.83333333333337, 408.83333333333331} after scrolling to visible
+    t =    48.51s     Wait for dev.meyar.demo.store to idle
+    t =    48.54s Get number of matches for: Descendants matching type Alert
+    t =    48.59s Get number of matches for: Descendants matching type Sheet
+    t =    48.62s Get number of matches for: Descendants matching type Alert
+    t =    48.68s Get number of matches for: Descendants matching type Sheet
+    t =    48.72s Get number of matches for: Descendants matching type Keyboard
+    t =    48.81s Get number of matches for: Descendants matching type Alert
+    t =    48.90s Get number of matches for: Descendants matching type Sheet
+    t =    48.96s Get number of matches for: Descendants matching type Alert
+    t =    49.02s Get number of matches for: Descendants matching type Sheet
+    t =    49.08s Get number of matches for: Descendants matching type Keyboard
+    t =    49.17s Get number of matches for: Descendants matching type Alert
+    t =    49.21s Get number of matches for: Descendants matching type Sheet
+    t =    49.28s Get number of matches for: Descendants matching type Alert
+    t =    49.33s Get number of matches for: Descendants matching type Sheet
+    t =    49.38s Get number of matches for: Descendants matching type Keyboard
+    t =    49.44s Find the Application 'dev.meyar.demo.store'
+    t =    49.68s Get number of matches for: Descendants matching type Alert
+    t =    49.72s Get number of matches for: Descendants matching type Sheet
+    t =    49.77s Get number of matches for: Descendants matching type Alert
+    t =    49.83s Get number of matches for: Descendants matching type Sheet
+    t =    49.94s Get number of matches for: Descendants matching type Keyboard
+    t =    50.04s Find the Application 'dev.meyar.demo.store'
+    t =    50.19s Get number of matches for: Descendants matching type Alert
+    t =    50.27s Get number of matches for: Descendants matching type Sheet
+    t =    50.33s Get number of matches for: Descendants matching type Alert
+    t =    50.40s Get number of matches for: Descendants matching type Sheet
+    t =    50.47s Get number of matches for: Descendants matching type Keyboard
+    t =    50.55s Find the Application 'dev.meyar.demo.store'
+    t =    64.77s Get number of matches for: Descendants matching type Alert
+    t =    64.86s Get number of matches for: Descendants matching type Sheet
+    t =    64.92s Get number of matches for: Descendants matching type Alert
+    t =    65.47s Get number of matches for: Descendants matching type Sheet
+    t =    65.54s Get number of matches for: Descendants matching type Keyboard
+    t =    65.64s Get number of matches for: Descendants matching type Alert
+    t =    65.70s Get number of matches for: Descendants matching type Sheet
+    t =    65.76s Get number of matches for: Descendants matching type Alert
+    t =    65.83s Get number of matches for: Descendants matching type Sheet
+    t =    65.91s Get number of matches for: Descendants matching type Keyboard
+    t =    66.00s Get number of matches for: Descendants matching type Alert
+    t =    66.06s Get number of matches for: Descendants matching type Sheet
+    t =    66.12s Get number of matches for: Descendants matching type Alert
+    t =    66.18s Get number of matches for: Descendants matching type Sheet
+    t =    66.25s Get number of matches for: Descendants matching type Keyboard
+    t =    69.42s Get number of matches for: Descendants matching type Alert
+    t =    69.49s Get number of matches for: Descendants matching type Sheet
+    t =    69.55s Get number of matches for: Descendants matching type Alert
+    t =    69.63s Get number of matches for: Descendants matching type Sheet
+    t =    69.67s Get number of matches for: Descendants matching type Keyboard
+    t =    73.40s Get number of matches for: Descendants matching type Alert
+    t =    73.48s Get number of matches for: Descendants matching type Sheet
+    t =    73.53s Get number of matches for: Descendants matching type Alert
+    t =    73.62s Get number of matches for: Descendants matching type Sheet
+    t =    73.68s Get number of matches for: Descendants matching type Keyboard
+    t =   105.20s Get number of matches for: Descendants matching type Alert
+    t =   107.38s Get number of matches for: Descendants matching type Sheet
+    t =   107.93s Get number of matches for: Descendants matching type Alert
+    t =   108.77s Get number of matches for: Descendants matching type Sheet
+    t =   109.10s Get number of matches for: Descendants matching type Keyboard
+    t =   125.91s Get number of matches for: Descendants matching type Alert
+    t =   126.03s Get number of matches for: Descendants matching type Sheet
+    t =   126.11s Get number of matches for: Descendants matching type Alert
+    t =   126.43s Get number of matches for: Descendants matching type Sheet
+    t =   126.45s Get number of matches for: Descendants matching type Keyboard
+    t =   141.56s Get number of matches for: Descendants matching type Alert
+    t =   141.62s Get number of matches for: Descendants matching type Sheet
+    t =   141.66s Get number of matches for: Descendants matching type Alert
+    t =   142.22s Get number of matches for: Descendants matching type Sheet
+    t =   142.32s Get number of matches for: Descendants matching type Keyboard
+    t =   180.65s Get number of matches for: Descendants matching type Alert
+    t =   180.72s Get number of matches for: Descendants matching type Sheet
+    t =   180.75s Get number of matches for: Descendants matching type Alert
+    t =   181.09s Get number of matches for: Descendants matching type Sheet
+    t =   181.18s Get number of matches for: Descendants matching type Keyboard
+    t =   182.13s Get number of matches for: Descendants matching type Alert
+    t =   182.15s Get number of matches for: Descendants matching type Sheet
+    t =   182.18s Get number of matches for: Descendants matching type Alert
+    t =   182.20s Get number of matches for: Descendants matching type Sheet
+    t =   182.21s Get number of matches for: Descendants matching type Keyboard
+    t =   182.30s Checking existence of `"spike_apple_pay" Any`
+    t =   182.33s Tap "spike_apple_pay" Any
+    t =   182.33s     Wait for dev.meyar.demo.store to idle
+    t =   182.33s     Find the "spike_apple_pay" Any
+    t =   182.34s     Check for interrupting elements affecting "spike_apple_pay" Button
+    t =   182.41s     Synthesize event
+    t =   182.75s     Wait for dev.meyar.demo.store to idle
+    t =   185.79s Get number of matches for: Descendants matching type Alert
+    t =   186.57s Get number of matches for: Descendants matching type Sheet
+    t =   186.74s Get number of matches for: Descendants matching type Alert
+    t =   186.98s Get number of matches for: Descendants matching type Sheet
+    t =   187.07s Get number of matches for: Descendants matching type Keyboard
+    t =   198.69s Get number of matches for: Descendants matching type Alert
+    t =   198.84s Get number of matches for: Descendants matching type Sheet
+    t =   198.91s Get number of matches for: Descendants matching type Alert
+    t =   199.30s Get number of matches for: Descendants matching type Sheet
+    t =   199.32s Get number of matches for: Descendants matching type Keyboard
+    t =   199.37s Find the Application 'dev.meyar.demo.store'
+    t =   204.80s Get number of matches for: Descendants matching type Alert
+    t =   204.89s Get number of matches for: Descendants matching type Sheet
+    t =   206.57s Get number of matches for: Descendants matching type Alert
+    t =   206.66s Get number of matches for: Descendants matching type Sheet
+    t =   206.71s Get number of matches for: Descendants matching type Alert
+    t =   207.05s Get number of matches for: Descendants matching type Sheet
+    t =   207.08s Get number of matches for: Descendants matching type Keyboard
+    t =   208.38s Get number of matches for: Descendants matching type Alert
+    t =   208.44s Get number of matches for: Descendants matching type Sheet
+    t =   208.48s Get number of matches for: Descendants matching type Alert
+    t =   208.52s Get number of matches for: Descendants matching type Sheet
+    t =   208.56s Get number of matches for: Descendants matching type Keyboard
+    t =   208.61s Checking existence of `"spike_notification_permission" Any`
+    t =   208.64s Tap "spike_notification_permission" Any
+    t =   208.64s     Wait for dev.meyar.demo.store to idle
+    t =   208.64s     Find the "spike_notification_permission" Any
+    t =   208.66s     Check for interrupting elements affecting "spike_notification_permission" Button
+    t =   208.76s     Synthesize event
+    t =   209.13s     Wait for dev.meyar.demo.store to idle
+    t =   212.61s Get number of matches for: Descendants matching type Alert
+    t =   212.68s Get number of matches for: Descendants matching type Sheet
+    t =   212.72s Get number of matches for: Descendants matching type Alert
+    t =   212.76s Get number of matches for: Descendants matching type Sheet
+    t =   212.79s Get number of matches for: Descendants matching type Keyboard
+    t =   214.37s Get number of matches for: Descendants matching type Alert
+    t =   214.42s Get number of matches for: Descendants matching type Sheet
+    t =   214.49s Get number of matches for: Descendants matching type Alert
+    t =   214.52s Get number of matches for: Descendants matching type Sheet
+    t =   214.54s Get number of matches for: Descendants matching type Keyboard
+    t =   219.64s Get number of matches for: Descendants matching type Alert
+    t =   219.72s Get number of matches for: Descendants matching type Sheet
+    t =   219.78s Get number of matches for: Descendants matching type Alert
+    t =   225.79s Get number of matches for: Descendants matching type Sheet
+    t =   225.80s Get number of matches for: Descendants matching type Keyboard
+    t =   226.81s Get number of matches for: Descendants matching type Alert
+    t =   226.87s Get number of matches for: Descendants matching type Sheet
+    t =   226.91s Get number of matches for: Descendants matching type Alert
+    t =   226.91s Get number of matches for: Descendants matching type Sheet
+    t =   226.92s Get number of matches for: Descendants matching type Keyboard
+    t =   227.93s Get number of matches for: Descendants matching type Alert
+    t =   227.97s Get number of matches for: Descendants matching type Sheet
+    t =   228.02s Get number of matches for: Descendants matching type Alert
+    t =   228.03s Get number of matches for: Descendants matching type Sheet
+    t =   228.03s Get number of matches for: Descendants matching type Keyboard
+    t =   229.05s Get number of matches for: Descendants matching type Alert
+    t =   229.09s Get number of matches for: Descendants matching type Sheet
+    t =   229.12s Get number of matches for: Descendants matching type Alert
+    t =   229.12s Get number of matches for: Descendants matching type Sheet
+    t =   229.12s Get number of matches for: Descendants matching type Keyboard
+    t =   230.13s Get number of matches for: Descendants matching type Alert
+    t =   230.16s Get number of matches for: Descendants matching type Sheet
+    t =   230.19s Get number of matches for: Descendants matching type Alert
+    t =   230.19s Get number of matches for: Descendants matching type Sheet
+    t =   230.19s Get number of matches for: Descendants matching type Keyboard
+    t =   231.21s Get number of matches for: Descendants matching type Alert
+    t =   238.52s Get number of matches for: Descendants matching type Sheet
+    t =   238.55s Get number of matches for: Descendants matching type Alert
+    t =   238.55s Get number of matches for: Descendants matching type Sheet
+    t =   238.56s Get number of matches for: Descendants matching type Keyboard
+    t =   239.57s Get number of matches for: Descendants matching type Alert
+    t =   239.61s Get number of matches for: Descendants matching type Sheet
+    t =   239.65s Get number of matches for: Descendants matching type Alert
+2026-12-07 16:16:47.864003+0000 MeyarHelper-Runner[6832:37701] [connection] nw_socket_handle_socket_event [C53:1] Socket SO_ERROR [54: Connection reset by peer]
+2026-12-07 16:16:47.865112+0000 MeyarHelper-Runner[6832:37701] [connection] nw_protocol_socket_reset_linger [C53:1] setsockopt SO_LINGER failed [22: Invalid argument]
+    t =   257.35s Get number of matches for: Descendants matching type Sheet
+    t =   257.51s Get number of matches for: Descendants matching type Keyboard
+2026-12-07 16:16:50.869409+0000 MeyarHelper-Runner[6832:41207] [connection] nw_flow_add_write_request [C53 127.0.0.1:52344 failed socket-flow (satisfied (Path is satisfied), interface: lo0)] cannot accept write requests
+2026-12-07 16:16:50.870633+0000 MeyarHelper-Runner[6832:41207] [connection] nw_write_request_report [C53] Send failed with error "Socket is not connected"
+2026-12-07 16:16:50.879520+0000 MeyarHelper-Runner[6832:41207] [connection] nw_write_request_report [C54] Send failed with error "Broken pipe"
+2026-12-07 16:16:50.891595+0000 MeyarHelper-Runner[6832:41207] [connection] nw_socket_handle_socket_event [C56:1] Socket SO_ERROR [54: Connection reset by peer]
+    t =   264.89s Checking existence of `"spike_field" Any`
+    t =   265.00s Tap "spike_field" Any
+    t =   265.00s     Wait for dev.meyar.demo.store to idle
+    t =   265.04s     Find the "spike_field" Any
+    t =   265.10s     Check for interrupting elements affecting "spike_field" TextField
+    t =   265.19s         Wait for com.apple.springboard to idle
+    t =   265.39s     Found 1 interrupting element:
+    t =   265.39s         Find the "“Demo Store” Would Like to Send You Notifications" Alert
+    t =   265.46s "“Demo Store” Would Like to Send You Notifications" Alert from Application 'com.apple.springboard'
+    t =   265.46s     Invoking UI interruption monitors for "“Demo Store” Would Like to Send You Notifications" Alert from Application 'com.apple.springboard'
+    t =   265.46s         Find the "“Demo Store” Would Like to Send You Notifications" Alert
+    t =   265.54s         Checking existence of `Button (Elements matching predicate 'userTestingAttributes CONTAINS "cancel-button"')`
+    t =   265.63s         Get all elements bound by accessibility element for: Elements matching predicate 'userTestingAttributes CONTAINS "default-button"'
+    t =   265.76s         Checking existence of `"Allow" Button`
+    t =   265.82s Default interruption handler attempting to dismiss alert by tapping "Allow" Button.
+    t =   265.82s         Tap "Allow" Button
+    t =   265.82s             Wait for com.apple.springboard to idle
+    t =   265.82s             Find the "Allow" Button
+    t =   265.88s             Check for interrupting elements affecting "Allow" Button
+    t =   265.96s             Synthesize event
+    t =   266.48s             Wait for com.apple.springboard to idle
+    t =   267.47s         Waiting 1.0s for Alert to not exist
+    t =   268.47s             Checking `Expect predicate `existsNoRetry == 0` for object Alert`
+    t =   268.48s                 Checking existence of `Alert`
+    t =   268.55s             Checking existence of `Alert`
+    t =   268.63s         Verifying handling...
+    t =   268.68s Confirmed successful handling of interrupting element
+    t =   268.68s     Synthesize event
+    t =   269.01s     Wait for dev.meyar.demo.store to idle
+    t =   270.65s Type '123' into "spike_field" TextField
+    t =   270.65s     Wait for dev.meyar.demo.store to idle
+    t =   270.90s     Find the "spike_field" TextField
+    t =   271.19s     Check for interrupting elements affecting "spike_field" TextField
+    t =   271.41s     Synthesize event
+    t =   271.74s     Wait for dev.meyar.demo.store to idle
+    t =   272.05s Get number of matches for: Descendants matching type Alert
+    t =   272.11s Get number of matches for: Descendants matching type Sheet
+    t =   272.16s Get number of matches for: Descendants matching type Alert
+    t =   272.20s Get number of matches for: Descendants matching type Sheet
+    t =   272.30s Get number of matches for: Descendants matching type Keyboard
+    t =   272.73s Type '⇥' key (XCUIKeyboardKeyTab) with no modifiers
+    t =   272.73s     Wait for dev.meyar.demo.store to idle
+    t =   272.74s     Find the Application 'dev.meyar.demo.store'
+    t =   272.80s     Check for interrupting elements affecting "Demo Store" Application
+    t =   272.86s     Synthesize event
+    t =   273.76s     Wait for dev.meyar.demo.store to idle
+    t =   275.05s Get number of matches for: Descendants matching type Alert
+    t =   275.12s Get number of matches for: Descendants matching type Sheet
+    t =   275.20s Get number of matches for: Descendants matching type Alert
+    t =   275.29s Get number of matches for: Descendants matching type Sheet
+    t =   275.36s Get number of matches for: Descendants matching type Keyboard
+    t =   275.47s Checking existence of `"spike_fetch_result" Any`
+    t =   275.58s Tap "spike_fetch_result" Any
+    t =   275.58s     Wait for dev.meyar.demo.store to idle
+    t =   275.59s     Find the "spike_fetch_result" Any
+    t =   275.68s     Check for interrupting elements affecting "spike_fetch_result" StaticText
+    t =   275.77s     Synthesize event
+    t =   276.08s     Wait for dev.meyar.demo.store to idle
+    t =   277.12s Get number of matches for: Descendants matching type Alert
+    t =   277.17s Get number of matches for: Descendants matching type Sheet
+    t =   277.20s Get number of matches for: Descendants matching type Alert
+    t =   277.31s Get number of matches for: Descendants matching type Sheet
+    t =   277.37s Get number of matches for: Descendants matching type Keyboard
+    t =   277.46s Checking existence of `"spike_neutral" Any`
+    t =   277.55s Tap "spike_neutral" Any
+    t =   277.55s     Wait for dev.meyar.demo.store to idle
+    t =   277.55s     Find the "spike_neutral" Any
+    t =   277.65s     Check for interrupting elements affecting "spike_neutral" StaticText
+    t =   277.72s     Synthesize event
+    t =   277.74s         Scroll element to visible
+    t =   277.75s         Find the "spike_neutral" StaticText
+    t =   277.85s         Computed hit point {309.83333333333337, 408.83333333333331} after scrolling to visible
+    t =   278.15s     Wait for dev.meyar.demo.store to idle
+    t =   279.58s Get number of matches for: Descendants matching type Alert
+    t =   279.63s Get number of matches for: Descendants matching type Sheet
+    t =   279.68s Get number of matches for: Descendants matching type Alert
+    t =   279.78s Get number of matches for: Descendants matching type Sheet
+    t =   279.83s Get number of matches for: Descendants matching type Keyboard
+    t =   279.97s Checking existence of `"spike_field" Any`
+    t =   280.09s Tap "spike_field" Any
+    t =   280.09s     Wait for dev.meyar.demo.store to idle
+    t =   280.10s     Find the "spike_field" Any
+    t =   280.23s     Check for interrupting elements affecting "spike_field" TextField
+    t =   280.35s     Synthesize event
+    t =   280.67s     Wait for dev.meyar.demo.store to idle
+    t =   281.02s Type '
+' into "spike_field" TextField
+    t =   281.02s     Wait for dev.meyar.demo.store to idle
+    t =   281.41s     Find the "spike_field" TextField
+    t =   281.53s     Check for interrupting elements affecting "spike_field" TextField
+    t =   281.66s     Synthesize event
+    t =   281.90s     Wait for dev.meyar.demo.store to idle
+    t =   283.46s Get number of matches for: Descendants matching type Alert
+    t =   283.52s Get number of matches for: Descendants matching type Sheet
+    t =   283.56s Get number of matches for: Descendants matching type Alert
+    t =   283.60s Get number of matches for: Descendants matching type Sheet
+    t =   283.63s Get number of matches for: Descendants matching type Keyboard
+    t =   295.79s Get number of matches for: Descendants matching type Alert
+    t =   295.85s Get number of matches for: Descendants matching type Sheet
+    t =   297.00s Get number of matches for: Descendants matching type Alert
+    t =   297.04s Get number of matches for: Descendants matching type Sheet
+    t =   297.08s Get number of matches for: Descendants matching type Alert
+2026-12-07 16:17:45.293618+0000 MeyarHelper-Runner[6832:50434] [connection] nw_socket_handle_socket_event [C68:1] Socket SO_ERROR [54: Connection reset by peer]
+2026-12-07 16:17:45.294269+0000 MeyarHelper-Runner[6832:50434] [connection] nw_protocol_socket_reset_linger [C68:1] setsockopt SO_LINGER failed [22: Invalid argument]
+    t =   312.41s Get number of matches for: Descendants matching type Sheet
+    t =   312.51s Get number of matches for: Descendants matching type Keyboard
+2026-12-07 16:17:45.853574+0000 MeyarHelper-Runner[6832:42803] [connection] nw_flow_add_write_request [C68 127.0.0.1:52823 failed socket-flow (satisfied (Path is satisfied), interface: lo0)] cannot accept write requests
+2026-12-07 16:17:45.854002+0000 MeyarHelper-Runner[6832:42803] [connection] nw_write_request_report [C68] Send failed with error "Socket is not connected"
+2026-12-07 16:17:45.856001+0000 MeyarHelper-Runner[6832:42803] [connection] nw_write_request_report [C69] Send failed with error "Broken pipe"
+    t =   313.62s Get number of matches for: Descendants matching type Alert
+    t =   313.68s Get number of matches for: Descendants matching type Sheet
+    t =   313.71s Get number of matches for: Descendants matching type Alert
+    t =   313.73s Get number of matches for: Descendants matching type Sheet
+    t =   313.75s Get number of matches for: Descendants matching type Keyboard
+    t =   313.90s Get number of matches for: Descendants matching type Alert
+    t =   313.94s Get number of matches for: Descendants matching type Sheet
+    t =   313.97s Get number of matches for: Descendants matching type Alert
+    t =   313.99s Get number of matches for: Descendants matching type Sheet
+    t =   314.01s Get number of matches for: Descendants matching type Keyboard
+    t =   314.08s Checking existence of `"spike_share" Any`
+    t =   314.14s Tap "spike_share" Any
+    t =   314.14s     Wait for dev.meyar.demo.store to idle
+    t =   314.16s     Find the "spike_share" Any
+    t =   314.20s     Check for interrupting elements affecting "spike_share" Button
+    t =   314.25s     Synthesize event
+    t =   314.57s     Wait for dev.meyar.demo.store to idle
+    t =   318.59s Get number of matches for: Descendants matching type Alert
+    t =   318.67s Get number of matches for: Descendants matching type Sheet
+    t =   318.72s Get number of matches for: Descendants matching type Alert
+    t =   319.12s Get number of matches for: Descendants matching type Sheet
+    t =   319.23s Get number of matches for: Descendants matching type Keyboard
+    t =   319.38s Get number of matches for: Descendants matching type Window
+    t =   319.45s Get number of matches for: Descendants matching type Alert
+    t =   319.51s Get number of matches for: Descendants matching type Sheet
+    t =   319.58s Get number of matches for: Descendants matching type Button
+    t =   319.61s Get number of matches for: Descendants matching type StaticText
+    t =   323.05s Get number of matches for: Descendants matching type Alert
+    t =   323.08s Get number of matches for: Descendants matching type Sheet
+    t =   323.11s Get number of matches for: Descendants matching type Alert
+    t =   323.16s Get number of matches for: Descendants matching type Sheet
+    t =   323.20s Get number of matches for: Descendants matching type Keyboard
+    t =   323.24s Find the Application 'dev.meyar.demo.store'
+    t =   325.97s Get number of matches for: Descendants matching type Alert
+    t =   326.01s Get number of matches for: Descendants matching type Sheet
+    t =   327.39s Get number of matches for: Descendants matching type Alert
+    t =   327.43s Get number of matches for: Descendants matching type Sheet
+    t =   327.47s Get number of matches for: Descendants matching type Alert
+    t =   327.64s Get number of matches for: Descendants matching type Sheet
+    t =   327.69s Get number of matches for: Descendants matching type Keyboard
+    t =   327.76s Get number of matches for: Descendants matching type Alert
+    t =   327.80s Get number of matches for: Descendants matching type Sheet
+    t =   327.83s Get number of matches for: Descendants matching type Alert
+    t =   327.85s Get number of matches for: Descendants matching type Sheet
+    t =   327.89s Get number of matches for: Descendants matching type Keyboard
+    t =   327.91s Checking existence of `"spike_tel" Any`
+    t =   327.96s Tap "spike_tel" Any
+    t =   327.96s     Wait for dev.meyar.demo.store to idle
+    t =   327.96s     Find the "spike_tel" Any
+    t =   328.01s     Check for interrupting elements affecting "spike_tel" Button
+    t =   328.06s     Synthesize event
+    t =   328.37s     Wait for dev.meyar.demo.store to idle
+    t =   331.40s Get number of matches for: Descendants matching type Alert
+    t =   331.44s Get number of matches for: Descendants matching type Sheet
+    t =   331.46s Get number of matches for: Descendants matching type Alert
+    t =   331.48s Get number of matches for: Descendants matching type Sheet
+    t =   331.50s Get number of matches for: Descendants matching type Keyboard
+    t =   331.52s Get number of matches for: Descendants matching type Window
+    t =   331.55s Get number of matches for: Descendants matching type Alert
+    t =   331.58s Get number of matches for: Descendants matching type Sheet
+    t =   331.60s Get number of matches for: Descendants matching type Button
+    t =   331.64s Get number of matches for: Descendants matching type StaticText
+    t =   335.76s Get number of matches for: Descendants matching type Alert
+    t =   335.80s Get number of matches for: Descendants matching type Sheet
+    t =   335.83s Get number of matches for: Descendants matching type Alert
+    t =   335.85s Get number of matches for: Descendants matching type Sheet
+    t =   335.87s Get number of matches for: Descendants matching type Keyboard
+    t =   335.90s Find the Application 'dev.meyar.demo.store'
+    t =   341.07s Get number of matches for: Descendants matching type Alert
+    t =   341.12s Get number of matches for: Descendants matching type Sheet
+    t =   341.18s Get number of matches for: Descendants matching type Alert
+    t =   342.59s Get number of matches for: Descendants matching type Sheet
+    t =   342.61s Get number of matches for: Descendants matching type Keyboard
+    t =   342.85s Get number of matches for: Descendants matching type Alert
+    t =   342.89s Get number of matches for: Descendants matching type Sheet
+    t =   342.92s Get number of matches for: Descendants matching type Alert
+    t =   342.95s Get number of matches for: Descendants matching type Sheet
+    t =   342.97s Get number of matches for: Descendants matching type Keyboard
+    t =   343.23s Checking existence of `"spike_mail" Any`
+    t =   343.27s Tap "spike_mail" Any
+    t =   343.27s     Wait for dev.meyar.demo.store to idle
+    t =   343.27s     Find the "spike_mail" Any
+    t =   343.29s     Check for interrupting elements affecting "spike_mail" Button
+    t =   343.33s     Synthesize event
+    t =   343.64s     Wait for dev.meyar.demo.store to idle
+    t =   346.74s Get number of matches for: Descendants matching type Alert
+    t =   346.79s Get number of matches for: Descendants matching type Sheet
+    t =   346.84s Get number of matches for: Descendants matching type Alert
+    t =   346.87s Get number of matches for: Descendants matching type Sheet
+    t =   346.89s Get number of matches for: Descendants matching type Keyboard
+    t =   347.00s Get number of matches for: Descendants matching type Window
+    t =   347.05s Get number of matches for: Descendants matching type Alert
+    t =   347.11s Get number of matches for: Descendants matching type Sheet
+    t =   347.17s Get number of matches for: Descendants matching type Button
+    t =   347.23s Get number of matches for: Descendants matching type StaticText
+    t =   348.93s Get number of matches for: Descendants matching type Alert
+    t =   348.96s Get number of matches for: Descendants matching type Sheet
+    t =   349.01s Get number of matches for: Descendants matching type Alert
+    t =   349.03s Get number of matches for: Descendants matching type Sheet
+    t =   349.05s Get number of matches for: Descendants matching type Keyboard
+    t =   349.07s Find the Application 'dev.meyar.demo.store'
+    t =   351.58s Get number of matches for: Descendants matching type Alert
+    t =   352.85s Get number of matches for: Descendants matching type Sheet
+    t =   353.99s Get number of matches for: Descendants matching type Alert
+    t =   354.05s Get number of matches for: Descendants matching type Sheet
+    t =   354.10s Get number of matches for: Descendants matching type Alert
+    t =   354.40s Get number of matches for: Descendants matching type Sheet
+    t =   354.45s Get number of matches for: Descendants matching type Keyboard
+    t =   354.50s Get number of matches for: Descendants matching type Alert
+    t =   354.53s Get number of matches for: Descendants matching type Sheet
+    t =   354.56s Get number of matches for: Descendants matching type Alert
+    t =   354.61s Get number of matches for: Descendants matching type Sheet
+    t =   354.64s Get number of matches for: Descendants matching type Keyboard
+    t =   354.68s Checking existence of `"spike_appstore" Any`
+    t =   354.74s Tap "spike_appstore" Any
+    t =   354.74s     Wait for dev.meyar.demo.store to idle
+    t =   354.74s     Find the "spike_appstore" Any
+    t =   354.77s     Check for interrupting elements affecting "spike_appstore" Button
+    t =   354.82s     Synthesize event
+    t =   355.13s     Wait for dev.meyar.demo.store to idle
+    t =   358.15s Get number of matches for: Descendants matching type Alert
+    t =   358.18s Get number of matches for: Descendants matching type Sheet
+    t =   358.21s Get number of matches for: Descendants matching type Alert
+    t =   358.22s Get number of matches for: Descendants matching type Sheet
+    t =   358.24s Get number of matches for: Descendants matching type Keyboard
+    t =   358.27s Get number of matches for: Descendants matching type Window
+    t =   358.30s Get number of matches for: Descendants matching type Alert
+    t =   358.33s Get number of matches for: Descendants matching type Sheet
+    t =   358.37s Get number of matches for: Descendants matching type Button
+    t =   358.39s Get number of matches for: Descendants matching type StaticText
+    t =   359.93s Get number of matches for: Descendants matching type Alert
+    t =   359.96s Get number of matches for: Descendants matching type Sheet
+    t =   359.98s Get number of matches for: Descendants matching type Alert
+    t =   360.00s Get number of matches for: Descendants matching type Sheet
+    t =   360.02s Get number of matches for: Descendants matching type Keyboard
+    t =   360.04s Find the Application 'dev.meyar.demo.store'
+    t =   362.53s Get number of matches for: Descendants matching type Alert
+    t =   362.56s Get number of matches for: Descendants matching type Sheet
+    t =   362.59s Get number of matches for: Descendants matching type Alert
+    t =   364.37s Get number of matches for: Descendants matching type Sheet
+    t =   364.42s Get number of matches for: Descendants matching type Keyboard
+    t =   364.48s Get number of matches for: Descendants matching type Alert
+    t =   364.50s Get number of matches for: Descendants matching type Sheet
+    t =   364.53s Get number of matches for: Descendants matching type Alert
+    t =   364.56s Get number of matches for: Descendants matching type Sheet
+    t =   364.58s Get number of matches for: Descendants matching type Keyboard
+    t =   364.63s Checking existence of `"spike_safari" Any`
+    t =   364.68s Tap "spike_safari" Any
+    t =   364.68s     Wait for dev.meyar.demo.store to idle
+    t =   364.68s     Find the "spike_safari" Any
+    t =   364.72s     Check for interrupting elements affecting "spike_safari" Button
+    t =   364.79s     Synthesize event
+    t =   365.10s     Wait for dev.meyar.demo.store to idle
+    t =   369.02s Get number of matches for: Descendants matching type Alert
+    t =   369.08s Get number of matches for: Descendants matching type Sheet
+    t =   369.12s Get number of matches for: Descendants matching type Alert
+2026-12-07 16:18:57.288644+0000 MeyarHelper-Runner[6832:42803] [connection] nw_socket_handle_socket_event [C102:1] Socket SO_ERROR [54: Connection reset by peer]
+2026-12-07 16:18:57.289091+0000 MeyarHelper-Runner[6832:42803] [connection] nw_protocol_socket_reset_linger [C102:1] setsockopt SO_LINGER failed [22: Invalid argument]
+    t =   400.15s Get number of matches for: <XCUIElementQuery: 0x113e886e0> (retry 1)
+    t =   412.29s Get number of matches for: <XCUIElementQuery: 0x113e886e0> (retry 2)
+/Users/runner/work/Meyar/Meyar/helper-ios/Sources/MeyarHelper/State.swift:39: error: -[MeyarHelper.MeyarHelperTests testServeUntilShutdown] : Failed to get matching snapshots: Application dev.meyar.demo.store is not running
+    t =   414.66s Get number of matches for: Descendants matching type Sheet
+    t =   415.67s Get number of matches for: <XCUIElementQuery: 0x113e886e0> (retry 1)
+    t =   416.26s Get number of matches for: Descendants matching type Keyboard
+    t =   416.79s Tear Down
+2026-12-07 16:19:30.116736+0000 MeyarHelper-Runner[6832:42803] [connection] nw_flow_add_write_request [C102 127.0.0.1:53640 failed socket-flow (satisfied (Path is satisfied), interface: lo0)] cannot accept write requests
+2026-12-07 16:19:30.119141+0000 MeyarHelper-Runner[6832:42803] [connection] nw_write_request_report [C102] Send failed with error "Socket is not connected"
+2026-12-07 16:19:30.186785+0000 MeyarHelper-Runner[6832:42803] [connection] nw_write_request_report [C103] Send failed with error "Broken pipe"
+2026-12-07 16:19:30.197797+0000 MeyarHelper-Runner[6832:42803] [connection] nw_write_request_report [C104] Send failed with error "Broken pipe"
+2026-12-07 16:19:30.200314+0000 MeyarHelper-Runner[6832:42803] [connection] nw_write_request_report [C105] Send failed with error "Broken pipe"
+2026-12-07 16:19:30.208401+0000 MeyarHelper-Runner[6832:42803] [connection] nw_socket_handle_socket_event [C103:1] Socket SO_ERROR [54: Connection reset by peer]
+2026-12-07 16:19:30.209402+0000 MeyarHelper-Runner[6832:42803] [connection] nw_socket_handle_socket_event [C104:1] Socket SO_ERROR [54: Connection reset by peer]
+2026-12-07 16:19:30.209910+0000 MeyarHelper-Runner[6832:42803] [connection] nw_socket_handle_socket_event [C105:1] Socket SO_ERROR [54: Connection reset by peer]
+2026-12-07 16:19:30.212820+0000 MeyarHelper-Runner[6832:42803] [connection] nw_protocol_socket_reset_linger [C103:1] setsockopt SO_LINGER failed [22: Invalid argument]
+Test Case '-[MeyarHelper.MeyarHelperTests testServeUntilShutdown]' failed (417.760 seconds).
+Test Suite 'MeyarHelperTests' failed at 2026-12-07 16:19:31.070.
+	 Executed 1 test, with 1 failure (0 unexpected) in 417.760 (417.776) seconds
+Test Suite 'MeyarHelper.xctest' failed at 2026-12-07 16:19:31.073.
+	 Executed 1 test, with 1 failure (0 unexpected) in 417.760 (417.779) seconds
+Test Suite 'All tests' failed at 2026-12-07 16:19:31.075.
+	 Executed 1 test, with 1 failure (0 unexpected) in 417.760 (417.783) seconds
+2026-12-07 16:19:47.798410+0000 MeyarHelper-Runner[6832:52631] [Default] Xcode took 16.63 seconds to acknowledge that testing finished.
+2026-12-07 16:20:18.215489+0000 MeyarHelper-Runner[6832:42804] [connection] nw_socket_handle_socket_event [C113:1] Socket SO_ERROR [54: Connection reset by peer]
+2026-12-07 16:20:18.216168+0000 MeyarHelper-Runner[6832:42804] [connection] nw_protocol_socket_reset_linger [C113:1] setsockopt SO_LINGER failed [22: Invalid argument]
+Default issue handler recorded issue: Assertion Failure: Failed to get matching snapshots: Timed out while evaluating UI query.
+Interrupting control flow.
+Default issue handler recorded issue: Uncaught Exception: Interrupting test (_XCTestCaseInterruptionException)
+2026-12-07 16:22:00.095827+0000 MeyarHelper-Runner[6832:26753] [Default] Flushing outgoing messages to the IDE with timeout 30.00s
+2026-12-07 16:22:00.121784+0000 MeyarHelper-Runner[6832:54697] [Default] Received confirmation that IDE processed remaining outgoing messages
+Default issue handler recorded issue: Runtime Issue: [Internal] Thread running at User-interactive quality-of-service class waiting on a lower QoS thread running at Default quality-of-service class. Investigate ways to avoid priority inversions
+2026-12-07 16:22:00.235560+0000 MeyarHelper-Runner[6832:26753] *** Terminating app due to uncaught exception '_XCTestCaseInterruptionException', reason: 'Interrupting test'
+*** First throw call stack:
+(
+	0   CoreFoundation                      0x00000001804c3dec __exceptionPreprocess + 172
+	1   libobjc.A.dylib                     0x0000000180063438 objc_exception_throw + 72
+	2   CoreFoundation                      0x00000001804c3cfc -[NSException initWithCoder:] + 0
+	3   XCUIAutomation                      0x0000000101d99a04 _XCUIHandleIssueInCurrentTest + 80
+	4   XCUIAutomation                      0x0000000101d99c64 _XCUIFailWithError + 348
+	5   XCUIAutomation                      0x0000000101db43d8 -[XCUIElementQuery count] + 524
+	6   MeyarHelper                         0x0000000102cf0660 $s11MeyarHelper6RoutesO5probe33_6822D21DF4621BC81588017D10E66D78LLyAA12HTTPResponseVSaySSGFZ + 1092
+	7   MeyarHelper                         0x0000000102cf020c $s11MeyarHelper6RoutesO6handle_3appAA12HTTPResponseVAA11HTTPRequestV_SStFZAGyXEfU2_ + 44
+	8   MeyarHelper                  
+*** Terminating app due to uncaught exception '_XCTestCaseInterruptionException', reason: 'Interrupting test'
+*** First throw call stack:
+(
+	0   CoreFoundation                      0x00000001804c3dec __exceptionPreprocess + 172
+	1   libobjc.A.dylib                     0x0000000180063438 objc_exception_throw + 72
+	2   CoreFoundation                      0x00000001804c3cfc -[NSException initWithCoder:] + 0
+	3   XCUIAutomation                      0x0000000101d99a04 _XCUIHandleIssueInCurrentTest + 80
+	4   XCUIAutomation                      0x0000000101d99c64 _XCUIFailWithError + 348
+	5   XCUIAutomation                      0x0000000101db43d8 -[XCUIElementQuery count] + 524
+	6   MeyarHelper                         0x0000000102cf0660 $s11MeyarHelper6RoutesO5probe33_6822D21DF4621BC81588017D10E66D78LLyAA12HTTPResponseVSaySSGFZ + 1092
+	7   MeyarHelper                         0x0000000102cf020c $s11MeyarHelper6RoutesO6handle_3appAA12HTTPResponseVAA11HTTPRequestV_SStFZAGyXEfU2_ + 44
+	8   MeyarHelper                         0x0000000102cf1b68 $s11MeyarHelper12HTTPResponseVs5Error_pIgozo_ACsAD_pIegrzo_TR + 28
+	9   MeyarHelper                         0x0000000102cf1bec $s11MeyarHelper12HTTPResponseVs5Error_pIgozo_ACsAD_pIegrzo_TRTA + 28
+	10  libswiftDispatch.dylib              0x00000001cc20a888 $sxs5Error_pIgrzo_xsAA_pIegrzo_lTRTA + 20
+	11  libswiftDispatch.dylib              0x00000001cc20a9a8 $sxs5Error_pIgrzo_xsAA_pIegrzo_lTRTA.65 + 12
+	12  libswiftDispatch.dylib              0x00000001cc2083a8 $sSo17OS_dispatch_queueC8DispatchE11_syncHelper33_F417D752D2C4E9330E1C700411CE0C6ALL2fn7execute6rescuexyyyXEXE_xyKXExs5Error_pKXEtKlFyxyKcXEfU_yyXEfU_ + 108
+	13  libswiftDispatch.dylib              0x00000001cc205708 $sSiIgy_SiIegy_TRTA + 20
+	14  libswiftDispatch.dylib              0x00000001cc208154 $sIeg_IyB_TR + 20
+	15  libdispatch.dylib                   0x00000001801a0e98 _dispatch_client_callout + 12
+	16  libdispatch.dylib                   0x0000000180196b14 _dispatch_async_and_wait_invoke + 108
+	17  libdispatch.dylib                   0x00000001801a0e98 _dispatch_client_callout + 12
+	18  libdispatch.dylib                   0x00000001801bd748 _dispatch_main_queue_drain.cold.8 + 24
+	19  libdispatch.dylib                   0x0000000180195d34 _dispatch_main_queue_drain + 1172
+	20  libdispatch.dylib                   0x0000000180195890 _dispatch_main_queue_callback_4CF + 40
+	21  CoreFoundation                      0x0000000180422a94 __CFRUNLOOP_IS_SERVICING_THE_MAIN_DISPATCH_QUEUE__ + 12
+	22  CoreFoundation                      0x0000000180421c6c __CFRunLoopRun + 1884
+	23  CoreFoundation                      0x000000018041c904 _CFRunLoopRunSpecificWithOptions + 496
+	24  XCTestCore                          0x0000000101ba9e38 +[XCTWaiter _synchronouslyWaitForTimeInterval:] + 108
+	25  XCTestCore                          0x0000000101baa4f8 -[XCTWaiter _performWait:manager:completionHandler:] + 772
+	26  XCTestCore                          0x0000000101ba8524 -[XCTWaiter _waitForExpectations:timeout:enforceOrder:synchronously:completionHandler:] + 500
+	27  XCTestCore                          0x0000000101ba82e0 -[XCTWaiter waitForExpectations:timeout:enforceOrder:] + 108
+	28  XCTestCore                          0x0000000101ba4588 -[XCTFuture _waitForFulfillmentSync:withCompletion:] + 980
+	29  XCTestCore                          0x0000000101ba5b2c -[XCTFuture value] + 24
+	30  XCTestCore                          0x0000000101bdecb0 -[XCTestDriver _reportFinishedExecutingTests] + 208
+	31  XCTestCore                          0x0000000101bde620 -[XCTestDriver _runTests] + 1400
+	32  XCTestCore                          0x0000000101be03fc _XCTestMain + 116
+	33  MeyarHelper-Runner                  0x0000000100c8df80 _XCTRunnerRunTests + 432
+	34  MeyarHelper-Runner                  0x0000000100c8ddd0 _XCTRunnerRunTests + 0
+	35  CoreFoundation                      0x0000000180422d28 __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ + 20
+	36  CoreFoundation                      0x00000001804224b4 __CFRunLoopDoBlocks + 340
+	37  CoreFoundation                      0x00000001804217f8 __CFRunLoopRun + 744
+	38  CoreFoundation                      0x000000018041c904 _CFRunLoopRunSpecificWithOptions + 496
+	39  GraphicsServices                    0x00000001933599c0 GSEventRunModal + 116
+	40  UIKitCore                           0x00000001864a54cc -[UIApplication _run] + 776
+	41  UIKitCore                           0x0000000186b9f910 UIApplicationMain + 120
+	42  MeyarHelper-Runner                  0x0000000100c8e324 main + 176
+	43  dyld                                0x0000000100df30e4 start_sim + 20
+	44  ???                                 0x0000000100fa84e4 0x0 + 4311385316
+)
+libc++abi: terminating due to uncaught exception of type _XCTestCaseInterruptionException
+
+Test session results, code coverage, and logs:
+	/Users/runner/Library/Developer/Xcode/DerivedData/MeyarHelper-brtkouysvodvkxbkytlkmpxxfbtw/Logs/Test/Test-MeyarHelper-2026.12.07_16-11-53-+0000.xcresult
+
+Testing started
+
+$ GET /health on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"version":"0.1.0-spike","app":"dev.meyar.demo.store","ok":true}
+$ xcrun simctl terminate C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+
+$ xcrun simctl launch C231B9E7-0AAD-424B-AE62-E5FDB90E8C57 dev.meyar.demo.store
+dev.meyar.demo.store: 7417
+
+$ GET /health on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>
+{"version":"0.1.0-spike","app":"dev.meyar.demo.store","ok":true}

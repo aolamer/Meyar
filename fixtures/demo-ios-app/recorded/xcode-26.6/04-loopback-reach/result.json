@@ -1,0 +1,20 @@
+{
+  "id": "F4",
+  "name": "loopback-reach",
+  "ok": true,
+  "ms": 2807,
+  "folder": "04-loopback-reach",
+  "details": {
+    "pressed": true,
+    "loopbackSeen": [
+      {
+        "method": "GET",
+        "path": "/api/stats"
+      }
+    ],
+    "fetchResult": {
+      "label": "الحالة 200: {\"orders\":0}",
+      "value": null
+    }
+  }
+}

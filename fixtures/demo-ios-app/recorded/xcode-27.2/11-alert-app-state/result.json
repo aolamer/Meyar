@@ -1,0 +1,14 @@
+{
+  "id": "F11",
+  "name": "alert-app-state",
+  "ok": true,
+  "ms": 16040,
+  "folder": "11-alert-app-state",
+  "details": {
+    "pressed": true,
+    "modal": "none",
+    "snapshotStatus": 200,
+    "alertAsExpected": false,
+    "recovered": true
+  }
+}

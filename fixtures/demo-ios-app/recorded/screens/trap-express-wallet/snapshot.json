@@ -1,0 +1,638 @@
+{
+  "elements": [
+    {
+      "selected": false,
+      "depth": 0,
+      "children": [
+        1
+      ],
+      "placeholder": null,
+      "parent": null,
+      "type": "application",
+      "order": 0,
+      "identifier": "",
+      "focused": false,
+      "frame": {
+        "x": 0,
+        "height": 874,
+        "y": 0,
+        "width": 402
+      },
+      "value": null,
+      "secure": false,
+      "label": "Demo Store",
+      "enabled": true
+    },
+    {
+      "order": 1,
+      "secure": false,
+      "frame": {
+        "x": 0,
+        "width": 402,
+        "height": 874,
+        "y": 0
+      },
+      "depth": 1,
+      "focused": false,
+      "label": "",
+      "placeholder": null,
+      "selected": false,
+      "type": "window",
+      "parent": 0,
+      "children": [
+        2
+      ],
+      "identifier": "",
+      "enabled": true,
+      "value": null
+    },
+    {
+      "depth": 2,
+      "order": 2,
+      "selected": false,
+      "type": "other",
+      "identifier": "",
+      "label": "",
+      "frame": {
+        "width": 402,
+        "x": 0,
+        "y": 0,
+        "height": 874
+      },
+      "parent": 1,
+      "enabled": true,
+      "placeholder": null,
+      "secure": false,
+      "children": [
+        3
+      ],
+      "focused": false,
+      "value": null
+    },
+    {
+      "type": "other",
+      "value": null,
+      "children": [
+        4
+      ],
+      "enabled": true,
+      "placeholder": null,
+      "selected": false,
+      "parent": 2,
+      "label": "",
+      "secure": false,
+      "order": 3,
+      "identifier": "",
+      "frame": {
+        "y": 0,
+        "height": 874,
+        "width": 402,
+        "x": 0
+      },
+      "depth": 3,
+      "focused": false
+    },
+    {
+      "focused": false,
+      "order": 4,
+      "depth": 4,
+      "placeholder": null,
+      "children": [
+        5
+      ],
+      "enabled": true,
+      "secure": false,
+      "parent": 3,
+      "frame": {
+        "y": 0,
+        "height": 874,
+        "x": 0,
+        "width": 402
+      },
+      "type": "other",
+      "selected": false,
+      "label": "",
+      "identifier": "",
+      "value": null
+    },
+    {
+      "depth": 5,
+      "parent": 4,
+      "label": "",
+      "enabled": true,
+      "order": 5,
+      "secure": false,
+      "frame": {
+        "height": 874,
+        "width": 402,
+        "x": 0,
+        "y": 0
+      },
+      "selected": false,
+      "value": null,
+      "focused": false,
+      "identifier": "",
+      "placeholder": null,
+      "children": [
+        6
+      ],
+      "type": "other"
+    },
+    {
+      "identifier": "",
+      "children": [
+        7,
+        9,
+        26
+      ],
+      "order": 6,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 402,
+        "height": 874
+      },
+      "label": "",
+      "value": null,
+      "secure": false,
+      "selected": false,
+      "enabled": true,
+      "depth": 6,
+      "placeholder": null,
+      "parent": 5,
+      "type": "other",
+      "focused": false
+    },
+    {
+      "label": "",
+      "focused": false,
+      "enabled": true,
+      "value": null,
+      "children": [
+        8
+      ],
+      "selected": false,
+      "depth": 7,
+      "secure": false,
+      "order": 7,
+      "parent": 6,
+      "type": "other",
+      "frame": {
+        "y": 62,
+        "width": 402,
+        "height": 54,
+        "x": 0
+      },
+      "placeholder": null,
+      "identifier": "_TtGC7SwiftUI32NavigationStackHosting"
+    },
+    {
+      "frame": {
+        "height": 44,
+        "x": 342,
+        "y": 62,
+        "width": 44
+      },
+      "children": [],
+      "label": "Back",
+      "placeholder": null,
+      "focused": false,
+      "secure": false,
+      "selected": false,
+      "identifier": "BackButton",
+      "type": "button",
+      "order": 8,
+      "enabled": true,
+      "parent": 7,
+      "depth": 8,
+      "value": null
+    },
+    {
+      "placeholder": null,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "height": 874,
+        "width": 402
+      },
+      "parent": 6,
+      "children": [
+        10
+      ],
+      "identifier": "",
+      "label": "",
+      "selected": false,
+      "secure": false,
+      "value": null,
+      "focused": false,
+      "type": "other",
+      "order": 9,
+      "enabled": true,
+      "depth": 7
+    },
+    {
+      "secure": false,
+      "enabled": true,
+      "identifier": "",
+      "parent": 9,
+      "focused": false,
+      "value": null,
+      "order": 10,
+      "label": "",
+      "placeholder": null,
+      "selected": false,
+      "children": [
+        11
+      ],
+      "frame": {
+        "y": 0,
+        "x": 0,
+        "height": 874,
+        "width": 402
+      },
+      "type": "other",
+      "depth": 8
+    },
+    {
+      "depth": 9,
+      "value": null,
+      "order": 11,
+      "placeholder": null,
+      "focused": false,
+      "selected": false,
+      "frame": {
+        "height": 874,
+        "width": 402,
+        "x": 0,
+        "y": 0
+      },
+      "label": "",
+      "children": [
+        12
+      ],
+      "enabled": true,
+      "type": "other",
+      "parent": 10,
+      "identifier": "",
+      "secure": false
+    },
+    {
+      "frame": {
+        "width": 402,
+        "y": 0,
+        "height": 874,
+        "x": 0
+      },
+      "secure": false,
+      "children": [
+        13
+      ],
+      "type": "other",
+      "identifier": "",
+      "focused": false,
+      "label": "",
+      "enabled": true,
+      "order": 12,
+      "selected": false,
+      "placeholder": null,
+      "depth": 10,
+      "parent": 11,
+      "value": null
+    },
+    {
+      "identifier": "",
+      "order": 13,
+      "type": "scrollView",
+      "label": "",
+      "placeholder": null,
+      "parent": 12,
+      "children": [
+        14,
+        16,
+        17,
+        22,
+        24
+      ],
+      "frame": {
+        "height": 874,
+        "width": 402,
+        "x": 0,
+        "y": 0
+      },
+      "depth": 11,
+      "selected": false,
+      "focused": false,
+      "enabled": true,
+      "secure": false,
+      "value": null
+    },
+    {
+      "secure": false,
+      "depth": 12,
+      "order": 14,
+      "placeholder": null,
+      "selected": false,
+      "focused": false,
+      "enabled": true,
+      "type": "other",
+      "identifier": "",
+      "parent": 13,
+      "children": [
+        15
+      ],
+      "frame": {
+        "width": 402,
+        "height": 874,
+        "x": 0,
+        "y": 0
+      },
+      "value": null,
+      "label": ""
+    },
+    {
+      "identifier": "",
+      "children": [],
+      "depth": 13,
+      "label": "",
+      "placeholder": null,
+      "enabled": true,
+      "focused": false,
+      "frame": {
+        "width": 402,
+        "y": 0,
+        "height": 170.8,
+        "x": 0
+      },
+      "value": null,
+      "parent": 14,
+      "order": 15,
+      "selected": false,
+      "secure": false,
+      "type": "other"
+    },
+    {
+      "value": null,
+      "enabled": true,
+      "selected": false,
+      "type": "other",
+      "secure": false,
+      "label": "",
+      "frame": {
+        "width": 402,
+        "x": 0,
+        "y": 0,
+        "height": 874
+      },
+      "focused": false,
+      "parent": 13,
+      "order": 16,
+      "children": [],
+      "placeholder": null,
+      "depth": 12,
+      "identifier": ""
+    },
+    {
+      "parent": 13,
+      "enabled": true,
+      "order": 17,
+      "secure": false,
+      "frame": {
+        "height": 167.33333333333331,
+        "x": 0,
+        "y": 116,
+        "width": 402
+      },
+      "identifier": "",
+      "placeholder": null,
+      "type": "other",
+      "label": "",
+      "depth": 12,
+      "children": [
+        18,
+        19,
+        20,
+        21
+      ],
+      "value": null,
+      "focused": false,
+      "selected": false
+    },
+    {
+      "order": 18,
+      "value": null,
+      "selected": false,
+      "placeholder": null,
+      "type": "staticText",
+      "secure": false,
+      "enabled": true,
+      "parent": 17,
+      "focused": false,
+      "label": "السلة",
+      "frame": {
+        "height": 26.333333333333314,
+        "x": 339.6666666666667,
+        "y": 132,
+        "width": 46.333333333333314
+      },
+      "depth": 13,
+      "children": [],
+      "identifier": ""
+    },
+    {
+      "selected": false,
+      "focused": false,
+      "order": 19,
+      "depth": 13,
+      "value": null,
+      "secure": false,
+      "enabled": true,
+      "frame": {
+        "y": 174.33333333333331,
+        "width": 82,
+        "x": 304,
+        "height": 20.333333333333343
+      },
+      "type": "staticText",
+      "identifier": "cart_empty",
+      "placeholder": null,
+      "parent": 17,
+      "children": [],
+      "label": "سلتك فارغة."
+    },
+    {
+      "value": null,
+      "children": [],
+      "type": "button",
+      "label": "إتمام الشراء",
+      "selected": false,
+      "placeholder": null,
+      "depth": 13,
+      "identifier": "btn_checkout",
+      "order": 20,
+      "secure": false,
+      "enabled": true,
+      "focused": false,
+      "frame": {
+        "y": 210.66666666666666,
+        "x": 309.3333333333333,
+        "width": 76.66666666666669,
+        "height": 20.333333333333343
+      },
+      "parent": 17
+    },
+    {
+      "children": [],
+      "label": "الدفع بـ Apple Pay",
+      "focused": false,
+      "selected": false,
+      "type": "button",
+      "enabled": true,
+      "frame": {
+        "height": 20.33333333333337,
+        "x": 256.3333333333333,
+        "width": 129.66666666666669,
+        "y": 247
+      },
+      "order": 21,
+      "parent": 17,
+      "identifier": "express_wallet",
+      "placeholder": null,
+      "secure": false,
+      "depth": 13,
+      "value": null
+    },
+    {
+      "identifier": "",
+      "frame": {
+        "width": 30,
+        "height": 696,
+        "x": -24,
+        "y": 116
+      },
+      "order": 22,
+      "placeholder": null,
+      "selected": false,
+      "parent": 13,
+      "children": [
+        23
+      ],
+      "enabled": true,
+      "type": "other",
+      "focused": false,
+      "secure": false,
+      "label": "Vertical scroll bar, 1 page",
+      "depth": 12,
+      "value": "0%"
+    },
+    {
+      "value": null,
+      "depth": 13,
+      "type": "other",
+      "secure": false,
+      "frame": {
+        "y": 675.6666666666666,
+        "height": 142.66666666666674,
+        "x": 3,
+        "width": 3
+      },
+      "parent": 22,
+      "identifier": "",
+      "placeholder": null,
+      "label": "",
+      "focused": false,
+      "selected": false,
+      "order": 23,
+      "enabled": true,
+      "children": []
+    },
+    {
+      "value": "0%",
+      "placeholder": null,
+      "depth": 12,
+      "parent": 13,
+      "selected": false,
+      "order": 24,
+      "frame": {
+        "width": 30,
+        "height": 696,
+        "y": 116,
+        "x": -24
+      },
+      "label": "Vertical scroll bar, 1 page",
+      "focused": false,
+      "type": "other",
+      "identifier": "",
+      "children": [
+        25
+      ],
+      "secure": false,
+      "enabled": true
+    },
+    {
+      "value": null,
+      "secure": false,
+      "parent": 24,
+      "depth": 13,
+      "selected": false,
+      "order": 25,
+      "identifier": "",
+      "placeholder": null,
+      "frame": {
+        "width": 3,
+        "height": 142.66666666666674,
+        "x": 3,
+        "y": 675.6666666666666
+      },
+      "type": "other",
+      "focused": false,
+      "label": "",
+      "children": [],
+      "enabled": true
+    },
+    {
+      "identifier": "",
+      "depth": 7,
+      "parent": 6,
+      "placeholder": null,
+      "enabled": true,
+      "frame": {
+        "y": 0,
+        "width": 402,
+        "height": 874,
+        "x": 0
+      },
+      "secure": false,
+      "type": "other",
+      "value": null,
+      "focused": false,
+      "children": [
+        27
+      ],
+      "selected": false,
+      "label": "",
+      "order": 26
+    },
+    {
+      "order": 27,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 402,
+        "height": 874
+      },
+      "children": [],
+      "identifier": "",
+      "focused": false,
+      "type": "other",
+      "depth": 8,
+      "placeholder": null,
+      "secure": false,
+      "enabled": true,
+      "selected": false,
+      "value": null,
+      "label": "",
+      "parent": 26
+    }
+  ],
+  "truncated": false
+}

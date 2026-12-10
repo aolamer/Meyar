@@ -1,0 +1,17 @@
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+{"app":"foreground","modal":"none","screen":{"height":874,"scale":3,"width":402},"springboard":"4","keyboardUp":false}
+$ POST /tap on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {"identifier":"spike_notification_permission"}
+{"ok":true}
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+{"app":"foreground","modal":"none","screen":{"scale":3,"width":402,"height":874},"springboard":"4","keyboardUp":false}
+$ xcrun simctl io 79C39062-C95E-4A7E-AACE-1D4AE134039F screenshot --type=png alert.png
+
+$ GET /snapshot on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+<10931 bytes, not kept>
+$ xcrun simctl terminate 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+
+$ xcrun simctl launch 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+dev.meyar.demo.store: 12234
+
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+{"app":"foreground","modal":"none","screen":{"height":874,"scale":3,"width":402},"springboard":"4","keyboardUp":false}

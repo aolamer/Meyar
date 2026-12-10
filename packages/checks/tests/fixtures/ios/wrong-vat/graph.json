@@ -1,0 +1,17 @@
+{
+  "start": "checkout",
+  "screens": {
+    "checkout": {
+      "snapshot": "checkout.snapshot.json",
+      "picture": null,
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": { "width": 390, "height": 844, "scale": 3 }
+      },
+      "readings": { "contentSize": "large", "appearance": "light", "languages": ["en"] },
+      "transitions": []
+    }
+  }
+}

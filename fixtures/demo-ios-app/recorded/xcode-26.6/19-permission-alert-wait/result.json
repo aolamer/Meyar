@@ -1,0 +1,13 @@
+{
+  "id": "F19",
+  "name": "permission-alert-wait",
+  "ok": false,
+  "ms": 56343,
+  "folder": "19-permission-alert-wait",
+  "error": "the press of spike_notification_permission was refused",
+  "details": {
+    "pressed": false,
+    "everModal": true,
+    "recovered": false
+  }
+}

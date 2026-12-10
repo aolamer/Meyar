@@ -1,0 +1,19 @@
+{
+  "authored": true,
+  "looked_at": "evidence/screen-2.jpg",
+  "sha256": "46806f4af5a3a24eb71a4515ca66b0705bc4e7f1a665ba5f97e29cdacb07fca2",
+  "answer": {
+    "nothing_wrong": false,
+    "findings": [
+      {
+        "category": "layout_breaks",
+        "has_region": true,
+        "x": 0.38,
+        "y": 0.33,
+        "w": 0.6,
+        "h": 0.09,
+        "note": "The columns of the cart line sit on top of each other: the price, the name and the two buttons overlap."
+      }
+    ]
+  }
+}

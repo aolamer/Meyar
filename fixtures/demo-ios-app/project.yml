@@ -1,0 +1,54 @@
+# XcodeGen description of the spike demo app. Run `xcodegen generate` in this folder; the generated
+# .xcodeproj is never committed (see README.md).
+name: DemoStore
+
+options:
+  deploymentTarget:
+    iOS: "17.0"
+
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+
+# Debug only: there is no Release configuration, so the cleartext exception below never ships.
+# SPIKE: confirms that the project-level `configs` map accepts `debug` and emits only Debug.
+configs:
+  Debug: debug
+
+targets:
+  DemoStore:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Sources/DemoStore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.meyar.demo.store
+        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      # The plist is generated from these properties by xcodegen generate.
+      path: Sources/DemoStore/Info.plist
+      properties:
+        CFBundleDisplayName: Demo Store
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        # Local network only: the app talks to the backend on 127.0.0.1 (FR-060, research 16 F4).
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.meyar.demo.store
+            CFBundleURLSchemes:
+              - meyardemo
+    entitlements:
+      path: DemoStore.entitlements
+      properties:
+        # A fake merchant identifier; no payment is ever authorised (research 12, F9).
+        com.apple.developer.in-app-payments:
+          - merchant.dev.meyar.demo

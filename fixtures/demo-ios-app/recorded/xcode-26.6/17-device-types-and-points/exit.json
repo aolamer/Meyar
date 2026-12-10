@@ -1,0 +1,23 @@
+{
+  "code": 0,
+  "signal": null,
+  "ms": 2573,
+  "steps": [
+    {
+      "command": "xcrun simctl list devicetypes",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 2258
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:49687 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 315
+    }
+  ]
+}

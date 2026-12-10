@@ -1,0 +1,12 @@
+{
+  "found": {
+    "row": 1,
+    "row_first": 1,
+    "row_second": 1,
+    "field_mobile": 1,
+    "btn_ok": 1,
+    "ping_result": 1,
+    "open_settings": 0
+  },
+  "rowFirstPrecedesRowSecond": true
+}

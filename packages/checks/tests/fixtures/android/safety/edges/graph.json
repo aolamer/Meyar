@@ -1,0 +1,86 @@
+{
+  "app": "dev.meyar.demo.store",
+  "start": "cart",
+  "display": {
+    "width": 1080,
+    "height": 2400
+  },
+  "screens": {
+    "cart": {
+      "xml": "../screens/cart.xml"
+    },
+    "busy": {
+      "xml": "../screens/busy.xml",
+      "unstableDumps": 1000,
+      "churn": "all"
+    },
+    "longcart": {
+      "xml": "../screens/longcart.xml"
+    },
+    "longcart_bottom": {
+      "xml": "../screens/longcart_bottom.xml"
+    },
+    "longcart_scrolled": {
+      "xml": "../screens/longcart_scrolled.xml"
+    }
+  },
+  "transitions": [
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://cart"
+      },
+      "to": "cart"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://busy"
+      },
+      "to": "busy"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://longcart"
+      },
+      "to": "longcart"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://longcart-scrolled"
+      },
+      "to": "longcart_scrolled"
+    },
+    {
+      "from": "longcart_scrolled",
+      "on": {
+        "swipe": true
+      },
+      "to": "longcart"
+    },
+    {
+      "from": "longcart",
+      "on": {
+        "swipe": true
+      },
+      "to": "longcart_bottom"
+    },
+    {
+      "from": "longcart_bottom",
+      "on": {
+        "swipe": true
+      },
+      "to": "longcart"
+    },
+    {
+      "from": "cart",
+      "on": {
+        "tapId": "btn_checkout"
+      },
+      "crash": true
+    }
+  ],
+  "processRunning": true
+}

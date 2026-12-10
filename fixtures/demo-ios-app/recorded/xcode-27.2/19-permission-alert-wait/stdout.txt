@@ -1,0 +1,37 @@
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+
+$ xcrun simctl launch 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+dev.meyar.demo.store: 21362
+
+$ POST /tap on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {"identifier":"spike_notification_permission"}
+
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>
+
+$ POST /probe on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {"bundles":["com.apple.springboard"]}
+
+$ xcrun simctl io 79C39062-C95E-4A7E-AACE-1D4AE134039F screenshot --type=png alert.png
+
+$ xcrun simctl terminate 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+
+$ xcrun simctl launch 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store
+dev.meyar.demo.store: 22492
+
+$ GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>

@@ -1,0 +1,19 @@
+{
+  "authored": true,
+  "looked_at": "evidence/screen-3.png",
+  "sha256": "53dd09ee47118bc37b566ba44d8dd4d401d7174ebcc31136df092ec9d906ea31",
+  "answer": {
+    "nothing_wrong": false,
+    "findings": [
+      {
+        "category": "cut_off_or_overlap",
+        "has_region": true,
+        "x": 0.81,
+        "y": 0.103,
+        "w": 0.16,
+        "h": 0.028,
+        "note": "The shipping label in the order summary is cut at the edge of its box: only the end of the Arabic phrase shows."
+      }
+    ]
+  }
+}

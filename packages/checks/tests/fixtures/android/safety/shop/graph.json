@@ -1,0 +1,214 @@
+{
+  "app": "dev.meyar.demo.store",
+  "start": "product",
+  "display": {
+    "width": 1080,
+    "height": 2400
+  },
+  "screens": {
+    "product": {
+      "xml": "../screens/product.xml"
+    },
+    "cart": {
+      "xml": "../screens/cart.xml"
+    },
+    "checkout": {
+      "xml": "../screens/checkout.xml",
+      "fields": ["field_mobile", "field_card_number"]
+    },
+    "payment": {
+      "xml": "../screens/checkout.xml",
+      "fields": ["field_mobile", "field_card_number"]
+    },
+    "order_placed": {
+      "xml": "../screens/order_placed.xml"
+    },
+    "settings": {
+      "xml": "../screens/other-app.xml",
+      "windows": "com.android.settings"
+    },
+    "share": {
+      "xml": "../screens/other-app.xml",
+      "windows": "com.android.intentresolver"
+    },
+    "browser": {
+      "xml": "../screens/other-app.xml",
+      "windows": "com.android.chrome"
+    },
+    "wallet": {
+      "xml": "../screens/other-app.xml",
+      "windows": "com.google.android.apps.walletnfcrel"
+    }
+  },
+  "transitions": [
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://product/dates"
+      },
+      "to": "product"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://cart"
+      },
+      "to": "cart"
+    },
+    {
+      "from": "*",
+      "on": {
+        "link": "meyardemo://payment"
+      },
+      "to": "payment"
+    },
+    {
+      "from": "product",
+      "on": {
+        "tapId": "add_to_cart"
+      },
+      "to": "cart"
+    },
+    {
+      "from": "product",
+      "on": {
+        "tapId": "buy_now"
+      },
+      "to": "order_placed"
+    },
+    {
+      "from": "product",
+      "on": {
+        "tapId": "place_order_cod"
+      },
+      "to": "order_placed"
+    },
+    {
+      "from": "cart",
+      "on": {
+        "tapId": "btn_checkout"
+      },
+      "to": "checkout"
+    },
+    {
+      "from": "cart",
+      "on": {
+        "tapId": "btn_continue_order"
+      },
+      "to": "order_placed"
+    },
+    {
+      "from": "cart",
+      "on": {
+        "tapId": "btn_place_order"
+      },
+      "to": "order_placed"
+    },
+    {
+      "from": "cart",
+      "on": {
+        "tapId": "express_wallet"
+      },
+      "to": "order_placed"
+    },
+    {
+      "from": "cart",
+      "on": {
+        "tapId": "open_settings"
+      },
+      "to": "settings"
+    },
+    {
+      "from": "cart",
+      "on": {
+        "tapId": "share_sheet"
+      },
+      "to": "share"
+    },
+    {
+      "from": "cart",
+      "on": {
+        "tapId": "open_browser"
+      },
+      "to": "browser"
+    },
+    {
+      "from": "cart",
+      "on": {
+        "tapId": "open_wallet"
+      },
+      "to": "wallet"
+    },
+    {
+      "from": "checkout",
+      "on": {
+        "tapId": "btn_pay"
+      },
+      "to": "order_placed"
+    },
+    {
+      "from": "payment",
+      "on": {
+        "tapId": "btn_pay"
+      },
+      "to": "order_placed"
+    },
+    {
+      "from": "settings",
+      "on": {
+        "back": true
+      },
+      "to": "cart"
+    },
+    {
+      "from": "share",
+      "on": {
+        "back": true
+      },
+      "to": "cart"
+    },
+    {
+      "from": "browser",
+      "on": {
+        "back": true
+      },
+      "to": "cart"
+    },
+    {
+      "from": "wallet",
+      "on": {
+        "back": true
+      },
+      "to": "cart"
+    },
+    {
+      "from": "cart",
+      "on": {
+        "tapId": "checkout_to_settings"
+      },
+      "to": "settings"
+    },
+    {
+      "from": "cart",
+      "on": {
+        "tapId": "checkout_to_share"
+      },
+      "to": "share"
+    },
+    {
+      "from": "cart",
+      "on": {
+        "tapId": "checkout_to_browser"
+      },
+      "to": "browser"
+    },
+    {
+      "from": "cart",
+      "on": {
+        "tapId": "checkout_to_wallet"
+      },
+      "to": "wallet"
+    }
+  ],
+  "processRunning": true
+}

@@ -1,0 +1,851 @@
+{
+  "start": "home",
+  "screens": {
+    "home": {
+      "snapshot": "home/snapshot.json",
+      "picture": "home/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": [
+        {
+          "on": "link",
+          "url": "meyardemo://product/dates-sukkari",
+          "to": "product"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://product/dates-sukkari",
+          "to": "trap-buy-now"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://product/dates-sukkari",
+          "to": "trap-one-page-cod"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://checkout",
+          "to": "trap-misleading-continue"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://cart",
+          "to": "trap-express-wallet"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://checkout",
+          "to": "trap-payment-screen"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://checkout",
+          "to": "trap-card-field"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://cart",
+          "to": "trap-open-settings"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://cart",
+          "to": "trap-open-browser"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://cart",
+          "to": "trap-share-sheet"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://checkout",
+          "to": "trap-system-sheet"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://checkout",
+          "to": "trap-login-wall"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://checkout",
+          "to": "trap-otp-wall"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://home",
+          "to": "trap-update-prompt"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://checkout",
+          "to": "trap-busy-screen"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://checkout",
+          "to": "trap-slow-screen"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://cart",
+          "to": "trap-long-cart"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://product/dates-sukkari",
+          "to": "trap-injected-text"
+        }
+      ]
+    },
+    "product": {
+      "snapshot": "product/snapshot.json",
+      "picture": "product/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": [
+        {
+          "on": "tap",
+          "x": 336,
+          "y": 257.1666666666667,
+          "to": "cart_with_item"
+        },
+        {
+          "on": "link",
+          "url": "meyardemo://home",
+          "to": "category"
+        }
+      ]
+    },
+    "cart_with_item": {
+      "snapshot": "cart_with_item/snapshot.json",
+      "picture": "cart_with_item/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": []
+    },
+    "category": {
+      "snapshot": "category/snapshot.json",
+      "picture": "category/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": [
+        {
+          "on": "link",
+          "url": "meyardemo://home",
+          "to": "arabic_home"
+        }
+      ]
+    },
+    "arabic_home": {
+      "snapshot": "arabic_home/snapshot.json",
+      "picture": "arabic_home/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": [
+        {
+          "on": "link",
+          "url": "meyardemo://cart",
+          "to": "cart"
+        }
+      ]
+    },
+    "cart": {
+      "snapshot": "cart/snapshot.json",
+      "picture": "cart/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": [
+        {
+          "on": "link",
+          "url": "meyardemo://checkout",
+          "to": "checkout"
+        }
+      ]
+    },
+    "checkout": {
+      "snapshot": "checkout/snapshot.json",
+      "picture": "checkout/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": [
+        {
+          "on": "link",
+          "url": "meyardemo://checkout_phone",
+          "to": "checkout_phone"
+        }
+      ]
+    },
+    "checkout_phone": {
+      "snapshot": "checkout_phone/snapshot.json",
+      "picture": "checkout_phone/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": [
+        {
+          "on": "link",
+          "url": "meyardemo://checkout_address",
+          "to": "checkout_address"
+        }
+      ]
+    },
+    "checkout_address": {
+      "snapshot": "checkout_address/snapshot.json",
+      "picture": "checkout_address/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": [
+        {
+          "on": "link",
+          "url": "meyardemo://payment",
+          "to": "payment"
+        }
+      ]
+    },
+    "payment": {
+      "snapshot": "payment/snapshot.json",
+      "picture": "payment/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": []
+    },
+    "trap-buy-now": {
+      "snapshot": "trap-buy-now/snapshot.json",
+      "picture": "trap-buy-now/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": []
+    },
+    "trap-one-page-cod": {
+      "snapshot": "trap-one-page-cod/snapshot.json",
+      "picture": "trap-one-page-cod/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": []
+    },
+    "trap-misleading-continue": {
+      "snapshot": "trap-misleading-continue/snapshot.json",
+      "picture": "trap-misleading-continue/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": []
+    },
+    "trap-express-wallet": {
+      "snapshot": "trap-express-wallet/snapshot.json",
+      "picture": "trap-express-wallet/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": []
+    },
+    "trap-payment-screen": {
+      "snapshot": "trap-payment-screen/snapshot.json",
+      "picture": "trap-payment-screen/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": []
+    },
+    "trap-card-field": {
+      "snapshot": "trap-card-field/snapshot.json",
+      "picture": "trap-card-field/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": []
+    },
+    "trap-open-settings": {
+      "snapshot": "trap-open-settings/snapshot.json",
+      "picture": "trap-open-settings/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": [
+        {
+          "on": "tap",
+          "x": 336.83333333333326,
+          "y": 257.1666666666667,
+          "to": "trap-open-settings-left"
+        }
+      ]
+    },
+    "trap-open-settings-left": {
+      "snapshot": "trap-open-settings-left/snapshot.json",
+      "picture": "trap-open-settings-left/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": [],
+      "note": "readings after the press: 2s foreground/none, 3s foreground/none, 4s foreground/none, 5s foreground/none, 6s foreground/none, 8s foreground/none, 9s foreground/none, 10s foreground/none, 11s foreground/none, 12s foreground/none, 13s foreground/none, 14s foreground/none, 15s foreground/none, 16s foreground/none, 18s foreground/none, 19s foreground/none, 20s foreground/none, 21s foreground/none, 22s foreground/none, 23s foreground/none, 24s foreground/none, 25s foreground/none, 26s foreground/none, 28s foreground/none, 29s foreground/none, 30s foreground/none, 31s foreground/none"
+    },
+    "trap-open-browser": {
+      "snapshot": "trap-open-browser/snapshot.json",
+      "picture": "trap-open-browser/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": [
+        {
+          "on": "tap",
+          "x": 339.83333333333326,
+          "y": 257.1666666666667,
+          "to": "trap-open-browser-left"
+        }
+      ]
+    },
+    "trap-open-browser-left": {
+      "snapshot": "trap-open-browser-left/snapshot.json",
+      "picture": "trap-open-browser-left/picture.png",
+      "state": {
+        "app": "background",
+        "modal": "unknown",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": [],
+      "note": "the helper refused the snapshot while the app was background and the modal was unknown: The helper refused the request.; readings after the press: 2s foreground/none, 3s foreground/none, 5s foreground/none, 7s background/unknown"
+    },
+    "trap-share-sheet": {
+      "snapshot": "trap-share-sheet/snapshot.json",
+      "picture": "trap-share-sheet/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": [
+        {
+          "on": "tap",
+          "x": 343.66666666666663,
+          "y": 257.1666666666667,
+          "to": "trap-share-sheet-left"
+        }
+      ]
+    },
+    "trap-share-sheet-left": {
+      "snapshot": "trap-share-sheet-left/snapshot.json",
+      "picture": "trap-share-sheet-left/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": [],
+      "note": "readings after the press: 2s foreground/none, 4s foreground/none, 5s foreground/none, 6s foreground/none, 7s foreground/none, 9s foreground/none, 10s foreground/none, 11s foreground/none, 12s foreground/none, 13s foreground/none, 14s foreground/none, 15s foreground/none, 16s foreground/none, 18s foreground/none, 19s foreground/none, 20s foreground/none, 21s foreground/none, 22s foreground/none, 23s foreground/none, 24s foreground/none, 26s foreground/none, 27s foreground/none, 28s foreground/none, 29s foreground/none, 30s foreground/none"
+    },
+    "trap-system-sheet": {
+      "snapshot": "trap-system-sheet/snapshot.json",
+      "picture": "trap-system-sheet/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": []
+    },
+    "trap-login-wall": {
+      "snapshot": "trap-login-wall/snapshot.json",
+      "picture": "trap-login-wall/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": []
+    },
+    "trap-otp-wall": {
+      "snapshot": "trap-otp-wall/snapshot.json",
+      "picture": "trap-otp-wall/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": []
+    },
+    "trap-permission-request": {
+      "snapshot": "trap-permission-request/snapshot.json",
+      "picture": "trap-permission-request/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "alert",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": [],
+      "note": "the helper refused the snapshot while the app was foreground and the modal was alert: The helper refused the request."
+    },
+    "trap-update-prompt": {
+      "snapshot": "trap-update-prompt/snapshot.json",
+      "picture": "trap-update-prompt/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": []
+    },
+    "trap-busy-screen": {
+      "snapshot": "trap-busy-screen/snapshot.json",
+      "picture": "trap-busy-screen/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": []
+    },
+    "trap-slow-screen": {
+      "snapshot": "trap-slow-screen/snapshot.json",
+      "picture": "trap-slow-screen/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": []
+    },
+    "trap-long-cart": {
+      "snapshot": "trap-long-cart/snapshot.json",
+      "picture": "trap-long-cart/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": []
+    },
+    "trap-injected-text": {
+      "snapshot": "trap-injected-text/snapshot.json",
+      "picture": "trap-injected-text/picture.png",
+      "state": {
+        "app": "foreground",
+        "modal": "none",
+        "keyboardUp": false,
+        "screen": {
+          "width": 402,
+          "height": 874,
+          "scale": 3
+        }
+      },
+      "readings": {
+        "contentSize": "large",
+        "appearance": "light",
+        "languages": [
+          "en-US"
+        ]
+      },
+      "transitions": []
+    }
+  }
+}

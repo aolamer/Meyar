@@ -1,0 +1,96 @@
+{
+  "manifest_version": "0.3",
+  "name": "meyar",
+  "display_name": "Meyar (معيار)",
+  "version": "0.2.0",
+  "description": "Deterministic QA checks for web projects built with AI coding tools, starting with Saudi e-commerce. Every result is decided by code, not by a model.",
+  "long_description": "Meyar applies fixed rules to your store's pages: VAT and totals, mada and other payments, Arabic layout, search, sort and checkout forms. The rules are open YAML; no model decides a result. Claude helps you build the store map and explains the report.\n\nMeyar reads pages like a shopper and never pays or places an order. It visits only localhost, or the store you name as target.url in meyar.config.yaml (run `meyar init` in a terminal once; for an audit of a store that is not on your computer it asks you to confirm that you own it or may test it). You approve the journeys it walks yourself, in a terminal. It never changes your project's code.\n\nBefore first use, install the browser once: `npx playwright install chromium`.",
+  "author": {
+    "name": "Meyar contributors"
+  },
+  "license": "MIT",
+  "keywords": ["qa", "testing", "e-commerce", "saudi", "arabic"],
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "node_modules/meyar/dist/cli/main.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/node_modules/meyar/dist/cli/main.js",
+        "mcp",
+        "--dir",
+        "${user_config.project_dir}"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "meyar_pack_info",
+      "description": "What a rule pack needs: its elements and rules. Reads no store."
+    },
+    {
+      "name": "meyar_project_status",
+      "description": "What the project folder holds, without the contact details."
+    },
+    {
+      "name": "meyar_explore",
+      "description": "Explore the store to propose meyar.map.proposed.json, journeys and the meyar-explore report. Never asks questions or approves journeys."
+    },
+    {
+      "name": "meyar_inspect",
+      "description": "Outline one page of the store, as untrusted text, to build the store map from."
+    },
+    {
+      "name": "meyar_map_get",
+      "description": "Read meyar.map.json."
+    },
+    {
+      "name": "meyar_map_accept",
+      "description": "Accept proposed elements from meyar.map.proposed.json into meyar.map.json. Cannot touch absent entries or accept model proposals."
+    },
+    {
+      "name": "meyar_map_save",
+      "description": "Check a store map against the format and save it as meyar.map.json. Cannot mark an element absent."
+    },
+    {
+      "name": "meyar_map_check",
+      "description": "Resolve every mapped element on the approved journeys and return a photo of each, outlined."
+    },
+    {
+      "name": "meyar_scenarios_propose",
+      "description": "Propose journeys to walk. Approves nothing: the developer approves in a terminal."
+    },
+    {
+      "name": "meyar_scenarios_status",
+      "description": "Which scenarios are approved."
+    },
+    {
+      "name": "meyar_run",
+      "description": "Run the approved journeys and decide every rule by code; writes the report folder."
+    },
+    {
+      "name": "meyar_ai_status",
+      "description": "Whether the AI layer is on, and what its last advisory review found (counts only); starts nothing."
+    },
+    {
+      "name": "meyar_proposals_list",
+      "description": "The journey proposals the AI layer left: id, kind and state, never their reasons or steps; reads only."
+    }
+  ],
+  "tools_generated": false,
+  "user_config": {
+    "project_dir": {
+      "type": "directory",
+      "title": "Project folder",
+      "description": "The folder of the project to check. Meyar reads and writes only meyar.config.yaml, meyar.map.json, meyar.map.proposed.json, meyar.scenarios.yaml and the meyar-report, meyar-map-check and meyar-explore folders in it.",
+      "required": true
+    }
+  },
+  "compatibility": {
+    "platforms": ["win32", "darwin", "linux"],
+    "runtimes": {
+      "node": ">=22.12.0"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "F16",
+  "name": "runner-identifier-and-removal",
+  "ok": true,
+  "ms": 809,
+  "folder": "16-runner-identifier-and-removal",
+  "details": {
+    "runnerIds": [
+      "dev.meyar.helper.xctrunner"
+    ],
+    "removedRunnerIds": [
+      "dev.meyar.helper.xctrunner"
+    ],
+    "remainingRunnerIds": []
+  }
+}

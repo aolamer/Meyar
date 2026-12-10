@@ -1,0 +1,22 @@
+{
+  "state": {
+    "app": "foreground",
+    "modal": "none",
+    "keyboardUp": false,
+    "screen": {
+      "width": 320,
+      "height": 480,
+      "scale": 3
+    }
+  },
+  "nodeCount": 34,
+  "truncated": false,
+  "activePackage": "dev.meyar.demo.store",
+  "classCounts": {
+    "android.view.View": 12,
+    "android.widget.ScrollView": 1,
+    "android.widget.Button": 10,
+    "android.widget.TextView": 10,
+    "android.widget.EditText": 1
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "truncated": false,
+  "elements": [
+    {
+      "order": 0,
+      "depth": 0,
+      "parent": null,
+      "children": [1, 2, 3, 4, 5],
+      "type": "application",
+      "identifier": "",
+      "label": "Meyar demo",
+      "value": null,
+      "placeholder": null,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844
+      },
+      "enabled": true,
+      "selected": false,
+      "focused": false,
+      "hittable": false,
+      "secure": false
+    },
+    {
+      "order": 1,
+      "depth": 1,
+      "parent": 0,
+      "children": [],
+      "type": "staticText",
+      "identifier": "",
+      "label": "الإجمالي",
+      "value": null,
+      "placeholder": null,
+      "frame": {
+        "x": 40,
+        "y": 300,
+        "width": 120,
+        "height": 24
+      },
+      "enabled": true,
+      "selected": false,
+      "focused": false,
+      "hittable": true,
+      "secure": false
+    },
+    {
+      "order": 2,
+      "depth": 1,
+      "parent": 0,
+      "children": [],
+      "type": "staticText",
+      "identifier": "summary_total_value",
+      "label": "51.75 ر.س",
+      "value": null,
+      "placeholder": null,
+      "frame": {
+        "x": 200,
+        "y": 300,
+        "width": 150,
+        "height": 24
+      },
+      "enabled": true,
+      "selected": false,
+      "focused": false,
+      "hittable": true,
+      "secure": false
+    },
+    {
+      "order": 3,
+      "depth": 1,
+      "parent": 0,
+      "children": [],
+      "type": "staticText",
+      "identifier": "summary_vat_label",
+      "label": "ضريبة القيمة المضافة",
+      "value": null,
+      "placeholder": null,
+      "frame": {
+        "x": 40,
+        "y": 340,
+        "width": 200,
+        "height": 24
+      },
+      "enabled": true,
+      "selected": false,
+      "focused": false,
+      "hittable": true,
+      "secure": false
+    },
+    {
+      "order": 4,
+      "depth": 1,
+      "parent": 0,
+      "children": [],
+      "type": "staticText",
+      "identifier": "summary_shipping_value",
+      "label": "15.00 ر.س",
+      "value": null,
+      "placeholder": null,
+      "frame": {
+        "x": 200,
+        "y": 380,
+        "width": 150,
+        "height": 24
+      },
+      "enabled": true,
+      "selected": false,
+      "focused": false,
+      "hittable": true,
+      "secure": false
+    },
+    {
+      "order": 5,
+      "depth": 1,
+      "parent": 0,
+      "children": [],
+      "type": "staticText",
+      "identifier": "summary_shipping_value",
+      "label": "0.00 ر.س",
+      "value": null,
+      "placeholder": null,
+      "frame": {
+        "x": 200,
+        "y": 420,
+        "width": 150,
+        "height": 24
+      },
+      "enabled": true,
+      "selected": false,
+      "focused": false,
+      "hittable": true,
+      "secure": false
+    }
+  ]
+}

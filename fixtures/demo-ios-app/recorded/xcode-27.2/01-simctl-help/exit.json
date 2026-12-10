@@ -1,0 +1,71 @@
+{
+  "code": 0,
+  "signal": null,
+  "ms": 5428,
+  "steps": [
+    {
+      "command": "xcrun simctl help",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1067
+    },
+    {
+      "command": "xcrun simctl help io",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 583
+    },
+    {
+      "command": "xcrun simctl help ui",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 517
+    },
+    {
+      "command": "xcrun simctl help launch",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 447
+    },
+    {
+      "command": "xcrun simctl help openurl",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 854
+    },
+    {
+      "command": "xcrun simctl help spawn",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 544
+    },
+    {
+      "command": "xcrun simctl help appinfo",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 603
+    },
+    {
+      "command": "xcrun simctl help listapps",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 813
+    }
+  ]
+}

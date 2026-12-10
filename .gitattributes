@@ -1,0 +1,6 @@
+# Text files keep Unix line endings on every platform, so the formatter and the CI agree on Windows too.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.zip binary
+*.mcpb binary

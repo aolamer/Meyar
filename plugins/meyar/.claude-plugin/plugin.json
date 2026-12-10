@@ -1,0 +1,11 @@
+{
+  "name": "meyar",
+  "version": "0.2.0",
+  "description": "Deterministic QA checks for web projects built with AI coding tools, starting with Saudi e-commerce. Skills: check, new-pack, ai-review (read a report's pictures with a read-only reader, for the optional agent route).",
+  "license": "MIT",
+  "keywords": ["qa", "testing", "e-commerce", "saudi", "arabic"],
+  "author": {
+    "name": "Meyar contributors"
+  },
+  "icon": "./assets/icon.png"
+}

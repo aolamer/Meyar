@@ -1,0 +1,239 @@
+import { type Browser, type BrowserContext, chromium, type Page } from "playwright";
+import { type DetectionResult, detectPayment } from "../safety/payment-detect.js";
+import { isAtLeast, PhaseController } from "../safety/phases.js";
+import { installRedirectGuard, type RedirectGuard } from "../safety/redirect-guard.js";
+import {
+  contextOptionsBlockingServiceWorkers,
+  createRequestFilter,
+  type RequestFilter,
+} from "../safety/request-filter.js";
+import type { SiteScope } from "../safety/scope.js";
+import { RunError } from "../scan/errors.js";
+import {
+  type PersonaRecord,
+  personaContextOptions,
+  personaLaunchArgs,
+  verifyPersona,
+  type WebPersona,
+} from "./persona.js";
+
+export interface BrowserSessionOptions {
+  readonly scope: SiteScope;
+  /** The address the scan starts from. Only code may navigate; navigators have no way to call this. */
+  readonly startUrl: string;
+  readonly productName: string;
+  readonly productVersion: string;
+  /** The Chromium sandbox stays on. `false` needs an explicit choice of the caller. */
+  readonly sandbox?: boolean;
+  readonly headed?: boolean;
+  /** Bounded wait before the network latch closes, passed to the request filter. */
+  readonly settleMs?: number;
+  /** The conditions to set and read back before any page is visited; the default browser conditions when absent. */
+  readonly persona?: WebPersona;
+}
+
+export type BlockedNavigationVia = "request-filter" | "redirect-guard";
+
+export interface BlockedNavigation {
+  readonly url: string;
+  readonly via: BlockedNavigationVia;
+  /** The URL that answered with the redirect; only the redirect guard records it. */
+  readonly from: string | null;
+  readonly status: number | null;
+}
+
+const SANDBOX_UNAVAILABLE =
+  "The Chromium sandbox could not start. Run the scan inside the container image " +
+  "mcr.microsoft.com/playwright:v1.65.2-noble as the non-root user pwuser, started with " +
+  "--init --ipc=host and --security-opt seccomp=docker/seccomp_profile.json (research.md R8), " +
+  "or pass sandbox:false (--no-sandbox) explicitly. The browser is never restarted without the sandbox.";
+
+const BROWSER_UNAVAILABLE =
+  "The browser failed to start, so no page was visited. If Chromium is not installed yet, run this once in a terminal: npx playwright install chromium";
+
+const SAFETY_INSTALL_UNAVAILABLE =
+  "The browser safety layers could not be installed, so no page was visited.";
+
+async function browserUserAgent(browser: Browser): Promise<string> {
+  const probe = await browser.newContext();
+  try {
+    const page = await probe.newPage();
+    return await page.evaluate(() => navigator.userAgent);
+  } finally {
+    await probe.close().catch(() => undefined);
+  }
+}
+
+/**
+ * The one browser session of a scan. It owns the page the tool drives, the
+ * safety layers around it and the phase controller. Everything a navigator
+ * needs is exposed; goto is for the code that starts the scan, never for a
+ * navigator. Dialogs are dismissed, never accepted.
+ */
+export class BrowserSession {
+  readonly page: Page;
+  readonly scope: SiteScope;
+  readonly phaseController: PhaseController;
+  readonly startUrl: string;
+  /** The persona the browser was set to and read back as; null when the session has no persona. */
+  readonly persona: PersonaRecord | null;
+  readonly #browser: Browser;
+  readonly #context: BrowserContext;
+  readonly #filter: RequestFilter;
+  readonly #guard: RedirectGuard;
+  #closed = false;
+
+  constructor(parts: {
+    browser: Browser;
+    context: BrowserContext;
+    page: Page;
+    filter: RequestFilter;
+    guard: RedirectGuard;
+    scope: SiteScope;
+    phases: PhaseController;
+    startUrl: string;
+    persona: PersonaRecord | null;
+  }) {
+    this.#browser = parts.browser;
+    this.#context = parts.context;
+    this.page = parts.page;
+    this.#filter = parts.filter;
+    this.#guard = parts.guard;
+    this.scope = parts.scope;
+    this.phaseController = parts.phases;
+    this.startUrl = parts.startUrl;
+    this.persona = parts.persona;
+    this.page.on("dialog", (dialog) => {
+      void dialog.dismiss().catch(() => undefined);
+    });
+  }
+
+  /** Off-site top-level navigations the request filter and the redirect guard refused. */
+  get blockedNavigations(): readonly BlockedNavigation[] {
+    const refused = this.#filter.blocked
+      .filter((entry) => entry.kind === "off-site-navigation")
+      .map(
+        (entry): BlockedNavigation => ({
+          url: entry.url,
+          via: "request-filter",
+          from: null,
+          status: null,
+        }),
+      );
+    const redirected = this.#guard.blocked.map(
+      (entry): BlockedNavigation => ({
+        url: entry.url,
+        via: "redirect-guard",
+        from: entry.from,
+        status: entry.status,
+      }),
+    );
+    return [...refused, ...redirected];
+  }
+
+  /** Navigates the driven page. Only the code that runs the scan calls this. */
+  async goto(url: string): Promise<void> {
+    await this.page.goto(url);
+  }
+
+  /**
+   * Runs the payment and checkout detectors on the current page. When the
+   * phase has become payment-latched, waits for the request filter's settle
+   * period before returning, so nothing is sent after the network closes.
+   */
+  async checkPayment(): Promise<DetectionResult> {
+    const detection = await detectPayment(this.page, this.phaseController);
+    if (isAtLeast(this.phaseController.current, "payment-latched")) {
+      await this.#filter.latch();
+    }
+    return detection;
+  }
+
+  /** Closes the safety layers, the context and the browser. Safe to call again. */
+  async close(): Promise<void> {
+    if (this.#closed) return;
+    this.#closed = true;
+    await this.#guard.close().catch(() => undefined);
+    await this.#context.close().catch(() => undefined);
+    await this.#browser.close().catch(() => undefined);
+  }
+}
+
+/**
+ * Opens the browser with the Chromium sandbox taken from the options, and
+ * installs the request filter and the redirect guard before any navigation.
+ * A sandbox that cannot start, or a safety layer that fails to install,
+ * aborts the session with a RunError; the browser is never retried without
+ * the sandbox.
+ */
+export async function createBrowserSession(
+  options: BrowserSessionOptions,
+): Promise<BrowserSession> {
+  const sandbox = options.sandbox ?? true;
+  const headed = options.headed ?? false;
+  const launchArgs = personaLaunchArgs(options.persona);
+  let browser: Browser;
+  try {
+    browser = await chromium.launch({
+      chromiumSandbox: sandbox,
+      headless: !headed,
+      ...(launchArgs === undefined ? {} : { args: launchArgs }),
+    });
+  } catch (error) {
+    if (sandbox && /sandbox/i.test(String(error))) {
+      throw new RunError("prerequisite_missing", SANDBOX_UNAVAILABLE);
+    }
+    throw new RunError("prerequisite_missing", BROWSER_UNAVAILABLE);
+  }
+
+  let context: BrowserContext | undefined;
+  try {
+    const userAgent = `${await browserUserAgent(browser)} ${options.productName}/${options.productVersion}`;
+    const base = {
+      ...contextOptionsBlockingServiceWorkers,
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      locale: "ar-SA",
+      acceptDownloads: false,
+      userAgent,
+    };
+    context = await browser.newContext(
+      options.persona === undefined ? base : { ...base, ...personaContextOptions(options.persona) },
+    );
+    const page = await context.newPage();
+    const phases = new PhaseController();
+    let filter: RequestFilter;
+    let guard: RedirectGuard;
+    try {
+      filter = await createRequestFilter(context, {
+        scope: options.scope,
+        page,
+        phases: () => phases.current,
+        settleMs: options.settleMs,
+      });
+      guard = await installRedirectGuard(context, page, options.scope);
+    } catch {
+      await context.close().catch(() => undefined);
+      await browser.close().catch(() => undefined);
+      throw new RunError("prerequisite_missing", SAFETY_INSTALL_UNAVAILABLE);
+    }
+    // Read on the blank page, before any navigation: a refused persona never sees a site.
+    const persona =
+      options.persona === undefined ? null : await verifyPersona(page, options.persona);
+    return new BrowserSession({
+      browser,
+      context,
+      page,
+      filter,
+      guard,
+      scope: options.scope,
+      phases,
+      startUrl: options.startUrl,
+      persona,
+    });
+  } catch (error) {
+    if (context !== undefined) await context.close().catch(() => undefined);
+    await browser.close().catch(() => undefined);
+    throw error;
+  }
+}

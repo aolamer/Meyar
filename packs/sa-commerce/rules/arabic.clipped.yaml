@@ -1,0 +1,15 @@
+id: arabic.clipped
+title:
+  ar: لا يُقطع أي نص عربي داخل صندوقه دون علامة اقتطاع
+  en: No Arabic text is cut off inside its box without an ellipsis
+needs:
+  - layout.page
+measure:
+  element: layout.page
+  as: clipped
+expect:
+  equals: 0
+severity: advice
+applies_to:
+  countries: [SA]
+  languages: [ar]

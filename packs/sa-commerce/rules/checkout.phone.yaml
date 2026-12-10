@@ -1,0 +1,15 @@
+id: checkout.phone
+title:
+  ar: حقل الجوال يقبل الأشكال الأربعة لكتابة الرقم السعودي
+  en: The mobile field accepts all four ways of writing a Saudi number
+# The project's own number is typed in each written form: 05..., +9665..., 009665... and 9665...
+# Only validation that runs while typing is seen: the checkout form is never submitted.
+needs:
+  - checkout.mobile
+measure: checkout.mobile
+expect:
+  equals: 0
+severity: blocker
+applies_to:
+  countries: [SA]
+  platforms: [web, android, ios]

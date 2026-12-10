@@ -1,0 +1,46 @@
+# Journeys for the runner tests only. They are not approved and are never run by a project; loadScenarios reads them.
+version: 1
+scenarios:
+  - id: contact-phone
+    title: phone
+    from: contact-phone
+    platform: android
+    steps:
+      - open: meyardemo://checkout
+        page: checkout
+      - fill_contact: phone
+        page: checkout
+  - id: contact-address
+    title: address
+    from: contact-address
+    platform: android
+    steps:
+      - open: meyardemo://checkout
+        page: checkout
+      - fill_contact: address
+        page: checkout
+  - id: product-leaves
+    title: a button that leaves the app
+    from: product-leaves
+    platform: android
+    steps:
+      - open: meyardemo://product-leaves
+        page: product
+      - add_to_cart: true
+        page: cart
+      - add_to_cart: true
+        page: cart
+  - id: crash
+    title: the app stops
+    from: crash
+    platform: android
+    steps:
+      - open: meyardemo://crash
+        page: home
+  - id: slow-checkout
+    title: a screen that never settles
+    from: slow-checkout
+    platform: android
+    steps:
+      - open: meyardemo://checkout-slow
+        page: checkout

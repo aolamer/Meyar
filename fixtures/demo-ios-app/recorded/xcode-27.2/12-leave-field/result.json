@@ -1,0 +1,16 @@
+{
+  "id": "F12",
+  "name": "leave-field",
+  "ok": true,
+  "ms": 10682,
+  "folder": "12-leave-field",
+  "details": {
+    "typed": true,
+    "keyboardUpAfterType": true,
+    "tab": true,
+    "keyboardUpAfterTab": true,
+    "neutralTap": true,
+    "keyboardUpAfterNeutral": true,
+    "worked": "none"
+  }
+}

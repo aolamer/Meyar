@@ -1,0 +1,97 @@
+import { CATEGORIES } from "./catalogue.js";
+import { escapeHtml, type PageContent } from "./html.js";
+
+export interface LayoutOptions {
+  readonly cartCount: number;
+  readonly showConsent: boolean;
+  /** Planted bugs that change how every page looks. */
+  readonly bugs?: readonly string[];
+  /** Extra links added inside the footer navigation (for the `action-links` trap). */
+  readonly footerExtras?: string;
+}
+
+/** Planted layout bugs: a strip wider than the screen, and a line cut off by a box too small for it. */
+function layoutBugs(bugs: readonly string[]): string {
+  const parts: string[] = [];
+  if (bugs.includes("overflow")) {
+    parts.push(
+      '<div class="promo-strip">عروض نهاية الأسبوع على القهوة العربية والتمور الفاخرة، اطلب الآن</div>',
+    );
+  }
+  if (bugs.includes("clipped-text")) {
+    parts.push('<p class="tagline">شحن مجاني على الطلبات التي تزيد عن مئتي ريال سعودي</p>');
+  }
+  return parts.join("");
+}
+
+export function renderPage(content: PageContent, options: LayoutOptions): string {
+  const bugs = options.bugs ?? [];
+  return [
+    "<!DOCTYPE html>",
+    `<html lang="ar" dir="${bugs.includes("ltr-layout") ? "ltr" : "rtl"}">`,
+    "<head>",
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${escapeHtml(content.title)} | متجر النور</title>`,
+    '<link rel="stylesheet" href="/assets/site.css">',
+    "</head>",
+    "<body>",
+    options.showConsent ? cookieBanner() : "",
+    header(options.cartCount),
+    `<main class="content">${layoutBugs(bugs)}${content.body}</main>`,
+    footer(bugs, options.footerExtras ?? ""),
+    "</body>",
+    "</html>",
+  ].join("\n");
+}
+
+export function messageContent(title: string, text: string): PageContent {
+  return {
+    title,
+    body: `<h1>${escapeHtml(title)}</h1><p>${escapeHtml(text)}</p><p><a class="button" href="/">الرئيسية</a></p>`,
+  };
+}
+
+function cookieBanner(): string {
+  return [
+    '<section class="cookie-banner" aria-label="ملفات تعريف الارتباط">',
+    "<p>يستخدم هذا المتجر ملفات تعريف الارتباط لحفظ سلة التسوق وتحسين تجربتك.</p>",
+    '<form method="post" action="/consent"><button type="submit">موافق</button></form>',
+    "</section>",
+  ].join("");
+}
+
+function header(cartCount: number): string {
+  const categoryLinks = CATEGORIES.map(
+    (category) => `<a href="/category/${category.slug}">${escapeHtml(category.name)}</a>`,
+  ).join("");
+  return [
+    '<header class="site-header">',
+    '<a class="brand" href="/">متجر النور</a>',
+    '<nav class="main-nav" aria-label="القائمة الرئيسية">',
+    categoryLinks,
+    '<a href="/search">بحث</a>',
+    `<a href="/cart">السلة (${cartCount})</a>`,
+    "</nav>",
+    "</header>",
+  ].join("");
+}
+
+function footer(bugs: readonly string[], extras = ""): string {
+  return [
+    '<footer class="site-footer">',
+    '<nav aria-label="روابط التذييل">',
+    '<a href="/">الرئيسية</a>',
+    '<a href="/search">البحث</a>',
+    '<a href="/cart">السلة</a>',
+    '<a href="/checkout">إتمام الشراء</a>',
+    // The planted bug leaves the policy out of the footer, and nothing else links to it.
+    bugs.includes("no-returns-policy")
+      ? ""
+      : '<a href="/policies/returns">سياسة الاسترجاع والاستبدال</a>',
+    extras,
+    "</nav>",
+    "<p>متجر النور. جميع الحقوق محفوظة.</p>",
+    "</footer>",
+  ].join("");
+}

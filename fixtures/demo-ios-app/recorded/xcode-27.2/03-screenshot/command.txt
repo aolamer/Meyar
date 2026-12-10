@@ -1,0 +1,2 @@
+xcrun simctl io 79C39062-C95E-4A7E-AACE-1D4AE134039F screenshot --type=png screenshot.png
+xcrun simctl io 79C39062-C95E-4A7E-AACE-1D4AE134039F screenshot --type=png -

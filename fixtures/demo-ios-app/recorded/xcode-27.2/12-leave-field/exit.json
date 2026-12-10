@@ -1,0 +1,63 @@
+{
+  "code": 0,
+  "signal": null,
+  "ms": 10682,
+  "steps": [
+    {
+      "command": "GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 211
+    },
+    {
+      "command": "POST /type on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {\"identifier\":\"spike_field\",\"text\":\"abc\"}",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 6391
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 381
+    },
+    {
+      "command": "POST /key on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {\"key\":\"tab\"}",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1809
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 439
+    },
+    {
+      "command": "POST /tap on http://127.0.0.1:50167 with X-Meyar-Token=<redacted> with body {\"identifier\":\"spike_neutral\"}",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 871
+    },
+    {
+      "command": "GET /state on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 580
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "fact": "11-accel",
+  "ok": true,
+  "files": [
+    "11-accel/accel-note.txt"
+  ],
+  "notes": [
+    "emulator not on PATH"
+  ]
+}

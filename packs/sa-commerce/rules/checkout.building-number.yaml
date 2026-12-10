@@ -1,0 +1,14 @@
+id: checkout.building-number
+title:
+  ar: حقل رقم المبنى يقبل رقمًا من أربعة أرقام بصيغة العنوان الوطني
+  en: The building number field accepts a four-digit number in the national address format
+# The project's own national address is typed in; the field must not refuse it while typing.
+needs:
+  - checkout.building_number
+measure: checkout.building_number
+expect:
+  equals: 0
+severity: blocker
+applies_to:
+  countries: [SA]
+  platforms: [web, android, ios]

@@ -1,0 +1,732 @@
+import type { Contact } from "../config/schema.js";
+import { debugLog } from "../debug.js";
+import { isAbsent, type MapElement, type MeyarMap } from "../map/schema.js";
+import type { LoadedPack } from "../pack/load.js";
+import { ActionGate } from "../safety/gate.js";
+import { type ClickIntent, intentAllows } from "../safety/intent.js";
+import { isAtLeast } from "../safety/phases.js";
+import {
+  type Departure,
+  type FoundMapElement,
+  type Handle,
+  isAppPlatform,
+  type Point,
+  StaleElementError,
+  type Surface,
+} from "../surface/surface.js";
+import type { Blocking } from "./evaluate.js";
+import { ADDRESS_PARTS, saudiMobileForms, spellingVariant } from "./forms.js";
+import type { PathRecorder } from "./path.js";
+import { type Resolved, resolveElement } from "./resolve.js";
+import type { Scenario, Step } from "./scenario.js";
+import type { IosLeftAppRecord, LeftAppRecord, Observation, StepRecord } from "./types.js";
+
+export interface ScenarioOutcome {
+  readonly steps: StepRecord[];
+  /** What was seen at the mapped elements, by page and element id. */
+  readonly observations: Map<string, Map<string, Observation>>;
+  /** Set when the scenario stopped before its last step. */
+  readonly blocking: Blocking | null;
+  /** Android only: each time the shopper was found outside the app (never a crash); empty on the web. */
+  readonly leftApp: (LeftAppRecord | IosLeftAppRecord)[];
+}
+
+export interface RunnerInput {
+  /** The surface the scenario acts on; the caller opens it and closes it. */
+  readonly surface: Surface;
+  readonly scenario: Scenario;
+  readonly pack: LoadedPack;
+  readonly map: MeyarMap;
+  /** The mapped elements the active rules need, by the page they sit on. */
+  readonly needsByPage: ReadonlyMap<string, readonly string[]>;
+  readonly storeUrl: URL;
+  /** Epoch milliseconds after which nothing more is started. */
+  readonly deadline: number;
+  /** Stop after this many steps (for inspect); all steps when absent. */
+  readonly maxSteps?: number;
+  /** The contact details the project supplied; a step that needs one it lacks is not run. */
+  readonly contact?: Contact | null;
+  /** Called after a page the scenario reached has been read, while the shopper is still on it. */
+  readonly afterPage?: (page: string) => Promise<void>;
+  /** Android: the most one step may take; a step that is still working then has failed. The run's deadline still holds. */
+  readonly stepLimitMs?: number;
+  /** Where the run keeps its path: each press with its position, and when a contact value is typed. Reads only. */
+  readonly path?: PathRecorder;
+}
+
+const TIME_CAP = Symbol("time cap");
+
+async function withinDeadline<T>(work: Promise<T>, deadline: number): Promise<T | typeof TIME_CAP> {
+  const remaining = deadline - Date.now();
+  if (remaining <= 0) return TIME_CAP;
+  let timer: NodeJS.Timeout | undefined;
+  const expired = new Promise<typeof TIME_CAP>((resolve) => {
+    timer = setTimeout(() => resolve(TIME_CAP), remaining);
+  });
+  try {
+    return await Promise.race([work, expired]);
+  } finally {
+    clearTimeout(timer);
+    work.catch(() => undefined);
+  }
+}
+
+/**
+ * The deadline of the step in flight. A step that works through several values (a phone number in each of its forms)
+ * gives the step limit again after each one it finishes: a step that keeps finishing its parts is not stuck. The deadline
+ * of the whole run is never moved.
+ */
+interface StepClock {
+  deadline: number;
+  renew(): void;
+}
+
+function stepClockFor(input: RunnerInput): StepClock {
+  const limit = input.stepLimitMs;
+  const clock: StepClock = {
+    deadline: limit === undefined ? input.deadline : Math.min(input.deadline, Date.now() + limit),
+    renew() {
+      if (limit !== undefined) clock.deadline = Math.min(input.deadline, Date.now() + limit);
+    },
+  };
+  return clock;
+}
+
+/** `withinDeadline` for a deadline that can move while the work runs. */
+async function withinStep<T>(work: Promise<T>, clock: StepClock): Promise<T | typeof TIME_CAP> {
+  let timer: NodeJS.Timeout | undefined;
+  const expired = new Promise<typeof TIME_CAP>((resolve) => {
+    const arm = (): void => {
+      const remaining = clock.deadline - Date.now();
+      if (remaining <= 0) resolve(TIME_CAP);
+      else timer = setTimeout(arm, remaining);
+    };
+    arm();
+  });
+  try {
+    return await Promise.race([work, expired]);
+  } finally {
+    clearTimeout(timer);
+    work.catch(() => undefined);
+  }
+}
+
+type StepResult =
+  | {
+      readonly ok: true;
+      readonly page: string | null;
+      /** Readings a step took itself, by element: what a field rejected of what was typed into it. */
+      readonly fieldReadings?: ReadonlyArray<readonly [string, number]>;
+      /** Android only: what the step left undone on purpose, in fixed words and element ids. */
+      readonly note?: string;
+    }
+  | {
+      readonly ok: false;
+      readonly record: Pick<StepRecord, "outcome" | "element" | "reason">;
+      readonly blocking: Blocking;
+      /** Android only: the shopper was found outside the app after this step. */
+      readonly departure?: Departure;
+    };
+
+/** The element id each verb acts on. Every one is mapped and checked like any other element. */
+const VERB_ELEMENT: Readonly<Record<string, string>> = {
+  add_to_cart: "product.add_to_cart",
+  checkout: "cart.checkout",
+};
+
+/** The element that shows a field's rejection, when the map names one (Android maps do; web maps do not). */
+function errorOf(mapped: MapElement | undefined): FoundMapElement | undefined {
+  if (mapped === undefined || "state" in mapped || !("error" in mapped)) return undefined;
+  return mapped.error as FoundMapElement | undefined;
+}
+
+/** What each verb means to click, checked in code whatever the map or the pack says. */
+const VERB_INTENT: Readonly<Record<string, ClickIntent>> = {
+  add_to_cart: "add_to_cart",
+  checkout: "go_to_checkout",
+};
+
+/** The phase each verb moves the safety layers to once it has succeeded. */
+const VERB_PHASE = { add_to_cart: "cart", checkout: "checkout" } as const;
+
+/**
+ * True when an element could be found on any screen of an app, so finding it does not tell that the step reached its
+ * page: an element read for the layout of the whole page, or a find by role alone. A container such as the app's
+ * content area is on a consent sheet as much as on the home page (ledger R40: the third Arabic re-run measured the
+ * direction of the first-launch screens and called them home).
+ */
+function isGeneric(
+  definition: { readonly type: string } | undefined,
+  mapped: MapElement | undefined,
+): boolean {
+  if (mapped === undefined || isAbsent(mapped)) return false;
+  if (definition?.type === "layout") return true;
+  const find = mapped.find as unknown;
+  return (
+    typeof find === "object" &&
+    find !== null &&
+    "role" in find &&
+    (find as { readonly name?: unknown }).name === undefined
+  );
+}
+
+/**
+ * On an app, whether the screen is the page a step named, told by the page's other entries in the map: one with a
+ * find that names a single element (an id, a text, a role with a name) that is on the screen as it is now, without a
+ * second look or a swipe. `not_on_page` when none is there, or when the map names none for the page: then nothing can
+ * tell the page from another screen. `not_settled` when none was found but one could be on a part of the screen that
+ * kept changing. The web is not checked: its address names the page.
+ */
+async function checkPage(
+  input: RunnerInput,
+  surface: Surface,
+  page: string,
+): Promise<"on_page" | "not_on_page" | "not_settled" | "unchecked"> {
+  if (surface.platform === "web") return "unchecked";
+  let unsure = false;
+  let markers = 0;
+  for (const [id, entry] of Object.entries(input.map.elements)) {
+    if (entry.page !== page || isAbsent(entry)) continue;
+    if (isGeneric(input.pack.elements.get(id), entry)) continue;
+    markers += 1;
+    const result = await surface.candidates(entry as FoundMapElement, { glance: true });
+    if (result.state === "too_many" || (result.state === "ok" && result.items.length > 0)) {
+      debugLog(`page: ${page} is on the screen, told by ${id}`);
+      return "on_page";
+    }
+    if (result.state === "not_settled" || result.state === "unreadable") unsure = true;
+  }
+  debugLog(
+    markers === 0
+      ? `page: the map names no element of ${page} that only it has, so the screen cannot be told to be ${page}`
+      : `page: none of the ${markers} elements of ${page} in the map is on the screen${unsure ? ", but the screen kept changing" : ""}`,
+  );
+  return unsure ? "not_settled" : "not_on_page";
+}
+
+async function observe(
+  input: RunnerInput,
+  surface: Surface,
+  page: string,
+  observations: Map<string, Map<string, Observation>>,
+  clock: StepClock,
+): Promise<void> {
+  const ids = input.needsByPage.get(page) ?? [];
+  const seen = observations.get(page) ?? new Map<string, Observation>();
+  // An element that could be on any screen is read only on a screen that another entry of the page shows to be it.
+  const generic = new Set(
+    ids.filter((id) => isGeneric(input.pack.elements.get(id), input.map.elements[id])),
+  );
+  const onPage = generic.size === 0 ? "unchecked" : await checkPage(input, surface, page);
+  for (const id of ids) {
+    const definition = input.pack.elements.get(id);
+    // A field is read by the step that fills it, not by arriving on its page.
+    if (definition?.type === "field") continue;
+    if (generic.has(id) && (onPage === "not_on_page" || onPage === "not_settled")) {
+      seen.set(id, { state: "blocked", reason: onPage });
+      clock.renew();
+      continue;
+    }
+    const resolved = await resolveElement(surface, input.map.elements[id], definition);
+    if (resolved.state === "ok") {
+      seen.set(id, { state: "found", value: resolved.value, readings: resolved.readings });
+    } else if (resolved.state === "stale") {
+      seen.set(id, { state: "stale", why: resolved.why });
+    } else if (resolved.state === "blocked") {
+      seen.set(id, { state: "blocked", reason: resolved.why });
+    }
+    // Reading one element is a part of the step that finished: the limit starts again for the next.
+    clock.renew();
+  }
+  observations.set(page, seen);
+}
+
+type Failure = Extract<StepResult, { ok: false }>;
+type Found = Extract<Resolved, { state: "ok" }>;
+
+/** Finds a mapped element the way every verb does, or says why the step cannot go on. */
+async function findMapped(
+  input: RunnerInput,
+  surface: Surface,
+  id: string,
+): Promise<{ ok: true; resolved: Found } | { ok: false; failure: Failure }> {
+  const resolved = await resolveElement(
+    surface,
+    input.map.elements[id],
+    input.pack.elements.get(id),
+  );
+  if (resolved.state === "not_mapped") {
+    return {
+      ok: false,
+      failure: {
+        ok: false,
+        record: { outcome: "stale", element: id, reason: "not_mapped" },
+        blocking: { kind: "not_mapped", element: id },
+      },
+    };
+  }
+  if (resolved.state === "absent") {
+    return {
+      ok: false,
+      failure: {
+        ok: false,
+        record: { outcome: "failed", element: id, reason: "confirmed_absent" },
+        blocking: { kind: "failed" },
+      },
+    };
+  }
+  if (resolved.state === "blocked") {
+    return {
+      ok: false,
+      failure: {
+        ok: false,
+        record: { outcome: "failed", element: id, reason: resolved.why },
+        blocking: resolved.why === "not_settled" ? { kind: "not_settled" } : { kind: "failed" },
+      },
+    };
+  }
+  if (resolved.state === "stale" || resolved.handle === null) {
+    const why = resolved.state === "stale" ? resolved.why : "element_not_found";
+    return {
+      ok: false,
+      failure: {
+        ok: false,
+        record: { outcome: "stale", element: id, reason: why },
+        blocking: { kind: "stale", element: id, why },
+      },
+    };
+  }
+  return { ok: true, resolved };
+}
+
+const refused = (id: string): Failure => ({
+  ok: false,
+  record: { outcome: "refused", element: id, reason: "blocked_by_safety" },
+  blocking: { kind: "safety" },
+});
+
+const failed = (id: string | null, why?: string, error?: unknown): Failure => {
+  if (why !== undefined) debugLog(`${id ?? "step"} failed, ${why}`, error);
+  return {
+    ok: false,
+    record: { outcome: "failed", element: id, reason: "step_failed" },
+    blocking: { kind: "failed" },
+  };
+};
+
+const notSupplied = (id: string | null): Failure => ({
+  ok: false,
+  record: { outcome: "failed", element: id, reason: "not_supplied" },
+  blocking: { kind: "not_supplied" },
+});
+
+/** Where the element is on the screen, for the path record. Reading never presses; null when it cannot be read. */
+async function pointOf(
+  input: RunnerInput,
+  surface: Surface,
+  handle: Handle,
+): Promise<Point | null> {
+  if (input.path === undefined) return null;
+  try {
+    return await surface.pressPoint(handle);
+  } catch {
+    return null;
+  }
+}
+
+async function clickMapped(
+  input: RunnerInput,
+  surface: Surface,
+  gate: ActionGate,
+  id: string,
+  intent: ClickIntent,
+): Promise<StepResult> {
+  const found = await findMapped(input, surface, id);
+  if (!found.ok) return found.failure;
+  const { resolved } = found;
+  if (resolved.facts === null || resolved.handle === null) {
+    return stale(id);
+  }
+  const point = await pointOf(input, surface, resolved.handle);
+  const decision = gate.check(
+    id,
+    { tool: "click", element: resolved.facts },
+    surface.phaseController.current,
+    surface.scope,
+  );
+  if (!decision.allowed || !intentAllows(intent, resolved.facts)) {
+    input.path?.press(id, point, "refused");
+    return refused(id);
+  }
+  let recorded = false;
+  try {
+    await surface.press(resolved.handle);
+    input.path?.press(id, point, "done");
+    recorded = true;
+    await surface.settle();
+  } catch (error) {
+    if (!recorded) input.path?.press(id, point, "failed");
+    // The element at the point was not the one the gate approved (iOS, S12): no press was made, and the step is stale.
+    if (error instanceof StaleElementError) return stale(id);
+    return failed(id, "the press failed", isAppPlatform(surface.platform) ? error : undefined);
+  }
+  return { ok: true, page: null };
+}
+
+function stale(id: string): Failure {
+  return {
+    ok: false,
+    record: { outcome: "stale", element: id, reason: "element_not_found" },
+    blocking: { kind: "stale", element: id, why: "element_not_found" },
+  };
+}
+
+/** Types the words into the store's search box and presses Enter. The box must be a search form that reads. */
+async function searchStep(
+  input: RunnerInput,
+  surface: Surface,
+  gate: ActionGate,
+  step: Step,
+): Promise<StepResult> {
+  const id = "search.input";
+  const found = await findMapped(input, surface, id);
+  if (!found.ok) return found.failure;
+  const { resolved } = found;
+  if (resolved.facts === null || resolved.handle === null) return stale(id);
+  const words = step.variant === "spelling" ? spellingVariant(step.target ?? "") : step.target;
+  // Searching the same words twice proves nothing: the project must supply words a shopper could misspell.
+  if (words === null || words.trim() === "") return failed(id);
+  const point = await pointOf(input, surface, resolved.handle);
+  const phase = surface.phaseController.current;
+  if (isAtLeast(phase, "checkout") || (resolved.facts.formMethod ?? "get") !== "get") {
+    input.path?.press(id, point, "refused");
+    return refused(id);
+  }
+  const decision = gate.check(
+    id,
+    { tool: "type", element: resolved.facts, typed: words },
+    phase,
+    surface.scope,
+  );
+  if (!decision.allowed) {
+    input.path?.press(id, point, "refused");
+    return refused(id);
+  }
+  try {
+    await surface.fill(resolved.handle, words);
+    await surface.enter(resolved.handle);
+    input.path?.press(id, point, "done");
+    await surface.settle();
+  } catch {
+    input.path?.press(id, point, "failed");
+    return failed(id);
+  }
+  return { ok: true, page: step.page };
+}
+
+/** Clicks the store's own sort control for one order: a link or a button, worded as a sort. */
+async function sortStep(
+  input: RunnerInput,
+  surface: Surface,
+  gate: ActionGate,
+  step: Step,
+): Promise<StepResult> {
+  const id = `catalogue.sort_${step.target ?? ""}`;
+  if (step.target === null || !input.map.elements[id]) {
+    return {
+      ok: false,
+      record: { outcome: "stale", element: id, reason: "not_mapped" },
+      blocking: { kind: "not_mapped", element: id },
+    };
+  }
+  const clicked = await clickMapped(input, surface, gate, id, "sort");
+  return clicked.ok ? { ok: true, page: step.page } : clicked;
+}
+
+/** What goes into each address field, from the project's own supplied address. */
+function addressValues(contact: Contact | null | undefined): ReadonlyMap<string, string> {
+  const values = new Map<string, string>();
+  for (const part of ADDRESS_PARTS) {
+    const value = contact?.address?.[part];
+    if (value !== undefined) values.set(`checkout.${part}`, value);
+  }
+  return values;
+}
+
+/**
+ * Types the project's own phone (in every form it can be written) or address into the checkout
+ * fields the map names, and reads how many values the store's own validation refused. It never
+ * submits a form, and it empties each field again. Free text goes only through the action gate,
+ * which allows contact details at the checkout and nothing else.
+ */
+async function fillContactStep(
+  input: RunnerInput,
+  surface: Surface,
+  gate: ActionGate,
+  step: Step,
+  clock: StepClock,
+): Promise<StepResult> {
+  const plan: Array<{ id: string; values: string[]; placeholder: string }> = [];
+  if (step.target === "phone") {
+    const forms = saudiMobileForms(input.contact?.phone ?? "");
+    if (forms === null) return notSupplied("checkout.mobile");
+    plan.push({ id: "checkout.mobile", values: forms, placeholder: "{{phone}}" });
+  } else {
+    const supplied = addressValues(input.contact);
+    for (const part of ADDRESS_PARTS) {
+      const id = `checkout.${part}`;
+      const mapped = input.map.elements[id];
+      if (mapped === undefined || "state" in mapped) continue;
+      const value = supplied.get(id);
+      if (value === undefined) return notSupplied(id);
+      plan.push({ id, values: [value], placeholder: "{{address}}" });
+    }
+    if (plan.length === 0) {
+      const id = "checkout.postal_code";
+      return {
+        ok: false,
+        record: { outcome: "stale", element: id, reason: "not_mapped" },
+        blocking: { kind: "not_mapped", element: id },
+      };
+    }
+  }
+
+  const readings: Array<readonly [string, number]> = [];
+  const skipped: string[] = [];
+  for (const { id, values: supplied, placeholder } of plan) {
+    // A device accepts only digits and + typed through its input sink; a part made of words is left undone, and said so.
+    const values = isAppPlatform(surface.platform)
+      ? supplied.filter((value) => /^[0-9+]{1,20}$/u.test(value))
+      : supplied;
+    if (values.length === 0) {
+      skipped.push(id);
+      continue;
+    }
+    const found = await findMapped(input, surface, id);
+    if (!found.ok) return found.failure;
+    const { resolved } = found;
+    if (resolved.facts === null || resolved.handle === null) return stale(id);
+    const point = await pointOf(input, surface, resolved.handle);
+    const decision = gate.check(
+      id,
+      { tool: "type", element: resolved.facts, typed: placeholder },
+      surface.phaseController.current,
+      surface.scope,
+    );
+    if (!decision.allowed) {
+      input.path?.press(id, point, "refused");
+      return refused(id);
+    }
+    const { handle } = resolved;
+    let rejected = 0;
+    // From the first fill on the field may hold a contact value, so a picture taken now is marked until it is emptied.
+    input.path?.contactFilled();
+    try {
+      for (const value of values) {
+        const began = Date.now();
+        await surface.fill(handle, value);
+        const filled = Date.now();
+        await surface.leaveField(handle);
+        const left = Date.now();
+        const verdict = await surface.rejects(handle, errorOf(input.map.elements[id]));
+        debugLog(
+          `${id}: filled in ${filled - began} ms, left in ${left - filled} ms, read in ${Date.now() - left} ms`,
+        );
+        if (verdict === null) {
+          input.path?.press(id, point, "failed");
+          return failed(id, "the field's error element could not be read");
+        }
+        if (verdict) rejected += 1;
+        clock.renew();
+      }
+    } catch (error) {
+      input.path?.press(id, point, "failed");
+      return failed(
+        id,
+        "the field could not be filled",
+        isAppPlatform(surface.platform) ? error : undefined,
+      );
+    }
+    input.path?.press(id, point, "done");
+    try {
+      // Emptying the field is a courtesy: the next fill empties it anyway, and the field may have scrolled away.
+      await surface.clear(handle);
+      input.path?.contactCleared();
+    } catch (error) {
+      debugLog(`${id}: the field was left as it was typed`, error);
+    }
+    readings.push([id, rejected]);
+  }
+  return {
+    ok: true,
+    page: step.page,
+    fieldReadings: readings,
+    ...(skipped.length === 0 ? {} : { note: `not typed (not digits): ${skipped.join(", ")}` }),
+  };
+}
+
+async function runStep(
+  input: RunnerInput,
+  surface: Surface,
+  gate: ActionGate,
+  step: Step,
+  clock: StepClock,
+): Promise<StepResult> {
+  if (step.verb === "open") {
+    let url: URL;
+    try {
+      url = new URL(step.target ?? "/", input.storeUrl);
+    } catch {
+      return failed(null);
+    }
+    const opened = await surface.open(url.href);
+    if (opened === "refused") {
+      return {
+        ok: false,
+        record: { outcome: "refused", element: null, reason: "blocked_by_safety" },
+        blocking: { kind: "safety" },
+      };
+    }
+    if (opened === "failed") return failed(null, `the link ${url.protocol}// could not be opened`);
+    return { ok: true, page: step.page };
+  }
+  if (step.verb === "search") return searchStep(input, surface, gate, step);
+  if (step.verb === "sort") return sortStep(input, surface, gate, step);
+  if (step.verb === "fill_contact") return fillContactStep(input, surface, gate, step, clock);
+  const id = VERB_ELEMENT[step.verb];
+  if (id === undefined) return failed(null);
+  const clicked = await clickMapped(
+    input,
+    surface,
+    gate,
+    id,
+    VERB_INTENT[step.verb] as ClickIntent,
+  );
+  if (!clicked.ok) return clicked;
+  surface.phaseController.advanceTo(VERB_PHASE[step.verb as keyof typeof VERB_PHASE]);
+  return { ok: true, page: step.page ?? (step.verb === "checkout" ? "checkout" : null) };
+}
+
+/**
+ * Runs one scenario in a session. Every click goes through the action gate, after each step the
+ * payment detectors run, and the page the shopper reached is read at the mapped elements. No verb
+ * pays or orders; the gate and the detectors enforce that whatever the map says.
+ */
+export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> {
+  const { scenario, surface } = input;
+  await surface.begin();
+  const gate = new ActionGate();
+  const steps: StepRecord[] = [];
+  const observations = new Map<string, Map<string, Observation>>();
+  const leftApp: (LeftAppRecord | IosLeftAppRecord)[] = [];
+  let blocking: Blocking | null = null;
+
+  for (const [index, step] of scenario.steps.entries()) {
+    if (input.maxSteps !== undefined && index >= input.maxSteps) break;
+    const record = (
+      fields: Pick<StepRecord, "outcome" | "element" | "reason"> & { readonly note?: string },
+    ): StepRecord => ({
+      scenario: scenario.id,
+      index,
+      verb: step.verb,
+      ...fields,
+    });
+    if (blocking !== null) {
+      steps.push(record({ outcome: "skipped", element: null, reason: null }));
+      continue;
+    }
+    input.path?.beginStep(index, step.verb);
+    const clock = stepClockFor(input);
+    const beganAt = Date.now();
+    const work = (async (): Promise<StepResult> => {
+      const result = await runStep(input, surface, gate, step, clock);
+      if (result.ok) {
+        const safety = await surface.checkSafety();
+        if (safety.departure !== null) {
+          // The shopper is outside the app. A crash is a failed step; a visit elsewhere is a refused one.
+          return safety.departure.crashed
+            ? {
+                ok: false,
+                record: { outcome: "failed", element: null, reason: "step_failed" },
+                blocking: { kind: "failed" },
+                departure: safety.departure,
+              }
+            : {
+                ok: false,
+                record: { outcome: "refused", element: null, reason: "blocked_by_safety" },
+                blocking: { kind: "safety" },
+                departure: safety.departure,
+              };
+        }
+        if (safety.wall !== null) {
+          return {
+            ok: false,
+            record: { outcome: "wall", element: null, reason: "blocked_by_wall" },
+            blocking: { kind: "wall" },
+          };
+        }
+        if (result.page !== null) {
+          if (result.fieldReadings !== undefined) {
+            const seen = observations.get(result.page) ?? new Map<string, Observation>();
+            for (const [element, rejected] of result.fieldReadings) {
+              seen.set(element, { state: "found", value: rejected, readings: { rejected } });
+            }
+            observations.set(result.page, seen);
+          }
+          await observe(input, surface, result.page, observations, clock);
+        }
+      }
+      return result;
+    })();
+    const result = await withinStep(work, clock);
+    debugLog(`${scenario.id}#${index} ${step.verb}: ${Date.now() - beganAt} ms`);
+    if (result === TIME_CAP) {
+      if (clock.deadline < input.deadline && Date.now() < input.deadline) {
+        // The step was too slow, not the run: it failed, and the scenario stops there.
+        debugLog(`${scenario.id}#${index} ${step.verb} took longer than the step limit`);
+        blocking = { kind: "failed" };
+        steps.push(record({ outcome: "failed", element: null, reason: "step_failed" }));
+        continue;
+      }
+      blocking = { kind: "time_cap" };
+      steps.push(record({ outcome: "time_cap", element: null, reason: "time_cap" }));
+      continue;
+    }
+    if (result.ok) {
+      if (result.page !== null && input.afterPage !== undefined) {
+        // The photos are a courtesy and take their own time: a slow emulator must not turn a step that worked into a
+        // failed one. They get the same limit as a step, and what they cannot finish in it is left out.
+        const photosBy =
+          input.stepLimitMs === undefined
+            ? input.deadline
+            : Math.min(input.deadline, Date.now() + input.stepLimitMs);
+        if (photosBy > Date.now()) {
+          await withinDeadline(
+            Promise.resolve(input.afterPage(result.page)).catch(() => undefined),
+            photosBy,
+          );
+        }
+      }
+      steps.push(
+        record({
+          outcome: "done",
+          element: null,
+          reason: null,
+          ...(result.note === undefined ? {} : { note: result.note }),
+        }),
+      );
+    } else {
+      blocking = result.blocking;
+      steps.push(record(result.record));
+      if (result.departure !== undefined && !result.departure.crashed) {
+        // The guard of an iOS run names no application, so the entry names none either (research 4).
+        leftApp.push(
+          surface.platform === "ios"
+            ? { scenario: scenario.id, step: index, bundle: null }
+            : { scenario: scenario.id, step: index, package: result.departure.package },
+        );
+      }
+    }
+  }
+  return { steps, observations, blocking, leftApp };
+}

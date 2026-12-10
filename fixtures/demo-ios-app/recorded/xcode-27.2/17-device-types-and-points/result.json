@@ -1,0 +1,21 @@
+{
+  "id": "F17",
+  "name": "device-types-and-points",
+  "ok": true,
+  "ms": 803,
+  "folder": "17-device-types-and-points",
+  "details": {
+    "present": {
+      "iPhone SE (3rd generation)": true,
+      "iPhone 17": true,
+      "iPad (11-inch) (A16)": false
+    },
+    "measuredDevice": "iPhone 17",
+    "screen": {
+      "scale": 3,
+      "width": 402,
+      "height": 874
+    },
+    "notMeasured": "only the booted Simulator's screen is read; another device type needs a boot, which this recorder does not start"
+  }
+}

@@ -1,0 +1,14 @@
+# Opens a category and sorts it by lowest price, then reads the prices in the order shown.
+id: sort-by-price
+title:
+  ar: ترتيب قسم حسب السعر من الأقل إلى الأعلى
+  en: Sort a category from the lowest price
+applies_to:
+  countries: [SA]
+  platforms: [web, android, ios]
+slots: [category]
+steps:
+  - open: "{category}"
+    page: category
+  - sort: price_asc
+    page: sorted

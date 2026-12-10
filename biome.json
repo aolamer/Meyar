@@ -1,0 +1,36 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "files": {
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/dist",
+      "!packages/checks/packs",
+      "!packages/checks/skills",
+      "!packages/checks/agents",
+      "!**/SKILL.md",
+      "!plugins/meyar/agents",
+      "!docs/media/*.svg",
+      "!fixtures/demo-app/.gradle",
+      "!fixtures/demo-app/**/build",
+      "!fixtures/demo-app/recorded",
+      "!fixtures/demo-ios-app/recorded",
+      "!fixtures/demo-ios-app/build",
+      "!helper-ios/build",
+      "!fixtures/ai/cases",
+      "!tests/e2e/golden",
+      "!**/specs",
+      "!**/.specify",
+      "!**/.claude",
+      "!**/.remember",
+      "!**/reports",
+      "!**/coverage",
+      "!**/seccomp_profile.json"
+    ]
+  },
+  "formatter": {
+    "lineWidth": 100,
+    "indentStyle": "space",
+    "indentWidth": 2
+  }
+}

@@ -1,0 +1,11 @@
+<hierarchy rotation="0"><node text="" resource-id="" class="androidx.compose.ui.platform.ComposeView" package="dev.meyar.demo.store" bounds="[0,0][1080,2400]">
+<node text="" resource-id="list" class="androidx.recyclerview.widget.RecyclerView" package="dev.meyar.demo.store" scrollable="true" bounds="[0,240][1080,2000]">
+<node text="1.00" resource-id="cart_line_price" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,240][1000,340]" />
+<node text="2.00" resource-id="cart_line_price" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,440][1000,540]" />
+<node text="3.00" resource-id="cart_line_price" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,640][1000,740]" />
+<node text="4.00" resource-id="cart_line_price" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,840][1000,940]" />
+<node text="5.00" resource-id="cart_line_price" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,1040][1000,1140]" />
+<node text="6.00" resource-id="cart_line_price" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,1240][1000,1340]" />
+<node text="7.00" resource-id="cart_line_price" class="android.widget.TextView" package="dev.meyar.demo.store" bounds="[700,1440][1000,1540]" />
+</node>
+</node></hierarchy>

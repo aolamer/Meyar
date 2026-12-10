@@ -1,0 +1,61 @@
+# How `meyar explore` finds this pack's pages and elements. The elements file keeps the resolver's guards;
+# this file gives the explorer the words and the page of each element. Page kinds are fixed by the engine.
+version: 1
+# A kind holds when all its hints hold. A page that no kind holds that way is tried again against each kind's
+# by_content hints alone: what the page declares itself to be (schema.org JSON-LD or og:type), the elements it holds
+# and its prices. That is how a store whose addresses are none of these paths is still read (walk W1).
+pages:
+  # A product page holds the add-to-cart button. Without a known path: it declares itself a product as well, since a
+  # listing holds add-to-cart buttons too.
+  product:
+    paths: [/product/, /products/, /p/]
+    has: [product.add_to_cart]
+    by_content: { declares: [product], has: [product.add_to_cart] }
+  # A category page lists two prices or more. Without a known path: two prices or more on a page that is not a product.
+  category:
+    paths: [/category/, /categories/, /collections/, /c/]
+    min_prices: 2
+    by_content: { min_prices: 2, declares_none: [product] }
+  search:
+    paths: [/search]
+    has: [search.input]
+  cart:
+    paths: [/cart, /basket]
+  checkout:
+    paths: [/checkout]
+  sign_in:
+    paths: [/login, /sign-in, /signin, /register, /account]
+# Each element's page is a page kind, or a step page name that a template of this pack uses.
+# trust.returns is a link: it is read from the served page, so it has no entry here.
+elements:
+  product.add_to_cart: { page: product }
+  cart.checkout: { page: cart }
+  checkout.vat: { page: checkout }
+  checkout.total: { page: checkout }
+  checkout.items: { page: checkout }
+  checkout.shipping: { page: checkout }
+  checkout.fees: { page: checkout }
+  checkout.discount: { page: checkout }
+  payments.mada: { page: checkout }
+  layout.page: { page: home }
+  search.input: { page: search }
+  search.results: { page: results }
+  search.results_variant: { page: results_variant }
+  # The two sort controls, with their direction words in Arabic and English.
+  catalogue.sort_price_asc: { page: category, words: [من الأقل, الأقل سعرا, low to high, lowest] }
+  catalogue.sort_price_desc:
+    { page: category, words: [من الأعلى, الأعلى سعرا, high to low, highest] }
+  catalogue.prices: { page: sorted }
+  checkout.mobile: { page: checkout_phone }
+  checkout.building_number: { page: checkout_address }
+  checkout.street: { page: checkout_address }
+  checkout.district: { page: checkout_address }
+  checkout.city: { page: checkout_address }
+  checkout.postal_code: { page: checkout_address }
+  checkout.additional_number: { page: checkout_address }
+# Query parameters that only sort, page or filter a listing. A listing that differs only by them is one page.
+variant_params: [sort, order, orderby, page, p, filter, price_min, price_max, in_stock, on_sale]
+# Words added to the engine's action-link words. A pack can add words here, never remove an engine word.
+never_follow: []
+# Arabic particles, never proposed as the search word.
+stop_words: [من, في, على, مع, إلى, الى, عن]

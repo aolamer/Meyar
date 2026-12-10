@@ -1,0 +1,12 @@
+{
+  "id": "F5",
+  "name": "runner-start-and-relaunch",
+  "ok": true,
+  "ms": 2302,
+  "folder": "05-runner-start-and-relaunch",
+  "details": {
+    "startupMs": 71337,
+    "survivedRelaunch": true,
+    "note": "build time is timed by the CI build step, before this recorder starts; not measured here"
+  }
+}

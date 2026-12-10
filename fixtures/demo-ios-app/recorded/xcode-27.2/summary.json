@@ -1,0 +1,212 @@
+{
+  "xcodeVersion": "Xcode 27.2",
+  "iosRuntime": "iOS 27.2",
+  "deviceName": "iPhone 17",
+  "udid": "79C39062-C95E-4A7E-AACE-1D4AE134039F",
+  "checks": [
+    {
+      "id": "F1",
+      "name": "simctl-help",
+      "ok": true,
+      "ms": 5459,
+      "folder": "01-simctl-help"
+    },
+    {
+      "id": "F2",
+      "name": "devices-and-bootstatus",
+      "ok": true,
+      "ms": 2193,
+      "folder": "02-devices-and-bootstatus"
+    },
+    {
+      "id": "F3",
+      "name": "screenshot",
+      "ok": false,
+      "ms": 4772,
+      "folder": "03-screenshot",
+      "error": "a picture was missing or not a PNG"
+    },
+    {
+      "id": "F4",
+      "name": "loopback-reach",
+      "ok": true,
+      "ms": 2962,
+      "folder": "04-loopback-reach"
+    },
+    {
+      "id": "F5",
+      "name": "runner-start-and-relaunch",
+      "ok": true,
+      "ms": 2857,
+      "folder": "05-runner-start-and-relaunch"
+    },
+    {
+      "id": "F6",
+      "name": "app-version",
+      "ok": true,
+      "ms": 904,
+      "folder": "06-app-version"
+    },
+    {
+      "id": "F7",
+      "name": "swiftui-container-frame",
+      "ok": true,
+      "ms": 5289,
+      "folder": "07-swiftui-container-frame"
+    },
+    {
+      "id": "F8",
+      "name": "label-and-value-rtl",
+      "ok": true,
+      "ms": 601,
+      "folder": "08-label-and-value-rtl"
+    },
+    {
+      "id": "F9",
+      "name": "apple-pay-sheet",
+      "ok": true,
+      "ms": 39059,
+      "folder": "09-apple-pay-sheet"
+    },
+    {
+      "id": "F10",
+      "name": "system-links",
+      "ok": false,
+      "ms": 123675,
+      "folder": "10-system-links"
+    },
+    {
+      "id": "F11",
+      "name": "alert-app-state",
+      "ok": true,
+      "ms": 16040,
+      "folder": "11-alert-app-state"
+    },
+    {
+      "id": "F12",
+      "name": "leave-field",
+      "ok": true,
+      "ms": 10682,
+      "folder": "12-leave-field"
+    },
+    {
+      "id": "F13",
+      "name": "snapshot-depth-and-time",
+      "ok": true,
+      "ms": 1685,
+      "folder": "13-snapshot-depth-and-time"
+    },
+    {
+      "id": "F14",
+      "name": "readings",
+      "ok": true,
+      "ms": 21657,
+      "folder": "14-readings"
+    },
+    {
+      "id": "F15",
+      "name": "request-timing",
+      "ok": true,
+      "ms": 6856,
+      "folder": "15-request-timing"
+    },
+    {
+      "id": "F16",
+      "name": "runner-identifier-and-removal",
+      "ok": true,
+      "ms": 966,
+      "folder": "16-runner-identifier-and-removal"
+    },
+    {
+      "id": "F17",
+      "name": "device-types-and-points",
+      "ok": true,
+      "ms": 803,
+      "folder": "17-device-types-and-points"
+    },
+    {
+      "id": "F18",
+      "name": "sheet-process-probe",
+      "ok": false,
+      "ms": 43113,
+      "folder": "18-sheet-process-probe",
+      "error": "the press of spike_apple_pay was refused"
+    },
+    {
+      "id": "F19",
+      "name": "permission-alert-wait",
+      "ok": false,
+      "ms": 49975,
+      "folder": "19-permission-alert-wait",
+      "error": "the press of spike_notification_permission was refused"
+    },
+    {
+      "id": "F20",
+      "name": "keyboard-leave",
+      "ok": true,
+      "ms": 23184,
+      "folder": "20-keyboard-leave"
+    },
+    {
+      "id": "F21",
+      "name": "app-leave-buttons",
+      "ok": true,
+      "ms": 195468,
+      "folder": "21-app-leave-buttons"
+    }
+  ],
+  "f15": {
+    "simctlCalls": [
+      {
+        "command": "simctl list devices -j",
+        "ms": 968
+      },
+      {
+        "command": "simctl list devices -j",
+        "ms": 1014
+      },
+      {
+        "command": "simctl list devices -j",
+        "ms": 1092
+      },
+      {
+        "command": "simctl ui <udid> appearance",
+        "ms": 660
+      },
+      {
+        "command": "simctl ui <udid> appearance",
+        "ms": 1482
+      },
+      {
+        "command": "simctl ui <udid> appearance",
+        "ms": 519
+      }
+    ],
+    "helperRequests": [
+      {
+        "path": "/health",
+        "ms": 16
+      },
+      {
+        "path": "/health",
+        "ms": 7
+      },
+      {
+        "path": "/health",
+        "ms": 15
+      },
+      {
+        "path": "/state",
+        "ms": 432
+      },
+      {
+        "path": "/state",
+        "ms": 293
+      },
+      {
+        "path": "/state",
+        "ms": 338
+      }
+    ]
+  }
+}

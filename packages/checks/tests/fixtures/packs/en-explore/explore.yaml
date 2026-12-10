@@ -1,0 +1,23 @@
+# How the explorer finds the pages and elements of the English test store. English words only.
+version: 1
+pages:
+  product:
+    paths: [/product/, /products/, /p/]
+    has: [product.add_to_cart]
+  category:
+    paths: [/category/, /categories/, /collections/, /c/]
+    min_prices: 2
+  search:
+    paths: [/search]
+  cart: { paths: [/cart, /basket] }
+  checkout: { paths: [/checkout] }
+  sign_in: { paths: [/login, /sign-in, /signin, /register, /account] }
+elements:
+  product.add_to_cart: { page: product }
+  catalogue.sort_price_asc: { page: category, words: [low to high, lowest] }
+  catalogue.sort_price_desc: { page: category, words: [high to low, highest] }
+  catalogue.prices: { page: sorted }
+  layout.page: { page: home }
+variant_params: [sort, order, orderby, page, p, filter, price_min, price_max, in_stock, on_sale]
+never_follow: []
+stop_words: [the, and, for, with, of]

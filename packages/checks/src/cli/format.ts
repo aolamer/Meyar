@@ -1,0 +1,249 @@
+import type { ElementCheck } from "../map/check.js";
+import {
+  androidRows,
+  androidWarnings,
+  backendLine,
+  plainText,
+  signedIn,
+} from "../report/android.js";
+import type { ReportDiff } from "../report/diff.js";
+import { iosHelperLine, iosWalls, iosWarnings } from "../report/ios.js";
+import {
+  ANDROID_TEXT,
+  describeResult,
+  IOS_TEXT,
+  NOT_LEGAL_ADVICE,
+  PERSONA_LABEL,
+  personaText,
+  profileText,
+  REASON_TEXT,
+} from "../report/text.js";
+import {
+  type IosEnvironmentReport,
+  isAppReport,
+  leftAppName,
+  platformOf,
+  type ResultStatus,
+  type RunReport,
+} from "../run/types.js";
+
+const LABEL: Record<ResultStatus, string> = {
+  pass: "PASS",
+  fail: "FAIL",
+  not_applicable: "N/A",
+  could_not_test: "COULD NOT TEST",
+  map_stale: "MAP STALE",
+};
+
+/**
+ * The two terminal lines a production run states about its backend, or null for a test run: the
+ * header line that comes before the platform line, and the declared-backend line that replaces the
+ * test backend's line. One helper for both platforms, so Android and iOS agree.
+ */
+function productionBackendLines(
+  report: RunReport,
+): { readonly head: string; readonly backend: string } | null {
+  const backend = report.backend;
+  if (backend?.kind !== "production") return null;
+  const scope = backend.scope === "full" ? "full" : "read-only";
+  return {
+    head: `Backend: PRODUCTION (${scope}), confirmed ${plainText(backend.confirmedProduction ?? "")}`,
+    backend: `backend: ${plainText(backend.url)}  (declared production by the developer; Meyar does not observe or limit the app's network traffic)`,
+  };
+}
+
+/**
+ * The app header in English, as the web summary is: platform, app, emulator, then the backend.
+ * The labels are Android wording; the iOS ones are added with the iOS report (spec 005, user story 6).
+ */
+// iOS wording: added with the iOS report (spec 005, user story 6)
+function androidHead(report: RunReport): string[] {
+  const production = productionBackendLines(report);
+  const [platform, app, ...environment] = androidRows(report);
+  return [
+    ...(production === null ? [] : [production.head]),
+    `${platform?.label.en}: ${platform?.value.en}`,
+    `${app?.label.en}: ${app?.value.en}`,
+    environment.map((row) => `${row.label.en}: ${row.value.en}`).join(" · "),
+  ];
+}
+
+/** The Simulator environment of an iOS report, or undefined for a report of another platform. */
+function iosEnvironmentOf(report: RunReport): IosEnvironmentReport | undefined {
+  const environment = report.environment;
+  return environment !== undefined && "helper" in environment ? environment : undefined;
+}
+
+/**
+ * The first lines of an iOS run, as contracts/config-and-cli.md section 5 gives them: the app and version, the Simulator,
+ * the helper, the declared test backend and whether the app was signed in. A value that cannot be read says so.
+ * On a production run the backend line names the production backend, after a header line of its own.
+ */
+function iosHead(report: RunReport): string[] {
+  const env = iosEnvironmentOf(report);
+  const production = productionBackendLines(report);
+  const text = (value: string | undefined): string => plainText(value ?? "unknown");
+  // The contract states the screen in pixels (1206x2622), the helper reports points and a scale.
+  const screen =
+    env?.screen === undefined || env.screen === "unknown"
+      ? "unknown"
+      : `${Math.round(env.screen.width * env.screen.scale)}x${Math.round(env.screen.height * env.screen.scale)}`;
+  // The runtime is read as "iOS 26.5"; the line adds its own "iOS".
+  const version = text(env?.iosVersion).replace(/^iOS\s+/u, "");
+  const app = report.app;
+  const build = app !== undefined && "build" in app ? app.build : undefined;
+  const lines = [
+    ...(production === null ? [] : [production.head]),
+    `Meyar ${report.tool.version}  platform: ios  app: ${text(app?.id)} ${text(app?.versionName)} (${text(build)})`,
+    `${text(env?.device)}  iOS ${version}  ${screen}  language ${text(env?.language)}  text size ${text(env?.textSize)}  appearance ${text(env?.appearance)}`,
+    `helper: ${text(env?.helper.name)} ${text(env?.helper.version)} (built with Xcode ${text(env?.xcode)})`,
+    production === null
+      ? `test backend: ${text(report.backend?.url)}  (declared by the developer; Meyar does not observe or limit the app's network traffic)`
+      : production.backend,
+    `signed in: ${report.backend?.signedIn === true ? "yes" : "no"}`,
+  ];
+  return lines;
+}
+
+/** Plain text for a terminal. It holds rule wording, fixed reasons and numbers, never store text. */
+export function formatReport(report: RunReport, diff: ReportDiff | null = null): string {
+  const app = isAppReport(report);
+  const ios = platformOf(report) === "ios";
+  const lines = ios
+    ? [
+        ...iosHead(report),
+        ...(report.persona === undefined
+          ? []
+          : [`${PERSONA_LABEL.en} ${personaText(report.persona).en}`]),
+      ]
+    : [
+        ...(app ? androidHead(report) : []),
+        `Meyar ${report.tool.version} · pack ${report.pack.id} ${report.pack.version} · profile ${profileText(report.profile)}`,
+        ...(report.persona === undefined
+          ? []
+          : [`${PERSONA_LABEL.en} ${personaText(report.persona).en}`]),
+        `Store ${report.store}`,
+      ];
+  if (app && !ios) {
+    const production = productionBackendLines(report);
+    lines.push(
+      production === null ? backendLine(report).en : production.backend,
+      ...(report.backend?.signedIn === true ? [ANDROID_TEXT.signedIn.en] : []),
+      ...androidWarnings(report).map((warning) => warning.en),
+    );
+  }
+  // The fixed statements of an iOS run follow its first lines: the helper, the backend, and the warnings that apply.
+  if (ios) {
+    lines.push(
+      iosHelperLine(report).en,
+      backendLine(report).en,
+      ...(signedIn(report) ? [ANDROID_TEXT.signedIn.en] : []),
+      ...iosWarnings(report).map((warning) => warning.en),
+    );
+  }
+  lines.push("");
+  for (const result of report.results) {
+    const label = LABEL[result.status];
+    const severity =
+      result.status === "pass" || result.status === "not_applicable" ? "" : ` [${result.severity}]`;
+    lines.push(`${label.padEnd(15)} ${result.ruleId}${severity}  ${result.title.en}`);
+    for (const detail of describeResult(result, report.pack.currency, "en"))
+      lines.push(`${"".padEnd(16)}${detail}`);
+  }
+  const { counts } = report;
+  lines.push(
+    "",
+    `${counts.pass} passed, ${counts.fail} failed, ${counts.not_applicable} not applicable, ` +
+      `${counts.could_not_test} could not test, ${counts.map_stale} map stale` +
+      `${report.score === null ? "" : ` · score ${report.score}`}`,
+  );
+  if (report.timedOut) lines.push("The time cap ended the run early.");
+  if (report.blockedNavigations.length > 0) {
+    lines.push(`${report.blockedNavigations.length} navigation(s) outside the store were refused.`);
+  }
+  if (counts.map_stale > 0)
+    lines.push("The store map is stale for some rules: repair the map and run again.");
+  // iOS wording: the left-the-app section is structural; its title is Android wording until the iOS report adds its own.
+  if (app && report.leftApp !== undefined && report.leftApp.length > 0) {
+    lines.push(
+      "",
+      `${ANDROID_TEXT.leftAppTitle.en}:`,
+      ...report.leftApp.map(
+        (left) =>
+          `  ${plainText(left.scenario)} · step ${left.step} · ${plainText(leftAppName(left))}`,
+      ),
+      ANDROID_TEXT.leftAppSentence.en,
+    );
+  }
+  const walls = ios ? iosWalls(report) : [];
+  if (walls.length > 0) {
+    lines.push(
+      "",
+      `${IOS_TEXT.wallsTitle.en}:`,
+      ...walls.map(
+        (wall) => `  ${plainText(wall.scenario)} · step ${wall.step} · ${IOS_TEXT.wallReason.en}`,
+      ),
+    );
+  }
+  if (diff !== null) lines.push(...diffLines(diff));
+  lines.push(NOT_LEGAL_ADVICE.en);
+  return `${lines.join("\n")}\n`;
+}
+
+const CHECK_LABEL = {
+  ok: "ok",
+  stale: "STALE",
+  absent: "absent",
+  not_reached: "not reached",
+} as const;
+
+/** One line per mapped element; the photo shows the element outlined. Numbers and ids only. */
+export function formatMapCheck(checks: readonly ElementCheck[], currency: string): string {
+  const lines = checks.map((check) => {
+    const detail =
+      check.status === "ok"
+        ? [
+            check.value === null ? null : `reads ${check.value.toFixed(2)} ${currency}`,
+            check.screenshot,
+          ]
+        : [
+            check.why === null
+              ? null
+              : (REASON_TEXT[check.why as keyof typeof REASON_TEXT]?.en ?? check.why),
+          ];
+    return `${CHECK_LABEL[check.status].padEnd(12)} ${check.element.padEnd(24)} page ${check.page.padEnd(10)} ${detail.filter((part) => part !== null).join(" · ")}`.trimEnd();
+  });
+  const stale = checks.filter((check) => check.status === "stale").length;
+  lines.push(
+    "",
+    stale === 0
+      ? "No mapped element is stale. Open the photos to see each one outlined."
+      : `${stale} mapped element(s) are stale: repair them in the map.`,
+  );
+  return `${lines.join("\n")}\n`;
+}
+
+const CHANGE_TEXT = {
+  fixed: "fixed",
+  regressed: "got worse",
+  changed: "changed",
+  new: "new",
+  removed: "removed",
+} as const;
+
+/** The change since the previous run, as lines of a terminal summary: ids and numbers only. */
+function diffLines(diff: ReportDiff): string[] {
+  if (diff.notCompared === true) return [ANDROID_TEXT.notCompared.en];
+  const score =
+    diff.previous.score === null || diff.score === null
+      ? ""
+      : ` · score ${diff.previous.score} → ${diff.score}`;
+  const lines = [`Since the run of ${diff.previous.generatedAt.slice(0, 10)}${score}`];
+  if (diff.entries.length === 0) lines.push("  nothing changed");
+  for (const entry of diff.entries) {
+    lines.push(
+      `  ${CHANGE_TEXT[entry.change].padEnd(9)} ${entry.ruleId}  ${entry.from ?? "-"} → ${entry.to ?? "-"}`,
+    );
+  }
+  return lines;
+}

@@ -1,0 +1,19 @@
+{
+  "authored": true,
+  "looked_at": "evidence/screen-help.png",
+  "sha256": "bbdd5acc86cbcdea406829b3c4d90b6a0a2580871a644e23bd99833156c1e52d",
+  "answer": {
+    "nothing_wrong": false,
+    "findings": [
+      {
+        "category": "dead_end",
+        "has_region": true,
+        "x": 0.05,
+        "y": 0.13,
+        "w": 0.9,
+        "h": 0.8,
+        "note": "The order-help screen has text only: no button or link to go back to the cart or to the home screen."
+      }
+    ]
+  }
+}

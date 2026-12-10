@@ -1,0 +1,126 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
+
+/**
+ * The release workflow (`.github/workflows/release.yml`) is the one place that publishes to npm. It holds promises a
+ * later edit could break with no other test noticing: only a version tag can publish, only after the owner approves the
+ * `npm` environment (the constitution's owner approval), only one job can get the OIDC token npm trusts, and a run by
+ * hand is a dry run. The workflow is read as YAML, so these checks need no GitHub.
+ */
+
+const ROOT = path.resolve(import.meta.dirname, "../../..");
+const WORKFLOWS = path.join(ROOT, ".github", "workflows");
+
+interface Step {
+  readonly name?: string;
+  readonly run?: string;
+  readonly if?: string;
+  readonly uses?: string;
+  readonly with?: Record<string, unknown>;
+}
+
+interface Job {
+  readonly if?: string;
+  readonly needs?: string | readonly string[];
+  readonly uses?: string;
+  readonly environment?: string | { readonly name: string };
+  readonly permissions?: Record<string, string>;
+  readonly steps?: readonly Step[];
+}
+
+interface Workflow {
+  readonly on: Record<string, unknown>;
+  readonly permissions: Record<string, string>;
+  readonly jobs: Record<string, Job>;
+}
+
+const releaseText = fs.readFileSync(path.join(WORKFLOWS, "release.yml"), "utf8");
+const release = parse(releaseText) as Workflow;
+
+/** The commands of a job's steps, each step's `run` once. */
+function commands(job: Job): string[] {
+  return (job.steps ?? []).flatMap((step) => (step.run === undefined ? [] : [step.run]));
+}
+
+/** True when the command publishes for real: `npm publish` without `--dry-run`. */
+function publishesForReal(command: string): boolean {
+  return /\bnpm\s+publish\b/u.test(command) && !/--dry-run\b/u.test(command);
+}
+
+describe("the release workflow", () => {
+  it("starts on a version tag or by hand, and on nothing else", () => {
+    expect(Object.keys(release.on).sort()).toEqual(["push", "workflow_dispatch"]);
+    expect(release.on.push).toEqual({ tags: ["v*.*.*"] });
+    expect(release.permissions).toEqual({ contents: "read" });
+  });
+
+  it("publishes in one job, on a tag push, behind the npm environment, after every check", () => {
+    const publishing = Object.entries(release.jobs).filter(([, job]) =>
+      commands(job).some(publishesForReal),
+    );
+    expect(publishing.map(([name]) => name)).toEqual(["publish"]);
+
+    const publish = release.jobs.publish as Job;
+    expect(publish.if).toBe("github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')");
+    expect(publish.environment).toMatchObject({ name: "npm" });
+    expect(publish.needs).toEqual(["preflight", "verify"]);
+    expect(publish.permissions).toEqual({ contents: "read", "id-token": "write" });
+  });
+
+  it("gives the OIDC token and reads a secret in the publishing job only", () => {
+    for (const [name, job] of Object.entries(release.jobs)) {
+      if (name === "publish") continue;
+      expect(job.permissions?.["id-token"], name).toBeUndefined();
+    }
+    const secretLines = releaseText.split("\n").filter((line) => line.includes("secrets."));
+    expect(secretLines.map((line) => line.trim())).toEqual([
+      "FIRST_PUBLISH_TOKEN: ${{ secrets.NPM_FIRST_PUBLISH_TOKEN }}",
+    ]);
+  });
+
+  it("writes no token into .npmrc through setup-node, and caches nothing into a publishing job", () => {
+    for (const job of Object.values(release.jobs)) {
+      for (const step of job.steps ?? []) {
+        if (!step.uses?.startsWith("actions/setup-node")) continue;
+        expect(step.with?.["registry-url"]).toBeUndefined();
+        expect(step.with?.["package-manager-cache"]).toBe(false);
+      }
+    }
+  });
+
+  it("checks the tag, main and the full iOS proof, and runs the demo store verification, before publishing", () => {
+    const preflight = (release.jobs.preflight?.steps ?? []).map((step) => step.name);
+    expect(preflight).toEqual([
+      undefined,
+      "The tag names the package's version",
+      "The commit is on main",
+      "The commit has a green full iOS proof on leg A",
+    ]);
+    expect(release.jobs.verify?.uses).toBe("./.github/workflows/ci.yml");
+    const ci = parse(fs.readFileSync(path.join(WORKFLOWS, "ci.yml"), "utf8")) as Workflow;
+    expect(Object.keys(ci.on)).toContain("workflow_call");
+  });
+
+  it("runs by hand as a dry run only", () => {
+    const dryRun = release.jobs["dry-run"] as Job;
+    expect(dryRun.if).toBe("github.event_name == 'workflow_dispatch'");
+    expect(dryRun.environment).toBeUndefined();
+    expect(commands(dryRun).filter((command) => /\bnpm\s+publish\b/u.test(command))).toEqual([
+      "npm publish --workspace packages/checks --access public --dry-run",
+    ]);
+  });
+
+  it("publishes a package whose repository is the one npm's trusted publisher names", () => {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(ROOT, "packages", "checks", "package.json"), "utf8"),
+    ) as { name: string; repository: unknown };
+    expect(manifest.name).toBe("meyar");
+    expect(manifest.repository).toEqual({
+      type: "git",
+      url: "git+https://github.com/aolamer/Meyar.git",
+      directory: "packages/checks",
+    });
+  });
+});

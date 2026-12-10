@@ -1,0 +1,55 @@
+{
+  "code": 65,
+  "signal": null,
+  "ms": 576278,
+  "steps": [
+    {
+      "command": "xcrun simctl launch 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 6933
+    },
+    {
+      "command": "TEST_RUNNER_MEYAR_APP=dev.meyar.demo.store\nTEST_RUNNER_MEYAR_PORT=50167\nTEST_RUNNER_MEYAR_TOKEN=<redacted>\nxcodebuild test-without-building -xctestrun MeyarHelper_MeyarHelper_iphonesimulator27.2-arm64-x86_64.xctestrun -destination id=79C39062-C95E-4A7E-AACE-1D4AE134039F",
+      "ok": false,
+      "code": 65,
+      "signal": null,
+      "timedOut": false,
+      "ms": 566299
+    },
+    {
+      "command": "GET /health on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 225
+    },
+    {
+      "command": "xcrun simctl terminate 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 983
+    },
+    {
+      "command": "xcrun simctl launch 79C39062-C95E-4A7E-AACE-1D4AE134039F dev.meyar.demo.store",
+      "ok": true,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "ms": 1432
+    },
+    {
+      "command": "GET /health on http://127.0.0.1:50167 with X-Meyar-Token=<redacted>",
+      "ok": true,
+      "code": 200,
+      "signal": null,
+      "timedOut": false,
+      "ms": 406
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+import { groupOf } from "../profile.js";
+import {
+  androidEnvironmentOf,
+  isAppReport,
+  platformOf,
+  type RuleResult,
+  type RunReport,
+} from "../run/types.js";
+import { iosEnvironmentOf } from "./ios.js";
+import {
+  describeResult,
+  NOT_LEGAL_ADVICE,
+  personaText,
+  profileText,
+  STATUS_LABEL,
+} from "./text.js";
+
+/** Characters XML 1.0 cannot hold are dropped; the five special ones are escaped. */
+export function xml(text: string): string {
+  return text
+    .replace(/[^\t\n\r\u{20}-\u{D7FF}\u{E000}-\u{FFFD}\u{10000}-\u{10FFFF}]/gu, "")
+    .replace(/&/gu, "&amp;")
+    .replace(/</gu, "&lt;")
+    .replace(/>/gu, "&gt;")
+    .replace(/"/gu, "&quot;")
+    .replace(/'/gu, "&apos;");
+}
+
+function testCase(result: RuleResult, currency: string): string {
+  const group = groupOf(result.ruleId);
+  const english = describeResult(result, currency, "en").join("; ");
+  const arabic = describeResult(result, currency, "ar").join("؛ ");
+  const head = `    <testcase classname="${xml(group)}" name="${xml(`${result.ruleId} ${result.title.en}`)}" time="0">`;
+  const out = `      <system-out>${xml(`${result.title.ar}${arabic === "" ? "" : `\n${arabic}`}`)}</system-out>\n`;
+  let body: string;
+  if (result.status === "fail") {
+    body = `      <failure message="${xml(english)}" type="${xml(result.severity)}">${xml(`${STATUS_LABEL.fail.en}: ${english}`)}</failure>\n`;
+  } else if (result.status === "pass") {
+    body = "";
+  } else {
+    // Not applicable, could not test and map stale are not failures: meyar run exits 0 for them.
+    body = `      <skipped message="${xml(`${STATUS_LABEL[result.status].en}${english === "" ? "" : `: ${english}`}`)}"/>\n`;
+  }
+  return `${head}\n${body}${out}    </testcase>\n`;
+}
+
+/**
+ * JUnit XML for CI dashboards: one suite per rule group, a failure for each failed rule, a skip for
+ * each rule that was not applicable, could not be tested or has a stale map. Text is rule wording,
+ * fixed reasons and numbers.
+ */
+export function renderJunit(report: RunReport): string {
+  const groups = new Map<string, RuleResult[]>();
+  for (const result of report.results) {
+    const group = groupOf(result.ruleId);
+    groups.set(group, [...(groups.get(group) ?? []), result]);
+  }
+  const tally = (results: readonly RuleResult[]) => ({
+    tests: results.length,
+    failures: results.filter((result) => result.status === "fail").length,
+    skipped: results.filter((result) => result.status !== "fail" && result.status !== "pass")
+      .length,
+  });
+  const total = tally(report.results);
+  const app = isAppReport(report);
+  const androidProperties: [string, string][] = app
+    ? [
+        ["platform", platformOf(report)],
+        ...(platformOf(report) === "android"
+          ? ([
+              ["androidRelease", androidEnvironmentOf(report)?.androidRelease ?? "unknown"],
+              ["sdk", String(androidEnvironmentOf(report)?.sdk ?? "unknown")],
+            ] as [string, string][])
+          : []),
+        // The iOS properties name the runtime and the Simulator the run used (spec 005, user story 6).
+        ...(platformOf(report) === "ios"
+          ? ([
+              ["iosVersion", iosEnvironmentOf(report)?.iosVersion ?? "unknown"],
+              ["device", iosEnvironmentOf(report)?.device ?? "unknown"],
+            ] as [string, string][])
+          : []),
+        ["appVersionName", report.app?.versionName ?? "unknown"],
+      ]
+    : [];
+  const properties = [
+    ["tool", `${report.tool.name} ${report.tool.version}`],
+    ["pack", `${report.pack.id} ${report.pack.version}`],
+    ["profile", profileText(report.profile)],
+    ...(report.persona === undefined ? [] : [["persona", personaText(report.persona).en]]),
+    ["store", report.store],
+    ["score", report.score === null ? "none" : String(report.score)],
+    ["reportVersion", report.reportVersion],
+    ["notice", NOT_LEGAL_ADVICE.en],
+    ...androidProperties,
+  ]
+    .map(
+      ([name, value]) => `      <property name="${xml(name ?? "")}" value="${xml(value ?? "")}"/>`,
+    )
+    .join("\n");
+  const suites = [...groups].map(([group, results]) => {
+    const count = tally(results);
+    return `  <testsuite name="${xml(group)}" tests="${count.tests}" failures="${count.failures}" errors="0" skipped="${count.skipped}" time="0" timestamp="${xml(report.generatedAt)}">\n${results.map((result) => testCase(result, report.pack.currency)).join("")}  </testsuite>\n`;
+  });
+  const suiteName = app ? `meyar.${platformOf(report)}.${report.app?.id ?? "unknown"}` : "meyar";
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="${xml(suiteName)}" tests="${total.tests}" failures="${total.failures}" errors="0" skipped="${total.skipped}" time="0">
+  <properties>
+${properties}
+  </properties>
+${suites.join("")}</testsuites>
+`;
+}

@@ -1,0 +1,16 @@
+# The journey every Saudi store needs to work: a shopper picks a product, adds it to the cart and
+# reaches the checkout, where the VAT and the total are shown. It stops there: no verb pays or orders.
+id: product-to-checkout
+title:
+  ar: إضافة منتج إلى السلة والوصول إلى صفحة إتمام الشراء
+  en: Add a product to the cart and open the checkout
+applies_to:
+  countries: [SA]
+  platforms: [web, android, ios]
+slots: [product]
+steps:
+  - open: "{product}"
+    page: product
+  - add_to_cart: true
+    page: cart
+  - checkout

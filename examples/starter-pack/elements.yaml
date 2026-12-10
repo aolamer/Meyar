@@ -1,0 +1,21 @@
+# What each element is, and the words it must carry. The store's map says where to find it on your pages;
+# this says what a right answer looks like, so a map entry that points at the wrong thing is caught
+# ("map stale") instead of trusted.
+version: 1
+elements:
+  # The two buttons the journey presses (scenarios/product-to-checkout.yaml). Any pack whose journey adds
+  # to the cart and goes to the checkout declares them.
+  product.add_to_cart:
+    type: action
+    roles: [button, link]
+    label_any: [أضف إلى السلة, أضف للسلة, أضف الى السلة, add to cart, add to bag]
+  cart.checkout:
+    type: action
+    roles: [link, button]
+    label_any: [إتمام الشراء, اتمام الشراء, إتمام الطلب, اتمام الطلب, checkout, check out]
+  # What the customer pays for delivery: the one thing the rule reads.
+  checkout.shipping:
+    type: money
+    label_any: [الشحن, التوصيل, shipping, delivery]
+    # A tax on shipping looks like the shipping line and is not it.
+    label_none: [ضريبة, VAT, tax]

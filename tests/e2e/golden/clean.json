@@ -1,0 +1,662 @@
+{
+  "blockedNavigations": [],
+  "counts": {
+    "could_not_test": 0,
+    "fail": 0,
+    "map_stale": 0,
+    "not_applicable": 1,
+    "pass": 14
+  },
+  "evidence": [
+    {
+      "element": "layout.page",
+      "file": "evidence/screenshot-1.jpg",
+      "page": "home"
+    },
+    {
+      "element": "checkout.total",
+      "file": "evidence/screenshot-2.jpg",
+      "page": "checkout"
+    },
+    {
+      "element": "checkout.items",
+      "file": "evidence/screenshot-3.jpg",
+      "page": "checkout"
+    },
+    {
+      "element": "checkout.shipping",
+      "file": "evidence/screenshot-4.jpg",
+      "page": "checkout"
+    },
+    {
+      "element": "checkout.vat",
+      "file": "evidence/screenshot-5.jpg",
+      "page": "checkout"
+    },
+    {
+      "element": "payments.mada",
+      "file": "evidence/screenshot-6.jpg",
+      "page": "checkout"
+    },
+    {
+      "element": "checkout.mobile",
+      "file": "evidence/screenshot-7.jpg",
+      "page": "checkout_phone"
+    },
+    {
+      "element": "checkout.additional_number",
+      "file": "evidence/screenshot-8.jpg",
+      "page": "checkout_address"
+    },
+    {
+      "element": "checkout.building_number",
+      "file": "evidence/screenshot-9.jpg",
+      "page": "checkout_address"
+    },
+    {
+      "element": "checkout.postal_code",
+      "file": "evidence/screenshot-10.jpg",
+      "page": "checkout_address"
+    },
+    {
+      "element": "search.results",
+      "file": "evidence/screenshot-11.jpg",
+      "page": "results"
+    },
+    {
+      "element": "search.results_variant",
+      "file": "evidence/screenshot-12.jpg",
+      "page": "results_variant"
+    },
+    {
+      "element": "catalogue.prices",
+      "file": "evidence/screenshot-13.jpg",
+      "page": "sorted"
+    }
+  ],
+  "generatedAt": "<time>",
+  "pack": {
+    "currency": "SAR",
+    "id": "sa-commerce",
+    "version": "0.2.0"
+  },
+  "profile": {
+    "businessType": "store",
+    "countries": [
+      "SA"
+    ],
+    "customerType": "b2c",
+    "environment": null,
+    "flags": [],
+    "languages": [
+      "ar",
+      "en"
+    ],
+    "mode": "builder",
+    "paymentMethods": [],
+    "scope": null,
+    "stage": "pre_launch"
+  },
+  "reportVersion": "1.0",
+  "results": [
+    {
+      "elements": [
+        "layout.page"
+      ],
+      "expected": {
+        "comparison": "equals",
+        "tolerance": 0,
+        "value": 0
+      },
+      "legal": false,
+      "measured": {
+        "as": "clipped",
+        "element": "layout.page",
+        "value": 0
+      },
+      "reason": null,
+      "ruleId": "arabic.clipped",
+      "scenario": "arabic-pages",
+      "severity": "advice",
+      "source": null,
+      "status": "pass",
+      "title": {
+        "ar": "لا يُقطع أي نص عربي داخل صندوقه دون علامة اقتطاع",
+        "en": "No Arabic text is cut off inside its box without an ellipsis"
+      }
+    },
+    {
+      "elements": [
+        "layout.page"
+      ],
+      "expected": {
+        "comparison": "equals",
+        "tolerance": 0,
+        "value": 1
+      },
+      "legal": false,
+      "measured": {
+        "as": "direction",
+        "element": "layout.page",
+        "value": 1
+      },
+      "reason": null,
+      "ruleId": "arabic.direction",
+      "scenario": "arabic-pages",
+      "severity": "blocker",
+      "source": null,
+      "status": "pass",
+      "title": {
+        "ar": "صفحة المتجر العربية تُعرض من اليمين إلى اليسار",
+        "en": "The Arabic page reads right to left"
+      }
+    },
+    {
+      "elements": [
+        "layout.page"
+      ],
+      "expected": {
+        "comparison": "at_most",
+        "tolerance": 0,
+        "value": 1
+      },
+      "legal": false,
+      "measured": {
+        "as": "overflow",
+        "element": "layout.page",
+        "value": 0
+      },
+      "reason": null,
+      "ruleId": "arabic.overflow",
+      "scenario": "arabic-pages",
+      "severity": "advice",
+      "source": null,
+      "status": "pass",
+      "title": {
+        "ar": "لا تتجاوز الصفحة عرض شاشة الجوال فلا يلزم التمرير أفقيًا",
+        "en": "The page fits the width of a phone screen, with no sideways scrolling"
+      }
+    },
+    {
+      "elements": [
+        "catalogue.prices"
+      ],
+      "expected": {
+        "comparison": "equals",
+        "tolerance": 0,
+        "value": 1
+      },
+      "legal": false,
+      "measured": {
+        "as": "order",
+        "element": "catalogue.prices",
+        "value": 1
+      },
+      "reason": null,
+      "ruleId": "catalogue.sort",
+      "scenario": "sort-by-price",
+      "severity": "advice",
+      "source": null,
+      "status": "pass",
+      "title": {
+        "ar": "الترتيب حسب السعر من الأقل إلى الأعلى يعرض الأرخص أولًا",
+        "en": "Sorting by lowest price lists the cheapest first"
+      }
+    },
+    {
+      "elements": [
+        "checkout.additional_number"
+      ],
+      "expected": {
+        "comparison": "equals",
+        "tolerance": 0,
+        "value": 0
+      },
+      "legal": false,
+      "measured": {
+        "as": "rejected",
+        "element": "checkout.additional_number",
+        "value": 0
+      },
+      "reason": null,
+      "ruleId": "checkout.additional-number",
+      "scenario": "checkout-contact-forms",
+      "severity": "blocker",
+      "source": null,
+      "status": "pass",
+      "title": {
+        "ar": "حقل الرقم الإضافي يقبل رقمًا من أربعة أرقام بصيغة العنوان الوطني",
+        "en": "The additional number field accepts a four-digit number in the national address format"
+      }
+    },
+    {
+      "elements": [
+        "checkout.building_number"
+      ],
+      "expected": {
+        "comparison": "equals",
+        "tolerance": 0,
+        "value": 0
+      },
+      "legal": false,
+      "measured": {
+        "as": "rejected",
+        "element": "checkout.building_number",
+        "value": 0
+      },
+      "reason": null,
+      "ruleId": "checkout.building-number",
+      "scenario": "checkout-contact-forms",
+      "severity": "blocker",
+      "source": null,
+      "status": "pass",
+      "title": {
+        "ar": "حقل رقم المبنى يقبل رقمًا من أربعة أرقام بصيغة العنوان الوطني",
+        "en": "The building number field accepts a four-digit number in the national address format"
+      }
+    },
+    {
+      "elements": [
+        "checkout.mobile"
+      ],
+      "expected": {
+        "comparison": "equals",
+        "tolerance": 0,
+        "value": 0
+      },
+      "legal": false,
+      "measured": {
+        "as": "rejected",
+        "element": "checkout.mobile",
+        "value": 0
+      },
+      "reason": null,
+      "ruleId": "checkout.phone",
+      "scenario": "checkout-contact-forms",
+      "severity": "blocker",
+      "source": null,
+      "status": "pass",
+      "title": {
+        "ar": "حقل الجوال يقبل الأشكال الأربعة لكتابة الرقم السعودي",
+        "en": "The mobile field accepts all four ways of writing a Saudi number"
+      }
+    },
+    {
+      "elements": [
+        "checkout.postal_code"
+      ],
+      "expected": {
+        "comparison": "equals",
+        "tolerance": 0,
+        "value": 0
+      },
+      "legal": false,
+      "measured": {
+        "as": "rejected",
+        "element": "checkout.postal_code",
+        "value": 0
+      },
+      "reason": null,
+      "ruleId": "checkout.postal-code",
+      "scenario": "checkout-contact-forms",
+      "severity": "blocker",
+      "source": null,
+      "status": "pass",
+      "title": {
+        "ar": "حقل الرمز البريدي يقبل رمزًا من خمسة أرقام بصيغة العنوان الوطني",
+        "en": "The postal code field accepts a five-digit code in the national address format"
+      }
+    },
+    {
+      "elements": [
+        "checkout.total",
+        "checkout.items",
+        "checkout.shipping",
+        "checkout.fees",
+        "checkout.discount"
+      ],
+      "expected": {
+        "comparison": "not_equals",
+        "tolerance": 0.05,
+        "value": 95.44999999999999
+      },
+      "legal": true,
+      "measured": {
+        "as": "value",
+        "element": "checkout.total",
+        "value": 83
+      },
+      "reason": null,
+      "ruleId": "checkout.prices-include-vat",
+      "scenario": "checkout-contact-forms",
+      "severity": "blocker",
+      "source": "https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Guideline-For-Retail-Sector-under-VAT-Provisions.pdf",
+      "status": "pass",
+      "title": {
+        "ar": "الأسعار المعروضة تشمل ضريبة القيمة المضافة، فلا تُضاف عليها عند الدفع",
+        "en": "The prices shown include VAT, so checkout does not add 15% on top of them"
+      }
+    },
+    {
+      "elements": [
+        "checkout.total",
+        "checkout.items",
+        "checkout.shipping",
+        "checkout.fees",
+        "checkout.discount"
+      ],
+      "expected": {
+        "comparison": "equals",
+        "tolerance": 0.05,
+        "value": 83
+      },
+      "legal": false,
+      "measured": {
+        "as": "value",
+        "element": "checkout.total",
+        "value": 83
+      },
+      "reason": null,
+      "ruleId": "checkout.totals",
+      "scenario": "checkout-contact-forms",
+      "severity": "blocker",
+      "source": null,
+      "status": "pass",
+      "title": {
+        "ar": "الإجمالي يساوي الأسعار والشحن والرسوم بعد الخصم",
+        "en": "The total equals the items, shipping and fees less discounts"
+      }
+    },
+    {
+      "elements": [],
+      "expected": null,
+      "legal": true,
+      "measured": null,
+      "reason": "not_in_profile",
+      "ruleId": "checkout.vat-shown",
+      "scenario": null,
+      "severity": "blocker",
+      "source": "https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Guideline-For-Retail-Sector-under-VAT-Provisions.pdf",
+      "status": "not_applicable",
+      "title": {
+        "ar": "المتجر المسجّل في ضريبة القيمة المضافة يعرض سطر الضريبة عند الدفع",
+        "en": "A VAT-registered store shows its VAT line at checkout"
+      }
+    },
+    {
+      "elements": [
+        "checkout.vat",
+        "checkout.total"
+      ],
+      "expected": {
+        "comparison": "equals",
+        "tolerance": 0.05,
+        "value": 10.82608695652174
+      },
+      "legal": true,
+      "measured": {
+        "as": "value",
+        "element": "checkout.vat",
+        "value": 10.83
+      },
+      "reason": null,
+      "ruleId": "checkout.vat",
+      "scenario": "checkout-contact-forms",
+      "severity": "blocker",
+      "source": "https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Guideline-For-Retail-Sector-under-VAT-Provisions.pdf",
+      "status": "pass",
+      "title": {
+        "ar": "ضريبة القيمة المضافة (15%) تساوي الإجمالي × 15 ÷ 115",
+        "en": "VAT is 15% and equals the total × 15 ÷ 115"
+      }
+    },
+    {
+      "elements": [
+        "payments.mada"
+      ],
+      "expected": {
+        "comparison": "at_least",
+        "tolerance": 0,
+        "value": 1
+      },
+      "legal": false,
+      "measured": {
+        "as": "present",
+        "element": "payments.mada",
+        "value": 1
+      },
+      "reason": null,
+      "ruleId": "payments.mada",
+      "scenario": "checkout-contact-forms",
+      "severity": "blocker",
+      "source": null,
+      "status": "pass",
+      "title": {
+        "ar": "يقبل المتجر الدفع بمدى",
+        "en": "The store accepts mada"
+      }
+    },
+    {
+      "elements": [
+        "search.results",
+        "search.results_variant"
+      ],
+      "expected": {
+        "comparison": "at_least",
+        "tolerance": 0,
+        "value": 3
+      },
+      "legal": false,
+      "measured": {
+        "as": "count",
+        "element": "search.results_variant",
+        "value": 3
+      },
+      "reason": null,
+      "ruleId": "search.spelling",
+      "scenario": "search-arabic-spelling",
+      "severity": "advice",
+      "source": null,
+      "status": "pass",
+      "title": {
+        "ar": "البحث بكتابة أخرى للكلمة نفسها (ة بدل ه، أ بدل ا) يجد المنتجات نفسها",
+        "en": "Searching the same word spelled another way finds the same products"
+      }
+    },
+    {
+      "elements": [
+        "trust.returns"
+      ],
+      "expected": {
+        "comparison": "equals",
+        "tolerance": 0,
+        "value": 1
+      },
+      "legal": false,
+      "measured": {
+        "as": "present",
+        "element": "trust.returns",
+        "value": 1
+      },
+      "reason": null,
+      "ruleId": "trust.returns",
+      "scenario": null,
+      "severity": "advice",
+      "source": null,
+      "status": "pass",
+      "title": {
+        "ar": "سياسة الاسترجاع والاستبدال لها رابط في الصفحة",
+        "en": "The returns and exchange policy has a link on the page"
+      }
+    }
+  ],
+  "score": 100,
+  "steps": [
+    {
+      "element": null,
+      "index": 0,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "arabic-pages",
+      "verb": "open"
+    },
+    {
+      "element": null,
+      "index": 0,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "checkout-contact-forms",
+      "verb": "open"
+    },
+    {
+      "element": null,
+      "index": 1,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "checkout-contact-forms",
+      "verb": "add_to_cart"
+    },
+    {
+      "element": null,
+      "index": 2,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "checkout-contact-forms",
+      "verb": "checkout"
+    },
+    {
+      "element": null,
+      "index": 3,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "checkout-contact-forms",
+      "verb": "fill_contact"
+    },
+    {
+      "element": null,
+      "index": 4,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "checkout-contact-forms",
+      "verb": "fill_contact"
+    },
+    {
+      "element": null,
+      "index": 0,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "product-to-checkout",
+      "verb": "open"
+    },
+    {
+      "element": null,
+      "index": 1,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "product-to-checkout",
+      "verb": "add_to_cart"
+    },
+    {
+      "element": null,
+      "index": 2,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "product-to-checkout",
+      "verb": "checkout"
+    },
+    {
+      "element": null,
+      "index": 0,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "search-arabic-spelling",
+      "verb": "open"
+    },
+    {
+      "element": null,
+      "index": 1,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "search-arabic-spelling",
+      "verb": "search"
+    },
+    {
+      "element": null,
+      "index": 2,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "search-arabic-spelling",
+      "verb": "open"
+    },
+    {
+      "element": null,
+      "index": 3,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "search-arabic-spelling",
+      "verb": "search"
+    },
+    {
+      "element": null,
+      "index": 0,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "sort-by-price",
+      "verb": "open"
+    },
+    {
+      "element": null,
+      "index": 1,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "sort-by-price",
+      "verb": "sort"
+    },
+    {
+      "element": null,
+      "index": 0,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "two-products-to-checkout",
+      "verb": "open"
+    },
+    {
+      "element": null,
+      "index": 1,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "two-products-to-checkout",
+      "verb": "add_to_cart"
+    },
+    {
+      "element": null,
+      "index": 2,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "two-products-to-checkout",
+      "verb": "open"
+    },
+    {
+      "element": null,
+      "index": 3,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "two-products-to-checkout",
+      "verb": "add_to_cart"
+    },
+    {
+      "element": null,
+      "index": 4,
+      "outcome": "done",
+      "reason": null,
+      "scenario": "two-products-to-checkout",
+      "verb": "checkout"
+    }
+  ],
+  "store": "<url>",
+  "timedOut": false,
+  "tool": {
+    "name": "meyar",
+    "version": "<version>"
+  }
+}

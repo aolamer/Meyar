@@ -1,0 +1,951 @@
+{
+  "elements": [
+    {
+      "identifier": "",
+      "enabled": true,
+      "secure": false,
+      "selected": false,
+      "order": 0,
+      "label": "Demo Store",
+      "focused": false,
+      "type": "application",
+      "depth": 0,
+      "value": null,
+      "frame": {
+        "x": 0,
+        "width": 402,
+        "height": 874,
+        "y": 0
+      },
+      "children": [
+        1
+      ],
+      "parent": null,
+      "placeholder": null
+    },
+    {
+      "identifier": "",
+      "depth": 1,
+      "placeholder": null,
+      "type": "window",
+      "focused": false,
+      "enabled": true,
+      "label": "",
+      "value": null,
+      "frame": {
+        "width": 402,
+        "y": 0,
+        "height": 874,
+        "x": 0
+      },
+      "children": [
+        2
+      ],
+      "secure": false,
+      "selected": false,
+      "order": 1,
+      "parent": 0
+    },
+    {
+      "depth": 2,
+      "children": [
+        3
+      ],
+      "label": "",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 402,
+        "height": 874
+      },
+      "identifier": "",
+      "focused": false,
+      "placeholder": null,
+      "order": 2,
+      "secure": false,
+      "enabled": true,
+      "type": "other",
+      "parent": 1,
+      "selected": false,
+      "value": null
+    },
+    {
+      "identifier": "",
+      "label": "",
+      "value": null,
+      "selected": false,
+      "placeholder": null,
+      "order": 3,
+      "parent": 2,
+      "secure": false,
+      "frame": {
+        "height": 874,
+        "x": 0,
+        "width": 402,
+        "y": 0
+      },
+      "enabled": true,
+      "type": "other",
+      "children": [
+        4
+      ],
+      "depth": 3,
+      "focused": false
+    },
+    {
+      "children": [
+        5
+      ],
+      "type": "other",
+      "enabled": true,
+      "focused": false,
+      "label": "",
+      "placeholder": null,
+      "order": 4,
+      "depth": 4,
+      "parent": 3,
+      "value": null,
+      "secure": false,
+      "identifier": "",
+      "frame": {
+        "x": 0,
+        "width": 402,
+        "height": 874,
+        "y": 0
+      },
+      "selected": false
+    },
+    {
+      "order": 5,
+      "parent": 4,
+      "focused": false,
+      "depth": 5,
+      "frame": {
+        "y": 0,
+        "width": 402,
+        "x": 0,
+        "height": 874
+      },
+      "secure": false,
+      "selected": false,
+      "type": "other",
+      "identifier": "",
+      "label": "",
+      "placeholder": null,
+      "children": [
+        6
+      ],
+      "enabled": true,
+      "value": null
+    },
+    {
+      "selected": false,
+      "order": 6,
+      "identifier": "",
+      "secure": false,
+      "parent": 5,
+      "type": "other",
+      "frame": {
+        "x": 0,
+        "width": 402,
+        "y": 0,
+        "height": 874
+      },
+      "focused": false,
+      "enabled": true,
+      "depth": 6,
+      "value": null,
+      "placeholder": null,
+      "children": [
+        7,
+        40
+      ],
+      "label": ""
+    },
+    {
+      "selected": false,
+      "secure": false,
+      "parent": 6,
+      "identifier": "",
+      "focused": false,
+      "enabled": true,
+      "type": "other",
+      "order": 7,
+      "depth": 7,
+      "label": "",
+      "placeholder": null,
+      "frame": {
+        "x": 0,
+        "width": 402,
+        "height": 874,
+        "y": 0
+      },
+      "value": null,
+      "children": [
+        8
+      ]
+    },
+    {
+      "type": "other",
+      "label": "",
+      "children": [
+        9
+      ],
+      "placeholder": null,
+      "depth": 8,
+      "value": null,
+      "frame": {
+        "y": 0,
+        "width": 402,
+        "height": 874,
+        "x": 0
+      },
+      "order": 8,
+      "selected": false,
+      "identifier": "",
+      "enabled": true,
+      "focused": false,
+      "secure": false,
+      "parent": 7
+    },
+    {
+      "focused": false,
+      "children": [
+        10
+      ],
+      "value": null,
+      "identifier": "",
+      "depth": 9,
+      "label": "",
+      "placeholder": null,
+      "frame": {
+        "y": 0,
+        "width": 402,
+        "x": 0,
+        "height": 874
+      },
+      "selected": false,
+      "secure": false,
+      "enabled": true,
+      "type": "other",
+      "parent": 8,
+      "order": 9
+    },
+    {
+      "frame": {
+        "y": 0,
+        "width": 402,
+        "height": 874,
+        "x": 0
+      },
+      "enabled": true,
+      "placeholder": null,
+      "parent": 9,
+      "identifier": "",
+      "secure": false,
+      "selected": false,
+      "depth": 10,
+      "label": "",
+      "type": "other",
+      "children": [
+        11
+      ],
+      "focused": false,
+      "value": null,
+      "order": 10
+    },
+    {
+      "focused": false,
+      "selected": false,
+      "enabled": true,
+      "depth": 11,
+      "label": "",
+      "order": 11,
+      "parent": 10,
+      "value": null,
+      "placeholder": null,
+      "children": [
+        12,
+        36,
+        38
+      ],
+      "frame": {
+        "height": 874,
+        "x": 0,
+        "y": 0,
+        "width": 402
+      },
+      "type": "scrollView",
+      "secure": false,
+      "identifier": ""
+    },
+    {
+      "value": null,
+      "depth": 12,
+      "type": "other",
+      "children": [
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "placeholder": null,
+      "frame": {
+        "x": 0,
+        "y": 62,
+        "width": 402,
+        "height": 365.3333333333333
+      },
+      "secure": false,
+      "selected": false,
+      "identifier": "",
+      "enabled": true,
+      "order": 12,
+      "focused": false,
+      "parent": 11,
+      "label": ""
+    },
+    {
+      "depth": 13,
+      "enabled": true,
+      "placeholder": null,
+      "identifier": "",
+      "focused": false,
+      "frame": {
+        "y": 78,
+        "x": 318,
+        "height": 26.33333333333333,
+        "width": 68
+      },
+      "type": "staticText",
+      "secure": false,
+      "parent": 12,
+      "order": 13,
+      "children": [],
+      "selected": false,
+      "label": "الرئيسية",
+      "value": null
+    },
+    {
+      "identifier": "sort_price_asc",
+      "secure": false,
+      "depth": 13,
+      "selected": false,
+      "focused": false,
+      "value": null,
+      "enabled": true,
+      "order": 14,
+      "label": "السعر: من الأقل إلى الأعلى",
+      "parent": 12,
+      "frame": {
+        "width": 170.66666666666669,
+        "y": 120.33333333333333,
+        "height": 20.33333333333333,
+        "x": 215.33333333333331
+      },
+      "placeholder": null,
+      "type": "button",
+      "children": []
+    },
+    {
+      "type": "button",
+      "label": "السعر: من الأعلى إلى الأقل",
+      "selected": false,
+      "focused": false,
+      "identifier": "sort_price_desc",
+      "enabled": true,
+      "parent": 12,
+      "secure": false,
+      "depth": 13,
+      "order": 15,
+      "value": null,
+      "children": [],
+      "placeholder": null,
+      "frame": {
+        "y": 156.66666666666666,
+        "width": 170.66666666666669,
+        "height": 20.333333333333343,
+        "x": 215.33333333333331
+      }
+    },
+    {
+      "type": "button",
+      "depth": 13,
+      "frame": {
+        "y": 193,
+        "x": 349.66666666666663,
+        "width": 36.333333333333314,
+        "height": 20.333333333333343
+      },
+      "enabled": true,
+      "order": 16,
+      "focused": false,
+      "label": "السلة",
+      "selected": false,
+      "identifier": "btn_open_cart",
+      "children": [],
+      "value": null,
+      "parent": 12,
+      "secure": false,
+      "placeholder": null
+    },
+    {
+      "value": null,
+      "secure": false,
+      "parent": 12,
+      "selected": false,
+      "type": "other",
+      "depth": 13,
+      "label": "",
+      "identifier": "home_list",
+      "frame": {
+        "x": 16,
+        "width": 370,
+        "height": 182.00001525878906,
+        "y": 229.3333282470703
+      },
+      "enabled": true,
+      "focused": false,
+      "children": [
+        18,
+        21,
+        24,
+        27,
+        30,
+        33
+      ],
+      "placeholder": null,
+      "order": 17
+    },
+    {
+      "identifier": "product_row_1",
+      "children": [
+        19,
+        20
+      ],
+      "frame": {
+        "x": 16,
+        "y": 229.3333282470703,
+        "width": 370,
+        "height": 20.333328247070312
+      },
+      "label": "",
+      "type": "other",
+      "enabled": true,
+      "focused": false,
+      "depth": 14,
+      "order": 18,
+      "parent": 17,
+      "selected": false,
+      "value": null,
+      "secure": false,
+      "placeholder": null
+    },
+    {
+      "value": null,
+      "label": "قهوة عربية محمصة - 500 جرام",
+      "depth": 15,
+      "parent": 18,
+      "placeholder": null,
+      "enabled": true,
+      "secure": false,
+      "identifier": "",
+      "frame": {
+        "x": 176,
+        "width": 210,
+        "height": 20.333333333333343,
+        "y": 229.33333333333334
+      },
+      "focused": false,
+      "order": 19,
+      "children": [],
+      "selected": false,
+      "type": "button"
+    },
+    {
+      "depth": 15,
+      "parent": 18,
+      "placeholder": null,
+      "children": [],
+      "label": "85.00 ر.س",
+      "selected": false,
+      "frame": {
+        "x": 16,
+        "y": 229.33333333333334,
+        "width": 78,
+        "height": 20.333333333333343
+      },
+      "secure": false,
+      "order": 20,
+      "focused": false,
+      "value": null,
+      "identifier": "product_price",
+      "type": "staticText",
+      "enabled": true
+    },
+    {
+      "parent": 17,
+      "depth": 14,
+      "selected": false,
+      "label": "",
+      "secure": false,
+      "children": [
+        22,
+        23
+      ],
+      "enabled": true,
+      "placeholder": null,
+      "value": null,
+      "frame": {
+        "y": 261.6666564941406,
+        "x": 16,
+        "height": 20.333343505859375,
+        "width": 370
+      },
+      "focused": false,
+      "order": 21,
+      "type": "other",
+      "identifier": "product_row_2"
+    },
+    {
+      "placeholder": null,
+      "label": "قهوة مطحونة بالهيل - 250 جرام",
+      "enabled": true,
+      "children": [],
+      "identifier": "",
+      "value": null,
+      "order": 22,
+      "depth": 15,
+      "secure": false,
+      "frame": {
+        "y": 261.6666666666667,
+        "x": 172.33333333333334,
+        "width": 213.66666666666666,
+        "height": 20.333333333333314
+      },
+      "type": "button",
+      "focused": false,
+      "selected": false,
+      "parent": 21
+    },
+    {
+      "parent": 21,
+      "focused": false,
+      "enabled": true,
+      "secure": false,
+      "order": 23,
+      "depth": 15,
+      "children": [],
+      "placeholder": null,
+      "value": null,
+      "frame": {
+        "y": 261.6666666666667,
+        "width": 78,
+        "height": 20.333333333333314,
+        "x": 16
+      },
+      "identifier": "product_price",
+      "label": "42.50 ر.س",
+      "selected": false,
+      "type": "staticText"
+    },
+    {
+      "placeholder": null,
+      "label": "",
+      "frame": {
+        "y": 294,
+        "x": 16,
+        "height": 20.333343505859375,
+        "width": 370
+      },
+      "order": 24,
+      "secure": false,
+      "enabled": true,
+      "selected": false,
+      "parent": 17,
+      "focused": false,
+      "identifier": "product_row_3",
+      "depth": 14,
+      "children": [
+        25,
+        26
+      ],
+      "type": "other",
+      "value": null
+    },
+    {
+      "label": "دلة قهوة نحاس",
+      "order": 25,
+      "frame": {
+        "y": 294,
+        "height": 20.33333333333337,
+        "x": 285.33333333333337,
+        "width": 100.66666666666663
+      },
+      "focused": false,
+      "type": "button",
+      "placeholder": null,
+      "children": [],
+      "secure": false,
+      "identifier": "",
+      "selected": false,
+      "value": null,
+      "enabled": true,
+      "parent": 24,
+      "depth": 15
+    },
+    {
+      "parent": 24,
+      "value": null,
+      "selected": false,
+      "placeholder": null,
+      "enabled": true,
+      "label": "149.00 ر.س",
+      "frame": {
+        "x": 16,
+        "y": 294,
+        "height": 20.33333333333337,
+        "width": 85.66666666666666
+      },
+      "order": 26,
+      "identifier": "product_price",
+      "secure": false,
+      "focused": false,
+      "children": [],
+      "depth": 15,
+      "type": "staticText"
+    },
+    {
+      "frame": {
+        "width": 370,
+        "height": 20.333343505859375,
+        "y": 326.3333435058594,
+        "x": 16
+      },
+      "selected": false,
+      "depth": 14,
+      "label": "",
+      "placeholder": null,
+      "value": null,
+      "enabled": true,
+      "type": "other",
+      "parent": 17,
+      "children": [
+        28,
+        29
+      ],
+      "order": 27,
+      "identifier": "product_row_4",
+      "secure": false,
+      "focused": false
+    },
+    {
+      "label": "تمر سكري - 1 كيلو",
+      "value": null,
+      "enabled": true,
+      "parent": 27,
+      "children": [],
+      "placeholder": null,
+      "frame": {
+        "height": 20.333333333333314,
+        "x": 264.33333333333337,
+        "width": 121.66666666666663,
+        "y": 326.33333333333337
+      },
+      "focused": false,
+      "selected": false,
+      "identifier": "",
+      "depth": 15,
+      "type": "button",
+      "secure": false,
+      "order": 28
+    },
+    {
+      "label": "58.00 ر.س",
+      "enabled": true,
+      "order": 29,
+      "identifier": "product_price",
+      "frame": {
+        "width": 78,
+        "x": 16.00000000000003,
+        "y": 326.33333333333337,
+        "height": 20.333333333333314
+      },
+      "type": "staticText",
+      "focused": false,
+      "children": [],
+      "parent": 27,
+      "secure": false,
+      "value": null,
+      "selected": false,
+      "depth": 15,
+      "placeholder": null
+    },
+    {
+      "identifier": "product_row_5",
+      "parent": 17,
+      "selected": false,
+      "value": null,
+      "placeholder": null,
+      "focused": false,
+      "type": "other",
+      "label": "",
+      "enabled": true,
+      "depth": 14,
+      "children": [
+        31,
+        32
+      ],
+      "frame": {
+        "width": 370,
+        "height": 20.333343505859375,
+        "x": 16,
+        "y": 358.6666564941406
+      },
+      "order": 30,
+      "secure": false
+    },
+    {
+      "frame": {
+        "y": 358.6666666666667,
+        "x": 229,
+        "height": 20.333333333333314,
+        "width": 157
+      },
+      "identifier": "",
+      "selected": false,
+      "label": "تمر مجدول - 500 جرام",
+      "placeholder": null,
+      "secure": false,
+      "value": null,
+      "enabled": true,
+      "children": [],
+      "order": 31,
+      "type": "button",
+      "focused": false,
+      "parent": 30,
+      "depth": 15
+    },
+    {
+      "type": "staticText",
+      "value": null,
+      "selected": false,
+      "depth": 15,
+      "children": [],
+      "identifier": "product_price",
+      "parent": 30,
+      "label": "65.00 ر.س",
+      "frame": {
+        "x": 15.999999999999972,
+        "y": 358.6666666666667,
+        "width": 77.66666666666666,
+        "height": 20.333333333333314
+      },
+      "enabled": true,
+      "order": 32,
+      "secure": false,
+      "placeholder": null,
+      "focused": false
+    },
+    {
+      "value": null,
+      "type": "other",
+      "depth": 14,
+      "placeholder": null,
+      "order": 33,
+      "children": [
+        34,
+        35
+      ],
+      "frame": {
+        "height": 20.333343505859375,
+        "x": 16,
+        "y": 391,
+        "width": 370
+      },
+      "label": "",
+      "secure": false,
+      "identifier": "product_row_6",
+      "focused": false,
+      "parent": 17,
+      "selected": false,
+      "enabled": true
+    },
+    {
+      "value": null,
+      "focused": false,
+      "order": 34,
+      "label": "تمر خلاص - 2 كيلو",
+      "identifier": "",
+      "secure": false,
+      "placeholder": null,
+      "frame": {
+        "width": 124.33333333333331,
+        "y": 391,
+        "x": 261.6666666666667,
+        "height": 20.333333333333314
+      },
+      "parent": 33,
+      "selected": false,
+      "type": "button",
+      "children": [],
+      "depth": 15,
+      "enabled": true
+    },
+    {
+      "selected": false,
+      "enabled": true,
+      "depth": 15,
+      "value": null,
+      "label": "110.00 ر.س",
+      "parent": 33,
+      "identifier": "product_price",
+      "placeholder": null,
+      "order": 35,
+      "type": "staticText",
+      "children": [],
+      "frame": {
+        "y": 391,
+        "height": 20.333333333333314,
+        "x": 15.999999999999986,
+        "width": 82.33333333333333
+      },
+      "focused": false,
+      "secure": false
+    },
+    {
+      "value": "0%",
+      "identifier": "",
+      "label": "Vertical scroll bar, 1 page",
+      "order": 36,
+      "type": "other",
+      "placeholder": null,
+      "children": [
+        37
+      ],
+      "frame": {
+        "x": -24,
+        "width": 30,
+        "height": 750,
+        "y": 62
+      },
+      "selected": false,
+      "focused": false,
+      "secure": false,
+      "enabled": true,
+      "depth": 12,
+      "parent": 11
+    },
+    {
+      "frame": {
+        "height": 169.66666666666663,
+        "y": 639.3333333333335,
+        "width": 3,
+        "x": 3
+      },
+      "value": null,
+      "enabled": true,
+      "placeholder": null,
+      "depth": 13,
+      "identifier": "",
+      "order": 37,
+      "parent": 36,
+      "type": "other",
+      "label": "",
+      "focused": false,
+      "selected": false,
+      "secure": false,
+      "children": []
+    },
+    {
+      "depth": 12,
+      "label": "Vertical scroll bar, 1 page",
+      "children": [
+        39
+      ],
+      "focused": false,
+      "secure": false,
+      "identifier": "",
+      "enabled": true,
+      "type": "other",
+      "order": 38,
+      "selected": false,
+      "placeholder": null,
+      "frame": {
+        "width": 30,
+        "height": 750,
+        "y": 62,
+        "x": -24
+      },
+      "value": "0%",
+      "parent": 11
+    },
+    {
+      "frame": {
+        "y": 639.3333333333335,
+        "width": 3,
+        "x": 3,
+        "height": 169.66666666666663
+      },
+      "order": 39,
+      "identifier": "",
+      "depth": 13,
+      "children": [],
+      "placeholder": null,
+      "parent": 38,
+      "selected": false,
+      "type": "other",
+      "value": null,
+      "label": "",
+      "enabled": true,
+      "focused": false,
+      "secure": false
+    },
+    {
+      "depth": 7,
+      "placeholder": null,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 402,
+        "height": 874
+      },
+      "parent": 6,
+      "value": null,
+      "label": "",
+      "identifier": "",
+      "selected": false,
+      "enabled": true,
+      "secure": false,
+      "children": [
+        41
+      ],
+      "type": "other",
+      "order": 40,
+      "focused": false
+    },
+    {
+      "depth": 8,
+      "children": [],
+      "value": null,
+      "label": "",
+      "secure": false,
+      "placeholder": null,
+      "type": "other",
+      "frame": {
+        "y": 0,
+        "width": 402,
+        "height": 874,
+        "x": 0
+      },
+      "focused": false,
+      "identifier": "",
+      "enabled": true,
+      "order": 41,
+      "parent": 40,
+      "selected": false
+    }
+  ],
+  "truncated": false
+}
