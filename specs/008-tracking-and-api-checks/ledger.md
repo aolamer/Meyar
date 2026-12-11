@@ -75,6 +75,7 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T025 | Haiku subagent, three rounds; orchestrator fixed the plan's endpoint check and the example (`bf42341`) | `aa6a51c` | tracking e2e 17/17; demo-store and plan tests 145/145; tracking, safety-traps, run-tracking, examples, tracking-compare e2e 58/58 |
 | T033 | Haiku subagent; orchestrator fixed `run.ts` (`f9557d3`) and the test's verdict read | `f379da7` | consent and run-tracking e2e 12/12; runner, run, signals and scenario tests 353/353 |
 | T049 | Haiku subagent | `d2d75d4` | 73 rows (287 to 359), five columns each, the owner's column empty; strings added after this commit are added in T050 |
+| T048 | Haiku subagent; orchestrator made the AI proposer refuse the consent step (`ai/proposals.ts`) | `7e85a00` | build OK; docs, agent-surfaces, scenarios, runner, CLI, AI, proposals and explore tests 1550/1550 |
 
 ### Builders
 
@@ -150,6 +151,12 @@ OpenCode gets later tasks after the reset; no other OpenCode provider is used wi
   runs before the intent), not `refused` as spec.md US3 Acceptance 2 says; the journey stops either way. An action word
   in a label that also has a consent word gives `refused`, `blocked_by_safety`. For amer: change the spec's word, or
   map a guard failure on the consent step to `refused`.
+- `consent` is an available verb on the web. Apps refuse it (`docs.test.ts`'s Android expectation now names `search`
+  and `consent`). The model's proposer never proposes it: the developer adds it, or the explorer proposes its element.
+- The "Meyar never installs or changes your app" sentences in `docs/ios.md`, `docs/android.md` and the skill's
+  references stay absolute while the app part is not built; the README names the planned exception (M4). When T043
+  lands, those four files gain the same sentence.
+- `docs/tracking.md` says the explorer does not record tracking yet: T038 changes that line.
 
 ## Gate
 

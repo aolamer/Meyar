@@ -591,7 +591,7 @@ planted bug fails exactly its event. The debug property is restored after every 
 
 ## Phase 9: Polish, the one gate, the landing, the walks
 
-- [ ] T048 [P] The documents:
+- [X] T048 [P] The documents:
   - **`docs/tracking.md`** (new):
     - the tracking plan;
     - store calls and named calls;
