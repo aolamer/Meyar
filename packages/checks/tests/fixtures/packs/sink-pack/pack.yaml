@@ -1,0 +1,6 @@
+# A test pack for the demo store's tracking sink (spec 008, T032). Its tracking.yaml maps the sink's host
+# (127.0.0.1, any port) and the store's own first-party endpoint. English words only.
+id: sink-pack
+version: 0.1.0
+countries: [SA]
+currency: SAR

@@ -193,9 +193,12 @@ describe("the delivery estimate call of the product page (spec 008)", () => {
     const clean = await store({});
     try {
       const html = await (await fetch(`${clean.address}/product/dates-sukkari`)).text();
-      expect(html).toContain("/api/delivery-estimate?product=");
-      expect(html).toContain('id="delivery-estimate"');
-      expect(html).not.toContain("console.error");
+      expect(html).toContain('src="/assets/delivery-estimate.js"');
+      expect(html).toContain('id="delivery-estimate" data-product="dates-sukkari"');
+      expect(html).not.toContain("data-console-error");
+      // The store's policy blocks inline scripts, so the script is a served file (T032).
+      const script = await (await fetch(`${clean.address}/assets/delivery-estimate.js`)).text();
+      expect(script).toContain("/api/delivery-estimate?product=");
     } finally {
       await clean.close();
     }
@@ -205,8 +208,9 @@ describe("the delivery estimate call of the product page (spec 008)", () => {
     const bugged = await store({ bugs: ["console-error"] });
     try {
       const html = await (await fetch(`${bugged.address}/product/dates-sukkari`)).text();
-      expect(html.match(/console\.error\(/gu)?.length).toBe(1);
-      expect(html).toContain("/api/delivery-estimate?product=");
+      expect(html).toContain('data-console-error="true"');
+      const script = await (await fetch(`${bugged.address}/assets/delivery-estimate.js`)).text();
+      expect(script.match(/console\.error\(/gu)?.length).toBe(1);
     } finally {
       await bugged.close();
     }

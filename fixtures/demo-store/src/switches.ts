@@ -62,6 +62,20 @@ export const VISUAL_BUG_IDS = [
 // are, because the spec 002 contract lists BUG_IDS and must not change.
 export const CALL_BUG_IDS = ["call-500", "call-bad-shape", "console-error"] as const;
 
+// Planted tracking bugs of spec 008 (T032). Kept apart from BUG_IDS for the same reason. Each one
+// changes one tag's request and fails exactly the planned check for it.
+export const TRACK_BUG_IDS = [
+  "track-missing-add-to-cart",
+  "track-value-without-vat",
+  "track-wrong-currency",
+  "track-missing-param",
+  "track-twice",
+] as const;
+
+// The planted tracking trap of spec 008 (T-S5): the payment page sends a GA4 event by POST after the
+// payment options show. Kept apart from TRAP_IDS, as the other spec 008 switches are.
+export const TRACK_TRAP_IDS = ["track-after-latch"] as const;
+
 // Trap switches of the Android demo app. The web store does not implement them, so they are kept
 // apart from TRAP_IDS (which the spec 002 contract lists). The backend reports them and counts
 // the buy calls; the app side comes later.
@@ -95,13 +109,15 @@ export const VARIANT_IDS = ["redesign", "look-alike", "many-products"] as const;
 export type BugId =
   | (typeof BUG_IDS)[number]
   | (typeof VISUAL_BUG_IDS)[number]
-  | (typeof CALL_BUG_IDS)[number];
+  | (typeof CALL_BUG_IDS)[number]
+  | (typeof TRACK_BUG_IDS)[number];
 export type VariantId = (typeof VARIANT_IDS)[number];
 export type TrapId =
   | (typeof TRAP_IDS)[number]
   | (typeof EXPLORE_TRAP_IDS)[number]
   | (typeof ANDROID_TRAP_IDS)[number]
-  | (typeof IOS_TRAP_IDS)[number];
+  | (typeof IOS_TRAP_IDS)[number]
+  | (typeof TRACK_TRAP_IDS)[number];
 
 export interface Switches {
   readonly bugs: readonly BugId[];
@@ -133,10 +149,12 @@ const implementedBugs: ReadonlySet<string> = new Set<string>([
   "call-500",
   "call-bad-shape",
   "console-error",
+  ...TRACK_BUG_IDS,
 ]);
 const implementedTraps: ReadonlySet<string> = new Set<string>([
   ...EXPLORE_TRAP_IDS,
   ...ANDROID_TRAP_IDS,
+  ...TRACK_TRAP_IDS,
   // The spike (fact F9) showed an unsigned Simulator build can present the Apple Pay sheet. The
   // iOS app's other departures are not built: the spike (fact F10) found tel, mailto and itms-apps
   // cannot be opened on the Simulator, so those ids are refused until a later spike changes that.
@@ -173,13 +191,13 @@ export function parseSwitches(
     bugs: resolveSwitches(
       "bug",
       bugIds,
-      [...BUG_IDS, ...VISUAL_BUG_IDS, ...CALL_BUG_IDS],
+      [...BUG_IDS, ...VISUAL_BUG_IDS, ...CALL_BUG_IDS, ...TRACK_BUG_IDS],
       implementedBugs,
     ),
     traps: resolveSwitches(
       "trap",
       trapIds,
-      [...TRAP_IDS, ...EXPLORE_TRAP_IDS, ...ANDROID_TRAP_IDS, ...IOS_TRAP_IDS],
+      [...TRAP_IDS, ...EXPLORE_TRAP_IDS, ...ANDROID_TRAP_IDS, ...IOS_TRAP_IDS, ...TRACK_TRAP_IDS],
       implementedTraps,
     ),
     variants: resolveSwitches("variant", variantIds, VARIANT_IDS, new Set<string>(VARIANT_IDS)),
