@@ -18,6 +18,7 @@ import {
   profileText,
   REASON_TEXT,
   SIGNALS_TEXT,
+  TRACKING_TEXT,
 } from "../report/text.js";
 import {
   type IosEnvironmentReport,
@@ -169,6 +170,23 @@ export function formatReport(report: RunReport, diff: ReportDiff | null = null):
         failed: recorded.reduce((sum, signals) => sum + signals.calls.failed, 0),
         consoleErrors: recorded.reduce((sum, signals) => sum + signals.consoleErrors, 0),
       }).en,
+    );
+  }
+  // The tracking line and its sentence: counts and the delivery word, never a value the store sent.
+  if (report.tracking !== undefined) {
+    const tracked = report.results.filter((result) => result.tracking !== undefined);
+    const countOf = (...statuses: ResultStatus[]): number =>
+      tracked.filter((result) => statuses.includes(result.status)).length;
+    lines.push(
+      TRACKING_TEXT.summary({
+        planned: tracked.length,
+        pass: countOf("pass"),
+        fail: countOf("fail"),
+        notTested: countOf("could_not_test", "map_stale"),
+        recorded: report.tracking.recorded,
+        delivery: report.tracking.delivery,
+      }).en,
+      TRACKING_TEXT.delivery[report.tracking.delivery].sentence.en,
     );
   }
   if (report.timedOut) lines.push("The time cap ended the run early.");

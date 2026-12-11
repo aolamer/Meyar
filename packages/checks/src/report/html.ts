@@ -8,12 +8,19 @@ import {
   type RunReport,
   type StepRecord,
 } from "../run/types.js";
+import type { StoreTextFinding } from "../signals/judge.js";
+import type { ConsentSignal, RawParamValue } from "../signals/types.js";
 import { advisoryNotUsedBlock } from "./advisory.js";
 import { androidRows, androidWarnings, backendLine, plainText, signedIn } from "./android.js";
 import type { Change, ReportDiff } from "./diff.js";
 import { iosHelperLine, iosRows, iosWalls, iosWarnings } from "./ios.js";
 import { promptFor } from "./prompt.js";
-import type { SignalsFile, SignalsFileCall, SignalsFileStep } from "./signals-file.js";
+import type {
+  SignalsFile,
+  SignalsFileCall,
+  SignalsFileEvent,
+  SignalsFileStep,
+} from "./signals-file.js";
 import {
   ANDROID_TEXT,
   type Bilingual,
@@ -28,6 +35,7 @@ import {
   SEVERITY_LABEL,
   SIGNALS_TEXT,
   STATUS_LABEL,
+  TRACKING_TEXT,
 } from "./text.js";
 
 export interface HtmlOptions {
@@ -163,16 +171,74 @@ function callHtml(call: SignalsFileCall): string {
   return `<li><code dir="ltr">${esc(call.method)}</code> <bdi dir="ltr">${esc(call.pattern)}</bdi> · ${bi(SIGNALS_TEXT.status)} <bdi dir="ltr">${esc(status)}</bdi> · ${bi(SIGNALS_TEXT.outcome[call.outcome])} · ${bi(SIGNALS_TEXT.answerTime)} <bdi dir="ltr">${esc(time)}</bdi>${shape}</li>`;
 }
 
+/** A parameter's value as text: a scalar as it is, a list of items (GA4, Firebase) as JSON. */
+function paramValueText(value: RawParamValue): string {
+  return Array.isArray(value) ? JSON.stringify(value) : String(value);
+}
+
 /**
- * One step inside the frame. Later tasks (T030, tracking values) add their own block here; the frame
- * and this step heading stay as they are.
+ * One tracking event: its platform and name, whether Meyar let it through, its declared consent,
+ * and its parameters. An identifying name is shown as "present" and never with a value.
+ */
+function trackingEventHtml(event: SignalsFileEvent): string {
+  const consent =
+    event.consent === null
+      ? TRACKING_TEXT.consentValue.not_stated
+      : (TRACKING_TEXT.consentValue[event.consent as ConsentSignal] ?? {
+          ar: event.consent,
+          en: event.consent,
+        });
+  const params = Object.entries(event.params);
+  const paramsLine =
+    params.length === 0
+      ? `<p class="meta">${bi(TRACKING_TEXT.params)}: ${bi(TRACKING_TEXT.none)}</p>`
+      : `<p class="meta">${bi(TRACKING_TEXT.params)}: ${params
+          .map(
+            ([name, value]) =>
+              `<bdi dir="ltr">${esc(name)}</bdi> = <bdi dir="ltr">${esc(paramValueText(value))}</bdi>`,
+          )
+          .join(" · ")}</p>`;
+  const identifying =
+    event.identifying.length === 0
+      ? ""
+      : `<p class="meta">${bi(TRACKING_TEXT.identifying)}: ${event.identifying
+          .map((name) => `<bdi dir="ltr">${esc(name)}</bdi> ${bi(TRACKING_TEXT.present)}`)
+          .join(" · ")}</p>`;
+  const others =
+    event.otherNames.length === 0
+      ? ""
+      : `<p class="meta">${bi(TRACKING_TEXT.otherNames)}: ${event.otherNames
+          .map((name) => `<bdi dir="ltr">${esc(name)}</bdi>`)
+          .join(" · ")}</p>`;
+  return `<li><bdi dir="ltr">${esc(event.platform)}</bdi> · <bdi dir="ltr">${esc(event.name)}</bdi> · ${bi(event.delivered ? TRACKING_TEXT.delivered : TRACKING_TEXT.blocked)} · ${bi(TRACKING_TEXT.consent)}: ${bi(consent)}${paramsLine}${identifying}${others}</li>`;
+}
+
+/** Each text value the store sent that made a parameter fail: the parameter, the value sent, the value expected. */
+function storeResultsHtml(results: readonly StoreTextFinding[]): string {
+  if (results.length === 0) return "";
+  const items = results
+    .map(
+      (finding) =>
+        `<li><code dir="ltr">${esc(finding.ruleId)}</code> · ${bi(TRACKING_TEXT.parameter)} <bdi dir="ltr">${esc(finding.param.name)}</bdi> · ${bi(TRACKING_TEXT.sent)} <bdi dir="ltr">${esc(finding.param.sent)}</bdi> · ${bi(TRACKING_TEXT.expected)} <bdi dir="ltr">${esc(finding.param.expected ?? "—")}</bdi></li>`,
+    )
+    .join("");
+  return `<div class="store-step"><h3>${bi(TRACKING_TEXT.valuesTitle)}</h3><ul class="calls">${items}</ul></div>`;
+}
+
+/**
+ * One step inside the frame: its calls, then its tracking events. The step heading and the frame
+ * stay as they are; a step without tracking events shows no tracking block.
  */
 function storeStepHtml(step: SignalsFileStep): string {
   const calls =
     step.calls.length === 0
       ? `<p class="meta">${bi(SIGNALS_TEXT.noCalls)}</p>`
       : `<ul class="calls">${step.calls.map(callHtml).join("")}</ul>`;
-  return `<div class="store-step"><h3>${bi(SIGNALS_TEXT.step)} <bdi>${esc(step.scenario)} · ${esc(String(step.step))}</bdi></h3><p class="meta">${bi(SIGNALS_TEXT.callsTitle)}</p>${calls}</div>`;
+  const tracking =
+    step.tracking.length === 0
+      ? ""
+      : `<p class="meta">${bi(TRACKING_TEXT.block)}</p><ul class="calls">${step.tracking.map(trackingEventHtml).join("")}</ul>`;
+  return `<div class="store-step"><h3>${bi(SIGNALS_TEXT.step)} <bdi>${esc(step.scenario)} · ${esc(String(step.step))}</bdi></h3><p class="meta">${bi(SIGNALS_TEXT.callsTitle)}</p>${calls}${tracking}</div>`;
 }
 
 /**
@@ -183,7 +249,25 @@ function storeTextFrameHtml(signals: SignalsFile): string {
   if (signals.steps.length === 0 && signals.results.length === 0) return "";
   return `<section class="store-text"><h2>${bi(SIGNALS_TEXT.frame)}</h2><p class="meta">${bi(SIGNALS_TEXT.frameNote)}</p>${signals.steps
     .map(storeStepHtml)
-    .join("")}</section>`;
+    .join("")}${storeResultsHtml(signals.results)}</section>`;
+}
+
+/**
+ * A tracking result's deciding occurrence and, on a failed parameter, the parameter's name from the
+ * developer's plan. Ids, names and numbers only: never a value the store sent (contracts/report.md).
+ */
+function trackingDecisionHtml(result: RuleResult): string {
+  const tracking = result.tracking;
+  if (tracking === undefined) return "";
+  const decided =
+    tracking.decidedBy === null
+      ? ""
+      : `<p class="meta">${bi(TRACKING_TEXT.decidedBy)}: <bdi>${esc(tracking.decidedBy.scenario)} · ${esc(String(tracking.decidedBy.step))}</bdi></p>`;
+  const param =
+    tracking.verdict === "fail_param" && tracking.param !== null
+      ? `<p class="meta">${bi(TRACKING_TEXT.paramOf)}: <bdi dir="ltr">${esc(tracking.param)}</bdi></p>`
+      : "";
+  return `${decided}${param}`;
 }
 
 /** The developer's note on a result, after its facts; nothing at all for a result without one. */
@@ -229,7 +313,7 @@ function resultHtml(
     <code dir="ltr">${esc(result.ruleId)}</code>
   </header>
   ${result.scenario === null ? "" : `<p class="meta">${bi(UI.scenario)}: <bdi>${esc(result.scenario)}</bdi></p>`}
-  ${facts.length === 0 ? "" : `<ul class="facts">${facts.map((fact) => `<li>${fact}</li>`).join("")}</ul>`}${regressionHtml(result)}
+  ${facts.length === 0 ? "" : `<ul class="facts">${facts.map((fact) => `<li>${fact}</li>`).join("")}</ul>`}${regressionHtml(result)}${trackingDecisionHtml(result)}
   ${result.source === null ? "" : `<p class="meta">${bi(UI.source)}: <bdi>${sourceHtml(result.source)}</bdi></p>`}
   ${photos.join("\n  ")}
   ${

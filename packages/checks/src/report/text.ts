@@ -499,3 +499,71 @@ export const SIGNALS_TEXT = {
     ar: `استدعاءات المتجر: ${counts.calls} أُرسلت، ${counts.failed} فشلت؛ أخطاء وحدة التحكم: ${counts.consoleErrors}.`,
   }),
 } as const;
+
+/**
+ * Tracking wording (spec 008, T030): the store's events in signals.json and report.html, and the
+ * terminal's tracking line. Names and words only; the values come from the store and are escaped.
+ */
+export const TRACKING_TEXT = {
+  block: { ar: "أحداث التتبع", en: "Tracking events" },
+  present: { ar: "موجود", en: "present" },
+  identifying: { ar: "أسماء التعريف (القيم لا تُعرض)", en: "identifying names (values not shown)" },
+  otherNames: { ar: "أسماء أخرى", en: "other names" },
+  params: { ar: "المعاملات", en: "parameters" },
+  none: { ar: "لا شيء", en: "none" },
+  consent: { ar: "الموافقة", en: "consent" },
+  /** The consent the request declared, as the recorder keeps it. */
+  consentValue: {
+    granted: { ar: "ممنوحة", en: "granted" },
+    denied: { ar: "مرفوضة", en: "denied" },
+    unknown: { ar: "غير معروفة", en: "unknown" },
+    not_stated: { ar: "غير مذكورة", en: "not stated" },
+  } satisfies Record<string, Bilingual>,
+  delivered: { ar: "أُرسل إلى المنصة", en: "delivered" },
+  blocked: { ar: "محجوب", en: "blocked" },
+  valuesTitle: { ar: "القيم التي أرسلها المتجر", en: "Values the store sent" },
+  parameter: { ar: "المعامل", en: "parameter" },
+  sent: { ar: "المُرسل", en: "sent" },
+  expected: { ar: "المتوقع", en: "expected" },
+  decidedBy: { ar: "حكم عليه", en: "Decided by" },
+  paramOf: { ar: "المعامل", en: "Parameter" },
+  /** The sentence that says where the requests went, per the report's `tracking.delivery`. */
+  delivery: {
+    blocked: {
+      word: { ar: "محجوبة", en: "blocked" },
+      sentence: {
+        ar: "حُجبت طلبات التتبع، ولم يصل أي منها إلى المنصات.",
+        en: "The requests were blocked, and none reached the platforms.",
+      },
+    },
+    sent: {
+      word: { ar: "أُرسلت", en: "sent" },
+      sentence: {
+        ar: "أُرسلت طلبات التتبع إلى المنصات.",
+        en: "The requests were sent to the platforms.",
+      },
+    },
+    app_sent: {
+      word: { ar: "أرسلها التطبيق", en: "sent by the app" },
+      sentence: {
+        ar: "أرسل التطبيق أحداث التتبع بنفسه.",
+        en: "The app sent its tracking events itself.",
+      },
+    },
+  } satisfies Record<"blocked" | "sent" | "app_sent", { word: Bilingual; sentence: Bilingual }>,
+  /** The summary line: counts and the delivery word. Ids and numbers only. */
+  summary: (counts: {
+    readonly planned: number;
+    readonly pass: number;
+    readonly fail: number;
+    readonly notTested: number;
+    readonly recorded: number;
+    readonly delivery: "blocked" | "sent" | "app_sent";
+  }): Bilingual => {
+    const word = TRACKING_TEXT.delivery[counts.delivery].word;
+    return {
+      en: `Tracking: ${counts.planned} events planned, ${counts.pass} pass, ${counts.fail} fail, ${counts.notTested} could not test; ${counts.recorded} requests recorded and ${word.en}.`,
+      ar: `التتبع: ${counts.planned} حدثًا مخططًا، ${counts.pass} ناجحًا، ${counts.fail} فاشلًا، ${counts.notTested} تعذّر اختبارها؛ ${counts.recorded} طلبًا مسجّلًا و${word.ar}.`,
+    };
+  },
+} as const;
