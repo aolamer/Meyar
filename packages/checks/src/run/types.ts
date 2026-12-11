@@ -158,6 +158,29 @@ export interface StepRecord {
   readonly signals?: StepSignals;
 }
 
+/**
+ * Why an app's debug log did not switch on (spec 008, T044): a fixed code, never a message or a value. The Android
+ * switch names an emulator, a property and the set; the iOS session names an unavailable executable or launch.
+ */
+export type AppLogRefusal =
+  | "not_emulator"
+  | "property_unreadable"
+  | "property_not_set"
+  | "unavailable";
+
+/**
+ * An app run's debug log, over every journey of the run (spec 008, T044): codes and names only. `restoreFailed` holds
+ * the names of the properties (or defaults) whose previous value could not be put back, never a value.
+ */
+export interface AppLogFacts {
+  /** iOS: the fallback wrote the app's two debug defaults in some journey, and they were deleted after it (M4). */
+  readonly fallbackUsed: boolean;
+  /** The first refusal's code in the run, or null when the log switched on in every journey it was asked for. */
+  readonly refused: AppLogRefusal | null;
+  /** The debug properties whose previous value could not be put back, in the order they were tried. */
+  readonly restoreFailed: readonly string[];
+}
+
 /** The report-level tracking block (contracts/report.md): ids, codes and counts. */
 export interface ReportTracking {
   /** The plan file as the run named it; null with no plan. */
@@ -168,6 +191,8 @@ export interface ReportTracking {
   /** Of those, the ones whose request was refused. */
   readonly blocked: number;
   readonly outOfReach: readonly { readonly id: string; readonly reason: string }[];
+  /** An app run's debug log (spec 008, T044); absent on a web run and on an app run without a plan. */
+  readonly appLog?: AppLogFacts;
 }
 
 export interface BlockedNavigationRecord {

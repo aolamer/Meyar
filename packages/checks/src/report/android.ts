@@ -1,5 +1,5 @@
 import { type AndroidEnvironment, platformOf, type RunReport } from "../run/types.js";
-import { ANDROID_TEXT, type Bilingual } from "./text.js";
+import { ANDROID_TEXT, APP_TRACKING_TEXT, type Bilingual } from "./text.js";
 
 /** One line of the Android header: a label and its value, both in Arabic and English. */
 export interface AndroidRow {
@@ -67,6 +67,43 @@ export function backendLabel(report: RunReport): Bilingual {
  * every other run.
  */
 export function backendLine(report: RunReport): Bilingual {
+  const statement = backendStatementOf(report);
+  const tracking = appTrackingLine(report);
+  return tracking === null
+    ? statement
+    : { ar: `${statement.ar} ${tracking.ar}`, en: `${statement.en} ${tracking.en}` };
+}
+
+/**
+ * The app's tracking sentence on a run with a plan (spec 008, T044): the events were sent by the app, to the account the
+ * build is set up for, with the backend's kind and level. Null when the run sent no tracking events of its own.
+ */
+export function appTrackingLine(report: RunReport): Bilingual | null {
+  if (report.tracking?.delivery !== "app_sent") return null;
+  const backend = report.backend;
+  const parts: Bilingual[] = [
+    APP_TRACKING_TEXT.sent(
+      backend?.kind === "production" && backend.scope !== undefined
+        ? { kind: "production", scope: backend.scope }
+        : { kind: "test" },
+    ),
+  ];
+  // The debug log's own facts, from the run's report block: codes and names only (spec 008, T044).
+  const log = report.tracking.appLog;
+  if (log !== undefined) {
+    if (log.fallbackUsed) parts.push(APP_TRACKING_TEXT.fallback);
+    if (log.refused !== null) parts.push(APP_TRACKING_TEXT.refused(log.refused));
+    if (log.restoreFailed.length > 0) {
+      parts.push(APP_TRACKING_TEXT.restoreFailed(log.restoreFailed));
+    }
+  }
+  return {
+    ar: parts.map((part) => part.ar).join(" "),
+    en: parts.map((part) => part.en).join(" "),
+  };
+}
+
+function backendStatementOf(report: RunReport): Bilingual {
   const backend = report.backend;
   if (
     backend?.kind === "production" &&

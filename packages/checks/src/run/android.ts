@@ -12,7 +12,7 @@ import {
   readNightMode,
   selectDevice,
 } from "../android/device.js";
-import { AndroidSurface } from "../android/session.js";
+import { AndroidSurface, type AppLogSetup, appLogDeviceOf } from "../android/session.js";
 import { type Adb, AdbError } from "../android/types.js";
 import type { PersonaCondition, PersonaRecord, WebPersona } from "../browser/persona.js";
 import type { RunBackend } from "../cli/backend.js";
@@ -74,16 +74,36 @@ export function adbFactoryOf(options: AndroidRunOptions): AdbFactory {
   );
 }
 
-/** A surface for one journey: the app is stopped first, so the journey starts from a cold app and its own first step opens it. */
+/**
+ * What a run with a tracking plan gives each Android surface: the app's debug log, read from the device the preflight
+ * chose. The run's recorder, clock and cap are the caller's (spec 008, T044).
+ */
+export type AndroidAppLogSetup = Omit<AppLogSetup, "device" | "serial" | "app">;
+
+/**
+ * A surface for one journey: the app is stopped first, so the journey starts from a cold app and its own first step opens
+ * it. With `appLog` (a run with a plan) the surface switches the app's debug log on in `begin`, and `close` puts it back.
+ */
 export async function openAndroidSurface(
   preflight: AndroidPreflight,
-  options: Pick<AndroidRunOptions, "restartLink">,
+  options: Pick<AndroidRunOptions, "restartLink"> & {
+    readonly appLog?: AndroidAppLogSetup | null;
+  },
 ): Promise<AndroidSurface> {
   await preflight.adb.stopApp(preflight.app.id);
   const surface = new AndroidSurface({
     adb: preflight.adb,
     app: preflight.app.id,
     restartLink: options.restartLink ?? null,
+    appLog:
+      options.appLog === undefined || options.appLog === null
+        ? null
+        : {
+            ...options.appLog,
+            device: appLogDeviceOf(preflight.adb),
+            serial: preflight.serial,
+            app: preflight.app.id,
+          },
   });
   await surface.begin();
   return surface;

@@ -2,7 +2,7 @@ import type { PersonaRecord } from "../browser/persona.js";
 import type { ProductionScope } from "../cli/backend.js";
 import { MEASURE_LABEL } from "../measure.js";
 import type { Profile } from "../profile.js";
-import type { Reason, ResultStatus, RuleResult } from "../run/types.js";
+import type { AppLogRefusal, Reason, ResultStatus, RuleResult } from "../run/types.js";
 import type { CallOutcome } from "../signals/recorder.js";
 
 export type Lang = "ar" | "en";
@@ -497,6 +497,67 @@ export const SIGNALS_TEXT = {
   }): Bilingual => ({
     en: `Store calls: ${counts.calls} made, ${counts.failed} failed; console errors: ${counts.consoleErrors}.`,
     ar: `استدعاءات المتجر: ${counts.calls} أُرسلت، ${counts.failed} فشلت؛ أخطاء وحدة التحكم: ${counts.consoleErrors}.`,
+  }),
+} as const;
+
+/**
+ * The app's tracking sentences (spec 008, T044), written after the backend statement of an app run with a plan. Meyar
+ * cannot hold the app's events back, so the sentence says the app sent them, to the account the build is set up for,
+ * with the backend's kind and level in spec 006's words. The two debug settings and a refused or failed log are said
+ * as fixed sentences, never with a value.
+ */
+export const APP_TRACKING_TEXT = {
+  /** The events were sent by the app, to the account the build is set up for; `backend` names its kind and level. */
+  sent: (
+    backend:
+      | { readonly kind: "test" }
+      | { readonly kind: "production"; readonly scope: ProductionScope },
+  ): Bilingual => {
+    const label =
+      backend.kind === "test"
+        ? { ar: "الخادم التجريبي", en: "test backend" }
+        : backend.scope === "read_only"
+          ? { ar: "إنتاج، للقراءة فقط", en: "production, read-only" }
+          : { ar: "إنتاج، كامل", en: "production, full" };
+    return {
+      en: `The app sent its tracking events itself, to the account this build is set up for (${label.en}).`,
+      ar: `أرسل التطبيق أحداث التتبع بنفسه، إلى الحساب الذي أُعدّ له هذا الإصدار (${label.ar}).`,
+    };
+  },
+  /** The iOS fallback: two debug settings were written to the app for the run and deleted after it (M4). */
+  fallback: {
+    en: "The app's debug log needed two debug settings, which Meyar wrote to the app for this run and deleted after it.",
+    ar: "احتاج سجلّ التتبع في التطبيق إلى إعدادين تصحيحيين، كتبهما Meyar في التطبيق لهذا التشغيل وحذفهما بعده.",
+  },
+  /** A switch-on that was refused, by its fixed code: the app's events were not read, and nothing was left set. */
+  refused: (code: AppLogRefusal): Bilingual => {
+    const reason = {
+      not_emulator: {
+        en: "this device is not an emulator",
+        ar: "الجهاز ليس محاكيًا",
+      },
+      property_unreadable: {
+        en: "a debug setting of the app could not be read",
+        ar: "تعذّرت قراءة إعداد تصحيح في التطبيق",
+      },
+      property_not_set: {
+        en: "a debug setting of the app could not be set",
+        ar: "تعذّر ضبط إعداد تصحيح في التطبيق",
+      },
+      unavailable: {
+        en: "the app's log could not be started on the Simulator",
+        ar: "تعذّر تشغيل سجلّ التطبيق على المحاكي",
+      },
+    }[code];
+    return {
+      en: `The app's debug log was not switched on, so the app's events were not read: ${reason.en}.`,
+      ar: `لم يُشغَّل سجلّ التتبع في التطبيق، فلم تُقرأ أحداثه: ${reason.ar}.`,
+    };
+  },
+  /** A debug setting that could not be put back: the device may still hold it. Names of settings only. */
+  restoreFailed: (names: readonly string[]): Bilingual => ({
+    en: `The app's debug settings could not be put back as they were: ${names.join(", ")}.`,
+    ar: `تعذّرت إعادة إعدادات التصحيح في التطبيق كما كانت: ${names.join("، ")}.`,
   }),
 } as const;
 

@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { AndroidSurface } from "../android/session.js";
+import { AndroidSurface } from "../android/session.js";
 import { type PersonaRecord, recordOf, type WebPersona } from "../browser/persona.js";
 import { ScreenshotSaver } from "../browser/screenshot.js";
 import type { BlockedNavigation } from "../browser/session.js";
@@ -14,6 +14,7 @@ import { appliesTo, inScope, normalizeProfile, type ProfileInput } from "../prof
 import { buildSignalsFile, type SignalsFile } from "../report/signals-file.js";
 import { createSiteScope, type SiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
+import { APP_LOG_PLATFORM } from "../signals/app-log.js";
 import { callObservations, SIGNALS_PAGE, signalObservations } from "../signals/calls.js";
 import { judgeTracking, type MeasuredElement } from "../signals/judge.js";
 import { reachability, type TrackingPlan } from "../signals/plan.js";
@@ -36,8 +37,12 @@ import { type Blocking, evaluateRule } from "./evaluate.js";
 import {
   DEFAULT_IOS_MAX_MINUTES,
   IOS_STEP_LIMIT_MS,
+  type IosDebugLogOptions,
+  type IosLogSession,
   type IosPreflight,
   type IosRunOptions,
+  IosSignals,
+  IosSurface,
   iosMapView,
   openIosSurface,
   preflightIos,
@@ -48,6 +53,8 @@ import { PathRecorder, pictureSize, writePath } from "./path.js";
 import { NO_BANNER_NOTE, runScenario } from "./runner.js";
 import { CONSENT_VERB, readOnlyRefusal, readOnlyViolations, type Scenario } from "./scenario.js";
 import {
+  type AppLogFacts,
+  type AppLogRefusal,
   type BlockedNavigationRecord,
   countResults,
   type EvidenceRecord,
@@ -262,8 +269,15 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
   const preflight =
     android && options.android !== undefined ? await preflightAndroid(options.android) : null;
   // The slots' schemes are checked inside the preflight, before the Simulator is touched.
+  // A run with a tracking plan launches the app with the debug arguments (spec 008, research 12).
   const iosPreflight: IosPreflight | null =
-    ios && options.ios !== undefined ? await preflightIos(options.ios) : null;
+    ios && options.ios !== undefined
+      ? await preflightIos(
+          options.tracking?.plan == null
+            ? options.ios
+            : { ...options.ios, debugLog: options.ios.debugLog ?? {} },
+        )
+      : null;
   const storeUrl = android
     ? new URL(`android-app://${options.android?.app ?? ""}`)
     : ios
@@ -275,16 +289,30 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
   const tracking = options.tracking;
   const plan = tracking?.plan ?? null;
   // The page's calls to the store and its console are recorded on the web (spec 008). One recorder for
-  // the run, one tap per scenario's session; each session's documents carry their own prefix.
+  // the run, one tap per scenario's session; each session's documents carry their own prefix. An app run
+  // records only with a plan: its app's debug log is read then, and nothing is switched on without one.
   const signalRecorder =
-    scope === null
+    scope === null && (!appRun || plan === null)
       ? null
       : new SignalRecorder({
           identifying: options.pack.tracking?.identifying ?? [],
           plannedParams: plannedParamsOf(plan),
           send: tracking?.send ?? false,
         });
+
   const runStartedAt = Date.now();
+  /** What an app run's surfaces need to read the app's debug log (spec 008, T044); null without a plan. */
+  const appLog: AppRunLog | null =
+    appRun && signalRecorder !== null
+      ? {
+          recorder: signalRecorder,
+          plannedParams: plannedParamsOf(plan),
+          identifying: options.pack.tracking?.identifying ?? [],
+          startMs: runStartedAt,
+          deadline,
+          debugLog: ios ? (options.ios?.debugLog ?? {}) : {},
+        }
+      : null;
   // Without the project folder no shape can be found, so no answer is checked (`shape_errors` is unreadable).
   const shapes =
     scope === null || options.projectDir === undefined
@@ -305,6 +333,8 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           documentPrefix: `s${++sessions}-`,
           shapes,
         });
+  /** An app run's debug log over the journeys so far: codes and names only (spec 008, T044). */
+  const appLogFacts: MutableAppLogFacts = { fallbackUsed: false, refused: null, restoreFailed: [] };
   const observations = new Map<string, Map<string, Observation>>();
   /** Each journey's own readings, for the expressions of the tracking plan. */
   const journeyObservations: {
@@ -359,9 +389,17 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
     // The iOS helper runs for the whole run: it starts once here and is stopped on every exit, a thrown error or the time
     // cap included. A run that stopped before the helper started has nothing to stop.
     const iosSim = iosPreflight === null ? null : iosPreflight.sim;
-    // An interrupt (Ctrl+C, a terminate signal) stops the helper too, so a killed run leaves nothing in the Simulator.
+    /** The log session of the journey now open on the Simulator, when the run has a plan. */
+    let openIosLog: IosLogSession | null = null;
+    // An interrupt (Ctrl+C, a terminate signal) stops the helper and the app's debug log too, so a killed run leaves
+    // nothing in the Simulator and the app's debug defaults, when written, are deleted.
     const releaseInterrupt =
-      iosSim === null ? () => undefined : stopOnInterrupt(() => iosSim.helperStop());
+      iosSim === null
+        ? () => undefined
+        : stopOnInterrupt(async () => {
+            await openIosLog?.stop();
+            await iosSim.helperStop();
+          });
     try {
       if (iosSim !== null) {
         await iosSim.helperStart();
@@ -383,8 +421,10 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           scope,
           storeUrl,
           signalsFor(),
+          appLog,
         );
         const { surface } = opened;
+        openIosLog = surface instanceof IosSurface ? (surface.logSession ?? null) : null;
         personaRecord ??= opened.persona;
         try {
           const outcome = await runScenario({
@@ -464,6 +504,8 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           }
         } finally {
           await opened.close();
+          // Read after the close: a restore that failed is known only then (spec 008, T044).
+          if (appLog !== null) noteAppLog(appLogFacts, surface);
         }
         if (timedOut) break;
       }
@@ -526,7 +568,16 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           signals: signalRecorder.stepSignals(step.scenario, step.index),
         }));
   const trackingBlock: ReportTracking | null =
-    signalRecorder === null ? null : trackingBlockOf(visits, tracking, plan, options, platform);
+    signalRecorder === null
+      ? null
+      : trackingBlockOf(
+          visits,
+          tracking,
+          plan,
+          options,
+          platform,
+          appLog === null ? null : appLogFacts,
+        );
 
   const report: RunReport = {
     reportVersion: REPORT_VERSION,
@@ -629,11 +680,13 @@ function trackingBlockOf(
   plan: TrackingPlan | null,
   options: RunChecksOptions,
   platform: Platform,
+  appLog: AppLogFacts | null,
 ): ReportTracking {
   const events = visits.flatMap((visit) => visit.tracking);
   return {
     plan: plan === null ? null : (tracking?.planFile ?? null),
-    delivery: tracking?.send === true ? "sent" : "blocked",
+    // An app's events are sent by the app itself: Meyar cannot hold them back, so `send` does not apply (spec 008).
+    delivery: platform === "web" ? (tracking?.send === true ? "sent" : "blocked") : "app_sent",
     recorded: events.length,
     blocked: events.filter((event) => !event.delivered).length,
     outOfReach:
@@ -642,7 +695,26 @@ function trackingBlockOf(
         : reachability(plan, options.pack, options.scenarios, platform).flatMap((item) =>
             item.state === "out_of_reach" ? [{ id: item.id, reason: item.reason }] : [],
           ),
+    ...(appLog === null ? {} : { appLog }),
   };
+}
+
+/** The facts of an app run's debug log, as they are gathered over the journeys. */
+interface MutableAppLogFacts {
+  fallbackUsed: boolean;
+  refused: AppLogRefusal | null;
+  restoreFailed: string[];
+}
+
+/** Adds one journey's debug-log facts to the run's: the first refusal, every failed restore, and any fallback. */
+function noteAppLog(facts: MutableAppLogFacts, surface: Surface): void {
+  if (surface instanceof AndroidSurface) {
+    facts.refused ??= surface.appLogRefusalCode;
+    facts.restoreFailed.push(...surface.appLogRestoreFailures);
+  } else if (surface instanceof IosSurface && surface.logSession !== undefined) {
+    facts.fallbackUsed ||= surface.logSession.fallbackUsed;
+    if (surface.logSession.state === "unavailable") facts.refused ??= "unavailable";
+  }
 }
 
 /**
@@ -691,6 +763,21 @@ async function recordScreen(
   recorder.screen(page, picture, size);
 }
 
+/**
+ * What an app run with a plan gives its surfaces to read the app's debug log (spec 008, T044): the run's recorder, the
+ * plan's names, the run's start and deadline, and the iOS debug-log seams.
+ */
+interface AppRunLog {
+  readonly recorder: SignalRecorder;
+  readonly plannedParams: (platform: string, name: string) => readonly string[];
+  readonly identifying: readonly string[];
+  /** The run's start, in epoch milliseconds: the clock of every visit and event. */
+  readonly startMs: number;
+  /** The run's deadline: a log session restores its properties no later than this. */
+  readonly deadline: number;
+  readonly debugLog: IosDebugLogOptions;
+}
+
 /** The surface for one journey: a browser session on the web, the emulator on Android, the Simulator on iOS. */
 async function openSurfaceFor(
   options: RunChecksOptions,
@@ -699,10 +786,21 @@ async function openSurfaceFor(
   scope: SiteScope | null,
   storeUrl: URL,
   signals: WebSignals | undefined,
+  appLog: AppRunLog | null,
 ): Promise<OpenedSurface> {
   if (preflight !== null) {
     const surface: AndroidSurface = await openAndroidSurface(preflight, {
       restartLink: options.android?.restartLink ?? null,
+      appLog:
+        appLog === null
+          ? null
+          : {
+              recorder: appLog.recorder,
+              plannedParams: appLog.plannedParams,
+              identifying: appLog.identifying,
+              startMs: appLog.startMs,
+              capMs: Math.max(1, appLog.deadline - Date.now()),
+            },
     });
     return {
       surface,
@@ -712,7 +810,18 @@ async function openSurfaceFor(
     };
   }
   if (iosPreflight !== null) {
-    const surface = await openIosSurface(iosPreflight);
+    const surface = await openIosSurface(
+      iosPreflight,
+      appLog === null
+        ? null
+        : {
+            ...appLog.debugLog,
+            signals: new IosSignals(appLog.recorder, appLog.startMs),
+            endpoint: APP_LOG_PLATFORM,
+            plannedParams: appLog.plannedParams,
+            identifying: appLog.identifying,
+          },
+    );
     return {
       surface,
       persona: null,

@@ -461,6 +461,7 @@ function trackingForRun(
   map: MeyarMap,
   scenarios: readonly Scenario[],
   io: Io,
+  platform: "web" | "android" | "ios",
 ): RunTracking {
   if (settings.plan === null) {
     return { plan: null, planFile: null, send: settings.send, waitSeconds: settings.waitSeconds };
@@ -471,7 +472,9 @@ function trackingForRun(
     throw new FileError({ file: settings.plan, line: problem.line, message: problem.message });
   }
   const reasons = new Map<string, number>();
-  for (const item of reachability(plan, pack, scenarios, "web")) {
+  // What the run's surface cannot reach is listed before any page opens (contracts/cli.md): a web run for the web's
+  // events, an app run for the app's (a Firebase event of an app is reached, any other platform's is not).
+  for (const item of reachability(plan, pack, scenarios, platform)) {
     if (item.state === "out_of_reach")
       reasons.set(item.reason, (reasons.get(item.reason) ?? 0) + 1);
   }
@@ -527,19 +530,21 @@ function webPersonaOf(id: string, forIos = false): WebPersona {
 async function runAndroid(args: RunArgs, io: Io, deps: MainDeps): Promise<number> {
   // An unapproved or changed persona stops the run here, before the emulator is touched.
   const persona = args.persona === null ? null : webPersonaOf(args.persona);
-  const { pack, profile, config, map, android } = resolveAndroidRun(args, process.cwd(), {
+  const { pack, profile, config, map, android, tracking } = resolveAndroidRun(args, process.cwd(), {
     forRun: true,
   });
   const scenarios = fillAndroidSlots(
     loadApprovedScenarios(path.resolve(args.scenarios), "android"),
     map,
   );
+  const runTracking = trackingForRun(tracking, pack, map, scenarios, io, "android");
   const reportDir = reportDirOf(args);
   const previous = previousOf(args, reportDir);
   const report = await runChecks({
     platform: "android",
     storeUrl: "",
     android: { ...android, connect: deps.connect },
+    tracking: runTracking,
     evidenceDir: reportDir ?? undefined,
     pack,
     map,
@@ -559,13 +564,17 @@ async function runIos(args: RunArgs, io: Io, deps: MainDeps): Promise<number> {
   if ((deps.platform ?? process.platform) !== "darwin") throw notMacosError();
   // An unapproved or changed persona stops the run here, before the Simulator is touched.
   const persona = args.persona === null ? null : webPersonaOf(args.persona, true);
-  const { pack, profile, config, map, ios } = resolveIosRun(args, process.cwd(), { forRun: true });
+  const { pack, profile, config, map, ios, tracking } = resolveIosRun(args, process.cwd(), {
+    forRun: true,
+  });
   const scenarios = fillIosSlots(loadApprovedScenarios(path.resolve(args.scenarios), "ios"), map);
+  const runTracking = trackingForRun(tracking, pack, map, scenarios, io, "ios");
   const reportDir = reportDirOf(args);
   const previous = previousOf(args, reportDir);
   const report = await runChecks({
     platform: "ios",
     storeUrl: "",
+    tracking: runTracking,
     ios: {
       ...ios,
       ...(deps.iosConnect === undefined ? {} : { connect: deps.iosConnect }),
@@ -666,7 +675,7 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
     const { url, pack, profile, config, tracking } = resolveRun(args);
     const map = loadMap(path.resolve(args.map));
     const scenarios = loadApprovedScenarios(path.resolve(args.scenarios));
-    const runTracking = trackingForRun(tracking, pack, map, scenarios, io);
+    const runTracking = trackingForRun(tracking, pack, map, scenarios, io, "web");
     const reportDir = reportDirOf(args);
     // The earlier report is read before this run replaces anything in the folder.
     const previous = previousOf(args, reportDir);
