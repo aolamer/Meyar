@@ -3,6 +3,7 @@ import { debugLog } from "../debug.js";
 import { type SignalSource, stopOnInterrupt } from "../interrupt.js";
 import type { OutlineItem } from "../map/inspect.js";
 import type { AndroidFind } from "../map/schema.js";
+import type { AppLogRefusal } from "../run/types.js";
 import type { ElementFacts } from "../safety/gate.js";
 import type { DetectionResult } from "../safety/payment-detect.js";
 import { isAtLeast, PhaseController } from "../safety/phases.js";
@@ -163,6 +164,7 @@ export class AppLogSession {
   #timer: ReturnType<typeof setTimeout> | null = null;
   #detach: (() => void) | null = null;
   #refusal: string | null = null;
+  #refusalCode: AppLogRefusal | null = null;
   #restoreFailures: AppLogProperty[] = [];
 
   constructor(setup: AppLogSetup) {
@@ -180,6 +182,11 @@ export class AppLogSession {
     return this.#refusal;
   }
 
+  /** The fixed code of the refusal (the report states the code, never the message), or null when none. */
+  get refusalCode(): AppLogRefusal | null {
+    return this.#refusalCode;
+  }
+
   /** The properties whose previous value could not be put back. Empty when every restore worked. */
   get restoreFailures(): readonly AppLogProperty[] {
     return this.#restoreFailures;
@@ -190,20 +197,32 @@ export class AppLogSession {
    * is set on a refusal. The properties are restored by `stop()`, which the interrupt and the time cap also reach.
    */
   async start(): Promise<AppLogStart> {
-    if (this.#phase !== "off") return this.#refuse("the log session has already started");
+    // A journey's surface begins twice (the run opens it, then the journey begins it): the second begin is the first.
+    if (this.#phase === "on" || this.#phase === "starting") return { ok: true };
+    if (this.#phase !== "off") {
+      return this.#refuse("the log session has already started", "unavailable");
+    }
     const { device, serial, app } = this.#setup;
     if (serial === undefined || !EMULATOR_SERIAL.test(serial)) {
-      return this.#refuse("the app debug log is read only on an emulator; this device is not one");
+      return this.#refuse(
+        "the app debug log is read only on an emulator; this device is not one",
+        "not_emulator",
+      );
     }
     const previous: Partial<Record<AppLogProperty, string>> = {};
     for (const name of APP_LOG_PROPERTIES) {
       const value = await device.readProperty(name).catch(() => null);
-      if (value === null) return this.#refuse(`the previous value of ${name} could not be read`);
+      if (value === null) {
+        return this.#refuse(
+          `the previous value of ${name} could not be read`,
+          "property_unreadable",
+        );
+      }
       previous[name] = value;
     }
     // A stop that came while the reads were running ends the start: nothing has been set yet.
     if (this.#stopping !== null)
-      return this.#refuse("the log session was stopped before it started");
+      return this.#refuse("the log session was stopped before it started", "unavailable");
 
     this.#previous = previous as Readonly<Record<AppLogProperty, string>>;
     this.#phase = "starting";
@@ -224,10 +243,11 @@ export class AppLogSession {
       await this.stop();
       return this.#refuse(
         "the debug properties could not be set; the previous values were put back",
+        "property_not_set",
       );
     }
     if (this.#phase !== "starting") {
-      return this.#refuse("the log session was stopped while it started");
+      return this.#refuse("the log session was stopped while it started", "unavailable");
     }
     this.#phase = "on";
     return { ok: true };
@@ -301,8 +321,9 @@ export class AppLogSession {
     }
   }
 
-  #refuse(reason: string): AppLogStart {
+  #refuse(reason: string, code: AppLogRefusal): AppLogStart {
     this.#refusal = reason;
+    this.#refusalCode = code;
     return { ok: false, reason };
   }
 }
@@ -469,6 +490,11 @@ export class AndroidSurface implements Surface {
   /** Why the app's debug log did not switch on, or null when it did or no plan asked for it. */
   get appLogRefusal(): string | null {
     return this.#appLog?.refusal ?? null;
+  }
+
+  /** The fixed code of that refusal, for the report; null when the log switched on or no plan asked for it. */
+  get appLogRefusalCode(): AppLogRefusal | null {
+    return this.#appLog?.refusalCode ?? null;
   }
 
   /** The properties the log session could not put back, if any. Empty when every restore worked. */

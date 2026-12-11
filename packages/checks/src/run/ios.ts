@@ -11,19 +11,27 @@ import {
 } from "../ios/device.js";
 import { verifyIosPersonaWith } from "../ios/persona.js";
 import { validateLink } from "../ios/scheme.js";
-import { IosSurface } from "../ios/session.js";
-import { createSim } from "../ios/sim.js";
+import { IosLogSession, type IosSignals, IosSurface } from "../ios/session.js";
+import {
+  createDebugLogSink,
+  createSim,
+  DEBUG_LAUNCH_ARGUMENTS,
+  type LogStarter,
+  type Runner,
+} from "../ios/sim.js";
 import { notMacosError, type Sim, type SimDevice } from "../ios/types.js";
 import type { MapElement, MeyarMap } from "../map/schema.js";
 import { RunError } from "../scan/errors.js";
 import type { IosApp, IosBackend, IosEnvironmentReport } from "./types.js";
 import { appBackendRecord } from "./types.js";
 
-/** The default time cap of an iOS run: a Simulator's answer takes seconds, as an Android dump does (`spike.md`). */
 /** Stops the helper when the run is interrupted; `run.ts` reaches it here, as it reaches the rest of `src/ios/`. */
 export { stopOnInterrupt } from "../ios/interrupt.js";
 /** The deep-link check `--open` uses; the explorer (`explore/app.ts`) reaches it here, as it reaches the rest of `src/ios/`. */
 export { validateLink } from "../ios/scheme.js";
+/** The default time cap of an iOS run: a Simulator's answer takes seconds, as an Android dump does (`spike.md`). */
+/** The iOS session types `run.ts` reads (the log session and the signals); `run.ts` reaches them only through here. */
+export { IosLogSession, IosSignals, IosSurface } from "../ios/session.js";
 
 export const DEFAULT_IOS_MAX_MINUTES = 15;
 
@@ -57,6 +65,29 @@ export interface IosRunOptions {
   /** The `.xcodeproj` of the helper and the helper's version. */
   readonly helperProject?: string;
   readonly helperVersion?: string;
+  /**
+   * Present on a run with a tracking plan (spec 008): the launch carries the debug arguments and the app's log is read.
+   * `run` and `startLog` are the seams of the debug-log sink; the real programs when absent.
+   */
+  readonly debugLog?: IosDebugLogOptions;
+}
+
+/** The seams of a run's debug log: the programs the sink starts (tests pass stand-ins). */
+export interface IosDebugLogOptions {
+  readonly run?: Runner;
+  readonly startLog?: LogStarter;
+  /** How long the first analytics record is waited for before the fallback; the session's default when absent. */
+  readonly firstRecordWaitMs?: number;
+}
+
+/** What an iOS run's log session is built from, beyond the Simulator: the run's signals and the plan's names. */
+export interface IosAppLogSetup extends IosDebugLogOptions {
+  readonly signals: IosSignals;
+  /** The endpoint the app's events are reported under. */
+  readonly endpoint: string;
+  readonly plannedParams: (platform: string, name: string) => readonly string[];
+  /** The pack's identifying names; the built-in ones are always added (identifying.ts). */
+  readonly identifying: readonly string[];
 }
 
 /** What the preflight found: the run's sink, the Simulator and what the report states about them. */
@@ -135,6 +166,8 @@ function defaultConnect(options: IosRunOptions): IosSimFactory {
       urlSchemes: options.urlSchemes,
       helperProject: location.helperProject,
       helperVersion: location.helperVersion,
+      // A run with a plan launches the app with the debug arguments (research 12); any other run passes none.
+      ...(options.debugLog === undefined ? {} : { debugArguments: DEBUG_LAUNCH_ARGUMENTS }),
     });
   };
 }
@@ -238,10 +271,39 @@ export function iosLookSurface(preflightResult: IosPreflight): IosSurface {
   return new IosSurface({ sim: preflightResult.sim, app: preflightResult.app.id, scrollLimit: 0 });
 }
 
-/** A surface for one journey: the app is stopped first, so the journey starts from a cold app; the helper is already up. */
-export async function openIosSurface(preflightResult: IosPreflight): Promise<IosSurface> {
+/**
+ * A surface for one journey: the app is stopped first, so the journey starts from a cold app; the helper is already up.
+ * With `appLog` (a run with a plan) the surface gets its own log session over the run's signals; `begin` starts it.
+ */
+export async function openIosSurface(
+  preflightResult: IosPreflight,
+  appLog?: IosAppLogSetup | null,
+): Promise<IosSurface> {
   await preflightResult.sim.stopApp();
-  const surface = new IosSurface({ sim: preflightResult.sim, app: preflightResult.app.id });
+  const logSession =
+    appLog === undefined || appLog === null
+      ? undefined
+      : new IosLogSession({
+          sink: createDebugLogSink({
+            udid: preflightResult.device.udid,
+            app: preflightResult.app.id,
+            ...(appLog.run === undefined ? {} : { run: appLog.run }),
+            ...(appLog.startLog === undefined ? {} : { startLog: appLog.startLog }),
+          }),
+          sim: preflightResult.sim,
+          signals: appLog.signals,
+          endpoint: appLog.endpoint,
+          plannedParams: appLog.plannedParams,
+          identifying: appLog.identifying,
+          ...(appLog.firstRecordWaitMs === undefined
+            ? {}
+            : { firstRecordWaitMs: appLog.firstRecordWaitMs }),
+        });
+  const surface = new IosSurface({
+    sim: preflightResult.sim,
+    app: preflightResult.app.id,
+    ...(logSession === undefined ? {} : { logSession }),
+  });
   await surface.begin();
   return surface;
 }

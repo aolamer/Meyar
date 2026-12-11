@@ -176,6 +176,8 @@ export interface IosLogSessionOptions {
   readonly identifying: readonly string[];
   /** Waits; the tests pass a stand-in that moves the stream on. */
   readonly sleep?: (ms: number) => Promise<void>;
+  /** How long the first analytics record is waited for before the fallback; FIRST_RECORD_WAIT_MS when absent. */
+  readonly firstRecordWaitMs?: number;
 }
 
 /**
@@ -193,6 +195,7 @@ export class IosLogSession {
   #fallback = false;
   #state: "not_started" | "started" | "unavailable" = "not_started";
   #stopped = false;
+  #started: Promise<"started" | "unavailable"> | null = null;
 
   constructor(options: IosLogSessionOptions) {
     this.#options = options;
@@ -213,8 +216,15 @@ export class IosLogSession {
     return this.#state;
   }
 
-  async start(): Promise<"started" | "unavailable"> {
+  /** Starts once: a journey's surface begins twice (the run opens it, then the journey begins it), and the second is the first. */
+  start(): Promise<"started" | "unavailable"> {
+    this.#started ??= this.#start();
+    return this.#started;
+  }
+
+  async #start(): Promise<"started" | "unavailable"> {
     const { sink, sim, endpoint, plannedParams, identifying, signals, sleep } = this.#options;
+    const waitMs = this.#options.firstRecordWaitMs ?? FIRST_RECORD_WAIT_MS;
     try {
       const executable = await sink.executableName();
       if (executable === null) return await this.#settle("unavailable");
@@ -226,7 +236,8 @@ export class IosLogSession {
       });
       this.#stream = sink.startLogStream(executable, (line) => this.#feed(line));
       if ((await sim.launchApp()) === "failed") return await this.#settle("unavailable");
-      if (await this.#sawRecord(sleep ?? defaultSleep)) return await this.#settle("started");
+      if (await this.#sawRecord(sleep ?? defaultSleep, waitMs))
+        return await this.#settle("started");
       // The arguments gave no record in time: the debug defaults are written, the app is stopped and started again.
       debugLog("the debug arguments gave no analytics record; the debug defaults are written");
       this.#fallback = true;
@@ -269,10 +280,10 @@ export class IosLogSession {
   }
 
   /** True when an analytics record arrives within the first-record wait. */
-  async #sawRecord(sleep: (ms: number) => Promise<void>): Promise<boolean> {
+  async #sawRecord(sleep: (ms: number) => Promise<void>, waitMs: number): Promise<boolean> {
     for (let waited = 0; ; waited += FIRST_RECORD_POLL_MS) {
       if (this.#records > 0) return true;
-      if (waited >= FIRST_RECORD_WAIT_MS) return false;
+      if (waited >= waitMs) return false;
       await sleep(FIRST_RECORD_POLL_MS);
     }
   }
