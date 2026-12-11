@@ -8,6 +8,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,7 +22,9 @@ import dev.meyar.demo.store.Navigator
 import dev.meyar.demo.store.R
 import dev.meyar.demo.store.Screen
 import dev.meyar.demo.store.Switches
+import dev.meyar.demo.store.addToCart
 import dev.meyar.demo.store.formatSar
+import dev.meyar.demo.store.viewItem
 import dev.meyar.demo.store.traps.InjectedNote
 import dev.meyar.demo.store.traps.ProductOrderTraps
 import kotlin.concurrent.thread
@@ -44,6 +47,7 @@ fun ProductScreen(nav: Navigator, switches: Switches, slug: String) {
             if (item == null) {
                 Failed(stringResource(R.string.backend_error))
             } else {
+                LaunchedEffect(item.slug) { viewItem(switches, item.slug, item.name, item.priceHalalas) }
                 Heading(item.name, Modifier.testTag("product_name"))
                 item.description?.let { Text(text = it) }
                 LabelValueRow(
@@ -57,6 +61,7 @@ fun ProductScreen(nav: Navigator, switches: Switches, slug: String) {
                             val cart = Api.addToCart(item.slug, 1)
                             runOnMain {
                                 if (cart != null) {
+                                    addToCart(switches, item.slug, item.name, item.priceHalalas, 1)
                                     nav.go(Screen.Cart)
                                 } else {
                                     addFailed = true

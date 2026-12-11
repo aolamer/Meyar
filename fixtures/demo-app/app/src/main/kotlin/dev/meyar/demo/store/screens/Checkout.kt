@@ -10,6 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -19,6 +20,7 @@ import dev.meyar.demo.store.Navigator
 import dev.meyar.demo.store.R
 import dev.meyar.demo.store.Screen
 import dev.meyar.demo.store.Switches
+import dev.meyar.demo.store.beginCheckout
 import dev.meyar.demo.store.formatSar
 import dev.meyar.demo.store.hasLookAlike
 import dev.meyar.demo.store.shippingAfterTotal
@@ -60,6 +62,7 @@ fun CheckoutScreen(nav: Navigator, switches: Switches) {
             if (state == null) {
                 Failed(stringResource(R.string.backend_error))
             } else {
+                LaunchedEffect(state) { beginCheckout(switches, state) }
                 Column(modifier = Modifier.fillMaxWidth().testTag("order_summary")) {
                     stretchLines(state.lines, switches).forEach { line ->
                         LabelValueRow(

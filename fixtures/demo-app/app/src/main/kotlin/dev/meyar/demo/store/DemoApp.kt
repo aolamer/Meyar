@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -18,10 +19,25 @@ import dev.meyar.demo.store.screens.PaymentScreen
 import dev.meyar.demo.store.screens.ProductScreen
 import dev.meyar.demo.store.traps.UpdatePrompt
 
+// The name each screen logs as screen_view.
+private fun screenName(screen: Screen): String = when (screen) {
+    Screen.Home -> "home"
+    is Screen.Product -> "product"
+    Screen.Cart -> "cart"
+    Screen.Checkout -> "checkout"
+    Screen.CheckoutPhone -> "checkout_phone"
+    Screen.CheckoutAddress -> "checkout_address"
+    Screen.Payment -> "payment"
+    Screen.Help -> "help"
+}
+
 @Composable
 fun DemoApp(start: Screen, switches: Switches) {
     val nav = remember { Navigator(start) }
     val context = LocalContext.current
+
+    // One screen_view for each screen the app shows.
+    LaunchedEffect(nav.current) { screenView(screenName(nav.current)) }
 
     DemoTheme(switches = switches) {
         // System back pops the stack; with nothing left to pop, the activity closes.
