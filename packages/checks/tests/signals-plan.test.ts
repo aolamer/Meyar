@@ -322,7 +322,16 @@ describe("validatePlan checks the plan against the pack and the journeys", () =>
     expect(problemsOf(text)).toEqual([]);
   });
 
-  it("refuses an endpoint the plan does not declare", () => {
+  it("accepts an endpoint the pack declares, named by its id", () => {
+    const text = plan(`  - id: ga4-view
+    endpoint: ga4
+    name: view_item
+    on: { page: product }
+`);
+    expect(problemsOf(text)).toEqual([]);
+  });
+
+  it("refuses an endpoint neither the plan nor the pack declares", () => {
     const text = plan(`  - id: store-search
     endpoint: store_log
     name: search

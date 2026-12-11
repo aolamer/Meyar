@@ -23,7 +23,6 @@ events:
     name: add_to_cart
     on: { step: add_to_cart }
     times: once
-    consent: after
     severity: blocker
     params:
       currency: SAR

@@ -372,8 +372,13 @@ export function validatePlan(
     const fail = (line: number, message: string): void => {
       problems.push({ line, eventId: event.id, message });
     };
-    if (event.endpoint !== null && !planEndpointIds.has(event.endpoint)) {
-      fail(event.line, `endpoint ${event.endpoint} is not an endpoint of this plan`);
+    // An event may name an endpoint the plan declares or one the pack (with the project's rules) already has.
+    if (
+      event.endpoint !== null &&
+      !planEndpointIds.has(event.endpoint) &&
+      !packEndpointIds.has(event.endpoint)
+    ) {
+      fail(event.line, `endpoint ${event.endpoint} is not an endpoint of this plan or the pack`);
     }
     if (event.platform !== null && !knownPlatforms.has(event.platform)) {
       fail(
