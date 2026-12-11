@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.2.0 (prepared, not published)
+
+This is the first version to be published on npm: 0.1.0 was only the number in the repository while it was built.
+
+This version adds the store explorer (`meyar explore`), the store's own calls and the tracking plan on the web and on apps,
+an optional layer in which a model you choose reads the pictures of a run, and a dashboard that shows your reports. The
+five results of a run are still decided by code and `meyar run` never reaches a model. Spec 008 adds two rules to the
+`sa-commerce` pack (`signals.failed-calls`, `signals.console-errors`) and a result for each planned tracking event
+(`tracking.<id>`); every other rule and measurement is as before.
+
 ### Added
 
 - **Tracking and the store's own calls, on the web** (spec 008). A run records each call a page makes to the store's own
@@ -48,28 +60,6 @@
 - **A release workflow** (`.github/workflows/release.yml`) publishes the package to npm from a `v<version>` tag, with
   npm's trusted publishing and a provenance statement, after the owner approves the run. It checks the version, main,
   the full iOS proof and the Linux and Windows verification first. See CONTRIBUTING.md, Publishing to npm.
-
-### Changed
-
-- **`--from` is refused on commands that never read it.** It was silently ignored. Now the command says
-  `--from goes with scenarios approve and map accept.`
-- **`meyar inspect`'s outline names a search input `searchbox`**, a range `slider` and an image input `button`, as the
-  element facts do. A role find copied from the outline now resolves.
-- **The outline names a field by its accessible name** (aria-labelledby, aria-label, its label, then its title), and by
-  its placeholder only when it has none. A role find written from the outline matched no element when a labelled field
-  also had a placeholder (walk W1). A form field is never proposed as a text element.
-- **The explorer opens a page once.** A start address that redirects to a page a link also names (`/` to `/ar`) opened
-  that page twice and spent two pages of the budget (walk W1).
-
-## 0.2.0 (prepared, not published)
-
-This is the first version to be published on npm: 0.1.0 was only the number in the repository while it was built.
-
-This version adds an optional layer in which a model you choose reads the pictures of a run, and a dashboard that shows
-your reports. Every result of a run is still decided by code: nothing below changes a rule, a measurement or one of the
-five results, and `meyar run` never reaches a model.
-
-### Added
 
 - **Production runs of a mobile app, permitted by the developer.** An Android or iOS run may target a production
   backend where the project's setup permits it: an `apps.production` block (`none`, `read_only` or `full`), written
@@ -122,6 +112,20 @@ five results, and `meyar run` never reaches a model.
 
 ### Changed
 
+- **`--from` is refused on commands that never read it.** It was silently ignored. Now the command says
+  `--from goes with scenarios approve and map accept.`
+- **`meyar inspect`'s outline names a search input `searchbox`**, a range `slider` and an image input `button`, as the
+  element facts do. A role find copied from the outline now resolves.
+- **The outline names a field by its accessible name** (aria-labelledby, aria-label, its label, then its title), and by
+  its placeholder only when it has none. A role find written from the outline matched no element when a labelled field
+  also had a placeholder (walk W1). A form field is never proposed as a text element.
+- **The explorer opens a page once.** A start address that redirects to a page a link also names (`/` to `/ar`) opened
+  that page twice and spent two pages of the budget (walk W1).
+- **`meyar run` writes its report to `meyar-report/` when `--report-dir` is not given**, and `--no-report` writes none. It
+  was written only with `--report-dir`. The folder holds text and photos taken from your store (`signals.json`,
+  `report.html`): keep it out of version control. `--report-dir` and `--no-report` together are refused (exit 2).
+- **The `sa-commerce` consent words** list "السماح للكل" as well as "السماح بالكل": the safety gate refused matgrk's allow-all
+  button because only the second spelling was listed (walk W1).
 - The constitution is at 6.0.0. Principle II now allows pictures to go to a model you name, and says which key the layer
   sends: your own, only to the host you named. Version 4.0.0 introduced the layer; 4.0.1 amended the wording about keys;
   5.0.0 counts that amendment as weakening Principle II (a MAJOR change under Governance). The wording is the same in all
@@ -178,7 +182,8 @@ five results, and `meyar run` never reaches a model.
   The step limit of an Android run is 60 s, not 30 s: on a slow emulator one dump takes about 5 s, a screen with a moving
   part needs four, and a step that opens a link ran out of 30 s although nothing was stuck (iOS had made the same change).
 - The tool version is 0.2.0 in `packages/checks`, the Claude Desktop extension, the plugin and the skills that quote it.
-  The rule pack `sa-commerce` is still 0.1.0: no rule changed.
+  The rule pack `sa-commerce` is 0.2.0: it adds `explore.yaml`, the element `consent.accept` and the two signal rules; no
+  rule that was there before changed.
 
 ### Not built
 
@@ -187,5 +192,7 @@ five results, and `meyar run` never reaches a model.
 
 ### Before you publish
 
-`meyar@0.2.0` is not on npm. The steps are in `docs/pivot/ledger.md`: publish the package, run `npm run mcpb` and attach
-`meyar.mcpb` to a release. This file and the version numbers are prepared; nothing has been published or tagged.
+`meyar@0.2.0` is not on npm. The steps are in CONTRIBUTING.md, "Releasing": the tag `ios-full-<n>` on the release commit
+and a green leg A, then the tag `v0.2.0`, then the owner's approval of the `npm` environment in the release run
+(`.github/workflows/release.yml`). `npm run mcpb` builds `meyar.mcpb` to attach to the release. This file and the version
+numbers are prepared; nothing has been published.
