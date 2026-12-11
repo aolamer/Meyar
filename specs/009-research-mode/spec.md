@@ -252,7 +252,7 @@ and check that the visit stops or skips as described, and that the report names 
 ### Measurable Outcomes
 
 - **SC-001**: A user can go from naming a public site to reading its journey map in under 5 minutes on the default budget,
-  on a site of about 30 pages.
+  on a site of at least 25 pages.
 - **SC-002**: Across the whole test suite, a research visit presses, types, submits, selects or creates nothing: zero such
   actions are recorded in every visit, on every fixture.
 - **SC-003**: 100% of non-public addresses in the refusal cases (loopback, private ranges, link-local, an internal name,

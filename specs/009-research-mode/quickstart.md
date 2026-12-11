@@ -1,0 +1,85 @@
+# Quickstart: validating research mode
+
+Runnable scenarios that prove the feature end to end. They use the demo store served as another party's public site, and
+fixtures; none touches a real site (FR-024). Contracts: `contracts/cli.md`, `contracts/report.md`,
+`contracts/agent-surfaces.md`. Decisions: `research.md`.
+
+## Prerequisites
+
+- Node 22.12 or later and `npm install` at the repository root; `npx playwright install chromium` once.
+- The test harness serves the demo store under a fixture host name (for example `shop.example.test`) that a test-only policy maps
+  to `127.0.0.1`. The real policy refuses loopback, and scenario 2 proves it. Run the whole set with
+  `npx vitest run tests/research*.test.ts tests/e2e/research*.test.ts` from `packages/checks`.
+
+## 1. A journey map of a public site (US1, SC-001, SC-005, SC-009)
+
+1. Confirm the fixture host (a test writes a confirmation under a temporary user config dir).
+2. Run `meyar research https://shop.example.test` (the 2-second pause is set to zero only through the test seam, as the explorer's
+   is; there is no option for it).
+3. Expect: exit `0`; a folder with `research.json` and `research.html`; pages with kinds; `reach` with steps for home, category,
+   product and search; `cart` and `checkout` as `not reached by following links` (the demo's cart is reached by a button);
+   the label in both languages; no key named `pass`, `fail`, `score`, `grade`, `rank` or `results`.
+
+## 2. Addresses that are not public are refused before any request (FR-004, SC-003)
+
+For each of: `http://127.0.0.1`, `http://localhost:3000`, `http://10.0.0.5`, `http://192.168.1.10`, `http://[::1]`,
+`http://169.254.169.254`, `http://intranet.local`, `http://user:pass@shop.example.test`, `ftp://shop.example.test`, a name whose
+DNS answer is private, and a public page that redirects to `http://127.0.0.1`: expect exit `2`, the reason code, and zero
+requests recorded by the fixture server.
+
+## 3. Nothing is pressed or sent (FR-005, SC-002)
+
+A fake surface records every call; the visit's calls are a subset of {open, read, outline, photograph}. The fixture server logs
+every request: no `POST`, `PUT`, `PATCH` or `DELETE` arrives, the add-to-cart button's request never arrives, and a cookie
+banner is still on the page and reported as seen. The report's `refused_requests.not_get` counts the page script's `POST` the
+fixture makes on load.
+
+## 4. Walls and robots (FR-006, FR-007, SC-004, SC-006)
+
+Fixtures: a login page, a one-time-code page, a bot-wall page (a challenge title), a `robots.txt` that closes `/private/`, a
+`robots.txt` that answers `500`, and a `robots.txt` that closes `/`. Expect: the wall pages recorded and not passed; no request
+to `/private/`; with the `500`, no link followed and `robots_unreadable`; with `Disallow: /`, `nothing_opened` and exit `2`.
+
+## 5. Other hosts and domains (FR-009, SC-010)
+
+The fixture links to `blog.shop.example.test` (same registered domain), to `other.example.test` (another domain) and to
+`a.platform.example.test` and `b.platform.example.test` (a shared platform domain in the fixture's suffix list). Expect:
+the blog host opened after its own robots and public-address checks and listed under `hosts`; the other domain not opened;
+the two platform sites not crossed.
+
+## 6. The confirmation (FR-002, FR-003, SC-008, SC-012)
+
+- No record: `meyar research <address>` outside a terminal exits `2` with `meyar research confirm <address>`.
+- `confirm` outside a terminal exits `2` and writes nothing.
+- With a record: change the date, the host or one byte of the HMAC, delete the key, or set the date 31 days back: each is refused.
+- `meyar_research` through the MCP handlers without a record is refused with the command; the tool schema has no `confirm`.
+- A project file or a `meyar.config.yaml` that claims a confirmation is ignored.
+
+## 7. Pictures (FR-022, SC-011)
+
+Run without `--keep-pictures`: after the visit `evidence/` holds no picture and `research.json` has `pictures: "deleted"`.
+Kill the visit mid-way with the interrupt: no picture remains. Run with `--keep-pictures`: every page has its picture and the
+folder has a `.gitignore` above it containing `*`.
+
+## 8. Stories (US2, FR-016 to FR-019, SC-007)
+
+With the AI layer off: `--stories` exits `0` with the message to name a model, sends nothing, and the report is complete. With a
+stand-in model (`tests/support/fake-model.ts`): only pictures are sent (the stand-in records its calls), the stories are in
+`research-stories.json` labelled as an opinion, every other field of `research.json` is unchanged when the stories file is
+deleted, and a hostile stand-in that returns an instruction changes nothing and reaches no command. With `interface: agent`:
+nothing is sent and the worklist lists only the pictures.
+
+## 9. The visit stays bounded (FR-008, SC-001)
+
+On a fixture of 100 pages, the default visit stops at 25 pages or 6 minutes and says which; `--max-pages 61` and
+`--max-minutes 16` are refused; the pause between loads is at least the configured one.
+
+## 10. Windows and Linux (constitution, technology constraints)
+
+The CI legs for Linux and Windows run scenarios 1 to 9 with the same results; the user config directory is a temporary one in
+each. The prompt scenario uses a pseudo-terminal where the platform has one and the injected prompt seam elsewhere.
+
+## Not part of this quickstart
+
+A visit to a real site. The first one is an owner walk after the feature lands, on a site the owner chooses, with the report
+kept out of the repository.
