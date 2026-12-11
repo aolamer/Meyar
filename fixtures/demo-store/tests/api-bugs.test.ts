@@ -151,6 +151,68 @@ describe("API bug broken-sort", () => {
   });
 });
 
+describe("the delivery estimate call of the product page (spec 008)", () => {
+  const ESTIMATE = "/api/delivery-estimate?product=dates-sukkari";
+
+  it("answers the days and the city with no bug on", async () => {
+    const clean = await store({});
+    try {
+      const response = await fetch(`${clean.address}${ESTIMATE}`);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ days: 3, city: "الرياض" });
+    } finally {
+      await clean.close();
+    }
+  });
+
+  it("answers 500 under call-500", async () => {
+    const bugged = await store({ bugs: ["call-500"] });
+    try {
+      const response = await fetch(`${bugged.address}${ESTIMATE}`);
+      expect(response.status).toBe(500);
+      expect(await response.json()).toEqual({ error: "server_error" });
+    } finally {
+      await bugged.close();
+    }
+  });
+
+  it("answers 200 without days under call-bad-shape, and the city it always gives", async () => {
+    const bugged = await store({ bugs: ["call-bad-shape"] });
+    try {
+      const response = await fetch(`${bugged.address}${ESTIMATE}`);
+      expect(response.status).toBe(200);
+      const answer = (await response.json()) as Record<string, unknown>;
+      expect(answer).not.toHaveProperty("days");
+      expect(answer.city).toBe("الرياض");
+    } finally {
+      await bugged.close();
+    }
+  });
+
+  it("has the page script that asks for the estimate, with no console error on the clean page", async () => {
+    const clean = await store({});
+    try {
+      const html = await (await fetch(`${clean.address}/product/dates-sukkari`)).text();
+      expect(html).toContain("/api/delivery-estimate?product=");
+      expect(html).toContain('id="delivery-estimate"');
+      expect(html).not.toContain("console.error");
+    } finally {
+      await clean.close();
+    }
+  });
+
+  it("writes one console error from the page under console-error", async () => {
+    const bugged = await store({ bugs: ["console-error"] });
+    try {
+      const html = await (await fetch(`${bugged.address}/product/dates-sukkari`)).text();
+      expect(html.match(/console\.error\(/gu)?.length).toBe(1);
+      expect(html).toContain("/api/delivery-estimate?product=");
+    } finally {
+      await bugged.close();
+    }
+  });
+});
+
 async function store(options: DemoStoreOptions): Promise<RunningDemoStore> {
   return startDemoStore(options);
 }

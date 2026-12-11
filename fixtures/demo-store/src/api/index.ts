@@ -1,6 +1,7 @@
 import { deleteCart, getCart, postCart } from "./cart.js";
 import { getCheckout } from "./checkout.js";
 import { type ApiContext, ApiError, sendJson } from "./common.js";
+import { getDeliveryEstimate } from "./delivery-estimate.js";
 import { getStats, postOrders, postPayment } from "./orders.js";
 import { getProduct, getProducts } from "./products.js";
 import { getSwitches } from "./switches.js";
@@ -16,6 +17,7 @@ const ROUTES = new Map<string, Methods>([
   ["/api/products", { GET: getProducts }],
   ["/api/cart", { GET: getCart, POST: postCart, DELETE: deleteCart }],
   ["/api/checkout", { GET: getCheckout }],
+  ["/api/delivery-estimate", { GET: getDeliveryEstimate }],
   ["/api/validate/mobile", { POST: postValidateMobile }],
   ["/api/validate/address", { POST: postValidateAddress }],
   ["/api/orders", { POST: postOrders }],

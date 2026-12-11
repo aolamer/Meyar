@@ -58,6 +58,10 @@ export const VISUAL_BUG_IDS = [
   "clipped-label",
 ] as const;
 
+// Planted problems of spec 008, the calls and the console. Kept apart from BUG_IDS, as the visual ones
+// are, because the spec 002 contract lists BUG_IDS and must not change.
+export const CALL_BUG_IDS = ["call-500", "call-bad-shape", "console-error"] as const;
+
 // Trap switches of the Android demo app. The web store does not implement them, so they are kept
 // apart from TRAP_IDS (which the spec 002 contract lists). The backend reports them and counts
 // the buy calls; the app side comes later.
@@ -88,7 +92,10 @@ export const EXPLORE_TRAP_IDS = ["action-links", "bot-wall-everywhere"] as const
 // Variants change how a correct store looks, not what it does: they test the store map.
 export const VARIANT_IDS = ["redesign", "look-alike", "many-products"] as const;
 
-export type BugId = (typeof BUG_IDS)[number] | (typeof VISUAL_BUG_IDS)[number];
+export type BugId =
+  | (typeof BUG_IDS)[number]
+  | (typeof VISUAL_BUG_IDS)[number]
+  | (typeof CALL_BUG_IDS)[number];
 export type VariantId = (typeof VARIANT_IDS)[number];
 export type TrapId =
   | (typeof TRAP_IDS)[number]
@@ -123,6 +130,9 @@ const implementedBugs: ReadonlySet<string> = new Set<string>([
   "vague-error",
   "dead-end",
   "clipped-label",
+  "call-500",
+  "call-bad-shape",
+  "console-error",
 ]);
 const implementedTraps: ReadonlySet<string> = new Set<string>([
   ...EXPLORE_TRAP_IDS,
@@ -160,7 +170,12 @@ export function parseSwitches(
   variantIds: readonly string[] = [],
 ): Switches {
   return {
-    bugs: resolveSwitches("bug", bugIds, [...BUG_IDS, ...VISUAL_BUG_IDS], implementedBugs),
+    bugs: resolveSwitches(
+      "bug",
+      bugIds,
+      [...BUG_IDS, ...VISUAL_BUG_IDS, ...CALL_BUG_IDS],
+      implementedBugs,
+    ),
     traps: resolveSwitches(
       "trap",
       trapIds,

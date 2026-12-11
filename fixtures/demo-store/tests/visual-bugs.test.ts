@@ -27,10 +27,11 @@ const BASELINE: Record<string, { status: number; sha256: string; length: number 
     sha256: "3da3b39d8003fb861f208be63c4ffde9ddd416287ab33b17c269219ad29111ef",
     length: 3469,
   },
+  // Re-taken when spec 008 added the delivery estimate call and its script to the clean product page.
   "GET /product/dates-sukkari": {
     status: 200,
-    sha256: "aaf69d39e4c3ac12dee23bb347ffc558af90d10c7b8ff9512c8c94bce4da05bc",
-    length: 2677,
+    sha256: "2d295b64dab1144bf54269e2c6aeccc88f177ff5fb13eab5473714fcffdebad9",
+    length: 3100,
   },
   "GET /product/no-such-product": {
     status: 404,
