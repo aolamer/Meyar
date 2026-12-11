@@ -88,9 +88,13 @@ export interface TagConfig {
   readonly addToCart: Readonly<Record<string, readonly TagEvent[]>>;
 }
 
-/** What a page's plan depends on. The sink is not in it: it changes each run, and the page must not. */
+/**
+ * What a page's plan depends on. The sink is not in it: it changes each run, and the page must not.
+ * `consented` is whether the shopper has pressed accept on the banner (the `consent` cookie).
+ */
 interface TagRun {
   readonly switches: Switches;
+  readonly consented?: boolean;
 }
 
 const GA4_QUERY = new URLSearchParams([
@@ -260,8 +264,26 @@ function addToCartEvents(item: TagItem, run: TagRun): TagEvent[] {
   return events;
 }
 
-/** The tag plan of one page. Bugs change the plan here, so the script sends what it is given. */
+/**
+ * The tag plan of one page. Bugs change the plan here, so the script sends what it is given.
+ * With `consent-required` on, nothing sends until the shopper has accepted (T036). The planted
+ * `track-before-consent` bug lets the page view go to Meta before that.
+ */
 export function tagConfig(context: TagContext, run: TagRun): TagConfig {
+  const gated = run.switches.variants.includes("consent-required") && run.consented !== true;
+  if (gated) {
+    const beforeConsent = run.switches.bugs.includes("track-before-consent")
+      ? pageEvents(context, run).filter(
+          (event) => event.tag === "meta" && event.event === "PageView",
+        )
+      : [];
+    return {
+      ga4Query: GA4_QUERY,
+      metaPixel: META_PIXEL_ID,
+      load: beforeConsent,
+      addToCart: {},
+    };
+  }
   const addToCart: Record<string, TagEvent[]> = {};
   for (const item of context.items) {
     if (addToCart[item.id] === undefined) addToCart[item.id] = addToCartEvents(item, run);

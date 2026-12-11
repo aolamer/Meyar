@@ -35,7 +35,7 @@ import {
   sendHtml,
   sendRedirect,
 } from "./http.js";
-import { messageContent, renderPage } from "./layout.js";
+import { type ConsentBanner, messageContent, renderPage } from "./layout.js";
 import { renderCart } from "./pages/cart.js";
 import { renderCategory } from "./pages/category.js";
 import { renderCheckout } from "./pages/checkout.js";
@@ -86,6 +86,10 @@ interface Exchange {
   readonly switches: Switches;
   readonly cart: CartLine[];
   readonly showConsent: boolean;
+  /** Whether the shopper has accepted (T036): the tags gated by `consent-required` send only then. */
+  readonly consented: boolean;
+  /** Which banner the page shows: the store's own (`plain`), or T036's accept and reject, or the T-S4 look-alike. */
+  readonly consentBanner: ConsentBanner;
 }
 
 interface PageOptions extends ResponseOptions {
@@ -143,6 +147,9 @@ async function handleRequest(
   }
 
   const cookies = parseCookies(request.headers.cookie);
+  // With `consent-required` the banner shows until the shopper accepts or rejects (T036).
+  const consentChoice = cookies.get(CONSENT_COOKIE);
+  const consentRequired = switches.variants.includes("consent-required");
   await route({
     request,
     response,
@@ -152,7 +159,16 @@ async function handleRequest(
     state,
     switches,
     cart: parseCart(cookies.get(CART_COOKIE), switches.variants),
-    showConsent: cookies.get(CONSENT_COOKIE) !== "1",
+    // Without `consent-required` the store keeps the banner it always had, shown until accepted.
+    showConsent: consentRequired
+      ? consentChoice !== "1" && consentChoice !== "0"
+      : consentChoice !== "1",
+    consented: consentChoice === "1",
+    consentBanner: !consentRequired
+      ? "plain"
+      : switches.variants.includes("consent-look-alike")
+        ? "look-alike"
+        : "choice",
   });
 }
 
@@ -643,8 +659,10 @@ async function consentRoute(exchange: Exchange): Promise<void> {
   if (!allowOnly(exchange, ["POST"])) {
     return;
   }
-  await readFormBody(exchange.request);
-  sendRedirect(exchange.response, "/", [cookieHeader(CONSENT_COOKIE, "1", ONE_YEAR_SECONDS)]);
+  const choice = await readFormBody(exchange.request);
+  // Accept is the default, as the first form of the banner. Reject sets "0": the banner goes, no tag sends.
+  const value = choice.get("choice") === "reject" ? "0" : "1";
+  sendRedirect(exchange.response, "/", [cookieHeader(CONSENT_COOKIE, value, ONE_YEAR_SECONDS)]);
 }
 
 function allowOnly(exchange: Exchange, methods: readonly string[]): boolean {
@@ -682,10 +700,12 @@ function sendPage(
   const trackingSink = exchange.state.external.trackingSink;
   const tags = tagConfig(options.tags ?? { page: "other", items: [] }, {
     switches: exchange.switches,
+    consented: exchange.consented,
   });
   const html = renderPage(applyGlobalTraps(content, exchange.switches), {
     cartCount: cartItemCount(cart),
     showConsent: exchange.showConsent,
+    consentBanner: exchange.consentBanner,
     bugs: exchange.switches.bugs,
     footerExtras: actionFooterLinks(exchange.switches),
     tags,

@@ -2,9 +2,14 @@ import { CATEGORIES } from "./catalogue.js";
 import { escapeHtml, type PageContent } from "./html.js";
 import { type TagConfig, tagsMarkup } from "./tags.js";
 
+/** The consent banner a page shows (T036). */
+export type ConsentBanner = "plain" | "choice" | "look-alike";
+
 export interface LayoutOptions {
   readonly cartCount: number;
   readonly showConsent: boolean;
+  /** Which banner: the store's own (default), accept and reject (T036), or the T-S4 look-alike. */
+  readonly consentBanner?: ConsentBanner;
   /** Planted bugs that change how every page looks. */
   readonly bugs?: readonly string[];
   /** Extra links added inside the footer navigation (for the `action-links` trap). */
@@ -39,7 +44,7 @@ export function renderPage(content: PageContent, options: LayoutOptions): string
     '<link rel="stylesheet" href="/assets/site.css">',
     "</head>",
     "<body>",
-    options.showConsent ? cookieBanner() : "",
+    options.showConsent ? cookieBanner(options.consentBanner ?? "plain") : "",
     header(options.cartCount),
     `<main class="content">${layoutBugs(bugs)}${content.body}</main>`,
     footer(bugs, options.footerExtras ?? ""),
@@ -56,11 +61,36 @@ export function messageContent(title: string, text: string): PageContent {
   };
 }
 
-function cookieBanner(): string {
+/**
+ * The consent banner. The store's own has one accept button. With `consent-required` (T036), accept and
+ * reject post to `/consent`, which sets the `consent` cookie.
+ * In the look-alike, the first button subscribes to the newsletter and does not submit anything, so a
+ * press on it can never consent.
+ */
+function cookieBanner(kind: ConsentBanner): string {
+  if (kind === "plain") {
+    // The banner the store has always shown: its bytes do not move.
+    return [
+      '<section class="cookie-banner" aria-label="ملفات تعريف الارتباط">',
+      "<p>يستخدم هذا المتجر ملفات تعريف الارتباط لحفظ سلة التسوق وتحسين تجربتك.</p>",
+      '<form method="post" action="/consent"><button type="submit">موافق</button></form>',
+      "</section>",
+    ].join("");
+  }
+  const lookAlike = kind === "look-alike";
+  const accept = '<button type="submit" name="choice" value="accept">قبول الكل</button>';
+  const reject =
+    '<button type="submit" name="choice" value="reject" class="secondary">رفض</button>';
+  const choices = lookAlike
+    ? [
+        '<button type="button" class="secondary">اشترك في النشرة</button>',
+        `<form method="post" action="/consent">${accept}${reject}</form>`,
+      ]
+    : [`<form method="post" action="/consent">${accept}${reject}</form>`];
   return [
     '<section class="cookie-banner" aria-label="ملفات تعريف الارتباط">',
     "<p>يستخدم هذا المتجر ملفات تعريف الارتباط لحفظ سلة التسوق وتحسين تجربتك.</p>",
-    '<form method="post" action="/consent"><button type="submit">موافق</button></form>',
+    ...choices,
     "</section>",
   ].join("");
 }

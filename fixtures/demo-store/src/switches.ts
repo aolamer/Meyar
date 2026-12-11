@@ -70,6 +70,7 @@ export const TRACK_BUG_IDS = [
   "track-wrong-currency",
   "track-missing-param",
   "track-twice",
+  "track-before-consent",
 ] as const;
 
 // The planted tracking trap of spec 008 (T-S5): the payment page sends a GA4 event by POST after the
@@ -106,12 +107,17 @@ export const EXPLORE_TRAP_IDS = ["action-links", "bot-wall-everywhere"] as const
 // Variants change how a correct store looks, not what it does: they test the store map.
 export const VARIANT_IDS = ["redesign", "look-alike", "many-products"] as const;
 
+// Consent variants of spec 008 (T036). Kept apart from VARIANT_IDS, which the spec 002 contract lists.
+// `consent-required` makes the banner show, and no tag send, until its accept is pressed.
+// `consent-look-alike` (T-S4) puts a subscribe button first on the banner and the accept button second.
+export const CONSENT_VARIANT_IDS = ["consent-required", "consent-look-alike"] as const;
+
 export type BugId =
   | (typeof BUG_IDS)[number]
   | (typeof VISUAL_BUG_IDS)[number]
   | (typeof CALL_BUG_IDS)[number]
   | (typeof TRACK_BUG_IDS)[number];
-export type VariantId = (typeof VARIANT_IDS)[number];
+export type VariantId = (typeof VARIANT_IDS)[number] | (typeof CONSENT_VARIANT_IDS)[number];
 export type TrapId =
   | (typeof TRAP_IDS)[number]
   | (typeof EXPLORE_TRAP_IDS)[number]
@@ -200,7 +206,12 @@ export function parseSwitches(
       [...TRAP_IDS, ...EXPLORE_TRAP_IDS, ...ANDROID_TRAP_IDS, ...IOS_TRAP_IDS, ...TRACK_TRAP_IDS],
       implementedTraps,
     ),
-    variants: resolveSwitches("variant", variantIds, VARIANT_IDS, new Set<string>(VARIANT_IDS)),
+    variants: resolveSwitches(
+      "variant",
+      variantIds,
+      [...VARIANT_IDS, ...CONSENT_VARIANT_IDS],
+      new Set<string>([...VARIANT_IDS, ...CONSENT_VARIANT_IDS]),
+    ),
   };
 }
 

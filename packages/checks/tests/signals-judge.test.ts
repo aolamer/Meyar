@@ -461,6 +461,33 @@ describe("consent, consent: after", () => {
     expect(result.reason).toBe("consent_not_given");
   });
 
+  it("judges a send on a visit that already has consent on its parameters, never as before consent", () => {
+    const result = only(
+      judgeTracking(
+        input(AFTER_PLAN, {
+          visits: [cartVisit({ consent: "given", tracking: [SENT] })],
+          pressed: [{ scenario: SCENARIO, step: 0 }],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("pass");
+    expect(result.tracking?.verdict).toBe("pass");
+  });
+
+  it("does not count a send on a visit after the press as before consent", () => {
+    const PAGE_PLAN = AFTER_PLAN.replace("on: { step: add_to_cart }", "on: { page: cart }");
+    const result = only(
+      judgeTracking(
+        input(PAGE_PLAN, {
+          visits: [cartVisit({ consent: "not_asked", step: 3, tracking: [SENT] })],
+          pressed: [{ scenario: SCENARIO, step: 2 }],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("pass");
+    expect(result.tracking?.verdict).toBe("pass");
+  });
+
   it("does not run the before-consent check when the reachability says consent is not checked", () => {
     const plan = parseTrackingPlan("meyar.tracking.yaml", AFTER_PLAN);
     const result = only(
