@@ -24,6 +24,7 @@ interface Step {
 
 interface Job {
   readonly if?: string;
+  readonly outputs?: Record<string, string>;
   readonly needs?: string | readonly string[];
   readonly uses?: string;
   readonly environment?: string | { readonly name: string };
@@ -64,7 +65,15 @@ describe("the release workflow", () => {
     expect(publishing.map(([name]) => name)).toEqual(["publish"]);
 
     const publish = release.jobs.publish as Job;
-    expect(publish.if).toBe("github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')");
+    // A patch release skips verify, so the condition names its result as success or skipped; a failure stops the publish.
+    expect(publish.if).toContain(
+      "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')",
+    );
+    expect(publish.if).toContain("needs.preflight.result == 'success'");
+    expect(publish.if).toContain(
+      "(needs.verify.result == 'success' || needs.verify.result == 'skipped')",
+    );
+    expect(publish.if).not.toContain("failure");
     expect(publish.environment).toMatchObject({ name: "npm" });
     expect(publish.needs).toEqual(["preflight", "verify"]);
     expect(publish.permissions).toEqual({ contents: "read", "id-token": "write" });
@@ -133,9 +142,15 @@ describe("the release workflow", () => {
     }
   });
 
+  it("skips the demo store verification for a patch release only", () => {
+    expect(release.jobs.verify?.if).toBe("needs.preflight.outputs.kind == 'full'");
+    expect(release.jobs.preflight?.outputs?.kind).toBe("${{ steps.kind.outputs.kind }}");
+  });
+
   it("runs by hand as a dry run only", () => {
     const dryRun = release.jobs["dry-run"] as Job;
-    expect(dryRun.if).toBe("github.event_name == 'workflow_dispatch'");
+    expect(dryRun.if).toContain("github.event_name == 'workflow_dispatch'");
+    expect(dryRun.if).not.toContain("push");
     expect(dryRun.environment).toBeUndefined();
     expect(commands(dryRun).filter((command) => /\bnpm\s+publish\b/u.test(command))).toEqual([
       "npm publish --workspace packages/checks --access public --dry-run",

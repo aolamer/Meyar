@@ -168,10 +168,11 @@ landing"). A defect that a walk finds is fixed in one follow-up round.
 ## Releasing
 
 A release that contains iOS support needs two results, side by side, for the same commit. Both are written to the
-evidence of the spec in `specs/005-ios-app-testing/ledger.md`. **A patch release does not need the second one**: a
-version `x.y.z` with `z` above 0 (`0.2.1`) needs the demo store verification only, and the release workflow decides
-this from the version. Every other version (`0.3.0`, `1.0.0`, a pre-release) needs both. A patch is for a fix; if it
-changes iOS support, make it a minor release.
+evidence of the spec in `specs/005-ios-app-testing/ledger.md`. **A patch release needs neither**: a version `x.y.z`
+with `z` above 0 (`0.2.1`) skips both, and the release workflow decides this from the version; only the owner's approval
+of the `npm` environment stands between the tag and npm. Every other version (`0.3.0`, `1.0.0`, a pre-release) needs both.
+A patch is for a small fix: run the gate on the commit before you tag it (the `ci` workflow runs on every push to
+`main`), and if the patch changes iOS support, make it a minor release.
 
 1. **The demo-store verification on Windows and Linux.** `npm run typecheck`, `npm run lint` and `npm test` pass, with
    the demo store run end to end, on `ubuntu-latest` and on `windows-latest` (the two legs of `ci.yml`).

@@ -14,8 +14,9 @@ name: release
 #   1. the tag names the package's version;
 #   2. the commit is on main;
 #   3. the commit has a green `ios-full-*` run on leg A of the ios workflow (a release that contains iOS support, FR-064),
-#      for every version except a patch release (x.y.z with z above 0), which needs the demo store verification only;
-#   4. the demo store verification on Linux and Windows (ci.yml, called on the tagged commit).
+#      for every version except a patch release (x.y.z with z above 0), which needs neither this nor the next check;
+#   4. the demo store verification on Linux and Windows (ci.yml, called on the tagged commit), again except for a patch
+#      release. A patch release still waits for the owner's approval of the `npm` environment, as every release does.
 #
 # Running it by hand (workflow_dispatch) is a dry run: the same checks, as far as they apply, then
 # `npm publish --dry-run`. It never publishes and never asks for the environment.
@@ -42,6 +43,8 @@ jobs:
   preflight:
     name: The tag, main and the iOS proof
     runs-on: ubuntu-latest
+    outputs:
+      kind: ${{ steps.kind.outputs.kind }}
     permissions:
       contents: read
       # Reads the ios workflow's runs and jobs for this commit.
@@ -102,15 +105,20 @@ jobs:
           echo "::error::$GITHUB_SHA has no green ios-full-* run on leg A. Push a tag ios-full-<n> on it, wait for leg A, then tag the release again."
           exit 1
 
+  # Skipped for a patch release (see "The kind of release"): a skipped job does not stop the jobs that need it, because
+  # they ask for its result to be success or skipped, and a failure or a failed preflight still stops them.
   verify:
     name: The demo store verification
     needs: preflight
+    if: needs.preflight.outputs.kind == 'full'
     uses: ./.github/workflows/ci.yml
 
   publish:
     name: Publish to npm
     needs: [preflight, verify]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      always() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') &&
+      needs.preflight.result == 'success' && (needs.verify.result == 'success' || needs.verify.result == 'skipped')
     runs-on: ubuntu-latest
     # The owner approves here. npm's trusted publisher names this environment.
     environment:
@@ -150,7 +158,9 @@ jobs:
   dry-run:
     name: Publish, dry run
     needs: [preflight, verify]
-    if: github.event_name == 'workflow_dispatch'
+    if: >-
+      always() && github.event_name == 'workflow_dispatch' &&
+      needs.preflight.result == 'success' && (needs.verify.result == 'success' || needs.verify.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
