@@ -145,6 +145,8 @@ function printLogNames(minutes: number): void {
         simulatorUdid(),
         "log",
         "show",
+        // The app writes its records at the info level, which `log show` leaves out unless asked.
+        "--info",
         "--last",
         `${minutes}m`,
         "--style",

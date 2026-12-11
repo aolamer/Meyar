@@ -159,7 +159,7 @@ function debugStand(options: {
     const text = args.join(" ");
     calls.push(text);
     const stdout = text.includes("appinfo")
-      ? new TextEncoder().encode(`CFBundleExecutable = "${EXECUTABLE}";`)
+      ? new TextEncoder().encode(`CFBundleExecutable = ${EXECUTABLE};`)
       : new Uint8Array();
     return { code: 0, stdout, stderr: "", timedOut: false, missing: false };
   };

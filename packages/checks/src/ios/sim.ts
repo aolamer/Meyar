@@ -395,9 +395,11 @@ const defaultLogStarter: LogStarter = (file, args, onLine) => {
 
 /** The executable name in an `simctl appinfo` answer (a plist, legacy or XML form), or null. */
 function executableOf(text: string): string | null {
-  const legacy = /"?CFBundleExecutable"?\s*=\s*"([^"]*)"\s*;/u.exec(text);
+  // The old-style list `simctl appinfo` prints quotes a value only when it needs them: a plain name is bare
+  // (`CFBundleExecutable = DemoStore;`, recorded under both Xcode versions). T051: the quoted form alone read no name.
+  const legacy = /"?CFBundleExecutable"?\s*=\s*(?:"([^"]*)"|([^\s";]+))\s*;/u.exec(text);
   const xml = /<key>CFBundleExecutable<\/key>\s*<string>([^<]*)<\/string>/u.exec(text);
-  const name = (legacy?.[1] ?? xml?.[1] ?? "").trim();
+  const name = (legacy?.[1] ?? legacy?.[2] ?? xml?.[1] ?? "").trim();
   return name === "" ? null : name;
 }
 

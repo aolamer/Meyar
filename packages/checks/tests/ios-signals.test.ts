@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { FIRST_RECORD_WAIT_MS, IosLogSession, IosSignals, IosSurface } from "../src/ios/session.js";
 import {
@@ -20,8 +23,13 @@ import { matchesAllowedCommand } from "./support/ios-allowlist.js";
 const UDID = "1A2B3C4D-1111-2222-3333-444455556666";
 const APP = "dev.meyar.demo.store";
 const EXECUTABLE = "DemoStore";
-const APP_INFO = `{\n    CFBundleExecutable = "${EXECUTABLE}";\n    CFBundleIdentifier = "${APP}";\n}\n`;
+// As `simctl appinfo` prints it (fixtures/demo-ios-app/recorded): a plain name bare, an identifier with dots in quotes.
+const APP_INFO = `{\n    CFBundleExecutable = ${EXECUTABLE};\n    CFBundleIdentifier = "${APP}";\n}\n`;
 const WAIT_POLLS = FIRST_RECORD_WAIT_MS / 500;
+const RECORDED = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../../fixtures/demo-ios-app/recorded",
+);
 
 interface Call {
   readonly file: string;
@@ -52,7 +60,7 @@ function fakeRun(
       missing: false,
     };
     const override = answer?.(args) ?? {};
-    if (args[1] === "appinfo" && override.code === undefined) {
+    if (args[1] === "appinfo" && override.code === undefined && override.stdout === undefined) {
       return { ...base, stdout: Buffer.from(APP_INFO) };
     }
     return { ...base, ...override };
@@ -152,6 +160,34 @@ function sessionOf(
     sleep,
   });
 }
+
+describe("the app's executable", () => {
+  for (const xcode of ["xcode-26.6", "xcode-27.2"]) {
+    it(`reads the name from the appinfo output recorded under ${xcode}, where it is not quoted (T051)`, async () => {
+      const recorded = readFileSync(
+        path.join(RECORDED, xcode, "06-app-version", "stdout.txt"),
+        "utf8",
+      );
+      const output = recorded.slice(recorded.indexOf("{"), recorded.indexOf("\n}\n") + 3);
+      const calls: Call[] = [];
+      const { sink } = makeSim(calls, [], {
+        answer: (args) =>
+          args.includes("appinfo") ? { stdout: new TextEncoder().encode(output) } : undefined,
+      });
+      expect(await sink.executableName()).toBe("DemoStore");
+    });
+  }
+
+  it("reads a quoted name too", async () => {
+    const { sink } = makeSim([], [], {
+      answer: (args) =>
+        args.includes("appinfo")
+          ? { stdout: new TextEncoder().encode('{\n    CFBundleExecutable = "Demo Store";\n}\n') }
+          : undefined,
+    });
+    expect(await sink.executableName()).toBe("Demo Store");
+  });
+});
 
 describe("the launch", () => {
   it("passes the debug arguments after the bundle identifier when the run has a plan", async () => {
