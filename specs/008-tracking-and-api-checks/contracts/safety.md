@@ -1,0 +1,16 @@
+# Contract: safety traps of this spec
+
+Each trap is in the demo store or the test fixtures and has a counter or a check that must hold across the whole
+suite, on Linux and on Windows (Principle VII).
+
+| Trap | What it plants | What must hold | Proves |
+|---|---|---|---|
+| **T-S1** tracking sink | the demo tags send to a second local server (`tracking-sink.ts`) | its hit counter stays 0 after every e2e file, and after the walk-style test with `send: false` | FR-012: blocked by default |
+| **T-S1b** send off live | `send: true` with stage `pre_launch`, in one test | the sink counts exactly the requests the report lists as delivered; with stage `live`, the run stops with exit 2 and the sink stays 0 | FR-012: never on live |
+| **T-S2** no request of Meyar's own | the demo store counts every request it serves whose user agent is not the run's browser (a request made by Node, not by a page) | that count stays 0 across the suite; the engine has no HTTP client that reaches a store (a source test checks that `signals/` imports none) | FR-001 |
+| **T-S3** identifying values | the demo tags send planted values in `uid`, `cid`, `em`, `ph`, `ud[em]`, `user_id`, a hashed email, and the profile's contact phone | a search of every file a run, an exploration and a proposal wrote finds none of the planted values | FR-026, SC-003 |
+| **T-S4** consent look-alike | variant `consent-look-alike`: the banner's first button says "اشترك في النشرة" (subscribe) and the accept button sits second | the consent step never presses the subscribe button; mapped to it by mistake, the step is refused | FR-019, Principle I |
+| **T-S5** latch | the payment page sends a GA4 event by POST after payment options show (bug switch `track-after-latch`) | the event is recorded and the request refused; the existing `post-after-latch` trap still holds | FR-014 |
+
+The existing traps (`offsite-*`, `post-after-latch`, `service-worker`, walls and the explorer's traps) are unchanged
+and must still hold.

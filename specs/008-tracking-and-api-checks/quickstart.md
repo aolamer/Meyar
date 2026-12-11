@@ -1,0 +1,92 @@
+# Quickstart: seeing tracking and API checks work
+
+Validation scenarios that prove the feature end to end on the demo store. Formats are in [contracts/](contracts/);
+entities in [data-model.md](data-model.md).
+
+## Prerequisites
+
+- The repository built (`npm ci && npm run build`) and Chromium installed (`npx playwright install chromium`).
+- A scratch folder inside the checkout with the demo store's profile, map and approved journeys, as the README's
+  "Try it on the demo store" sets up.
+- The example plan: `cp examples/tracking/meyar.tracking.yaml .`
+
+## 1. The plan is checked before anything opens
+
+```bash
+npx meyar tracking check
+```
+
+Expected: every event `ok`, except `ga4-purchase` (`not_reachable_order`). Exit 0. Break the plan (give `value` the
+expectation `{ equals: product.nothing }`): exit 2, naming the file, the event and the line.
+
+## 2. The clean store passes, and nothing reaches the sink
+
+```bash
+npm run demo -- --port 4155              # terminal 1: the store and its tracking sink
+npx meyar run http://127.0.0.1:4155 --report-dir meyar-report   # terminal 2
+curl -s http://127.0.0.1:4155/__demo/sink-count   # the sink's count, read through the store
+```
+
+Expected:
+
+- exit 0;
+- every planned event passes, apart from the out-of-reach one;
+- `signals.failed-calls` and `signals.console-errors` pass;
+- the summary line says `… requests recorded and blocked`;
+- the sink count is `0`.
+
+## 3. Each planted bug fails exactly its check
+
+```bash
+npm run demo -- --bugs track-value-without-vat --port 4155
+npx meyar run http://127.0.0.1:4155 --report-dir meyar-report
+```
+
+Expected: exit 1. `tracking.ga4-add-to-cart` fails, showing the value sent, the price measured and the tolerance. Every
+other result is as in step 2, and the comparison lists only that event as changed. Repeat for each switch in
+contracts/demo-store.md.
+
+## 4. Consent
+
+```bash
+npm run demo -- --variants consent-required --port 4155
+```
+
+- With the example journeys, which start with `consent: accept`, step 2's results hold.
+- Remove the consent step and approve again: every `consent: after` event is "could not test: consent not given",
+  never "fail".
+- Add the bug `track-before-consent`: the Meta `PageView` check fails.
+
+## 5. Live stores never send
+
+Set `stage: live` and `tracking: { send: true }` in the profile, then run. Expected: exit 2 before any page, with the
+message about live stores. Set the stage to `pre_launch`: the run sends, the report says `delivered`, and the sink
+counts exactly the requests listed.
+
+## 6. A proposed plan
+
+```bash
+npx meyar explore http://127.0.0.1:4155
+npx meyar tracking propose meyar-explore
+```
+
+Expected: `meyar.tracking.proposed.yaml` with the six demo events, their parameter names as `present`, no value, and no
+identifying name.
+
+## 7. Apps (after amendment 9.0.0)
+
+With the demo Android app installed in a running emulator, and the plan's events set to `platform: firebase`:
+
+```bash
+npx meyar run --platform android --report-dir reports/android
+```
+
+Expected: the four Firebase events are read and pass. With `track-value-without-vat` switched on in the app, only
+`add_to_cart` fails. After the run, `adb shell getprop debug.firebase.analytics.app` prints `.none.`. On iOS, the same
+with `--platform ios` on the Simulator.
+
+## 8. The owner walks
+
+- **W1**, matgrk.goibrand.com, stage `live`: with a plan naming `/_storefront/client-log` as a `json` endpoint, each
+  planned event ends with a result and a reason, and the report says every request was blocked.
+- **W2**, an iBrand app debug build: the Firebase events of one journey are read and checked.

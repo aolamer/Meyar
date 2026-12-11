@@ -58,6 +58,9 @@ except for the consent step, which this spec needs.
 - Q: Does "check backend APIs" mean that Meyar calls the store's APIs itself? A: No. Meyar watches the calls the page
   makes during approved journeys and never sends a request the page did not send. This was the recommendation of the
   gap analysis, and the owner's next message did not change it. FR-001.
+- The plan (2026-12-11) changed four details, listed in `plan.md` under "Spec changes this plan needs", P1 to P4: which
+  step an unload beacon belongs to, named calls in a `calls` part of the map, the demo store's tracking sink, and the
+  names of the two commands.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -102,7 +105,7 @@ address in the plan with the format the requests use.
 **Why this priority**: This is owner scenario 2. Comparing an event's value with the price on the page is a check no
 platform debugger does, and it rests on what Meyar already measures.
 
-**Independent Test**: On the demo store, which sends GA4-format and Meta-format events to a made-up analytics address,
+**Independent Test**: On the demo store, which sends GA4-format and Meta-format events to its own tracking sink,
 run with a plan of six events. Each planted bug fails exactly its event: an event never sent, `value` without VAT,
 the wrong currency, a missing parameter. The clean store passes all six. No tracking request leaves the browser.
 
@@ -235,8 +238,8 @@ the store's analytics from the web walk.
 ### Edge Cases
 
 - **Several events in one request.** One GA4 request can carry several events. Each is read and checked on its own.
-- **Events sent while leaving a page.** A tag often sends as the page unloads. A request sent while a step leaves its
-  page counts for that step.
+- **Events sent while leaving a page.** A tag often sends as the page unloads. Such a request counts for the step that
+  opened the page it was sent from (plan, P1).
 - **Late events.** A tag may send a few seconds after the page loads. Each step waits a bounded time for planned
   events (FR-017), and the time cap still holds.
 - **Sent twice.** An event sent twice for one step is recorded twice. A plan may say how many times it should be sent,
@@ -271,8 +274,8 @@ the store's analytics from the web walk.
 - **FR-001**: Meyar MUST NOT send any request to the store, to a tracking platform or to any API that the page or the
   app did not send itself. This spec adds observation only.
 - **FR-002**: During a web run, Meyar MUST record each request the page makes, with the journey step it belongs to.
-  A request belongs to the step that was running when it was sent, including requests sent while the step leaves its
-  page.
+  A request belongs to the step that brought the shopper to the page that sent it. A beacon sent as a page unloads
+  counts for the step that opened that page (plan, P1).
 - **FR-003**: Recording MUST hold for `meyar run`. While the explorer looks around (spec 007), Meyar MUST record
   tracking requests only, block them, and use them only for a proposed plan (FR-030).
 
@@ -287,8 +290,9 @@ the store's analytics from the web walk.
   - whether a named call was made in a step, and its status;
   - the time to the answer of a named call;
   - the number of console errors in a step.
-- **FR-007**: The developer MUST be able to name a store call in the store map, by method and address pattern, as they
-  name an element, so that a rule can read it.
+- **FR-007**: The developer MUST be able to name a store call in the store map, by method and address pattern, so
+  that a rule can read it as it reads an element. Named calls live in a `calls` part of the web map, with ids
+  `call.<name>` (plan, P2).
 - **FR-008**: The `sa-commerce` pack MUST ship two rules: no store call fails during a journey, and no console error
   during a journey. Each MUST have a planted bug and a clean variant in the demo store (Principle VII). Their severity
   is advice.
@@ -365,8 +369,8 @@ the store's analytics from the web walk.
   - events the plan marks as sent from a server;
   - events whose step no approved journey has.
 
-  These MUST be "could not test" with that reason, never "fail". The list MUST also be shown by a command that checks
-  the plan without running.
+  These MUST be "could not test" with that reason, never "fail". The list MUST also be shown by `meyar tracking check`,
+  which checks the plan without running (plan, P4).
 - **FR-023**: An invalid plan MUST stop the run before any store is visited, naming the file, the event and the line
   (Principle V).
 - **FR-024**: The plan MUST be validated like a hand-written file. A coding agent MAY write or edit a plan. A plan
@@ -391,9 +395,9 @@ the store's analytics from the web walk.
 
 **Proposals**
 
-- **FR-030**: After a run or an exploration that recorded tracking events, `meyar` MUST be able to write a proposed
-  plan: each event seen, its platform or address, the step or page where it was seen, and its parameter names, never a
-  value. It MUST NOT change an existing plan.
+- **FR-030**: After a run or an exploration that recorded tracking events, `meyar tracking propose <folder>` MUST
+  write a proposed plan (plan, P4): each event seen, its platform or address, the step or page where it was seen, and
+  its parameter names, never a value. It MUST NOT change an existing plan.
 
 **Apps: the analytics debug log**
 
@@ -417,11 +421,11 @@ the store's analytics from the web walk.
 
 **Proof and documentation**
 
-- **FR-038**: The demo store MUST send GA4-format and Meta-format events to a made-up address that does not exist
-  outside the test, and to a first-party address in the plan's JSON format. It MUST hold, each with a clean variant:
-  an event never sent, a value without VAT, a wrong currency, a missing parameter, a pixel sent before consent, a
-  "consent required" variant, a store call that answers 500, and a console error.
-- **FR-039**: The demo store MUST hold a trap that counts tracking requests that reached the made-up address. It MUST
+- **FR-038**: The demo store MUST send GA4-format and Meta-format events to a tracking sink, a second local server of
+  the demo store that counts what reaches it (plan, P3), and to a first-party address in the plan's JSON format. It MUST
+  hold, each with a clean variant: an event never sent, a value without VAT, a wrong currency, a missing parameter, a
+  pixel sent before consent, a "consent required" variant, a store call that answers 500, and a console error.
+- **FR-039**: The demo store MUST hold a trap that counts tracking requests that reached the tracking sink. It MUST
   stay at zero across the whole test suite, on Linux and on Windows (Principle VII).
 - **FR-040**: Automated tests MUST NOT touch a real store, a real tracking platform or a real app backend. The
   real-store proof is an owner walk (SC-007).
@@ -437,8 +441,8 @@ the store's analytics from the web walk.
 
 - **Store call**: a request the page made to the store's own site during a step: method, address pattern, status,
   time to the answer, failed or not.
-- **Named call**: a store call the developer names in the map, by method and address pattern, so that a rule can read
-  it. It may have an answer shape.
+- **Named call**: a store call the developer names in the map's `calls` part (plan, P2), by method and address
+  pattern, so that a rule can read it. It may have an answer shape.
 - **Answer shape**: the developer's description of the fields a named call's answer must have, and their types.
 - **Tracking request**: a request to a tracking platform or a named collection address. It holds one or more tracking
   events. It is blocked by default.
@@ -456,7 +460,7 @@ the store's analytics from the web walk.
 
 - **SC-001**: On the demo store, each planted tracking bug and each planted store-call bug fails exactly the check it
   plants, and the clean store passes every planned event and both pack rules.
-- **SC-002**: Across the whole test suite, no tracking request reaches the made-up analytics address, and Meyar sends
+- **SC-002**: Across the whole test suite, no tracking request reaches the demo store's tracking sink, and Meyar sends
   no request that the page did not send. Both counters stay at zero, on Linux and on Windows.
 - **SC-003**: No identifying value of FR-026 appears in any file a run writes, checked by searching every output of the
   test suite for the planted identifying values.
