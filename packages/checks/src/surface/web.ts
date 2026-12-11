@@ -24,6 +24,7 @@ import type {
   SafetyReading,
   Scope,
   Surface,
+  SurfaceSignals,
 } from "./surface.js";
 
 const STEP_TIMEOUT_MS = 15_000;
@@ -118,12 +119,14 @@ export interface ExplorePageRead {
 
 export class WebSurface implements Surface {
   readonly platform = "web" as const;
+  readonly signals?: SurfaceSignals;
   readonly #session: BrowserSession;
   /** Whether the last plain screen picture was of the whole page, which decides what a position is measured against. */
   #wholePage = false;
 
   constructor(session: BrowserSession) {
     this.#session = session;
+    if (session.signals !== null) this.signals = session.signals;
   }
 
   get phaseController(): PhaseController {

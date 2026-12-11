@@ -9,6 +9,7 @@ import {
 } from "../safety/request-filter.js";
 import type { SiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
+import type { WebSignals } from "../signals/web.js";
 import {
   type PersonaRecord,
   personaContextOptions,
@@ -30,6 +31,8 @@ export interface BrowserSessionOptions {
   readonly settleMs?: number;
   /** The conditions to set and read back before any page is visited; the default browser conditions when absent. */
   readonly persona?: WebPersona;
+  /** The run's signals (spec 008): listeners on the page and the request filter's tracking hooks. */
+  readonly signals?: WebSignals;
 }
 
 export type BlockedNavigationVia = "request-filter" | "redirect-guard";
@@ -77,6 +80,8 @@ export class BrowserSession {
   readonly startUrl: string;
   /** The persona the browser was set to and read back as; null when the session has no persona. */
   readonly persona: PersonaRecord | null;
+  /** The run's signals, or null when the session records none. */
+  readonly signals: WebSignals | null;
   readonly #browser: Browser;
   readonly #context: BrowserContext;
   readonly #filter: RequestFilter;
@@ -93,6 +98,7 @@ export class BrowserSession {
     phases: PhaseController;
     startUrl: string;
     persona: PersonaRecord | null;
+    signals?: WebSignals | null;
   }) {
     this.#browser = parts.browser;
     this.#context = parts.context;
@@ -103,6 +109,7 @@ export class BrowserSession {
     this.phaseController = parts.phases;
     this.startUrl = parts.startUrl;
     this.persona = parts.persona;
+    this.signals = parts.signals ?? null;
     this.page.on("dialog", (dialog) => {
       void dialog.dismiss().catch(() => undefined);
     });
@@ -145,6 +152,7 @@ export class BrowserSession {
     const detection = await detectPayment(this.page, this.phaseController);
     if (isAtLeast(this.phaseController.current, "payment-latched")) {
       await this.#filter.latch();
+      this.signals?.latch();
     }
     return detection;
   }
@@ -210,6 +218,7 @@ export async function createBrowserSession(
         page,
         phases: () => phases.current,
         settleMs: options.settleMs,
+        ...(options.signals === undefined ? {} : { signals: options.signals }),
       });
       guard = await installRedirectGuard(context, page, options.scope);
     } catch {
@@ -220,6 +229,8 @@ export async function createBrowserSession(
     // Read on the blank page, before any navigation: a refused persona never sees a site.
     const persona =
       options.persona === undefined ? null : await verifyPersona(page, options.persona);
+    // Attached after the persona is read on the blank page, before the first navigation.
+    options.signals?.attach(page);
     return new BrowserSession({
       browser,
       context,
@@ -230,6 +241,7 @@ export async function createBrowserSession(
       phases,
       startUrl: options.startUrl,
       persona,
+      signals: options.signals ?? null,
     });
   } catch (error) {
     if (context !== undefined) await context.close().catch(() => undefined);

@@ -6,6 +6,7 @@ import type { Wall } from "../run/walls.js";
 import type { ElementFacts } from "../safety/gate.js";
 import type { DetectionResult } from "../safety/payment-detect.js";
 import type { PhaseController } from "../safety/phases.js";
+import type { SignalRecorder } from "../signals/recorder.js";
 
 /** The platform a run drives: the one definition in profile.ts, re-exported so callers keep importing it from here. */
 export type { Platform };
@@ -105,11 +106,24 @@ export interface Point {
   readonly y: number;
 }
 
+/**
+ * The run's signals as a surface offers them (spec 008): the recorder, and the two moments of a
+ * step's visit. A visit opens when the step starts and lands when the step reached its page, so
+ * what the step's own press sends counts for it (research 10).
+ */
+export interface SurfaceSignals {
+  readonly recorder: SignalRecorder;
+  openVisit(visit: { scenario: string; step: number; page: string | null }): void;
+  landVisit(scenario: string, page: string | null): void;
+}
+
 /** The one interface the run logic depends on. Platform code implements it; nothing else acts. */
 export interface Surface {
   readonly platform: Platform;
   readonly phaseController: PhaseController;
   readonly scope: Scope;
+  /** The run's signals; absent when the surface records none. */
+  readonly signals?: SurfaceSignals;
 
   /** Makes the run's timeouts the surface's own. Called once before the first step. */
   begin(): Promise<void>;

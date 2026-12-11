@@ -1,4 +1,4 @@
-import type { BrowserContext, Frame, Page, Route, WebSocketRoute } from "playwright";
+import type { BrowserContext, Frame, Page, Request, Route, WebSocketRoute } from "playwright";
 import { RunError } from "../scan/errors.js";
 import { isAtLeast, type SafetyPhaseName } from "./phases.js";
 import type { SiteScope } from "./scope.js";
@@ -21,6 +21,21 @@ export interface BlockedRequest {
   readonly method: string | undefined;
 }
 
+/**
+ * The signals' two hooks (spec 008). The filter decides; the hooks only record. A tracking request
+ * is recorded, then refused the way an ad blocker refuses it, unless `send` is on and the network
+ * is still open.
+ */
+export interface FilterSignals<Match extends object = object> {
+  /** True only when the profile sends tracking requests on a stage that is not live, not in audit mode. */
+  readonly send: boolean;
+  /** The tracking endpoint the address belongs to, or null. Reads the address only. */
+  matchTracking(url: string): Match | null;
+  recordTracking(request: Request, match: Match, delivered: boolean): void;
+  /** The filter refused this request; a refused call is never a failed call of the store. */
+  refused(request: Request): void;
+}
+
 export interface RequestFilterOptions {
   readonly scope: SiteScope;
   /** The one page the tool drives; every other page in the context is refused. */
@@ -29,6 +44,8 @@ export interface RequestFilterOptions {
   phases(): SafetyPhaseName;
   /** Bounded wait for the page to settle before the network latch closes. */
   readonly settleMs?: number;
+  /** The signals' hooks; absent, the filter behaves exactly as before spec 008. */
+  readonly signals?: FilterSignals;
 }
 
 export interface RequestFilter {
@@ -121,6 +138,7 @@ export async function createRequestFilter(
   }
 
   function refuse(route: Route): void {
+    options.signals?.refused(route.request());
     void route.abort().catch(() => undefined);
   }
 
@@ -149,6 +167,22 @@ export async function createRequestFilter(
     }
     const latched = phaseLatched();
     if (latched) void startLatch();
+    // A tracking request (spec 008) is recorded, then refused as a blocker refuses it. It goes out
+    // only with `send` on and the network open; after the latch it is still recorded (FR-014). A
+    // top-level navigation is never tracking: the rules below decide it, as before.
+    const signals = options.signals;
+    const topDocument = request.resourceType() === "document" && frame === page.mainFrame();
+    const tracking = signals === undefined || topDocument ? null : signals.matchTracking(url);
+    if (signals !== undefined && tracking !== null) {
+      const deliver = signals.send && !latched && !networkClosed;
+      signals.recordTracking(request, tracking, deliver);
+      if (deliver) {
+        allow(route);
+      } else {
+        void route.abort("blockedbyclient").catch(() => undefined);
+      }
+      return;
+    }
     // The settle wait lets a page load its totals; nothing may move the page or submit a form.
     if (latched && request.isNavigationRequest()) {
       if (frame === page.mainFrame() || method !== "GET") {

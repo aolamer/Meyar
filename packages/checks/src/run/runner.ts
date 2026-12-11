@@ -636,6 +636,7 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
       continue;
     }
     input.path?.beginStep(index, step.verb);
+    surface.signals?.openVisit({ scenario: scenario.id, step: index, page: null });
     const clock = stepClockFor(input);
     const beganAt = Date.now();
     const work = (async (): Promise<StepResult> => {
@@ -665,6 +666,8 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
             blocking: { kind: "wall" },
           };
         }
+        // The step reached its page: the visit takes the document the page shows now (spec 008).
+        surface.signals?.landVisit(scenario.id, result.page);
         if (result.page !== null) {
           if (result.fieldReadings !== undefined) {
             const seen = observations.get(result.page) ?? new Map<string, Observation>();

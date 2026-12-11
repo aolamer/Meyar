@@ -81,6 +81,30 @@ describe("assignment", () => {
     expect(rec.visits()[0]?.tracking).toEqual([]);
   });
 
+  it("gives a request sent before its step's visit opened to that visit, by its document", () => {
+    const rec = recorder();
+    rec.openVisit({ scenario: "buy", step: 0, page: "home", atMs: 0, documentId: "doc-1" });
+    // The product page loads and sends page_view before the runner opens the step's visit.
+    rec.trackingRequest({
+      documentId: "doc-2",
+      atMs: 50,
+      endpoint: GA4,
+      events: [{ name: "page_view", params: {} }],
+      delivered: false,
+    });
+    rec.openVisit({ scenario: "buy", step: 1, page: "product", atMs: 60, documentId: "doc-2" });
+    const [home, product] = rec.visits();
+    expect(home?.tracking).toEqual([]);
+    expect(product?.tracking.map((event) => event.name)).toEqual(["page_view"]);
+  });
+
+  it("gives a request from a document no visit claims to the visit open at its time", () => {
+    const rec = recorder();
+    rec.openVisit({ scenario: "buy", step: 0, page: "home", atMs: 0, documentId: "doc-1" });
+    rec.consoleError({ documentId: "doc-9", atMs: 5 });
+    expect(rec.visits()[0]?.consoleErrors).toBe(1);
+  });
+
   it("assigns app events by the time of the visit open at that time", () => {
     const rec = recorder();
     rec.openVisit({ scenario: "app", step: 0, page: "home", atMs: 0, documentId: null });
@@ -296,5 +320,45 @@ describe("what is kept", () => {
     expect(event?.params).toEqual({ currency: "SAR", value: 57.5 });
     expect(event?.identifying).toEqual(["ext_token", "uid"]);
     expect(event?.otherNames).toEqual(["other"]);
+  });
+});
+
+describe("visits that land after they open (research 10)", () => {
+  const recorder = () =>
+    new SignalRecorder({ identifying: [], plannedParams: () => [], send: false });
+  const event = (name: string) => ({
+    endpoint: { id: "e", platform: "ga4", hosts: ["x"], paths: ["/"], format: "ga4" as const },
+    events: [{ name, params: {} }],
+    delivered: false,
+  });
+
+  it("gives a press's event to the press, and the page's events before it to the step that opened the page", () => {
+    const rec = recorder();
+    rec.openVisit({ scenario: "buy", step: 0, page: null, atMs: 0, documentId: null });
+    rec.trackingRequest({ documentId: "doc-1", atMs: 5, ...event("page_view") });
+    rec.landVisit("buy", { documentId: "doc-1", page: "product" });
+    rec.openVisit({ scenario: "buy", step: 1, page: null, atMs: 50, documentId: null });
+    rec.trackingRequest({ documentId: "doc-1", atMs: 60, ...event("add_to_cart") });
+    rec.landVisit("buy", { documentId: "doc-1", page: "product" });
+    const visits = rec.visits();
+    expect(visits.map((v) => v.tracking.map((e) => e.name))).toEqual([
+      ["page_view"],
+      ["add_to_cart"],
+    ]);
+    expect(visits.map((v) => v.page)).toEqual(["product", "product"]);
+  });
+
+  it("gives an unload beacon of the old page to the last step on it, not to the step that left", () => {
+    const rec = recorder();
+    rec.openVisit({ scenario: "buy", step: 0, page: null, atMs: 0, documentId: null });
+    rec.landVisit("buy", { documentId: "doc-1", page: "product" });
+    rec.openVisit({ scenario: "buy", step: 1, page: null, atMs: 50, documentId: null });
+    rec.trackingRequest({ documentId: "doc-1", atMs: 55, ...event("page_leave") });
+    rec.trackingRequest({ documentId: "doc-2", atMs: 70, ...event("page_view") });
+    rec.landVisit("buy", { documentId: "doc-2", page: "cart" });
+    expect(rec.visits().map((v) => v.tracking.map((e) => e.name))).toEqual([
+      ["page_leave"],
+      ["page_view"],
+    ]);
   });
 });

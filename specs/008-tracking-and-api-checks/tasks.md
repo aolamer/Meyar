@@ -270,7 +270,7 @@ the status. The clean store passes. Meyar made no request of its own (T-S2 count
 
 ### Implementation for User Story 1
 
-- [ ] T018 [US1] Store calls and console errors from the browser:
+- [X] T018 [US1] Store calls and console errors from the browser:
   - **`browser/session.ts`**: attach the page listeners of research 1 (`request`, `requestfinished`,
     `requestfailed`, `response`, `console`, `pageerror`) to a `SignalRecorder` the session is given. Store calls are
     fetch and XHR to the scope's own site.
@@ -367,7 +367,7 @@ tracking bug fails exactly its event. The sink count stays 0.
 
 ### Implementation for User Story 2
 
-- [ ] T026 [US2] The tracking branch of the request filter, `safety/request-filter.ts`:
+- [X] T026 [US2] The tracking branch of the request filter, `safety/request-filter.ts`:
   - **Placement**: after the second-page and service-worker checks.
   - **Matching**: a request that matches an endpoint (T004's matcher, given to the filter by the session) is parsed
     and recorded.

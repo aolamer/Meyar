@@ -58,6 +58,7 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T023 | Haiku subagent | `fe8c69b` | demo-store 96/96; the clean product page's visual baseline re-taken (the page now calls the estimate) |
 | T022 | orchestrator (the Haiku subagent stopped on a conflict: signal elements needed an explore hint) | `f9a425b`, `641ad80` | pack-bundled, docs, agent-surfaces, explore-preferences, Android goldens (two more not applicable rules) |
 | T013 | Haiku subagent; orchestrator renamed the MCP tool | `546acaa` | cli-tracking, mcp, docs, agent-surfaces, agent-tools, mcp-explore 197/197 |
+| T018, T026 | orchestrator | next commit | `browser-signals.test.ts` 8/8 on a real page and real routes (the four filter cases are there, not on a fake route); `signals-recorder.test.ts` 20/20; checks suite 4931 passed, 12 skipped |
 
 ### Builders
 

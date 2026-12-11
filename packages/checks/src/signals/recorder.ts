@@ -1,5 +1,5 @@
 import { identifyingNames, splitParams } from "./identifying.js";
-import type { RawEvent, TrackingEndpoint, TrackingEvent } from "./types.js";
+import type { RawEvent, SplitParams, TrackingEndpoint, TrackingEvent } from "./types.js";
 
 /** The journey's consent state (data-model.md "State: consent per journey"). */
 export type ConsentState = "not_asked" | "given" | "no_banner";
@@ -98,40 +98,65 @@ export const PER_RUN_CAP = 2_000;
 /** The longest pattern kept for a store call. */
 export const MAX_PATTERN_LENGTH = 200;
 
-/** Mutable working state of one visit. Read out only through `visits()`. */
-interface Visit {
+/** The meta of one visit. What it holds is worked out when the recorder is read. */
+interface VisitMeta {
   readonly scenario: string;
-  readonly step: number;
-  readonly page: string | null;
+  step: number;
+  page: string | null;
   readonly openedAtMs: number;
   readonly consent: ConsentState;
-  readonly documentId: string | null;
+  /** The document the step landed on; null until it landed, and always on an app. */
+  documentId: string | null;
   closedAtMs: number | null;
-  readonly calls: StoreCall[];
-  consoleErrors: number;
-  readonly tracking: TrackingEvent[];
-  readonly unreadable: Map<string, number>;
-  droppedCalls: number;
-  droppedTracking: number;
 }
 
+/** One input as kept: no raw address, body or value survives the call that received it. */
+type Input =
+  | {
+      readonly kind: "call";
+      readonly documentId: string | null;
+      readonly atMs: number;
+      readonly call: StoreCall;
+    }
+  | { readonly kind: "console"; readonly documentId: string | null; readonly atMs: number }
+  | {
+      readonly kind: "unreadable";
+      readonly documentId: string | null;
+      readonly atMs: number;
+      readonly endpoint: string;
+    }
+  | {
+      readonly kind: "event";
+      readonly documentId: string | null;
+      readonly atMs: number;
+      readonly event: TrackingEvent;
+    };
+
 /**
- * The recorder: plain data, fed by the browser session (web) and the app log (Android). It keeps
- * what contracts/report.md and signals.json need and nothing else. A request is parsed at once
- * (`trackingRequest`), so no raw URL, body or header is ever held here.
+ * The recorder: plain data, fed by the browser session (web) and the app log. It keeps what
+ * contracts/report.md and signals.json need and nothing else. A tracking request is parsed and
+ * split at once (`trackingRequest`), so no raw URL, body or header is ever held here.
+ *
+ * Which visit an input belongs to is decided when the recorder is read (research 10). A visit opens
+ * when its step starts and learns its document when the step lands. An input from a document goes
+ * to the latest visit that landed on that document and had opened by the input's time: so the
+ * `add_to_cart` event a press sends counts for the press, the `page_view` of a new page counts for
+ * the step that opened it, and an unload beacon counts for the last step on the page it leaves.
+ * An input with no document, or from a document no visit landed on, goes to the visit open at its
+ * time. On an app every input is assigned by time.
  */
 export class SignalRecorder {
   private readonly identifying: readonly string[];
   private readonly plannedParams: (platform: string, name: string) => readonly string[];
   private readonly send: boolean;
-  private readonly visitList: Visit[] = [];
-  private readonly byDocument = new Map<string, Visit>();
-  private readonly openByScenario = new Map<string, Visit>();
+  private readonly metas: VisitMeta[] = [];
+  private readonly inputs: Input[] = [];
+  private readonly openByScenario = new Map<string, VisitMeta>();
   private readonly consentByScenario = new Map<string, ConsentState>();
   private latchAtMs: number | null = null;
   private runCalls = 0;
   private runTracking = 0;
-  private beforeFirst = 0;
+  private droppedAtRun = { calls: 0, tracking: 0 };
 
   constructor(options: RecorderOptions) {
     this.identifying = identifyingNames(options.identifying);
@@ -141,7 +166,7 @@ export class SignalRecorder {
 
   /** Inputs that arrived before any visit opened, and so could not be assigned. */
   get beforeFirstVisit(): number {
-    return this.beforeFirst;
+    return this.assignAll().beforeFirst;
   }
 
   /** Sets the consent state the journey's next visits open with. */
@@ -153,7 +178,7 @@ export class SignalRecorder {
   openVisit(input: OpenVisitInput): void {
     const previous = this.openByScenario.get(input.scenario);
     if (previous !== undefined) previous.closedAtMs = input.atMs;
-    const visit: Visit = {
+    const meta: VisitMeta = {
       scenario: input.scenario,
       step: input.step,
       page: input.page,
@@ -161,16 +186,17 @@ export class SignalRecorder {
       consent: this.consentByScenario.get(input.scenario) ?? "not_asked",
       documentId: input.documentId,
       closedAtMs: null,
-      calls: [],
-      consoleErrors: 0,
-      tracking: [],
-      unreadable: new Map(),
-      droppedCalls: 0,
-      droppedTracking: 0,
     };
-    this.visitList.push(visit);
-    this.openByScenario.set(input.scenario, visit);
-    if (input.documentId !== null) this.byDocument.set(input.documentId, visit);
+    this.metas.push(meta);
+    this.openByScenario.set(input.scenario, meta);
+  }
+
+  /** The scenario's open visit landed: on this document, and on this page when the step names one. */
+  landVisit(scenario: string, landed: { documentId: string | null; page?: string | null }): void {
+    const meta = this.openByScenario.get(scenario);
+    if (meta === undefined) return;
+    meta.documentId = landed.documentId;
+    if (landed.page !== undefined && landed.page !== null) meta.page = landed.page;
   }
 
   /** The payment latch closed at `atMs`. Only the first latch counts. */
@@ -179,44 +205,46 @@ export class SignalRecorder {
   }
 
   storeCall(input: StoreCallInput): void {
-    const visit = this.assign(input.documentId, input.atMs);
-    if (visit === null) return;
-    const call: StoreCall = {
-      method: input.method,
-      pattern: patternOf(input.url),
-      status: input.status,
-      outcome: input.outcome,
-      answerMs: input.answerMs,
-    };
-    if (visit.calls.length >= PER_VISIT_CAP || this.runCalls >= PER_RUN_CAP) {
-      visit.droppedCalls += 1;
+    if (this.runCalls >= PER_RUN_CAP) {
+      this.droppedAtRun.calls += 1;
       return;
     }
-    visit.calls.push(call);
     this.runCalls += 1;
+    this.inputs.push({
+      kind: "call",
+      documentId: input.documentId,
+      atMs: input.atMs,
+      call: {
+        method: input.method,
+        pattern: patternOf(input.url),
+        status: input.status,
+        outcome: input.outcome,
+        answerMs: input.answerMs,
+      },
+    });
   }
 
   consoleError(input: ConsoleErrorInput): void {
-    const visit = this.assign(input.documentId, input.atMs);
-    if (visit === null) return;
-    visit.consoleErrors += 1;
+    this.inputs.push({ kind: "console", documentId: input.documentId, atMs: input.atMs });
   }
 
   trackingRequest(input: TrackingRequestInput): void {
-    const visit = this.assign(input.documentId, input.atMs);
-    if (visit === null) return;
     if (input.events.length === 0) {
-      visit.unreadable.set(input.endpoint.id, (visit.unreadable.get(input.endpoint.id) ?? 0) + 1);
+      this.inputs.push({
+        kind: "unreadable",
+        documentId: input.documentId,
+        atMs: input.atMs,
+        endpoint: input.endpoint.id,
+      });
       return;
     }
     for (const raw of input.events) {
-      this.keepTracking(visit, {
+      this.keepEvent(input.documentId, input.atMs, {
         platform: input.endpoint.platform,
         endpoint: input.endpoint.id,
         name: raw.name,
         params: raw.params,
         consentSignal: raw.consentSignal ?? null,
-        atMs: input.atMs,
         delivered: input.delivered,
       });
     }
@@ -227,39 +255,24 @@ export class SignalRecorder {
    * so Meyar refused nothing: it counts as let through.
    */
   appEvent(input: AppEventInput): void {
-    const visit = this.assign(null, input.atMs);
-    if (visit === null) return;
-    this.keepTracking(visit, {
+    this.keepEvent(null, input.atMs, {
       platform: input.platform,
       endpoint: input.platform,
       name: input.name,
       params: input.params,
       consentSignal: null,
-      atMs: input.atMs,
       delivered: true,
     });
   }
 
   /** Every visit, in the order they opened. Copies: the caller cannot change the recorder. */
   visits(): readonly VisitRecord[] {
-    return this.visitList.map((visit) => ({
-      scenario: visit.scenario,
-      step: visit.step,
-      page: visit.page,
-      openedAtMs: visit.openedAtMs,
-      consent: visit.consent,
-      recordable: this.isRecordable(visit),
-      calls: [...visit.calls],
-      consoleErrors: visit.consoleErrors,
-      tracking: [...visit.tracking],
-      unreadable: Object.fromEntries(visit.unreadable),
-      dropped: { calls: visit.droppedCalls, tracking: visit.droppedTracking },
-    }));
+    return this.assignAll().visits;
   }
 
   /** The step's counts for report.json, summed over the visits the step opened. */
   stepSignals(scenario: string, step: number): StepSignals {
-    const matching = this.visitList.filter((v) => v.scenario === scenario && v.step === step);
+    const matching = this.visits().filter((v) => v.scenario === scenario && v.step === step);
     let total = 0;
     let failed = 0;
     let slowestMs = 0;
@@ -277,10 +290,10 @@ export class SignalRecorder {
       }
       consoleErrors += visit.consoleErrors;
       events += visit.tracking.length;
-      for (const count of visit.unreadable.values()) unreadable += count;
+      for (const count of Object.values(visit.unreadable)) unreadable += count;
       delivered += visit.tracking.filter((e) => e.delivered).length;
-      droppedCalls += visit.droppedCalls;
-      droppedTracking += visit.droppedTracking;
+      droppedCalls += visit.dropped.calls;
+      droppedTracking += visit.dropped.tracking;
     }
     const last = matching.at(-1);
     return {
@@ -292,64 +305,129 @@ export class SignalRecorder {
     };
   }
 
-  /**
-   * The visit a web input belongs to: the visit that opened its document (research 10, so an
-   * unload beacon counts for the step that opened the page). Without a known document, the visit
-   * open at `atMs`. Null, and counted in `beforeFirstVisit`, when no visit has opened yet.
-   */
-  private assign(documentId: string | null, atMs: number): Visit | null {
-    const byDocument = documentId === null ? undefined : this.byDocument.get(documentId);
-    if (byDocument !== undefined) return byDocument;
-    let found: Visit | null = null;
-    for (const visit of this.visitList) {
-      if (visit.openedAtMs <= atMs) found = visit;
-    }
-    if (found === null) this.beforeFirst += 1;
-    return found;
-  }
-
-  private keepTracking(
-    visit: Visit,
+  /** Splits at once: the planned, non-identifying values only; the raw event goes no further. */
+  private keepEvent(
+    documentId: string | null,
+    atMs: number,
     event: {
       readonly platform: string;
       readonly endpoint: string;
       readonly name: string;
       readonly params: RawEvent["params"];
       readonly consentSignal: TrackingEvent["consentSignal"];
-      readonly atMs: number;
       readonly delivered: boolean;
     },
   ): void {
-    if (visit.tracking.length >= PER_VISIT_CAP || this.runTracking >= PER_RUN_CAP) {
-      visit.droppedTracking += 1;
+    if (this.runTracking >= PER_RUN_CAP) {
+      this.droppedAtRun.tracking += 1;
       return;
     }
-    const split = splitParams(
+    this.runTracking += 1;
+    const split: SplitParams = splitParams(
       event.params,
       this.plannedParams(event.platform, event.name),
       this.identifying,
     );
-    visit.tracking.push({
-      platform: event.platform,
-      endpoint: event.endpoint,
-      name: event.name,
-      atMs: event.atMs,
-      consentSignal: event.consentSignal,
-      delivered: event.delivered,
-      params: split.params,
-      identifying: split.identifying,
-      otherNames: split.otherNames,
+    this.inputs.push({
+      kind: "event",
+      documentId,
+      atMs,
+      event: {
+        platform: event.platform,
+        endpoint: event.endpoint,
+        name: event.name,
+        atMs,
+        consentSignal: event.consentSignal,
+        delivered: event.delivered,
+        params: split.params,
+        identifying: split.identifying,
+        otherNames: split.otherNames,
+      },
     });
-    this.runTracking += 1;
+  }
+
+  /** Builds every visit's contents from the inputs, as research 10 assigns them. */
+  private assignAll(): { visits: VisitRecord[]; beforeFirst: number } {
+    const built = this.metas.map((meta) => ({
+      meta,
+      calls: [] as StoreCall[],
+      consoleErrors: 0,
+      tracking: [] as TrackingEvent[],
+      unreadable: {} as Record<string, number>,
+      dropped: { calls: 0, tracking: 0 },
+    }));
+    let beforeFirst = 0;
+    for (const input of this.inputs) {
+      const index = this.visitIndexOf(input.documentId, input.atMs);
+      if (index < 0) {
+        beforeFirst += 1;
+        continue;
+      }
+      const visit = built[index] as (typeof built)[number];
+      if (input.kind === "call") {
+        if (visit.calls.length >= PER_VISIT_CAP) visit.dropped.calls += 1;
+        else visit.calls.push(input.call);
+      } else if (input.kind === "console") {
+        visit.consoleErrors += 1;
+      } else if (input.kind === "unreadable") {
+        visit.unreadable[input.endpoint] = (visit.unreadable[input.endpoint] ?? 0) + 1;
+      } else if (visit.tracking.length >= PER_VISIT_CAP) {
+        visit.dropped.tracking += 1;
+      } else {
+        visit.tracking.push(input.event);
+      }
+    }
+    // What the run cap refused is counted on the last visit, where the run was when it happened.
+    const last = built.at(-1);
+    if (last !== undefined) {
+      last.dropped.calls += this.droppedAtRun.calls;
+      last.dropped.tracking += this.droppedAtRun.tracking;
+    }
+    const visits = built.map(
+      (visit): VisitRecord => ({
+        scenario: visit.meta.scenario,
+        step: visit.meta.step,
+        page: visit.meta.page,
+        openedAtMs: visit.meta.openedAtMs,
+        consent: visit.meta.consent,
+        recordable: this.isRecordable(visit.meta),
+        calls: visit.calls,
+        consoleErrors: visit.consoleErrors,
+        tracking: visit.tracking,
+        unreadable: visit.unreadable,
+        dropped: visit.dropped,
+      }),
+    );
+    return { visits, beforeFirst };
+  }
+
+  /** The index of the visit an input belongs to, or -1 when no visit had opened by its time. */
+  private visitIndexOf(documentId: string | null, atMs: number): number {
+    if (documentId !== null) {
+      let landedEarly = -1;
+      let firstLanded = -1;
+      for (const [index, meta] of this.metas.entries()) {
+        if (meta.documentId !== documentId) continue;
+        if (firstLanded < 0) firstLanded = index;
+        if (meta.openedAtMs <= atMs) landedEarly = index;
+      }
+      if (landedEarly >= 0) return landedEarly;
+      if (firstLanded >= 0) return firstLanded;
+    }
+    let found = -1;
+    for (const [index, meta] of this.metas.entries()) {
+      if (meta.openedAtMs <= atMs) found = index;
+    }
+    return found;
   }
 
   /**
    * A visit is recordable unless Meyar sends requests (`send: true`) and the latch closed while it
-   * was open or after it opened. A visit that ended before the latch closed stays recordable.
+   * was open or before it opened. A visit that ended before the latch closed stays recordable.
    */
-  private isRecordable(visit: Visit): boolean {
+  private isRecordable(meta: VisitMeta): boolean {
     if (!this.send || this.latchAtMs === null) return true;
-    return visit.closedAtMs !== null && visit.closedAtMs <= this.latchAtMs;
+    return meta.closedAtMs !== null && meta.closedAtMs <= this.latchAtMs;
   }
 }
 
