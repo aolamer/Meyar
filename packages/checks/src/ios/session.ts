@@ -192,6 +192,8 @@ export class IosLogSession {
   #reader: AppLogReader | null = null;
   #stream: LogStream | null = null;
   #records = 0;
+  /** Lines of the stream read, for the debug output only (MEYAR_DEBUG=1). */
+  #lines = 0;
   #fallback = false;
   #state: "not_started" | "started" | "unavailable" = "not_started";
   #stopped = false;
@@ -227,6 +229,9 @@ export class IosLogSession {
     const waitMs = this.#options.firstRecordWaitMs ?? FIRST_RECORD_WAIT_MS;
     try {
       const executable = await sink.executableName();
+      debugLog(
+        `app log: the app's executable ${executable === null ? "was not found" : "was found"}`,
+      );
       if (executable === null) return await this.#settle("unavailable");
       this.#reader = new AppLogReader({
         endpoint,
@@ -235,7 +240,10 @@ export class IosLogSession {
         startMs: signals.startMs,
       });
       this.#stream = sink.startLogStream(executable, (line) => this.#feed(line));
-      if ((await sim.launchApp()) === "failed") return await this.#settle("unavailable");
+      if ((await sim.launchApp()) === "failed") {
+        debugLog("app log: the launch with the debug arguments failed");
+        return await this.#settle("unavailable");
+      }
       if (await this.#sawRecord(sleep ?? defaultSleep, waitMs))
         return await this.#settle("started");
       // The arguments gave no record in time: the debug defaults are written, the app is stopped and started again.
@@ -255,6 +263,7 @@ export class IosLogSession {
   async stop(): Promise<void> {
     if (this.#stopped) return;
     this.#stopped = true;
+    debugLog(`app log: ${this.#lines} line(s) read, ${this.#records} event(s)`);
     this.#stream?.stop();
     try {
       await this.#options.sink.deleteDebugDefaults();
@@ -273,6 +282,7 @@ export class IosLogSession {
   /** One line of the stream: read, its events kept, and the line dropped. */
   #feed(line: string): void {
     if (this.#stopped || this.#reader === null) return;
+    this.#lines += 1;
     for (const event of this.#reader.feedIosRecord(line)) {
       this.#records += 1;
       this.#options.signals.recordEvent(event);
