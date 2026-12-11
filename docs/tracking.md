@@ -72,7 +72,7 @@ A problem in the plan stops the check with exit 2, naming the file, the event an
 reached is listed with its reason and is not an error. The plan needs no approval of its own; the journeys it relies on
 do, as every journey does.
 
-To start a plan, run a journey with `--report-dir` and propose one from what the run recorded:
+To start a plan, run a journey (a run writes `meyar-report/` unless you say `--no-report`) and propose one from what the run recorded:
 
 ```bash
 meyar tracking propose meyar-report  # writes meyar.tracking.proposed.yaml, names each event and its parameters, never a value
@@ -242,13 +242,13 @@ and check that no file a run writes holds an identifying value, and that `report
 
 ## The config block and the commands
 
-| Command                                             | What it does                                                                                    |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `meyar run <address> --tracking <file>`             | runs with that plan                                                                             |
-| `meyar run <address> --no-tracking`                 | runs without the plan; store calls are still recorded                                           |
-| `meyar tracking check [--tracking <file>] [--json]` | checks the plan; opens nothing and sends nothing                                                |
-| `meyar tracking propose <folder> [--out <file>]`    | proposes a plan from a run's report folder or an exploration folder; never overwrites your plan |
-| `meyar run ... --report-dir <folder>`               | writes `report.html`, `report.json` and, beside them, `signals.json`                            |
+| Command                                             | What it does                                                                                                                 |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `meyar run <address> --tracking <file>`             | runs with that plan                                                                                                          |
+| `meyar run <address> --no-tracking`                 | runs without the plan; store calls are still recorded                                                                        |
+| `meyar tracking check [--tracking <file>] [--json]` | checks the plan; opens nothing and sends nothing                                                                             |
+| `meyar tracking propose <folder> [--out <file>]`    | proposes a plan from a run's report folder or an exploration folder; never overwrites your plan                              |
+| `meyar run ... [--report-dir <folder>]`             | writes `report.html`, `report.json` and `signals.json` to `meyar-report/`, or to the folder given; `--no-report` writes none |
 
 The MCP tool `meyar_tracking_check` gives the same answer as `meyar tracking check --json`, with ids, states and reasons only.
 

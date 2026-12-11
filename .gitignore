@@ -35,3 +35,6 @@ helper-ios/build/
 helper-ios/DerivedData/
 *.xcuserdata/
 xcuserdata/
+
+# A run's default report folder holds text and photos taken from a store; never commit it.
+meyar-report/

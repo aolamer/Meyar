@@ -58,7 +58,19 @@ async function run(
   let out = "";
   let err = "";
   await main(
-    ["run", url, "--pack", pack, "--map", map, "--scenarios", scenarios, "--no-sandbox", "--json"],
+    [
+      "run",
+      url,
+      "--pack",
+      pack,
+      "--map",
+      map,
+      "--scenarios",
+      scenarios,
+      "--no-sandbox",
+      "--no-report",
+      "--json",
+    ],
     {
       out: (text) => {
         out += text;

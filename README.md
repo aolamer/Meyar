@@ -39,7 +39,7 @@ mkdir scratch && cd scratch
 cp ../fixtures/demo-store/meyar.config.yaml ../fixtures/demo-store/meyar.map.json .
 npx meyar scenarios propose --pack sa-commerce       # which journeys Meyar could walk
 npx meyar scenarios approve --from meyar.scenarios.proposed.yaml --yes
-npx meyar run http://127.0.0.1:4155 --pack sa-commerce --report-dir meyar-report
+npx meyar run http://127.0.0.1:4155 --pack sa-commerce
 ```
 
 ```
@@ -49,9 +49,11 @@ FAIL            checkout.vat [blocker]  VAT is 15% and equals the total × 15 ÷
 13 passed, 1 failed, 1 not applicable, 0 could not test, 0 map stale · score 91
 ```
 
-`meyar-report/report.html` opens offline, in Arabic or English, with a prompt you can copy to your coding
+Every run writes its report to `meyar-report/` (name another folder with `--report-dir <folder>`, or write none with
+`--no-report`). `meyar-report/report.html` opens offline, in Arabic or English, with a prompt you can copy to your coding
 agent for each finding. `report.json` and `report.junit.xml` are there for scripts and CI. Exit code 1 means a
-rule failed, 0 that none did, 2 that Meyar could not start.
+rule failed, 0 that none did, 2 that Meyar could not start. The folder holds photos and text taken from your store
+(`signals.json`, `report.html`): keep `meyar-report/` out of version control by adding it to your `.gitignore`.
 
 ## On your own project
 

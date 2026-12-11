@@ -293,7 +293,7 @@ describe("meyar run --platform android: the arguments", () => {
         countries: null,
         stage: null,
         flags: [],
-        reportDir: null,
+        reportDir: "meyar-report",
         previous: null,
         platform: "android",
         serial: "emulator-5554",

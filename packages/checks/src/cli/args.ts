@@ -19,6 +19,9 @@ import type { ProductionScope } from "./backend.js";
 /** The platforms the commands take. Each app platform (android, ios) has its own run, and inspect and map check too. */
 const COMMAND_PLATFORMS = ["web", "android", "ios"] as const;
 
+/** Where a run writes its report when `--report-dir` is not given (`--no-report` writes none). */
+export const DEFAULT_REPORT_DIR = "meyar-report";
+
 export interface CommonArgs {
   readonly url: string;
   readonly pack: string | null;
@@ -433,6 +436,7 @@ const OPTIONS = {
   persona: { type: "string" },
   tracking: { type: "string" },
   "no-tracking": { type: "boolean" },
+  "no-report": { type: "boolean" },
   "no-sandbox": { type: "boolean" },
   headed: { type: "boolean" },
   udid: { type: "string" },
@@ -472,6 +476,13 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   }
   if (first === "run" && values.tracking !== undefined && values["no-tracking"] === true) {
     return fail("--tracking and --no-tracking cannot be given together.");
+  }
+  // --no-report belongs to meyar run alone, as --no-tracking does.
+  if (first !== "run" && values["no-report"] === true) {
+    return fail("An option is not known or is missing its value. See meyar --help.");
+  }
+  if (first === "run" && values["no-report"] === true && values["report-dir"] !== undefined) {
+    return fail("--report-dir and --no-report cannot be given together.");
   }
   if (first === "explore") return parseExplore(values, rest);
   // These options belong to explore alone; every other command refuses them by name.
@@ -734,7 +745,8 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
         url: url ?? null,
         pack: common.pack,
         config: values.config ?? null,
-        reportDir: values["report-dir"] ?? null,
+        reportDir:
+          values["no-report"] === true ? null : (values["report-dir"] ?? DEFAULT_REPORT_DIR),
         previous: values.previous ?? null,
         countries: countries === null ? null : countries.map((country) => country.toUpperCase()),
         stage: stage as Stage | null,
@@ -1541,8 +1553,10 @@ Run options:
   --stage <stage>       prototype, pre_launch or live; rules may weigh differently by stage
   --flag <name>         a fact about the project that rules depend on, repeatable
                         (for example vat_registered)
-  --report-dir <folder> write report.html (offline, Arabic and English), report.json,
-                        report.junit.xml and photos of the elements read; nothing is written without it
+  --report-dir <folder> where the report goes: report.html (offline, Arabic and English), report.json,
+                        report.junit.xml, signals.json and photos of the elements read
+                        (default meyar-report, so every run leaves a report)
+  --no-report           write no report and no photos for this run
   --previous <file>     an earlier report.json to compare with (default: the one in the report folder)
   --platform <web|android|ios>  the platform the run drives (default web); an android or ios run takes no
                         address: the app is named by android.app or ios.app in the config

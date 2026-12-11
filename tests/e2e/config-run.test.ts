@@ -38,7 +38,17 @@ async function run(args: string[]) {
   let out = "";
   let err = "";
   const code = await main(
-    ["run", ...args, "--map", DEMO_MAP, "--scenarios", DEMO_SCENARIOS, "--no-sandbox", "--json"],
+    [
+      "run",
+      ...args,
+      "--map",
+      DEMO_MAP,
+      "--scenarios",
+      DEMO_SCENARIOS,
+      "--no-sandbox",
+      "--no-report",
+      "--json",
+    ],
     {
       out: (text) => {
         out += text;

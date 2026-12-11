@@ -49,8 +49,20 @@ async function cli(args: string[]): Promise<{ code: number; out: string; err: st
 
 const runJson = async (url: string, map: string): Promise<RunReport> =>
   JSON.parse(
-    (await cli(["run", url, "--pack", PACK, "--map", map, "--scenarios", DEMO_SCENARIOS, "--json"]))
-      .out,
+    (
+      await cli([
+        "run",
+        url,
+        "--pack",
+        PACK,
+        "--map",
+        map,
+        "--scenarios",
+        DEMO_SCENARIOS,
+        "--no-report",
+        "--json",
+      ])
+    ).out,
   ) as RunReport;
 
 const checkJson = async (url: string, map: string, out: string): Promise<ElementCheck[]> =>
