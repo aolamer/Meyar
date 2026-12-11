@@ -86,7 +86,7 @@ follow-up round with its own gate.
 
 **Purpose**: the record of this build, and the amendment the app part needs.
 
-- [ ] T001 (orchestrator) Create `specs/008-tracking-and-api-checks/ledger.md` with sections Decisions, Tasks, Gate,
+- [X] T001 (orchestrator) Create `specs/008-tracking-and-api-checks/ledger.md` with sections Decisions, Tasks, Gate,
   Landing, Walks. Record:
   - the owner's three decisions of 2026-12-10;
   - the gap analysis's "watch, never call" recommendation, which the owner did not change;
@@ -151,7 +151,7 @@ profile block and the demo store's sink. Every user story needs them.
 
   `meyar pack check packs/sa-commerce` must pass. `packages/checks/tests/pack-bundled.test.ts` gains a check that
   every format named is a known parser.
-- [ ] T006 [P] `signals/identifying.ts`: `splitParams(raw, planned, identifying)`. It returns:
+- [X] T006 [P] `signals/identifying.ts`: `splitParams(raw, planned, identifying)`. It returns:
   - the planned, non-identifying parameters, each value cut to 200 characters;
   - the names of identifying parameters that were present;
   - the names of the rest.
