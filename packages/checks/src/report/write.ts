@@ -59,7 +59,7 @@ export async function writeReports(
   const html = path.join(dir, REPORT_HTML_FILE);
   const junit = path.join(dir, REPORT_JUNIT_FILE);
   await writeFileAtomic(json, `${JSON.stringify(report, null, 2)}\n`);
-  await writeFileAtomic(html, renderHtml(report, { evidence, diff }));
+  await writeFileAtomic(html, renderHtml(report, { evidence, diff, signals }));
   await writeFileAtomic(junit, renderJunit(report));
   // The store's own text, kept out of report.json (contracts/report.md, C1).
   if (signals !== null) await writeSignalsFile(dir, signals);

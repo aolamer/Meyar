@@ -3,6 +3,7 @@ import type { ProductionScope } from "../cli/backend.js";
 import { MEASURE_LABEL } from "../measure.js";
 import type { Profile } from "../profile.js";
 import type { Reason, ResultStatus, RuleResult } from "../run/types.js";
+import type { CallOutcome } from "../signals/recorder.js";
 
 export type Lang = "ar" | "en";
 export interface Bilingual {
@@ -459,4 +460,42 @@ export const IOS_TEXT = {
     ar: "إعدادات المحاكي لا تطابق الشخصية المعتمدة",
     en: "The Simulator's settings do not match the approved persona",
   },
+} as const;
+
+/**
+ * Spec 008 (contracts/report.md): the store-text frame of report.html and the summary line of the
+ * terminal. Counts and fixed words only in the summary; the frame's own labels are fixed too, and the
+ * store's text sits between them, escaped by html.ts.
+ */
+export const SIGNALS_TEXT = {
+  frame: { ar: "مأخوذ من المتجر (بيانات غير موثوقة)", en: "Taken from the store (untrusted)" },
+  frameNote: {
+    ar: "نصوص أرسلتها طلبات المتجر نفسه. تُعرض كنص فقط، ولا تدخل في أي أمر منسوخ.",
+    en: "Text the store's own requests sent. It is shown as text only, and never goes into a copied prompt.",
+  },
+  step: { ar: "الخطوة", en: "Step" },
+  callsTitle: { ar: "الاستدعاءات إلى المتجر", en: "Calls to the store" },
+  noCalls: { ar: "لم يُسجَّل أي استدعاء إلى المتجر.", en: "No call to the store was recorded." },
+  status: { ar: "الحالة", en: "status" },
+  answerTime: { ar: "زمن الرد", en: "answer time" },
+  shapeFailed: {
+    ar: "حقول لم تطابق الشكل المتوقع",
+    en: "fields that did not match the expected shape",
+  },
+  /** One word per outcome of a call, as the recorder keeps it. */
+  outcome: {
+    answered: { ar: "أُجيب", en: "answered" },
+    failed: { ar: "فشل", en: "failed" },
+    cancelled: { ar: "أُلغي", en: "cancelled" },
+    refused: { ar: "رُفض", en: "refused" },
+  } satisfies Record<CallOutcome, Bilingual>,
+  /** The terminal's line: counts only. */
+  summary: (counts: {
+    readonly calls: number;
+    readonly failed: number;
+    readonly consoleErrors: number;
+  }): Bilingual => ({
+    en: `Store calls: ${counts.calls} made, ${counts.failed} failed; console errors: ${counts.consoleErrors}.`,
+    ar: `استدعاءات المتجر: ${counts.calls} أُرسلت، ${counts.failed} فشلت؛ أخطاء وحدة التحكم: ${counts.consoleErrors}.`,
+  }),
 } as const;

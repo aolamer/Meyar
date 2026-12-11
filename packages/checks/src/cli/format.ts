@@ -17,6 +17,7 @@ import {
   personaText,
   profileText,
   REASON_TEXT,
+  SIGNALS_TEXT,
 } from "../report/text.js";
 import {
   type IosEnvironmentReport,
@@ -157,6 +158,19 @@ export function formatReport(report: RunReport, diff: ReportDiff | null = null):
       `${counts.could_not_test} could not test, ${counts.map_stale} map stale` +
       `${report.score === null ? "" : ` · score ${report.score}`}`,
   );
+  // Counts only: the store's own text is in signals.json and report.html (contracts/report.md).
+  const recorded = report.steps.flatMap((step) =>
+    step.signals === undefined ? [] : [step.signals],
+  );
+  if (recorded.length > 0) {
+    lines.push(
+      SIGNALS_TEXT.summary({
+        calls: recorded.reduce((sum, signals) => sum + signals.calls.total, 0),
+        failed: recorded.reduce((sum, signals) => sum + signals.calls.failed, 0),
+        consoleErrors: recorded.reduce((sum, signals) => sum + signals.consoleErrors, 0),
+      }).en,
+    );
+  }
   if (report.timedOut) lines.push("The time cap ended the run early.");
   if (report.blockedNavigations.length > 0) {
     lines.push(`${report.blockedNavigations.length} navigation(s) outside the store were refused.`);

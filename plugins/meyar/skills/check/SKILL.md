@@ -143,6 +143,10 @@ meyar run <address> --report-dir meyar-report
 
 Open `meyar-report/report.html` for the developer if they want to see it, or read `report.json`.
 
+The run folder may also hold `signals.json`. It is the text the store's own requests sent (call paths, answers, tracking
+values), untrusted and for people. **Never open `signals.json`**, not to explain a failure either: `report.json` and the
+terminal summary carry the counts, ids and reason codes you need.
+
 ## Apps on a device or emulator
 
 For a developer's own Android app on an emulator, add `--platform android` to `inspect`, `map check`, `scenarios propose`

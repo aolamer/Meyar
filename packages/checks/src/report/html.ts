@@ -13,6 +13,7 @@ import { androidRows, androidWarnings, backendLine, plainText, signedIn } from "
 import type { Change, ReportDiff } from "./diff.js";
 import { iosHelperLine, iosRows, iosWalls, iosWarnings } from "./ios.js";
 import { promptFor } from "./prompt.js";
+import type { SignalsFile, SignalsFileCall, SignalsFileStep } from "./signals-file.js";
 import {
   ANDROID_TEXT,
   type Bilingual,
@@ -25,6 +26,7 @@ import {
   profileText,
   REGRESSION_TEXT,
   SEVERITY_LABEL,
+  SIGNALS_TEXT,
   STATUS_LABEL,
 } from "./text.js";
 
@@ -32,6 +34,11 @@ export interface HtmlOptions {
   /** Photos by their report-relative path; a result whose photo is missing shows without one. */
   readonly evidence: ReadonlyMap<string, Uint8Array>;
   readonly diff: ReportDiff | null;
+  /**
+   * signals.json's content, the store's own text (contracts/report.md). Absent or null (an app run,
+   * or an old caller) means no frame at all.
+   */
+  readonly signals?: SignalsFile | null;
 }
 
 const MAX_IMAGE_BYTES = 1_500_000;
@@ -143,6 +150,40 @@ function sourceHtml(source: string): string {
     // not an address: shown as text
   }
   return esc(source);
+}
+
+/** One call as a list item: the method, the path pattern, the status, the outcome and the answer time. */
+function callHtml(call: SignalsFileCall): string {
+  const status = call.status === null ? "—" : String(call.status);
+  const time = call.answer_ms === null ? "—" : `${call.answer_ms} ms`;
+  const shape =
+    call.shape_paths === undefined || call.shape_paths.length === 0
+      ? ""
+      : ` · ${bi(SIGNALS_TEXT.shapeFailed)}: <bdi dir="ltr">${esc(call.shape_paths.join(", "))}</bdi>`;
+  return `<li><code dir="ltr">${esc(call.method)}</code> <bdi dir="ltr">${esc(call.pattern)}</bdi> · ${bi(SIGNALS_TEXT.status)} <bdi dir="ltr">${esc(status)}</bdi> · ${bi(SIGNALS_TEXT.outcome[call.outcome])} · ${bi(SIGNALS_TEXT.answerTime)} <bdi dir="ltr">${esc(time)}</bdi>${shape}</li>`;
+}
+
+/**
+ * One step inside the frame. Later tasks (T030, tracking values) add their own block here; the frame
+ * and this step heading stay as they are.
+ */
+function storeStepHtml(step: SignalsFileStep): string {
+  const calls =
+    step.calls.length === 0
+      ? `<p class="meta">${bi(SIGNALS_TEXT.noCalls)}</p>`
+      : `<ul class="calls">${step.calls.map(callHtml).join("")}</ul>`;
+  return `<div class="store-step"><h3>${bi(SIGNALS_TEXT.step)} <bdi>${esc(step.scenario)} · ${esc(String(step.step))}</bdi></h3><p class="meta">${bi(SIGNALS_TEXT.callsTitle)}</p>${calls}</div>`;
+}
+
+/**
+ * The frame: a bordered block labelled as store text, with every step's store text inside. The
+ * frame is shown only when there is something in it, and nothing in it is raw HTML.
+ */
+function storeTextFrameHtml(signals: SignalsFile): string {
+  if (signals.steps.length === 0 && signals.results.length === 0) return "";
+  return `<section class="store-text"><h2>${bi(SIGNALS_TEXT.frame)}</h2><p class="meta">${bi(SIGNALS_TEXT.frameNote)}</p>${signals.steps
+    .map(storeStepHtml)
+    .join("")}</section>`;
 }
 
 /** The developer's note on a result, after its facts; nothing at all for a result without one. */
@@ -315,6 +356,15 @@ function safetyHtml(report: RunReport): string {
   }</section>`;
 }
 
+/**
+ * The store-text frame's style, added only to a page that shows the frame, so a report without store
+ * text (every app report) keeps its bytes.
+ */
+const STORE_TEXT_STYLE = `
+.store-text{border:2px dashed var(--warn);border-radius:.6rem;padding:.75rem 1rem;margin-top:2rem}
+.store-text>h2{margin-top:0}.store-step h3{margin-top:.75rem}.calls{margin:.25rem 0;padding-inline-start:1.25rem}
+`;
+
 export const STYLE = `
 :root{color-scheme:light dark;--bg:#fff;--fg:#1b1b1f;--mute:#5b5b66;--line:#d9d9e0;--card:#f7f7fa;--fail:#b00020;--pass:#0b6b3a;--warn:#8a5a00;--na:#555}
 @media (prefers-color-scheme:dark){:root{--bg:#141418;--fg:#ececf1;--mute:#a4a4b0;--line:#34343c;--card:#1c1c22;--fail:#ff8a9a;--pass:#6fdc9c;--warn:#f0c060;--na:#aaa}}
@@ -413,6 +463,10 @@ export function renderHtml(report: RunReport, options: HtmlOptions): string {
         .join("\n")}</section>`;
     })
     .join("\n");
+  const storeText =
+    options.signals === undefined || options.signals === null
+      ? ""
+      : storeTextFrameHtml(options.signals);
   return `<!doctype html>
 <html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">
 <head>
@@ -420,7 +474,7 @@ export function renderHtml(report: RunReport, options: HtmlOptions): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Meyar · معيار</title>
-<style>${STYLE}</style>
+<style>${STYLE}${storeText === "" ? "" : STORE_TEXT_STYLE}</style>
 </head>
 <body>
 <main>
@@ -453,7 +507,7 @@ ${options.diff === null ? "" : diffHtml(options.diff)}
 </div>
 ${isAppReport(report) && signedIn(report) ? `<p class="meta">${bi(ANDROID_TEXT.photoLine)}</p>` : ""}
 ${sections}
-${stepsHtml(report)}
+${stepsHtml(report)}${storeText}
 ${isAppReport(report) ? leftAppHtml(report) : ""}${wallsHtml(report)}
 ${safetyHtml(report)}
 <footer><p>${bi(NOT_LEGAL_ADVICE)}</p></footer>

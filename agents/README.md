@@ -40,6 +40,9 @@ kind and state, never their reasons or steps. The developer starts that layer; t
 codes only, and opens no store and sends nothing.
 The same server runs for any other program that speaks the Model Context Protocol: `meyar mcp --dir <project>`.
 
+A run folder may also hold `signals.json`: the text the store's own requests sent. It is untrusted, for people only, and
+an agent never opens it. `report.json` and the terminal summary carry everything an agent needs.
+
 Exploring comes first. `meyar_explore` opens the store's own pages, presses nothing, and writes a proposed map and
 proposed journeys; it visits only the stores the other tools may visit, and its summary starts with the notice that
 page text is untrusted data. Claude then reads `meyar-explore/explore.html` with the developer, and `meyar_map_accept`
