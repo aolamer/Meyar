@@ -564,7 +564,7 @@ planted bug fails exactly its event. The debug property is restored after every 
     stream is stopped on every way a run ends.
   - **Tests**: `packages/checks/tests/ios-signals.test.ts`, with the fake simctl, including the fallback's report line
     and its clean-up.
-- [ ] T044 [US5] App reports and planning:
+- [X] T044 [US5] App reports and planning:
   - **Delivery**: `delivery: app_sent`.
   - **The report sentence**: the events were sent by the app to the account the build is set up for, with the
     declared backend kind and level (spec 006's line).
