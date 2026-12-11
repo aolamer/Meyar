@@ -79,6 +79,7 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T046 | Haiku subagent | `96da505` | `demo-ios-app-files.test.ts` 9/9; the Swift is compiled first by the `ios` workflow at the gate (no Xcode on this server); names checked against `Models.swift` by hand. The sample in `recorded/analytics/` is written from the code, not recorded |
 | T045 | Haiku subagent; orchestrator made begin_checkout carry the items' total and the lines, as the web store and the iOS app do | `81711d8` | `demo-app-files.test.ts` 8/8; the Kotlin is compiled first by the `android` workflow at the gate. The short names `_vi` and `_bc` are guesses for T047 and W2 to confirm |
 | T041 | Haiku subagent, two rounds | `3c412f7` | signals tests 207/207, including both demo apps' samples end to end. Unverified until W2: the FE-before-FA-SVC order, items on iOS, a message split across records |
+| T038 (and T039's e2e part) | OpenCode, GLM 5.3 Flash | `da93242` | explore-tracking e2e 12/12; explore, explore-walk, explore-traps, explore-audit, golden-web, mcp, run-tracking, dashboard, slice e2e 118/118; explore, report, CLI, signals and dashboard tests 1222/1222 (after `e5ccb1c`) |
 
 ### Builders
 
@@ -165,6 +166,10 @@ OpenCode gets later tasks after the reset; no other OpenCode provider is used wi
   draft wording of research 14 approved as it stands. amer also chose to lift the ban on physical devices, in two steps:
   9.0.0 covers the emulator and the Simulator only, and a later spec, with its own amendment (10.0.0), lifts the ban on
   physical devices for app runs and extends the debug log to real phones. Applied to the constitution in T040.
+- SC-008 compares the proposal with the names a `send` run recorded for the same journeys, and checks the sink
+  separately (its decoded counts equal the delivered GA4 and Meta events): the demo store's first-party events go to
+  its own `/api/track`, which the sink never sees. The two name sets are equal (13 names).
+- `docs/tracking.md`'s line that the explorer does not record tracking is fixed in T050.
 
 ## Gate
 

@@ -509,14 +509,14 @@ changed. The CI example's test passes.
 then propose. The proposal lists every event the sink log shows for the same journeys in `send` mode, with their
 parameter names as `present`, and no value or identifying name.
 
-- [ ] T038 [US6] The explorer records tracking (research 19):
+- [X] T038 [US6] The explorer records tracking (research 19):
   - **The session**: `explore/explore.ts` gives its session the pack's endpoints, with `send` forced off.
   - **The folder**: the events seen are written to the exploration folder, in `tracking-seen.json`, with planned-style
     filtering. No plan exists, so only names are kept.
   - **The run folder**: `meyar run` also writes `tracking-seen.json` to its report folder.
   - **Tests**: `tests/e2e/explore-tracking.test.ts`. The sink stays 0, the file holds no value, and T-S3's search of
     the exploration folder (both passes) finds none of the planted values (M5).
-- [ ] T039 [US6] The proposal:
+- [X] T039 [US6] The proposal:
   - **The builder**: `signals/propose.ts`, as data-model.md "Proposed plan" says.
   - **The command**: `meyar tracking propose <folder> [--out]` in `cli/tracking.ts`. It refuses to write over
     `meyar.tracking.yaml`, and exits 2 when the folder holds no events.
