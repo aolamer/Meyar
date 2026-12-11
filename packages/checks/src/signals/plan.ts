@@ -1,0 +1,460 @@
+import fs from "node:fs";
+import { z } from "zod";
+import { type Expr, ExpressionError, namesIn, parseExpression } from "../expr/expr.js";
+import { FileError, parseStructured, validateFile } from "../files.js";
+import type { MeyarMap } from "../map/schema.js";
+import type { LoadedPack } from "../pack/load.js";
+import { AppliesToSchema, toAppliesTo } from "../pack/schema.js";
+import type { AppliesTo, Platform } from "../profile.js";
+import { approvalStatus, type Scenario } from "../run/scenario.js";
+import { TrackingPackFileSchema } from "./endpoints.js";
+import { identifyingNames, isIdentifying, MAX_VALUE_LENGTH } from "./identifying.js";
+import type { TrackingEndpoint } from "./types.js";
+
+/**
+ * The tracking plan, `meyar.tracking.yaml` (spec 008, contracts/tracking-plan.md). The martech
+ * expert's file: it says which events a store must send, with which parameters. This module reads
+ * it, checks it against the pack and the journeys, and says which events the run can reach. It
+ * presses nothing and sends nothing.
+ */
+
+/** The step kinds an event may name in `on.step`. `consent` is accepted now; the engine builds it later. */
+export const STEP_KINDS = [
+  "open",
+  "search",
+  "sort",
+  "add_to_cart",
+  "checkout",
+  "consent",
+  "fill_contact",
+] as const;
+export type StepKind = (typeof STEP_KINDS)[number];
+
+/** An event id: lower-case words joined by hyphens. The result id is `tracking.<id>`. */
+const PLAN_ID = /^[a-z][a-z0-9-]*$/u;
+/** A platform name or an endpoint id: lower-case words joined by underscores. */
+const NAME = /^[a-z][a-z0-9_]*$/u;
+/** A page is one lower-case word, as in the map and in a scenario. */
+const PAGE = /^[a-z][a-z0-9_]*$/u;
+const MAX_PARAMS = 30;
+const MAX_PLAN_ENDPOINTS = 20;
+const MAX_EVENTS = 300;
+
+/**
+ * An expression as written, checked to parse here. Names are checked against the pack later, in
+ * validatePlan, because the schema does not know the pack.
+ */
+const ExpressionText = z
+  .string()
+  .min(1)
+  .max(300)
+  .superRefine((text, ctx) => {
+    try {
+      parseExpression(text);
+    } catch (error) {
+      const detail =
+        error instanceof ExpressionError
+          ? `${error.message} (at character ${error.offset + 1})`
+          : "Invalid";
+      ctx.addIssue({ code: "custom", message: `not a valid expression: ${detail}` });
+    }
+  });
+
+/** A pattern must compile as a Unicode regular expression without flags. */
+const PatternText = z
+  .string()
+  .min(1)
+  .max(200)
+  .superRefine((text, ctx) => {
+    try {
+      new RegExp(text, "u");
+    } catch {
+      ctx.addIssue({ code: "custom", message: "not a valid regular expression" });
+    }
+  });
+
+/** What a parameter must look like, as written. Read into an Expectation below. */
+const ExpectationInput = z.union([
+  z.literal("present"),
+  z.string().max(MAX_VALUE_LENGTH),
+  z.number().finite(),
+  z.object({ type: z.enum(["number", "string", "list"]) }).strict(),
+  z.object({ pattern: PatternText }).strict(),
+  z.object({ equals: ExpressionText, within: z.number().finite().nonnegative() }).strict(),
+  z.object({ at_least: ExpressionText }).strict(),
+  z.object({ at_most: ExpressionText }).strict(),
+]);
+
+/**
+ * One parameter expectation, tagged by kind. The string `present` is presence; any other string is
+ * a text value. Keeping the kinds apart here means the judge never has to guess what was written.
+ */
+export type Expectation =
+  | { readonly kind: "present" }
+  | { readonly kind: "text"; readonly value: string }
+  | { readonly kind: "number"; readonly value: number }
+  | { readonly kind: "type"; readonly type: "number" | "string" | "list" }
+  | { readonly kind: "pattern"; readonly pattern: string }
+  | { readonly kind: "equals"; readonly expr: Expr; readonly within: number }
+  | { readonly kind: "at_least"; readonly expr: Expr }
+  | { readonly kind: "at_most"; readonly expr: Expr };
+
+function toExpectation(value: z.infer<typeof ExpectationInput>): Expectation {
+  if (value === "present") return { kind: "present" };
+  if (typeof value === "string") return { kind: "text", value };
+  if (typeof value === "number") return { kind: "number", value };
+  if ("type" in value) return { kind: "type", type: value.type };
+  if ("pattern" in value) return { kind: "pattern", pattern: value.pattern };
+  if ("equals" in value) {
+    return { kind: "equals", expr: parseExpression(value.equals), within: value.within };
+  }
+  if ("at_least" in value) return { kind: "at_least", expr: parseExpression(value.at_least) };
+  return { kind: "at_most", expr: parseExpression(value.at_most) };
+}
+
+const OnSchema = z.union([
+  z
+    .object({ page: z.string().regex(PAGE, { message: "one lower-case word, such as checkout" }) })
+    .strict(),
+  z.object({ step: z.enum(STEP_KINDS) }).strict(),
+]);
+
+/** A plan endpoint takes the pack's endpoint shape, so one definition is checked in one place. */
+const PlanEndpointSchema = TrackingPackFileSchema.shape.endpoints.unwrap().element;
+
+const TitleSchema = z
+  .object({
+    ar: z.string().min(1).max(300),
+    en: z.string().min(1).max(300),
+  })
+  .strict();
+
+const EventSchema = z
+  .object({
+    id: z
+      .string()
+      .regex(PLAN_ID, { message: "lower-case words joined by hyphens, such as ga4-add-to-cart" }),
+    platform: z.string().regex(NAME, { message: "a platform name such as ga4" }).optional(),
+    endpoint: z.string().regex(NAME, { message: "an endpoint id of this plan" }).optional(),
+    name: z.string().min(1).max(100),
+    on: OnSchema,
+    params: z
+      .record(z.string().min(1).max(100), ExpectationInput)
+      .refine((params) => Object.keys(params).length <= MAX_PARAMS, {
+        message: `at most ${MAX_PARAMS} parameters`,
+      })
+      .optional(),
+    times: z.union([z.literal("once"), z.number().int().min(1).max(10)]).optional(),
+    consent: z.enum(["after", "any"]).optional(),
+    server_side: z.literal(true).optional(),
+    severity: z.enum(["advice", "blocker"]).optional(),
+    applies_to: AppliesToSchema.optional(),
+    title: TitleSchema.optional(),
+  })
+  .strict()
+  .superRefine((event, ctx) => {
+    if ((event.platform === undefined) === (event.endpoint === undefined)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "give exactly one of platform or endpoint",
+      });
+    }
+  });
+
+/** The plan file's shape. Strict: a misspelt key is an error, never silently ignored. */
+export const TrackingPlanSchema = z
+  .object({
+    version: z.literal(1),
+    endpoints: z.array(PlanEndpointSchema).max(MAX_PLAN_ENDPOINTS).optional(),
+    events: z.array(EventSchema).min(1).max(MAX_EVENTS),
+  })
+  .strict()
+  .superRefine((plan, ctx) => {
+    const endpointIds = new Set<string>();
+    for (const [index, endpoint] of (plan.endpoints ?? []).entries()) {
+      if (endpointIds.has(endpoint.id)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["endpoints", index, "id"],
+          message: `endpoint ${endpoint.id} is already defined in this plan`,
+        });
+      }
+      endpointIds.add(endpoint.id);
+    }
+    const eventIds = new Set<string>();
+    for (const [index, event] of plan.events.entries()) {
+      if (eventIds.has(event.id)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["events", index, "id"],
+          message: `event ${event.id} is already defined`,
+        });
+      }
+      eventIds.add(event.id);
+    }
+  });
+
+export interface PlannedEvent {
+  readonly id: string;
+  /** 1-based line of the event in the plan file. */
+  readonly line: number;
+  /** The platform, or null when the event names an endpoint. */
+  readonly platform: string | null;
+  /** The plan endpoint id, or null when the event names a platform. */
+  readonly endpoint: string | null;
+  readonly name: string;
+  readonly on: { readonly page: string } | { readonly step: StepKind };
+  readonly params: Readonly<Record<string, Expectation>>;
+  /** 1-based line of each parameter, so a problem names the line of the parameter. */
+  readonly paramLines: Readonly<Record<string, number>>;
+  /** `once`, a number, or null for "one or more". */
+  readonly times: "once" | number | null;
+  readonly consent: "after" | "any";
+  readonly serverSide: boolean;
+  readonly severity: "advice" | "blocker";
+  readonly appliesTo: AppliesTo;
+  readonly title: { readonly ar: string; readonly en: string } | null;
+}
+
+export interface TrackingPlan {
+  readonly file: string;
+  /** The plan's own endpoints, in the order the file gives them. */
+  readonly endpoints: readonly TrackingEndpoint[];
+  /** 1-based line of each plan endpoint's id, in the same order as `endpoints`. */
+  readonly endpointLines: readonly number[];
+  readonly events: readonly PlannedEvent[];
+}
+
+/** A problem in the plan against the pack and the journeys. `eventId` is null for a plan-wide problem. */
+export interface PlanProblem {
+  readonly line: number;
+  readonly eventId: string | null;
+  readonly message: string;
+}
+
+/** Why the run cannot reach an event, or `ok`. Reason codes match contracts/tracking-plan.md. */
+export type OutOfReachReason =
+  | "not_reachable_order"
+  | "not_reachable_form"
+  | "not_reachable_sign_in"
+  | "server_side"
+  | "no_occurrence"
+  | "platform_not_on_surface";
+
+/**
+ * An event's reach on the run's surface. `consentCheck: false` on an `ok` event means it is marked
+ * `consent: after` and no approved journey has a consent step after its first step: the judge must
+ * not report `fail_before_consent` for it (the "before consent" part is out of reach,
+ * `no_occurrence`), and it is judged on its parameters only.
+ */
+export type Reachability =
+  | { readonly id: string; readonly state: "ok"; readonly consentCheck?: false }
+  | { readonly id: string; readonly state: "out_of_reach"; readonly reason: OutOfReachReason };
+
+/**
+ * Reads a plan from its text. Every refusal names the file and the line; the first is thrown, as in
+ * the other YAML files. `file` only names it in messages.
+ */
+export function parseTrackingPlan(file: string, text: string): TrackingPlan {
+  const parsed = parseStructured(file, text);
+  const data = validateFile(file, parsed, TrackingPlanSchema);
+  const endpoints: TrackingEndpoint[] = (data.endpoints ?? []).map((endpoint) => ({
+    id: endpoint.id,
+    platform: endpoint.platform,
+    hosts: endpoint.hosts,
+    paths: endpoint.paths,
+    format: endpoint.format,
+    ...(endpoint.event_field === undefined ? {} : { event_field: endpoint.event_field }),
+    ...(endpoint.params_field === undefined ? {} : { params_field: endpoint.params_field }),
+  }));
+  const endpointLines = (data.endpoints ?? []).map((_, index) =>
+    parsed.lineOf(["endpoints", index, "id"]),
+  );
+  const events = data.events.map((event, index): PlannedEvent => {
+    const params = event.params ?? {};
+    const paramLines: Record<string, number> = {};
+    const values: Record<string, Expectation> = {};
+    for (const [name, raw] of Object.entries(params)) {
+      paramLines[name] = parsed.lineOf(["events", index, "params", name]);
+      values[name] = toExpectation(raw);
+    }
+    return {
+      id: event.id,
+      line: parsed.lineOf(["events", index]),
+      platform: event.platform ?? null,
+      endpoint: event.endpoint ?? null,
+      name: event.name,
+      on: "page" in event.on ? { page: event.on.page } : { step: event.on.step },
+      params: values,
+      paramLines,
+      times: event.times ?? null,
+      consent: event.consent ?? "any",
+      serverSide: event.server_side === true,
+      severity: event.severity ?? "advice",
+      appliesTo: toAppliesTo(event.applies_to),
+      title: event.title ?? null,
+    };
+  });
+  return { file, endpoints, endpointLines, events };
+}
+
+/** Reads `meyar.tracking.yaml`. A file that cannot be read stops the command with line 0. */
+export function loadTrackingPlan(file: string): TrackingPlan {
+  let text: string;
+  try {
+    text = fs.readFileSync(file, "utf8");
+  } catch {
+    throw new FileError({ file, line: 0, message: "The tracking plan cannot be read" });
+  }
+  return parseTrackingPlan(file, text);
+}
+
+/** The pages a map names: the web elements' pages, and the app parts' screens. */
+export function mapPagesOf(map: MeyarMap): Set<string> {
+  const pages = new Set<string>();
+  for (const element of Object.values(map.elements)) pages.add(element.page);
+  for (const part of [map.android, map.ios]) {
+    if (part === undefined) continue;
+    for (const element of Object.values(part.elements)) pages.add(element.screen);
+  }
+  return pages;
+}
+
+/** Only the journeys the developer approved count: an unapproved or changed journey reaches nothing. */
+function approvedOnly(scenarios: readonly Scenario[]): Scenario[] {
+  return scenarios.filter((scenario) => approvalStatus(scenario) === "approved");
+}
+
+/**
+ * The problems of a plan against the pack, the map and the approved journeys, each with its line.
+ * It returns all of them, not the first, so one run of `meyar tracking check` shows every fix.
+ * `mapPages` is the set `mapPagesOf` gives; a page may also be one an approved journey opens.
+ */
+export function validatePlan(
+  plan: TrackingPlan,
+  pack: LoadedPack,
+  mapPages: ReadonlySet<string>,
+  approvedScenarios: readonly Scenario[],
+): PlanProblem[] {
+  const problems: PlanProblem[] = [];
+  const packEndpoints = pack.tracking?.endpoints ?? [];
+  const packEndpointIds = new Set(packEndpoints.map((endpoint) => endpoint.id));
+  const knownPlatforms = new Set<string>([
+    ...packEndpoints.map((endpoint) => endpoint.platform),
+    "firebase",
+  ]);
+  const planEndpointIds = new Set(plan.endpoints.map((endpoint) => endpoint.id));
+  const identifying = pack.tracking?.identifying ?? identifyingNames();
+  const names = new Set<string>([...pack.elements.keys(), ...pack.constants.keys()]);
+  const approved = approvedOnly(approvedScenarios);
+  const journeyPages = new Set(
+    approved.flatMap((scenario) =>
+      scenario.steps.flatMap((step) => (step.page === null ? [] : [step.page])),
+    ),
+  );
+
+  for (const [index, endpoint] of plan.endpoints.entries()) {
+    if (packEndpointIds.has(endpoint.id)) {
+      problems.push({
+        line: plan.endpointLines[index] ?? 0,
+        eventId: null,
+        message: `endpoint ${endpoint.id} is already a pack endpoint; choose another id`,
+      });
+    }
+  }
+
+  for (const event of plan.events) {
+    const fail = (line: number, message: string): void => {
+      problems.push({ line, eventId: event.id, message });
+    };
+    if (event.endpoint !== null && !planEndpointIds.has(event.endpoint)) {
+      fail(event.line, `endpoint ${event.endpoint} is not an endpoint of this plan`);
+    }
+    if (event.platform !== null && !knownPlatforms.has(event.platform)) {
+      fail(
+        event.line,
+        `platform ${event.platform} is not one the pack knows; use an endpoint for it`,
+      );
+    }
+    if ("page" in event.on && !mapPages.has(event.on.page) && !journeyPages.has(event.on.page)) {
+      fail(
+        event.line,
+        `page ${event.on.page} is neither a page of the map nor of an approved journey`,
+      );
+    }
+    for (const [name, expectation] of Object.entries(event.params)) {
+      const line = event.paramLines[name] ?? event.line;
+      if (isIdentifying(name, identifying) && expectation.kind !== "present") {
+        fail(line, `${name} is an identifying parameter; the plan may only say it is present`);
+      }
+      if (
+        expectation.kind === "equals" ||
+        expectation.kind === "at_least" ||
+        expectation.kind === "at_most"
+      ) {
+        const unknown = namesIn(expectation.expr).find((item) => !names.has(item));
+        if (unknown !== undefined) {
+          fail(line, `${unknown} is neither an element nor a constant of the pack`);
+        }
+      }
+    }
+  }
+  return problems;
+}
+
+/**
+ * Each event's reach on the run's surface (`web`, `android` or `ios`), in the plan's order. The
+ * first reason that applies is returned, in this order: the pack's three out-of-reach lists, then
+ * `server_side`, then the surface (`firebase` on the web, anything but `firebase` on an app), then
+ * `no_occurrence`. Only approved journeys of the surface's platform count.
+ *
+ * An event marked `consent: after` that no approved journey can show the consent step for comes back
+ * `ok` with `consentCheck: false`; see Reachability.
+ */
+export function reachability(
+  plan: TrackingPlan,
+  pack: LoadedPack,
+  approvedScenarios: readonly Scenario[],
+  platform: Platform,
+): Reachability[] {
+  const journeys = approvedOnly(approvedScenarios).filter(
+    (scenario) => scenario.platform === platform,
+  );
+  const outOfReach = pack.tracking?.outOfReach ?? {};
+  const endpointPlatform = new Map(
+    plan.endpoints.map((endpoint) => [endpoint.id, endpoint.platform]),
+  );
+  const reasons = ["not_reachable_order", "not_reachable_form", "not_reachable_sign_in"] as const;
+  const laterConsent = journeys.some((scenario) =>
+    scenario.steps.some((step, index) => index > 0 && (step.verb as string) === "consent"),
+  );
+
+  return plan.events.map((event): Reachability => {
+    const eventPlatform =
+      event.endpoint === null
+        ? (event.platform ?? "")
+        : (endpointPlatform.get(event.endpoint) ?? "");
+    const listed = reasons.find((reason) =>
+      outOfReach[reason]?.[eventPlatform]?.includes(event.name),
+    );
+    if (listed !== undefined) return { id: event.id, state: "out_of_reach", reason: listed };
+    if (event.serverSide) return { id: event.id, state: "out_of_reach", reason: "server_side" };
+    const firebaseOnWeb = platform === "web" && eventPlatform === "firebase";
+    const appOnly = platform !== "web" && eventPlatform !== "firebase";
+    if (firebaseOnWeb || appOnly) {
+      return { id: event.id, state: "out_of_reach", reason: "platform_not_on_surface" };
+    }
+    // Bound to a const so the callbacks below see the narrowed type of `on`.
+    const on = event.on;
+    const occurs =
+      "page" in on
+        ? journeys.some((scenario) => scenario.steps.some((step) => step.page === on.page))
+        : journeys.some((scenario) =>
+            scenario.steps.some((step) => (step.verb as string) === on.step),
+          );
+    if (!occurs) return { id: event.id, state: "out_of_reach", reason: "no_occurrence" };
+    if (event.consent === "after" && !laterConsent)
+      return { id: event.id, state: "ok", consentCheck: false };
+    return { id: event.id, state: "ok" };
+  });
+}
