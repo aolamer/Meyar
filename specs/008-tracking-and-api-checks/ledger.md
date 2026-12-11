@@ -394,6 +394,18 @@ waits for no event, so the next step sometimes opened first and the hits were co
 `pagehide` still flushes what waits. The web golden then passed 15 runs of 15, and every web e2e file that uses the demo
 store passed (36 files, 301 tests). Meyar itself is unchanged: with a plan, a step already waits for its planned events.
 
+The gate's third pass, on `8e0cd4e`: local exit 0 (5609 tests passed, 19 skipped), CI (run 48797832756) and the Android
+device proofs (run 48797832698) passed, every Android file with them. The iOS proof (run 48797832769) failed its tracking
+file on both legs: the log session reported `unavailable` and the app logged nothing. `simctl appinfo` prints the app's
+executable bare (`CFBundleExecutable = DemoStore;`, as recorded under both Xcode versions); the parser wanted it in quotes,
+and so did the fakes, so no unit test saw it. The parser now takes both forms, the fakes print what the tool prints, and
+two tests read the recorded output itself (they fail without the fix, as do the session tests once the fake is true). The
+iOS session's debug output now says whether it found the executable and how many records it read; the proof's own log
+read asks `log show` for the info level, where the app writes; and the file's first hook has the time of its two
+`defaults read` calls (on a cold Simulator it took more than 10 s). A throwaway run of the tracking file alone (48821628254)
+then passed on both legs. Leg B's other failures in run 48797832769 (three safety and wall cases on Xcode 27.2) are not this
+spec's: leg B is optional, and `main`'s last good run (48670666499) had the same kind of failure there.
+
 The debug output (`MEYAR_DEBUG=1`) now says whether the Android log stream started and how many lines and events it
 read, with the first lines' heads (time, process, level, tag) and never a value.
 
