@@ -264,3 +264,17 @@ describe("the iOS CI example", () => {
     expect(file).toMatch(/Not run on a real runner yet/u);
   });
 });
+
+describe("the CI example runs weekly (T037)", () => {
+  const file = fs.readFileSync(path.join(EXAMPLES, "ci", "github-actions.yml"), "utf8");
+  const workflow = parse(file) as { on: { schedule?: { cron?: string }[] } };
+
+  it("runs the tracking check on a weekly schedule, Monday at 05:00 UTC", () => {
+    expect(workflow.on.schedule).toEqual([{ cron: "0 5 * * 1" }]);
+  });
+
+  it("keeps the pull request and push triggers next to the schedule", () => {
+    expect(file).toMatch(/^ {2}pull_request:$/mu);
+    expect(file).toMatch(/^ {2}push:$/mu);
+  });
+});

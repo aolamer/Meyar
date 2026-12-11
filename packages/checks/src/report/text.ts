@@ -506,6 +506,8 @@ export const SIGNALS_TEXT = {
  */
 export const TRACKING_TEXT = {
   block: { ar: "أحداث التتبع", en: "Tracking events" },
+  /** The heading over the tracking events in the comparison with the previous run (FR-028). */
+  changed: { ar: "التتبع", en: "Tracking" },
   present: { ar: "موجود", en: "present" },
   identifying: { ar: "أسماء التعريف (القيم لا تُعرض)", en: "identifying names (values not shown)" },
   otherNames: { ar: "أسماء أخرى", en: "other names" },

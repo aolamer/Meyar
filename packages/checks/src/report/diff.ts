@@ -154,3 +154,23 @@ export function diffReports(previous: PreviousReport, current: RunReport): Repor
     entries,
   };
 }
+
+/** A planned tracking event's result has this rule id prefix (spec 008, contracts/report.md). */
+const TRACKING_PREFIX = "tracking.";
+
+export interface GroupedDiff {
+  /** The rules of the pack: every entry that is not a tracking event. */
+  readonly rules: readonly DiffEntry[];
+  /** The tracking events whose result changed, were added or were removed. */
+  readonly tracking: readonly DiffEntry[];
+}
+
+/** Splits the entries into the pack's rules and the tracking events, keeping each one's order. */
+export function groupDiffEntries(entries: readonly DiffEntry[]): GroupedDiff {
+  const rules: DiffEntry[] = [];
+  const tracking: DiffEntry[] = [];
+  for (const entry of entries) {
+    (entry.ruleId.startsWith(TRACKING_PREFIX) ? tracking : rules).push(entry);
+  }
+  return { rules, tracking };
+}

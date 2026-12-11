@@ -12,6 +12,10 @@ on:
   pull_request:
   push:
     branches: [main]
+  # A weekly run checks the tracking plan (meyar.tracking.yaml) against the live store, with requests blocked:
+  # no tracking request leaves the runner, and a changed event shows in the report's Tracking group.
+  schedule:
+    - cron: "0 5 * * 1"
 
 permissions:
   contents: read

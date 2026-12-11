@@ -6,7 +6,7 @@ import {
   plainText,
   signedIn,
 } from "../report/android.js";
-import type { ReportDiff } from "../report/diff.js";
+import { type DiffEntry, groupDiffEntries, type ReportDiff } from "../report/diff.js";
 import { iosHelperLine, iosWalls, iosWarnings } from "../report/ios.js";
 import {
   ANDROID_TEXT,
@@ -275,10 +275,15 @@ function diffLines(diff: ReportDiff): string[] {
       : ` · score ${diff.previous.score} → ${diff.score}`;
   const lines = [`Since the run of ${diff.previous.generatedAt.slice(0, 10)}${score}`];
   if (diff.entries.length === 0) lines.push("  nothing changed");
-  for (const entry of diff.entries) {
-    lines.push(
-      `  ${CHANGE_TEXT[entry.change].padEnd(9)} ${entry.ruleId}  ${entry.from ?? "-"} → ${entry.to ?? "-"}`,
-    );
+  const { rules, tracking } = groupDiffEntries(diff.entries);
+  for (const entry of rules) lines.push(diffEntryLine(entry));
+  if (tracking.length > 0) {
+    lines.push(`  ${TRACKING_TEXT.changed.en}`);
+    for (const entry of tracking) lines.push(diffEntryLine(entry));
   }
   return lines;
+}
+
+function diffEntryLine(entry: DiffEntry): string {
+  return `  ${CHANGE_TEXT[entry.change].padEnd(9)} ${entry.ruleId}  ${entry.from ?? "-"} → ${entry.to ?? "-"}`;
 }

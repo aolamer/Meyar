@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { formatReport } from "../src/cli/format.js";
 import { normalizeProfile } from "../src/profile.js";
-import { diffReports, parsePreviousReport } from "../src/report/diff.js";
+import { diffReports, groupDiffEntries, parsePreviousReport } from "../src/report/diff.js";
 import { renderHtml } from "../src/report/html.js";
 import { renderJunit, xml } from "../src/report/junit.js";
 import { promptFor } from "../src/report/prompt.js";
-import { REASON_TEXT, STATUS_LABEL } from "../src/report/text.js";
+import { REASON_TEXT, STATUS_LABEL, TRACKING_TEXT } from "../src/report/text.js";
 import {
   countResults,
   REPORT_VERSION,
@@ -440,6 +440,47 @@ describe("the difference from the previous run", () => {
       report([tracked("fail", 3)]),
     );
     expect(changed.entries.map((entry) => entry.change)).toEqual(["changed"]);
+  });
+
+  it("groups a changed tracking event under its own Tracking heading, after the rules", () => {
+    const earlier = parsePreviousReport(
+      "report.json",
+      JSON.stringify(
+        report([result({ ruleId: "tracking.ga4-add-to-cart", status: "pass" }), VAT_FAIL]),
+      ),
+    );
+    const current = report([
+      result({ ruleId: "tracking.ga4-add-to-cart", status: "fail" }),
+      { ...VAT_FAIL, status: "pass" },
+    ]);
+    const diff = diffReports(earlier, current);
+    const grouped = groupDiffEntries(diff.entries);
+    expect(grouped.rules.map((entry) => entry.ruleId)).toEqual(["checkout.vat"]);
+    expect(grouped.tracking.map((entry) => [entry.ruleId, entry.change])).toEqual([
+      ["tracking.ga4-add-to-cart", "regressed"],
+    ]);
+
+    const text = formatReport(current, diff);
+    expect(text).toMatch(new RegExp(`^  ${TRACKING_TEXT.changed.en}$`, "mu"));
+    const lines = text.split("\n");
+    const heading = lines.indexOf(`  ${TRACKING_TEXT.changed.en}`);
+    expect(lines.findIndex((line) => line.includes("checkout.vat"))).toBeLessThan(heading);
+    expect(lines[heading + 1]).toMatch(/got worse .*tracking\.ga4-add-to-cart/u);
+
+    const html = renderHtml(current, { evidence: new Map(), diff });
+    expect(html).toContain(TRACKING_TEXT.changed.en);
+    expect(html.indexOf("tracking.ga4-add-to-cart")).toBeGreaterThan(html.indexOf("checkout.vat"));
+  });
+
+  it("has no Tracking heading when no tracking event changed", () => {
+    const diff = diffReports(parsePreviousReport("report.json", before), now);
+    expect(groupDiffEntries(diff.entries).tracking).toEqual([]);
+    expect(formatReport(now, diff)).not.toMatch(
+      new RegExp(`^  ${TRACKING_TEXT.changed.en}$`, "mu"),
+    );
+    expect(renderHtml(now, { evidence: new Map(), diff })).not.toContain(
+      `<span data-l="en" lang="en">${TRACKING_TEXT.changed.en}</span></h3>`,
+    );
   });
 
   it("calls a pass that became a failure, or lost its map, worse", () => {

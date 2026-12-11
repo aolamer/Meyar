@@ -12,7 +12,7 @@ import type { StoreTextFinding } from "../signals/judge.js";
 import type { ConsentSignal, RawParamValue } from "../signals/types.js";
 import { advisoryNotUsedBlock } from "./advisory.js";
 import { androidRows, androidWarnings, backendLine, plainText, signedIn } from "./android.js";
-import type { Change, ReportDiff } from "./diff.js";
+import { type Change, type DiffEntry, groupDiffEntries, type ReportDiff } from "./diff.js";
 import { iosHelperLine, iosRows, iosWalls, iosWarnings } from "./ios.js";
 import { promptFor } from "./prompt.js";
 import type {
@@ -332,17 +332,26 @@ function diffHtml(diff: ReportDiff): string {
     diff.scoreChange === null || diff.previous.score === null || diff.score === null
       ? ""
       : `<p class="meta">${bi(UI.score)}: <bdi>${diff.previous.score} → ${diff.score}</bdi></p>`;
-  const rows = diff.entries
+  const { rules, tracking } = groupDiffEntries(diff.entries);
+  const body =
+    diff.entries.length === 0
+      ? `<p>${bi(UI.nothingChanged)}</p>`
+      : `${rules.length === 0 ? "" : diffTableHtml(rules)}${
+          tracking.length === 0
+            ? ""
+            : `<h3>${bi(TRACKING_TEXT.changed)}</h3>${diffTableHtml(tracking)}`
+        }`;
+  return `<section class="diff"><h2>${bi(UI.since)} <small><bdi>${esc(diff.previous.generatedAt.slice(0, 10))}</bdi></small></h2>${score}${body}</section>`;
+}
+
+function diffTableHtml(entries: readonly DiffEntry[]): string {
+  const rows = entries
     .map(
       (entry) =>
         `<tr><td>${bi(CHANGE_LABEL[entry.change])}</td><td><code dir="ltr">${esc(entry.ruleId)}</code></td><td>${entry.from === null ? "—" : bi(STATUS_LABEL[entry.from])}</td><td>${entry.to === null ? "—" : bi(STATUS_LABEL[entry.to])}</td></tr>`,
     )
     .join("");
-  return `<section class="diff"><h2>${bi(UI.since)} <small><bdi>${esc(diff.previous.generatedAt.slice(0, 10))}</bdi></small></h2>${score}${
-    diff.entries.length === 0
-      ? `<p>${bi(UI.nothingChanged)}</p>`
-      : `<table><thead><tr><th></th><th>${bi(UI.rule)}</th><th>${bi(UI.was)}</th><th>${bi(UI.now)}</th></tr></thead><tbody>${rows}</tbody></table>`
-  }</section>`;
+  return `<table><thead><tr><th></th><th>${bi(UI.rule)}</th><th>${bi(UI.was)}</th><th>${bi(UI.now)}</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function stepsHtml(report: RunReport): string {
