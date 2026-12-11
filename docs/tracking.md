@@ -12,12 +12,12 @@ This page covers the web first. Android and iOS apps are read through the app's 
 
 ## What is checked
 
-| Measured                                                 | Where it comes from                                    | Rules that read it                                    |
-| -------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------- |
-| failed store calls in a step                             | the calls the page makes to the store's own site       | `signals.failed-calls` (ships in `sa-commerce`)       |
-| console errors in a step                                 | the browser's console                                  | `signals.console-errors` (ships in `sa-commerce`)     |
-| a named store call: made, status, time, answer shape     | the `calls` part of your store map                     | your own rules, in `meyar-rules/`                     |
-| a planned tracking event: sent, its parameters, its count | the tracking requests, read against your plan          | the events of your plan, as results `tracking.<id>`   |
+| Measured                                                  | Where it comes from                              | Rules that read it                                  |
+| --------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------- |
+| failed store calls in a step                              | the calls the page makes to the store's own site | `signals.failed-calls` (ships in `sa-commerce`)     |
+| console errors in a step                                  | the browser's console                            | `signals.console-errors` (ships in `sa-commerce`)   |
+| a named store call: made, status, time, answer shape      | the `calls` part of your store map               | your own rules, in `meyar-rules/`                   |
+| a planned tracking event: sent, its parameters, its count | the tracking requests, read against your plan    | the events of your plan, as results `tracking.<id>` |
 
 Both signal rules read every journey, apply to the web only, and have severity advice.
 
@@ -42,18 +42,18 @@ events:
       value: { equals: product.price, within: 0.01 }
 ```
 
-| Field                    | Meaning                                                                                                                       |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `id`                     | lower-case words joined by hyphens; the result is `tracking.<id>`                                                              |
-| `platform` or `endpoint` | exactly one: a platform of the pack (`ga4`, `meta`, `tiktok`, `snap`, `google_ads`), or an `endpoint` the plan defines        |
-| `name`                   | the event name, matched exactly                                                                                               |
-| `on`                     | `{ page: <name> }`, or `{ step: open \| search \| sort \| add_to_cart \| checkout \| consent \| fill_contact }`               |
-| `params`                 | up to 30 parameters, each with an expectation (below)                                                                         |
-| `times`                  | `once`, or a whole number from 1 to 10                                                                                        |
-| `consent`                | `after` (sent only once consent has been given) or `any` (the default)                                                        |
-| `server_side`            | `true` marks the event as sent from a server: out of reach                                                                    |
-| `severity`               | `advice` (the default) or `blocker`                                                                                            |
-| `applies_to`, `title`    | as in a rule: which profiles it applies to, and its title in Arabic and English                                               |
+| Field                    | Meaning                                                                                                                |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `id`                     | lower-case words joined by hyphens; the result is `tracking.<id>`                                                      |
+| `platform` or `endpoint` | exactly one: a platform of the pack (`ga4`, `meta`, `tiktok`, `snap`, `google_ads`), or an `endpoint` the plan defines |
+| `name`                   | the event name, matched exactly                                                                                        |
+| `on`                     | `{ page: <name> }`, or `{ step: open \| search \| sort \| add_to_cart \| checkout \| consent \| fill_contact }`        |
+| `params`                 | up to 30 parameters, each with an expectation (below)                                                                  |
+| `times`                  | `once`, or a whole number from 1 to 10                                                                                 |
+| `consent`                | `after` (sent only once consent has been given) or `any` (the default)                                                 |
+| `server_side`            | `true` marks the event as sent from a server: out of reach                                                             |
+| `severity`               | `advice` (the default) or `blocker`                                                                                    |
+| `applies_to`, `title`    | as in a rule: which profiles it applies to, and its title in Arabic and English                                        |
 
 A parameter expectation is one of: `present` (sent, any value); a string or number (sent, equal to it); `{ type: number |
 string | list }`; `{ pattern: <regex> }`; `{ equals: <expression>, within: <n> }`, `{ at_least: <expression> }` or `{ at_most:
@@ -85,13 +85,13 @@ proposal, keep what is right, and save it as your plan.
 
 Each planned event ends as one of these results:
 
-| Result         | When                                                                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| pass           | sent after its step, with every planned parameter as planned                                                                              |
+| Result         | When                                                                                                                                                                                                                             |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pass           | sent after its step, with every planned parameter as planned                                                                                                                                                                     |
 | fail           | not sent (`fail_not_sent`); sent with a parameter not as planned (`fail_param`); sent a different number of times from `times` (`fail_times`); or sent before consent where `consent: after` was planned (`fail_before_consent`) |
-| not applicable | the plan says it does not apply to this profile                                                                                            |
-| could not test | out of reach (below), or the step was not reached, or the request could not be read                                                         |
-| map stale      | a measured element the parameter compares with is no longer where the map says                                                             |
+| not applicable | the plan says it does not apply to this profile                                                                                                                                                                                  |
+| could not test | out of reach (below), or the step was not reached, or the request could not be read                                                                                                                                              |
+| map stale      | a measured element the parameter compares with is no longer where the map says                                                                                                                                                   |
 
 A fail always carries a measured value: the value sent, or how many times the event was sent. A "not sent" fail happens only
 when the step reached its page and Meyar could watch the requests for the whole wait, and consent was as the plan asks.
@@ -138,7 +138,7 @@ live stage, or in audit mode, the run stops with exit 2 before any page opens:
 
 ```yaml
 tracking:
-  send: false        # the default; true is refused on a live stage and in audit mode
+  send: false # the default; true is refused on a live stage and in audit mode
   wait_seconds: 5
   plan: meyar.tracking.yaml
 ```
@@ -167,12 +167,12 @@ The step presses `consent.accept`, which is a mapped element like any other, thr
 a label that holds a reject or settings word, or any word a shopper pays or signs in with. Another country's pack brings its
 own words.
 
-| Outcome        | Meaning                                                                                |
-| -------------- | -------------------------------------------------------------------------------------- |
-| `done`         | the banner's accept button was pressed                                                 |
+| Outcome             | Meaning                                                                                |
+| ------------------- | -------------------------------------------------------------------------------------- |
+| `done`              | the banner's accept button was pressed                                                 |
 | `done`, `no banner` | the page has no banner, or the map does not hold `consent.accept`; the journey goes on |
-| `refused`      | the gate refused the label                                                             |
-| `stale`        | the button was found but had changed before the press                                 |
+| `refused`           | the gate refused the label                                                             |
+| `stale`             | the button was found but had changed before the press                                  |
 
 The step does not move the payment phase. Journey approval covers it, as it covers every step. A `consent: after` event
 fails only when the same journey later has a consent step that found the banner and pressed it. Where no approved journey
@@ -191,14 +191,14 @@ Some events Meyar can never produce, because they need an order, a form or a sig
 submits a form, and never types credentials. Those events are listed before a run, with a reason, and they are "could not
 test", never "fail":
 
-| Reason                     | Events (the `sa-commerce` pack)                                                                                             |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `not_reachable_order`      | GA4 `purchase`, `refund`; Meta `Purchase`; TikTok `CompletePayment`, `PlaceAnOrder`; Snap `PURCHASE`                         |
-| `not_reachable_form`       | GA4 `add_payment_info`, `add_shipping_info`, `generate_lead`; Meta `AddPaymentInfo`, `Lead`, `CompleteRegistration`, `SubmitApplication`, `Contact`; TikTok `AddPaymentInfo`, `SubmitForm`, `CompleteRegistration`; Snap `ADD_BILLING`, `SIGN_UP` |
-| `not_reachable_sign_in`    | GA4 `login`, `sign_up`                                                                                                      |
-| `server_side`              | any event marked `server_side: true`                                                                                        |
-| `no_occurrence`            | an event whose `on` no approved journey reaches                                                                             |
-| `platform_not_on_surface`  | on the web, a `firebase` event (the app log is not read on the web); on an app, any event that is not `firebase`        |
+| Reason                    | Events (the `sa-commerce` pack)                                                                                                                                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `not_reachable_order`     | GA4 `purchase`, `refund`; Meta `Purchase`; TikTok `CompletePayment`, `PlaceAnOrder`; Snap `PURCHASE`                                                                                                                                              |
+| `not_reachable_form`      | GA4 `add_payment_info`, `add_shipping_info`, `generate_lead`; Meta `AddPaymentInfo`, `Lead`, `CompleteRegistration`, `SubmitApplication`, `Contact`; TikTok `AddPaymentInfo`, `SubmitForm`, `CompleteRegistration`; Snap `ADD_BILLING`, `SIGN_UP` |
+| `not_reachable_sign_in`   | GA4 `login`, `sign_up`                                                                                                                                                                                                                            |
+| `server_side`             | any event marked `server_side: true`                                                                                                                                                                                                              |
+| `no_occurrence`           | an event whose `on` no approved journey reaches                                                                                                                                                                                                   |
+| `platform_not_on_surface` | on the web, a `firebase` event (the app log is not read on the web); on an app, any event that is not `firebase`                                                                                                                                  |
 
 The lists are in the pack's `tracking.yaml`. Server-side events are out of reach because Meyar sees only the browser's
 requests.
@@ -242,13 +242,13 @@ and check that no file a run writes holds an identifying value, and that `report
 
 ## The config block and the commands
 
-| Command                                                   | What it does                                                                                 |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `meyar run <address> --tracking <file>`                   | runs with that plan                                                                          |
-| `meyar run <address> --no-tracking`                       | runs without the plan; store calls are still recorded                                        |
-| `meyar tracking check [--tracking <file>] [--json]`       | checks the plan; opens nothing and sends nothing                                             |
-| `meyar tracking propose <folder> [--out <file>]`          | proposes a plan from a run's report folder or an exploration folder; never overwrites your plan |
-| `meyar run ... --report-dir <folder>`                     | writes `report.html`, `report.json` and, beside them, `signals.json`                         |
+| Command                                             | What it does                                                                                    |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `meyar run <address> --tracking <file>`             | runs with that plan                                                                             |
+| `meyar run <address> --no-tracking`                 | runs without the plan; store calls are still recorded                                           |
+| `meyar tracking check [--tracking <file>] [--json]` | checks the plan; opens nothing and sends nothing                                                |
+| `meyar tracking propose <folder> [--out <file>]`    | proposes a plan from a run's report folder or an exploration folder; never overwrites your plan |
+| `meyar run ... --report-dir <folder>`               | writes `report.html`, `report.json` and, beside them, `signals.json`                            |
 
 The MCP tool `meyar_tracking_check` gives the same answer as `meyar tracking check --json`, with ids, states and reasons only.
 

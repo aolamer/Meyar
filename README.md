@@ -124,7 +124,7 @@ A journey is a list of steps. These are the steps there are, and none of them pa
 | `add_to_cart: true`                | press the add-to-cart button                                                                                                                                |
 | `checkout`                         | press the checkout button in the cart                                                                                                                       |
 | `fill_contact: phone` or `address` | type your test phone, or national address, from `contact` in `meyar.config.yaml` into the checkout fields, then empty them again. It never submits the form |
-| `consent: accept`                  | press the cookie banner's accept button, through the same safety gate as every press; with no banner the journey goes on. Web only |
+| `consent: accept`                  | press the cookie banner's accept button, through the same safety gate as every press; with no banner the journey goes on. Web only                          |
 
 ### Approving them
 
