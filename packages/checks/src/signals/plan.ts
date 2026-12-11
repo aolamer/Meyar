@@ -291,7 +291,12 @@ export function parseTrackingPlan(file: string, text: string): TrackingPlan {
       consent: event.consent ?? "any",
       serverSide: event.server_side === true,
       severity: event.severity ?? "advice",
-      appliesTo: toAppliesTo(event.applies_to),
+      // A rule applies to the web unless it says otherwise; a planned event's surfaces are decided by
+      // its platform and by reachability, so with no `platforms` it applies to every surface.
+      appliesTo: toAppliesTo({
+        ...event.applies_to,
+        platforms: event.applies_to?.platforms ?? ["web", "android", "ios"],
+      }),
       title: event.title ?? null,
     };
   });

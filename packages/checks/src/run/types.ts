@@ -49,6 +49,14 @@ export type Reason =
   | "platform_not_on_surface"
   | "signals_capped";
 
+/** The verdict on one occurrence of a planned tracking event (spec 008, data-model.md "Occurrence"). */
+export type TrackingVerdict =
+  | "pass"
+  | "fail_not_sent"
+  | "fail_param"
+  | "fail_times"
+  | "fail_before_consent";
+
 export type StaleWhy =
   | "element_not_found"
   | "element_ambiguous"
@@ -83,6 +91,23 @@ export type StaticMissing =
 /** Where the static layer files what it read: it belongs to no page of the map. */
 export const STATIC_PAGE = "(static)";
 
+/**
+ * The detail of a planned tracking event's result (contracts/report.md, "tracking on a result"): ids,
+ * codes and numbers only. The text a store sent is never here; it goes to signals.json.
+ */
+export interface TrackingDetail {
+  readonly platform: string;
+  readonly name: string;
+  /** The deciding occurrence's verdict; null when no occurrence was judged. */
+  readonly verdict: TrackingVerdict | null;
+  /** On a `fail_param`: the parameter's name, from the developer's plan. */
+  readonly param: string | null;
+  /** `judged`: occurrences with a pass or a fail verdict; `passed`: those that passed. */
+  readonly occurrences: { readonly judged: number; readonly passed: number };
+  /** The occurrence that decided a pass or a fail: its journey and step; null otherwise. */
+  readonly decidedBy: { readonly scenario: string; readonly step: number } | null;
+}
+
 export interface RuleResult {
   readonly ruleId: string;
   readonly title: { readonly ar: string; readonly en: string };
@@ -115,6 +140,8 @@ export interface RuleResult {
     /** True when the bug is marked present and the check passed: the check does not catch the bug. */
     readonly doesNotCatch: boolean;
   };
+  /** Set only on a planned tracking event's result (spec 008); absent on every other result. */
+  readonly tracking?: TrackingDetail;
 }
 
 export interface StepRecord {

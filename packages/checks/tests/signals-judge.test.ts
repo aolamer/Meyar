@@ -1,0 +1,672 @@
+import { describe, expect, it } from "vitest";
+import { normalizeProfile } from "../src/profile.js";
+import type { RuleResult } from "../src/run/types.js";
+import { type JudgeInput, judgeTracking, type MeasuredElement } from "../src/signals/judge.js";
+import { parseTrackingPlan, type Reachability } from "../src/signals/plan.js";
+import type { VisitRecord } from "../src/signals/recorder.js";
+import type { TrackingEndpoint, TrackingEvent } from "../src/signals/types.js";
+
+const GA4: TrackingEndpoint = {
+  id: "ga4",
+  platform: "ga4",
+  hosts: ["*.google-analytics.com"],
+  paths: ["/g/collect"],
+  format: "ga4",
+};
+
+const STORE_LOG: TrackingEndpoint = {
+  id: "store_log",
+  platform: "store",
+  hosts: ["self"],
+  paths: ["/_log"],
+  format: "json",
+};
+
+const SCENARIO = "buy";
+
+function sentEvent(
+  name: string,
+  params: Record<string, string | number> = {},
+  extra: Partial<TrackingEvent> = {},
+): TrackingEvent {
+  return {
+    platform: "ga4",
+    endpoint: "ga4",
+    name,
+    atMs: 1,
+    consentSignal: null,
+    delivered: false,
+    params,
+    identifying: [],
+    otherNames: [],
+    ...extra,
+  };
+}
+
+function visitOf(overrides: Partial<VisitRecord> = {}): VisitRecord {
+  return {
+    scenario: SCENARIO,
+    step: 1,
+    page: null,
+    openedAtMs: 0,
+    consent: "not_asked",
+    recordable: true,
+    calls: [],
+    consoleErrors: 0,
+    tracking: [],
+    unreadable: {},
+    dropped: { calls: 0, tracking: 0 },
+    ...overrides,
+  };
+}
+
+const CART_PLAN = `
+version: 1
+events:
+  - id: ga4-add-to-cart
+    platform: ga4
+    name: add_to_cart
+    on: { step: add_to_cart }
+    params:
+      currency: SAR
+      value: { equals: product.price, within: 0.01 }
+`;
+
+const PRICE: MeasuredElement = {
+  scenario: SCENARIO,
+  step: 0,
+  element: "product.price",
+  observation: { state: "found", value: 57.5, readings: {} },
+};
+
+function input(planText: string, overrides: Partial<JudgeInput> = {}): JudgeInput {
+  const plan = parseTrackingPlan("meyar.tracking.yaml", planText);
+  return {
+    plan,
+    profile: normalizeProfile({ countries: ["SA"] }),
+    endpoints: [GA4, STORE_LOG],
+    reachability: plan.events.map((event): Reachability => ({ id: event.id, state: "ok" })),
+    visits: [],
+    steps: [
+      { scenario: SCENARIO, index: 0, kind: "open" },
+      { scenario: SCENARIO, index: 1, kind: "add_to_cart" },
+    ],
+    pressed: [],
+    measured: [PRICE],
+    constants: new Map(),
+    ...overrides,
+  };
+}
+
+/** The visit of the add_to_cart step, which is where the plan event is judged. */
+function cartVisit(overrides: Partial<VisitRecord> = {}): VisitRecord {
+  return visitOf({ step: 1, page: "cart", ...overrides });
+}
+
+function only(results: readonly RuleResult[]): RuleResult {
+  expect(results).toHaveLength(1);
+  return results[0] as RuleResult;
+}
+
+describe("verdict pass", () => {
+  it("passes when the event is sent with every planned parameter, and carries the measured value", () => {
+    const result = only(
+      judgeTracking(
+        input(CART_PLAN, {
+          visits: [
+            cartVisit({ tracking: [sentEvent("add_to_cart", { currency: "SAR", value: 57.5 })] }),
+          ],
+        }),
+      ).results,
+    );
+    expect(result.ruleId).toBe("tracking.ga4-add-to-cart");
+    expect(result.status).toBe("pass");
+    expect(result.measured).toEqual({
+      element: "tracking.ga4-add-to-cart",
+      value: 1,
+      as: "matches",
+    });
+    expect(result.expected).toEqual({ comparison: "equals", value: 1, tolerance: 0 });
+    expect(result.tracking).toEqual({
+      platform: "ga4",
+      name: "add_to_cart",
+      verdict: "pass",
+      param: null,
+      occurrences: { judged: 1, passed: 1 },
+      decidedBy: { scenario: SCENARIO, step: 1 },
+    });
+  });
+
+  it("passes a number compared with an expression, and reads the number sent", () => {
+    const plan = `
+version: 1
+events:
+  - id: ga4-value
+    platform: ga4
+    name: add_to_cart
+    on: { step: add_to_cart }
+    params:
+      value: { equals: product.price, within: 0.01 }
+`;
+    const result = only(
+      judgeTracking(
+        input(plan, {
+          visits: [cartVisit({ tracking: [sentEvent("add_to_cart", { value: 57.5 })] })],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("pass");
+    expect(result.measured).toEqual({ element: "tracking.ga4-value", value: 57.5, as: "value" });
+    expect(result.expected).toEqual({ comparison: "equals", value: 57.5, tolerance: 0.01 });
+  });
+
+  it("passes a present-only event with a present measure", () => {
+    const plan = `
+version: 1
+events:
+  - id: ga4-view
+    platform: ga4
+    name: view_item
+    on: { page: product }
+    params:
+      items: present
+`;
+    const result = only(
+      judgeTracking(
+        input(plan, {
+          visits: [
+            visitOf({
+              page: "product",
+              step: 0,
+              tracking: [sentEvent("view_item", { items: 2 })],
+            }),
+          ],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("pass");
+    expect(result.measured).toEqual({ element: "tracking.ga4-view", value: 1, as: "present" });
+  });
+});
+
+describe("verdict fail_not_sent", () => {
+  it("fails when the step reached its page, the visit was recordable, the endpoint was readable and consent was as planned", () => {
+    const result = only(judgeTracking(input(CART_PLAN, { visits: [cartVisit()] })).results);
+    expect(result.status).toBe("fail");
+    expect(result.reason).toBeNull();
+    expect(result.measured).toEqual({ element: "tracking.ga4-add-to-cart", value: 0, as: "times" });
+    expect(result.expected).toEqual({ comparison: "at_least", value: 1, tolerance: 0 });
+    expect(result.tracking?.verdict).toBe("fail_not_sent");
+    expect(result.tracking?.decidedBy).toEqual({ scenario: SCENARIO, step: 1 });
+  });
+
+  it("is could-not-test network_latched when the visit was not recordable", () => {
+    const result = only(
+      judgeTracking(input(CART_PLAN, { visits: [cartVisit({ recordable: false })] })).results,
+    );
+    expect(result.status).toBe("could_not_test");
+    expect(result.reason).toBe("network_latched");
+    expect(result.measured).toBeNull();
+  });
+
+  it("is could-not-test endpoint_unreadable when the platform's endpoint read a request it could not parse", () => {
+    const result = only(
+      judgeTracking(input(CART_PLAN, { visits: [cartVisit({ unreadable: { ga4: 1 } })] })).results,
+    );
+    expect(result.status).toBe("could_not_test");
+    expect(result.reason).toBe("endpoint_unreadable");
+  });
+
+  it("is could-not-test signals_capped when the visit dropped tracking requests past the cap", () => {
+    const result = only(
+      judgeTracking(
+        input(CART_PLAN, { visits: [cartVisit({ dropped: { calls: 0, tracking: 3 } })] }),
+      ).results,
+    );
+    expect(result.reason).toBe("signals_capped");
+  });
+});
+
+describe("verdict fail_param", () => {
+  it("fails on a number outside the expression, with the number sent as measured", () => {
+    const result = only(
+      judgeTracking(
+        input(CART_PLAN, {
+          visits: [
+            cartVisit({ tracking: [sentEvent("add_to_cart", { currency: "SAR", value: 50 })] }),
+          ],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("fail");
+    expect(result.measured).toEqual({
+      element: "tracking.ga4-add-to-cart",
+      value: 50,
+      as: "value",
+    });
+    expect(result.expected).toEqual({ comparison: "equals", value: 57.5, tolerance: 0.01 });
+    expect(result.tracking?.verdict).toBe("fail_param");
+    expect(result.tracking?.param).toBe("value");
+  });
+
+  it("fails on a text value without putting the text into the result, and keeps it for signals.json", () => {
+    const judgedOutput = judgeTracking(
+      input(CART_PLAN, {
+        visits: [
+          cartVisit({ tracking: [sentEvent("add_to_cart", { currency: "USD", value: 57.5 })] }),
+        ],
+      }),
+    );
+    const result = only(judgedOutput.results);
+    expect(result.status).toBe("fail");
+    expect(result.measured).toEqual({
+      element: "tracking.ga4-add-to-cart",
+      value: 0,
+      as: "matches",
+    });
+    expect(result.tracking?.param).toBe("currency");
+    expect(JSON.stringify(result)).not.toContain("USD");
+    expect(judgedOutput.storeText).toEqual([
+      {
+        ruleId: "tracking.ga4-add-to-cart",
+        param: { name: "currency", sent: "USD", expected: "SAR" },
+      },
+    ]);
+  });
+
+  it("fails with present 0 on a parameter the store did not send", () => {
+    const result = only(
+      judgeTracking(
+        input(CART_PLAN, {
+          visits: [cartVisit({ tracking: [sentEvent("add_to_cart", { value: 57.5 })] })],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("fail");
+    expect(result.tracking?.param).toBe("currency");
+    expect(result.measured).toEqual({
+      element: "tracking.ga4-add-to-cart",
+      value: 0,
+      as: "present",
+    });
+  });
+
+  it("fails on an identifying parameter that is missing, reading presence", () => {
+    const plan = `
+version: 1
+events:
+  - id: ga4-ud
+    platform: ga4
+    name: purchase_ids
+    on: { step: add_to_cart }
+    params:
+      uid: present
+`;
+    const result = only(
+      judgeTracking(
+        input(plan, {
+          visits: [cartVisit({ tracking: [sentEvent("purchase_ids", {})] })],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("fail");
+    expect(result.measured).toEqual({ element: "tracking.ga4-ud", value: 0, as: "present" });
+  });
+
+  it("passes an identifying parameter that is present, without its value", () => {
+    const plan = `
+version: 1
+events:
+  - id: ga4-ud
+    platform: ga4
+    name: purchase_ids
+    on: { step: add_to_cart }
+    params:
+      uid: present
+`;
+    const judgedOutput = judgeTracking(
+      input(plan, {
+        visits: [
+          cartVisit({ tracking: [sentEvent("purchase_ids", {}, { identifying: ["uid"] })] }),
+        ],
+      }),
+    );
+    expect(only(judgedOutput.results).status).toBe("pass");
+    expect(judgedOutput.storeText).toEqual([]);
+  });
+
+  it("fails on a pattern and a type, reading matches", () => {
+    const plan = `
+version: 1
+events:
+  - id: ga4-search
+    platform: ga4
+    name: search
+    on: { step: add_to_cart }
+    params:
+      search_term: { pattern: "^\\\\S+$" }
+      items: { type: list }
+`;
+    const result = only(
+      judgeTracking(
+        input(plan, {
+          visits: [
+            cartVisit({
+              tracking: [sentEvent("search", { search_term: "two words" }, { otherNames: [] })],
+            }),
+          ],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("fail");
+    expect(result.measured?.as).toBe("matches");
+  });
+});
+
+describe("verdict fail_times", () => {
+  it("fails when a once event is sent twice, with the count sent as measured", () => {
+    const plan = CART_PLAN.replace("    params:", "    times: once\n    params:");
+    const event = sentEvent("add_to_cart", { currency: "SAR", value: 57.5 });
+    const result = only(
+      judgeTracking(input(plan, { visits: [cartVisit({ tracking: [event, event] })] })).results,
+    );
+    expect(result.status).toBe("fail");
+    expect(result.measured).toEqual({ element: "tracking.ga4-add-to-cart", value: 2, as: "times" });
+    expect(result.expected).toEqual({ comparison: "equals", value: 1, tolerance: 0 });
+    expect(result.tracking?.verdict).toBe("fail_times");
+  });
+
+  it("passes a once event sent exactly once", () => {
+    const plan = CART_PLAN.replace("    params:", "    times: once\n    params:");
+    const event = sentEvent("add_to_cart", { currency: "SAR", value: 57.5 });
+    const result = only(
+      judgeTracking(input(plan, { visits: [cartVisit({ tracking: [event] })] })).results,
+    );
+    expect(result.status).toBe("pass");
+  });
+});
+
+describe("consent, consent: after", () => {
+  const AFTER_PLAN = CART_PLAN.replace("    params:", "    consent: after\n    params:");
+  const SENT = sentEvent("add_to_cart", { currency: "SAR", value: 57.5 });
+
+  it("fails when the event is sent before consent in a journey whose later consent step pressed the banner", () => {
+    const result = only(
+      judgeTracking(
+        input(AFTER_PLAN, {
+          visits: [cartVisit({ consent: "not_asked", tracking: [SENT] })],
+          pressed: [{ scenario: SCENARIO, step: 2 }],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("fail");
+    expect(result.measured).toEqual({
+      element: "tracking.ga4-add-to-cart",
+      value: 1,
+      as: "before_consent",
+    });
+    expect(result.expected).toEqual({ comparison: "equals", value: 0, tolerance: 0 });
+    expect(result.tracking?.verdict).toBe("fail_before_consent");
+  });
+
+  it("passes when the event is not sent before consent in a journey that pressed the banner", () => {
+    const result = only(
+      judgeTracking(
+        input(AFTER_PLAN, {
+          visits: [cartVisit({ consent: "not_asked" })],
+          pressed: [{ scenario: SCENARIO, step: 2 }],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("pass");
+    expect(result.measured).toEqual({
+      element: "tracking.ga4-add-to-cart",
+      value: 0,
+      as: "before_consent",
+    });
+  });
+
+  it("judges on parameters only in a journey with no consent step", () => {
+    const judgedOutput = judgeTracking(
+      input(AFTER_PLAN, {
+        visits: [cartVisit({ consent: "not_asked", tracking: [SENT] })],
+        pressed: [],
+      }),
+    );
+    const result = only(judgedOutput.results);
+    expect(result.status).toBe("pass");
+    expect(result.tracking?.verdict).toBe("pass");
+  });
+
+  it("judges on parameters only when the consent step found no banner, never a before-consent fail", () => {
+    const result = only(
+      judgeTracking(
+        input(AFTER_PLAN, {
+          visits: [cartVisit({ consent: "no_banner", tracking: [SENT] })],
+          pressed: [],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("pass");
+    expect(result.tracking?.verdict).toBe("pass");
+  });
+
+  it("is could-not-test consent_not_given when not sent in a journey with no pressed banner", () => {
+    const result = only(
+      judgeTracking(
+        input(AFTER_PLAN, { visits: [cartVisit({ consent: "not_asked" })], pressed: [] }),
+      ).results,
+    );
+    expect(result.status).toBe("could_not_test");
+    expect(result.reason).toBe("consent_not_given");
+  });
+
+  it("does not run the before-consent check when the reachability says consent is not checked", () => {
+    const plan = parseTrackingPlan("meyar.tracking.yaml", AFTER_PLAN);
+    const result = only(
+      judgeTracking(
+        input(AFTER_PLAN, {
+          visits: [cartVisit({ consent: "not_asked", tracking: [SENT] })],
+          pressed: [{ scenario: SCENARIO, step: 2 }],
+          reachability: [{ id: plan.events[0]?.id ?? "", state: "ok", consentCheck: false }],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("pass");
+  });
+});
+
+describe("occurrences and applicability", () => {
+  it("is not applicable when applies_to excludes the profile", () => {
+    const plan = CART_PLAN.replace(
+      "    params:",
+      "    applies_to: { countries: [AE] }\n    params:",
+    );
+    const result = only(judgeTracking(input(plan, { visits: [cartVisit()] })).results);
+    expect(result.status).toBe("not_applicable");
+    expect(result.reason).toBe("not_in_profile");
+    expect(result.tracking?.occurrences).toEqual({ judged: 0, passed: 0 });
+  });
+
+  it("is could-not-test with the reachability reason when the event is out of reach", () => {
+    const plan = parseTrackingPlan("meyar.tracking.yaml", CART_PLAN);
+    const result = only(
+      judgeTracking(
+        input(CART_PLAN, {
+          reachability: [
+            { id: plan.events[0]?.id ?? "", state: "out_of_reach", reason: "server_side" },
+          ],
+          visits: [cartVisit()],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("could_not_test");
+    expect(result.reason).toBe("server_side");
+  });
+
+  it("is could-not-test no_occurrence when no visit matches the event's on", () => {
+    const result = only(
+      judgeTracking(input(CART_PLAN, { visits: [visitOf({ step: 0, page: "home" })] })).results,
+    );
+    expect(result.status).toBe("could_not_test");
+    expect(result.reason).toBe("no_occurrence");
+  });
+
+  it("matches on.page against the page of a visit", () => {
+    const plan = `
+version: 1
+events:
+  - id: ga4-view
+    platform: ga4
+    name: view_item
+    on: { page: product }
+`;
+    const result = only(
+      judgeTracking(
+        input(plan, {
+          visits: [visitOf({ step: 0, page: "product", tracking: [sentEvent("view_item")] })],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("pass");
+  });
+
+  it("a fail in one occurrence decides the result even when another occurrence passes", () => {
+    const passing = sentEvent("add_to_cart", { currency: "SAR", value: 57.5 });
+    const failing = sentEvent("add_to_cart", { currency: "SAR", value: 10 });
+    const result = only(
+      judgeTracking(
+        input(CART_PLAN, {
+          visits: [
+            cartVisit({ scenario: "buy", tracking: [passing] }),
+            cartVisit({ scenario: "gift", tracking: [failing] }),
+          ],
+          steps: [
+            { scenario: "buy", index: 1, kind: "add_to_cart" },
+            { scenario: "gift", index: 1, kind: "add_to_cart" },
+          ],
+          measured: [{ ...PRICE, scenario: "gift" }, PRICE],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("fail");
+    expect(result.tracking?.occurrences).toEqual({ judged: 2, passed: 1 });
+    expect(result.tracking?.decidedBy).toEqual({ scenario: "gift", step: 1 });
+  });
+});
+
+describe("expressions over measured elements", () => {
+  it("is map_stale when an expression's element is stale on the visit", () => {
+    const result = only(
+      judgeTracking(
+        input(CART_PLAN, {
+          visits: [
+            cartVisit({ tracking: [sentEvent("add_to_cart", { currency: "SAR", value: 57.5 })] }),
+          ],
+          measured: [
+            {
+              scenario: SCENARIO,
+              step: 0,
+              element: "product.price",
+              observation: { state: "stale", why: "element_not_found" },
+            },
+          ],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("map_stale");
+    expect(result.reason).toBe("element_not_found");
+    expect(result.elements).toEqual(["product.price"]);
+  });
+
+  it("uses a pack constant when no journey measured the name", () => {
+    const plan = CART_PLAN.replace("product.price", "shipping.fee");
+    const result = only(
+      judgeTracking(
+        input(plan, {
+          visits: [
+            cartVisit({ tracking: [sentEvent("add_to_cart", { currency: "SAR", value: 15 })] }),
+          ],
+          measured: [],
+          constants: new Map([["shipping.fee", 15]]),
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("pass");
+  });
+
+  it("is could-not-test page_not_reached when the element was not measured before the visit", () => {
+    const result = only(
+      judgeTracking(
+        input(CART_PLAN, {
+          visits: [
+            cartVisit({ tracking: [sentEvent("add_to_cart", { currency: "SAR", value: 57.5 })] }),
+          ],
+          measured: [{ ...PRICE, step: 5 }],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("could_not_test");
+    expect(result.reason).toBe("page_not_reached");
+  });
+
+  it("compares with at_least, reading the number sent", () => {
+    const plan = `
+version: 1
+events:
+  - id: ga4-cart-total
+    platform: ga4
+    name: add_to_cart
+    on: { step: add_to_cart }
+    params:
+      value: { at_least: product.price }
+`;
+    const result = only(
+      judgeTracking(
+        input(plan, {
+          visits: [cartVisit({ tracking: [sentEvent("add_to_cart", { value: 50 })] })],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("fail");
+    expect(result.expected).toEqual({ comparison: "at_least", value: 57.5, tolerance: 0 });
+    expect(result.measured).toEqual({ element: "tracking.ga4-cart-total", value: 50, as: "value" });
+  });
+});
+
+describe("the result carries no store text", () => {
+  it("keeps a planted search term out of the results and in signals only", () => {
+    const plan = `
+version: 1
+events:
+  - id: store-search
+    endpoint: store_log
+    name: search
+    on: { step: add_to_cart }
+    params:
+      query: { pattern: "^\\\\d+$" }
+`;
+    const judgedOutput = judgeTracking(
+      input(plan, {
+        visits: [
+          cartVisit({
+            tracking: [
+              sentEvent(
+                "search",
+                { query: "SECRET-TERM" },
+                { endpoint: "store_log", platform: "store" },
+              ),
+            ],
+          }),
+        ],
+      }),
+    );
+    expect(JSON.stringify(judgedOutput.results)).not.toContain("SECRET-TERM");
+    expect(judgedOutput.storeText).toEqual([
+      {
+        ruleId: "tracking.store-search",
+        param: { name: "query", sent: "SECRET-TERM", expected: "^\\d+$" },
+      },
+    ]);
+  });
+});
