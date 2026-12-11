@@ -207,7 +207,7 @@ profile block and the demo store's sink. Every user story needs them.
 - [ ] T013 `meyar tracking check` and the MCP tool, as contracts/cli.md says (depends on T012):
   - **The command**: `cli/tracking.ts`; the parsing in `cli/args.ts`, with the help text in `HELP_TEXT`; the wiring
     in `cli/main.ts`. It takes `--tracking`, `--pack`, `--scenarios` and `--json`. Exit 0 when valid, 2 when not.
-  - **The MCP tool**: `tracking_check` in `mcp/tools.ts`. It returns ids, states and reason codes only.
+  - **The MCP tool**: `meyar_tracking_check` in `mcp/tools.ts`. It returns ids, states and reason codes only.
   - **Tests**: `packages/checks/tests/cli-tracking.test.ts` and `packages/checks/tests/mcp.test.ts` (the tool's
     output holds no endpoint path or parameter value).
 - [X] T014 [P] The profile's `tracking:` block, in `config/schema.ts` (`send`, `wait_seconds` 1 to 30, `plan`):

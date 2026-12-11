@@ -11,6 +11,7 @@ import { serveMcp } from "../src/cli/mcp.js";
 import { absenceChanges, checkAddress, checkNoAddress, PolicyError } from "../src/mcp/policy.js";
 import { createServer } from "../src/mcp/protocol.js";
 import { createMcpHandlers, type RunCli } from "../src/mcp/tools.js";
+import { type RawStep, scenarioHash } from "../src/run/scenario.js";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 const DEMO = path.join(ROOT, "fixtures", "demo-store");
@@ -92,6 +93,7 @@ describe("the server as the official client sees it", () => {
       "meyar_run",
       "meyar_scenarios_propose",
       "meyar_scenarios_status",
+      "meyar_tracking_check",
     ]);
     for (const tool of tools) {
       expect(tool.inputSchema.type).toBe("object");
@@ -277,7 +279,7 @@ describe("meyar mcp over streams", () => {
     const lines = written.trim().split("\n");
     expect(lines).toHaveLength(2);
     for (const line of lines) expect(JSON.parse(line).jsonrpc).toBe("2.0");
-    expect(JSON.parse(lines[1] as string).result.tools.length).toBe(13);
+    expect(JSON.parse(lines[1] as string).result.tools.length).toBe(14);
   });
 
   it("works in the project folder, so a config is found by its usual name there", async () => {
@@ -492,6 +494,7 @@ describe("what the tools say about themselves", () => {
       "meyar_project_status",
       "meyar_proposals_list",
       "meyar_scenarios_status",
+      "meyar_tracking_check",
     ]);
     for (const tool of tools) expect(tool.annotations?.destructiveHint).toBe(false);
   });
@@ -890,5 +893,119 @@ describe("the platform option", () => {
     expect(() => checkNoAddress(undefined)).not.toThrow();
     expect(() => checkNoAddress("http://localhost:3000/")).toThrow(PolicyError);
     expect(() => checkNoAddress("")).toThrow(/takes no address/u);
+  });
+});
+
+/** The real command, in this process, as the server's runner: what a developer's terminal would print. */
+async function realCli(argv: readonly string[]) {
+  let out = "";
+  let err = "";
+  const code = await main(argv, {
+    out: (text) => {
+      out += text;
+    },
+    err: (text) => {
+      err += text;
+    },
+  });
+  return { code, out, err };
+}
+
+describe("meyar_tracking_check", () => {
+  const JOURNEY_STEPS: RawStep[] = [
+    { verb: "open", target: "/product/example", page: "product", variant: null },
+    { verb: "add_to_cart", target: null, page: "cart", variant: null },
+  ];
+  // Markers planted in the plan: an endpoint path and a parameter value. Neither may come back from the tool.
+  const PATH_MARKER = "/PLANTED-PATH-7731";
+  const VALUE_MARKER = "PLANTED-VALUE-7731";
+  const plan = (page: string) => `version: 1
+endpoints:
+  - id: store_log
+    platform: store_api
+    hosts: [api.example.test]
+    paths: [${PATH_MARKER}]
+    format: json
+    event_field: event
+    params_field: params
+events:
+  - id: ga4-add-to-cart
+    platform: ga4
+    name: add_to_cart
+    on:
+      step: add_to_cart
+  - id: store-log-cart
+    endpoint: store_log
+    name: cart_changed
+    on:
+      page: ${page}
+    params:
+      currency: ${VALUE_MARKER}
+`;
+  const scenarios = [
+    "version: 1",
+    "scenarios:",
+    "  - id: browse",
+    "    title: Browse",
+    "    steps:",
+    "      - open: /product/example",
+    "        page: product",
+    "      - add_to_cart: true",
+    "        page: cart",
+    "    approved:",
+    "      on: 2026-12-01",
+    `      hash: ${scenarioHash("browse", JOURNEY_STEPS, "web")}`,
+    "",
+  ].join("\n");
+
+  it("returns ids, states and reason codes, and never a path, a host or a parameter value", async () => {
+    const dir = project();
+    fs.writeFileSync(path.join(dir, "meyar.tracking.yaml"), plan("product"));
+    fs.writeFileSync(path.join(dir, "meyar.scenarios.yaml"), scenarios);
+    const client = await connect(dir, realCli);
+    const result = await client.callTool({ name: "meyar_tracking_check", arguments: {} });
+    expect(result.isError).toBeFalsy();
+    const text = (result.content as { text: string }[]).map((part) => part.text).join("\n");
+    expect(text).not.toContain(PATH_MARKER);
+    expect(text).not.toContain("PLANTED");
+    expect(text).not.toContain("api.example.test");
+    expect(text).not.toContain(dir);
+    expect(JSON.parse(text)).toEqual({
+      valid: true,
+      events: [
+        { id: "tracking.ga4-add-to-cart", state: "ok", reason: null },
+        { id: "tracking.store-log-cart", state: "ok", reason: null },
+      ],
+    });
+  });
+
+  it("reports an invalid plan as states only, with no problem text that could quote the plan", async () => {
+    const dir = project();
+    fs.writeFileSync(path.join(dir, "meyar.tracking.yaml"), plan("nowhere"));
+    fs.writeFileSync(path.join(dir, "meyar.scenarios.yaml"), scenarios);
+    const client = await connect(dir, realCli);
+    const result = await client.callTool({ name: "meyar_tracking_check", arguments: {} });
+    const text = (result.content as { text: string }[]).map((part) => part.text).join("\n");
+    expect(JSON.parse(text)).toEqual({
+      valid: false,
+      events: [
+        { id: "tracking.ga4-add-to-cart", state: "ok", reason: null },
+        { id: "tracking.store-log-cart", state: "error", reason: null },
+      ],
+    });
+    expect(text).not.toContain("nowhere");
+    expect(text).not.toContain(PATH_MARKER);
+    expect(text).not.toContain(VALUE_MARKER);
+  });
+
+  it("says in words, without a path, when there is no plan to check", async () => {
+    const dir = project();
+    fs.writeFileSync(path.join(dir, "meyar.scenarios.yaml"), scenarios);
+    const client = await connect(dir, realCli);
+    const result = await client.callTool({ name: "meyar_tracking_check", arguments: {} });
+    expect(result.isError).toBe(true);
+    const text = (result.content as { text: string }[]).map((part) => part.text).join("\n");
+    expect(text).toContain("no tracking plan");
+    expect(text).not.toContain(dir);
   });
 });

@@ -108,7 +108,7 @@ stops waiting as soon as every planned event of that step was seen.
 **Scale/Scope**: about 1,900 new lines of source (`signals/` about 1,300, the rest in the filter, runner, map, pack,
 report, dashboard, CLI and the app sessions). About 2,000 lines of tests. One new pack file of about 150 lines, two
 rules, two elements. Demo store: one sink server and about 250 lines of tags and bugs. Demo apps: about 120 lines
-each. Two commands (`meyar tracking check`, `meyar tracking propose`), one step, one MCP tool (`tracking_check`), and
+each. Two commands (`meyar tracking check`, `meyar tracking propose`), one step, one MCP tool (`meyar_tracking_check`), and
 about 35 new Arabic strings.
 
 ## Constitution Check
@@ -217,7 +217,7 @@ packages/checks/src/
 ├── ios/session.ts sim.ts        # + launch arguments, log stream (after 9.0.0)
 ├── report/*.ts dashboard/*      # + counts per step, tracking detail; report/signals-file.ts writes signals.json
 ├── cli/tracking.ts args.ts main.ts  # + meyar tracking check | propose, --tracking
-└── mcp/tools.ts                 # + tracking_check (counts and ids only)
+└── mcp/tools.ts                 # + meyar_tracking_check (counts and ids only)
 
 packs/sa-commerce/
 ├── tracking.yaml                # new: endpoints, identifying names, unreachable events

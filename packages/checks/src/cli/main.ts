@@ -82,6 +82,7 @@ import {
 import { runRules } from "./rules.js";
 import { runScenarios } from "./scenarios.js";
 import { runSkill } from "./skill.js";
+import { trackingCheck } from "./tracking.js";
 
 export type { Io } from "./io.js";
 
@@ -578,6 +579,7 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
     if (command.command === "init") return await init(command.args, io);
     if (command.command === "scenarios") return await runScenarios(command.args, io);
     if (command.command === "pack-check") return packCheck(command.args, io);
+    if (command.command === "tracking-check") return trackingCheck(command.args, io);
     if (command.command === "skill") return runSkill(command.args, io);
     if (command.command === "ai") {
       return await runAi(command.args, io, {

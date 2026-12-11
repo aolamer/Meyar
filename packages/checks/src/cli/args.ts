@@ -345,6 +345,15 @@ export interface PackCheckArgs {
   readonly json: boolean;
 }
 
+/** `meyar tracking check [--tracking <file>] [--pack <folder|id>] [--scenarios <file>] [--json]` (spec 008). */
+export interface TrackingCheckArgs {
+  /** The plan from --tracking, or null to take the run's: the config's, else meyar.tracking.yaml when it exists. */
+  readonly tracking: string | null;
+  readonly pack: string | null;
+  readonly scenarios: string;
+  readonly json: boolean;
+}
+
 export type ParsedCommand =
   | { readonly command: "help" }
   | { readonly command: "version" }
@@ -358,6 +367,7 @@ export type ParsedCommand =
   | { readonly command: "android-inspect"; readonly args: AppToolArgs }
   | { readonly command: "android-map-check"; readonly args: AppToolArgs }
   | { readonly command: "pack-check"; readonly args: PackCheckArgs }
+  | { readonly command: "tracking-check"; readonly args: TrackingCheckArgs }
   | { readonly command: "skill"; readonly args: SkillArgs }
   | { readonly command: "mcp"; readonly args: McpArgs }
   | { readonly command: "ai"; readonly args: AiArgs }
@@ -445,6 +455,8 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   if (values.version === true) return { command: "version" };
 
   const [first, ...rest] = positionals;
+  // --tracking is read by meyar tracking check as well as meyar run, so this branch comes before the guard below.
+  if (first === "tracking") return parseTracking(values, rest);
   // --tracking and --no-tracking belong to meyar run alone; every other command refuses them as unknown options.
   if (first !== "run" && (values.tracking !== undefined || values["no-tracking"] === true)) {
     return fail("An option is not known or is missing its value. See meyar --help.");
@@ -1314,6 +1326,29 @@ function parseExplore(values: ParsedValues, operands: readonly string[]): Parsed
   };
 }
 
+/** `meyar tracking check`: validates the plan and opens nothing. Only the options it reads are accepted. */
+function parseTracking(values: ParsedValues, operands: readonly string[]): ParsedCommand {
+  const TRACKING_CHECK_OPTIONS = ["tracking", "pack", "scenarios", "json"];
+  const [action, ...extra] = operands;
+  if (action !== "check" || extra.length > 0) {
+    return fail("meyar tracking takes check: meyar tracking check [options]. See meyar --help.");
+  }
+  for (const [name, value] of Object.entries(values)) {
+    if (value !== undefined && !TRACKING_CHECK_OPTIONS.includes(name)) {
+      return fail("An option is not known or is missing its value. See meyar --help.");
+    }
+  }
+  return {
+    command: "tracking-check",
+    args: {
+      tracking: values.tracking ?? null,
+      pack: values.pack ?? null,
+      scenarios: values.scenarios ?? "meyar.scenarios.yaml",
+      json: values.json === true,
+    },
+  };
+}
+
 function parsePackCheck(values: ParsedValues, operands: readonly string[]): ParsedCommand {
   const [action, reference, ...extra] = operands;
   if (action !== "check") return fail("meyar pack takes check, then a pack folder or id.");
@@ -1444,6 +1479,7 @@ Usage:
   meyar run --platform ios [--udid <id>] [options]    run the approved journeys on the booted iOS Simulator
   meyar helper build                                  build and cache the iOS helper (needs a Mac with Xcode)
   meyar pack check <folder|id> [--json]               check a rule pack's files, with no store
+  meyar tracking check [--tracking <file>] [--pack <folder|id>] [--json]  check the tracking plan; opens nothing
   meyar skill install|zip|instructions [options]      put Meyar's agent skills where your agent reads them
   meyar mcp [--dir <project>]                         serve Meyar's tools to Claude Desktop (stdio)
   meyar ai review <report-dir> [options]              read a report's pictures with your model (off by default)
@@ -1490,6 +1526,11 @@ Run options:
   --tracking <file>     the tracking plan (default: tracking.plan in the config, else meyar.tracking.yaml
                         when it exists); an invalid plan stops the run before any page opens
   --no-tracking         ignore the tracking plan for this run (store calls are still recorded)
+
+Tracking check options (meyar tracking check; it validates the plan and opens nothing):
+  --tracking <file>     the plan (default: tracking.plan in the config, else meyar.tracking.yaml when it exists)
+  --pack, --scenarios and --json as for run. Exit 0 when the plan is valid (events out of reach are listed),
+                        2 when it is not, with the file and line of each problem
 
 Scenario options:
   --from <file>         approve: take scenarios from a proposal file

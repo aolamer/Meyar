@@ -811,6 +811,56 @@ export function createMcpHandlers(options: {
       },
     }),
     define({
+      name: "meyar_tracking_check",
+      description:
+        "Checks the tracking plan (meyar.tracking.yaml) against the rule pack, the store map and the approved journeys, and returns each event's state: ok, out_of_reach (with its reason code) or error, for the web, and for android or ios when the config names the app. Returns ids, states and reason codes only: never an endpoint path, a host or a parameter value. An event out of reach is listed, not invalid. Opens no store, sends nothing and writes nothing.",
+      shape: { pack: PackId },
+      readOnly: true,
+      run: async ({ pack }) => {
+        const argv = [
+          "tracking",
+          "check",
+          "--pack",
+          packFolder(pack),
+          "--scenarios",
+          file(PROJECT_FILES.scenarios),
+          "--json",
+        ];
+        if (exists(PROJECT_FILES.tracking)) argv.push("--tracking", file(PROJECT_FILES.tracking));
+        const result = await options.run(argv);
+        // Exit 0 and 2 both print the check; anything else (no plan, a plan that will not read) is said in words only,
+        // because the command's own message can quote a line of the plan.
+        const report = (() => {
+          if (result.code !== 0 && result.code !== 2) return null;
+          try {
+            return JSON.parse(result.out) as Record<string, unknown>;
+          } catch {
+            return null;
+          }
+        })();
+        if (report === null || typeof report.valid !== "boolean") {
+          return problem(
+            "There is no tracking plan, or it cannot be read. Run meyar tracking check in a terminal to see the line that is wrong.",
+          );
+        }
+        type Listed = { id: string; state: string; reason: string | null; warning?: string };
+        const onlyIds = (list: unknown): Listed[] =>
+          (Array.isArray(list) ? (list as Listed[]) : []).map((event) => ({
+            id: event.id,
+            state: event.state,
+            reason: event.reason,
+            ...(event.warning === undefined ? {} : { warning: event.warning }),
+          }));
+        const reduced = {
+          valid: report.valid,
+          events: onlyIds(report.events),
+          ...(report.android === undefined ? {} : { android: onlyIds(report.android) }),
+          ...(report.ios === undefined ? {} : { ios: onlyIds(report.ios) }),
+        };
+        return text(`${JSON.stringify(reduced, null, 2)}\n`);
+      },
+    }),
+    define({
       name: "meyar_run",
       description:
         "Runs the approved scenarios against the store and decides every rule of the pack by code. Returns the terminal summary (or the whole report with format json): a score, and for each rule pass, fail, not applicable, could not test or map stale, with what was expected and measured. Also writes report.html, report.json and report.junit.xml to meyar-report in the project folder. A fail is a finding about the store; could not test and map stale are not: they say what to repair. Visits only localhost or the config's target.url. Never pays or orders. With platform android it runs the journeys approved for Android on the emulator, for the app named in the config, and takes no address. With platform ios it runs the journeys approved for iOS on the booted Simulator, for the app named by ios.app, and takes no address.",

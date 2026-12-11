@@ -76,6 +76,10 @@
     {
       "name": "meyar_proposals_list",
       "description": "The journey proposals the AI layer left: id, kind and state, never their reasons or steps; reads only."
+    },
+    {
+      "name": "meyar_tracking_check",
+      "description": "Checks the tracking plan against the rule pack and the approved journeys: each event's state and reason code, as ids only; opens no store and sends nothing."
     }
   ],
   "tools_generated": false,

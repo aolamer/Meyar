@@ -12,6 +12,7 @@ export const PROJECT_FILES = {
   mapBackup: "meyar.map.previous.json",
   proposedMap: "meyar.map.proposed.json",
   scenarios: "meyar.scenarios.yaml",
+  tracking: "meyar.tracking.yaml",
   proposed: "meyar.scenarios.proposed.yaml",
   reportDir: "meyar-report",
   mapCheckDir: "meyar-map-check",

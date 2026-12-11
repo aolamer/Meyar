@@ -131,7 +131,7 @@ function keysOf(text: string): string[] {
 }
 
 describe("the tool list", () => {
-  it("is exactly the old list plus meyar_ai_status, meyar_proposals_list and the explorer's two tools", () => {
+  it("is exactly the old list plus meyar_ai_status, meyar_proposals_list, the explorer's two tools and meyar_tracking_check", () => {
     const names = handlersFor(project())
       .tools.map((tool) => tool.name)
       .sort();
@@ -149,8 +149,9 @@ describe("the tool list", () => {
       "meyar_run",
       "meyar_scenarios_propose",
       "meyar_scenarios_status",
+      "meyar_tracking_check",
     ]);
-    expect(names).toHaveLength(13);
+    expect(names).toHaveLength(14);
   });
 
   it("names no AI command", () => {

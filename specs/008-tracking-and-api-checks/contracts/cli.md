@@ -60,7 +60,7 @@ tracking:
 
 ## MCP
 
-One new tool, `tracking_check`, with the same input as the command and an output of ids, states and reason codes only.
+One new tool, `meyar_tracking_check`, with the same input as the command and an output of ids, states and reason codes only.
 `run_checks` and `read_report` return the new counts (`tracking.recorded`, `tracking.blocked`) and results by id. They
 never return patterns or parameter values (FR-027).
 
