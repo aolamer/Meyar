@@ -493,8 +493,14 @@ and not in the store: `consent.accept` in `packs/sa-commerce/elements.yaml` list
 store's "السماح للكل" (with a lam). The gate worked as designed and nothing was pressed; the steps after a refused consent
 step were skipped (`w1-consent`'s second open, `w1-consent-cart`'s add-to-cart). So walk 6 made ONE add-to-cart press
 (`w1-cart`): 2 of 3 used in all. Still 0 tracking events, 0 blocked requests, 0 occurrences of the client-log path. The
-banner has therefore not been pressed on any walk. A defect in Meyar's pack words (found by the walk, not yet fixed): add
-"السماح للكل" to `consent.accept`'s `label_any`; the other Arabic spelling stays.
+banner has therefore not been pressed on any walk. A defect in Meyar's pack words, found by the walk.
+
+Fixed the same day, on the owner's word ("fix the pack word and drop w1-cart from the walk"): "السماح للكل" is now in
+`consent.accept`'s `label_any` in `packs/sa-commerce/elements.yaml` (the other spelling stays), with a test that reads the
+real pack (`tests/pack-consent-words.test.ts`: it fails without the word, and checks that the reject and settings buttons
+are still refused). Local gate on the fix: typecheck 0, lint 0 (the same two old warnings), `pack check` clean, 302 files
+and 5614 tests passed, 19 skipped. `w1-cart` was removed from the project's approved journeys (the file was backed up first),
+so that `w1-consent-cart` makes the walk's one add-to-cart press: after the next walk, 3 of 3 presses are used.
 
 W2 (an iBrand app, T055): not run.
 
