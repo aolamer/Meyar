@@ -612,7 +612,7 @@ planted bug fails exactly its event. The debug property is restored after every 
   - **The `meyar` skill** under `plugins/meyar/skills/`, and **`agents/README.md`**: a "Tracking plan" section.
   - **`CHANGELOG.md`**: "Unreleased".
   - **Tests**: `packages/checks/tests/docs.test.ts` stays green, and every flag in the docs exists in `HELP_TEXT`.
-- [ ] T049 [P] The Arabic review sheet: section J, "Tracking and API checks (spec 008)", in
+- [X] T049 [P] The Arabic review sheet: section J, "Tracking and API checks (spec 008)", in
   `specs/004-ai-layer-dashboard/arabic-review.md`. Rows start at 287, one per new Arabic string, in the sheet's row
   format. The "ok / correction" column is left empty for the owner. Add "Read in place" lines for the consent words
   in `packs/sa-commerce/elements.yaml`.

@@ -74,6 +74,7 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T035 | OpenCode, GLM 5.3 Flash (`zai-coding-plan/glm-5.3-flash`) | `77d95ab` | explore, pack and docs tests 365/365; explore, explore-traps, explore-walk, map-tools e2e 48/48. `explore/candidates.ts` needed no change: the element goes through the generic action path |
 | T025 | Haiku subagent, three rounds; orchestrator fixed the plan's endpoint check and the example (`bf42341`) | `aa6a51c` | tracking e2e 17/17; demo-store and plan tests 145/145; tracking, safety-traps, run-tracking, examples, tracking-compare e2e 58/58 |
 | T033 | Haiku subagent; orchestrator fixed `run.ts` (`f9557d3`) and the test's verdict read | `f379da7` | consent and run-tracking e2e 12/12; runner, run, signals and scenario tests 353/353 |
+| T049 | Haiku subagent | `d2d75d4` | 73 rows (287 to 359), five columns each, the owner's column empty; strings added after this commit are added in T050 |
 
 ### Builders
 
