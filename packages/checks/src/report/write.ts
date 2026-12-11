@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { FileError } from "../files.js";
 import type { RunReport } from "../run/types.js";
+import { seenFromSignals } from "../signals/propose.js";
 import { diffReports, type PreviousReport, parsePreviousReport, type ReportDiff } from "./diff.js";
 import { readEvidence, writeFileAtomic } from "./files.js";
 import { renderHtml } from "./html.js";
@@ -11,6 +12,8 @@ import { type SignalsFile, writeSignalsFile } from "./signals-file.js";
 export const REPORT_JSON_FILE = "report.json";
 export const REPORT_HTML_FILE = "report.html";
 export const REPORT_JUNIT_FILE = "report.junit.xml";
+/** The recorded tracking events as names, beside signals.json, for `tracking propose` (spec 008, T038). */
+export const TRACKING_SEEN_FILE = "tracking-seen.json";
 
 /**
  * The report of the previous run: the file named, or report.json in the report folder if there is
@@ -61,7 +64,15 @@ export async function writeReports(
   await writeFileAtomic(json, `${JSON.stringify(report, null, 2)}\n`);
   await writeFileAtomic(html, renderHtml(report, { evidence, diff, signals }));
   await writeFileAtomic(junit, renderJunit(report));
-  // The store's own text, kept out of report.json (contracts/report.md, C1).
-  if (signals !== null) await writeSignalsFile(dir, signals);
+  // The store's own text, kept out of report.json (contracts/report.md, C1). Beside it, the same
+  // events as names only (seenFromSignals reads the names and drops every value), so
+  // `meyar tracking propose` can read a report folder too.
+  if (signals !== null) {
+    await writeSignalsFile(dir, signals);
+    await writeFileAtomic(
+      path.join(dir, TRACKING_SEEN_FILE),
+      `${JSON.stringify(seenFromSignals(signals, report), null, 2)}\n`,
+    );
+  }
   return { json, html, junit, diff };
 }
