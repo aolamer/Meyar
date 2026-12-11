@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { HELP_TEXT } from "../src/cli/args.js";
 import { createMcpHandlers } from "../src/mcp/tools.js";
-import { ELEMENT_TYPES, MEASURES } from "../src/measure.js";
+import { ELEMENT_TYPES, RULE_MEASURES } from "../src/measure.js";
 import { loadPack } from "../src/pack/load.js";
 import { REASON_TEXT } from "../src/report/text.js";
 import { ALL_VERBS, AVAILABLE_VERBS } from "../src/run/scenario.js";
@@ -127,7 +127,7 @@ describe("the references list what the tool can do", () => {
 
   it("name every element type, every reading and every verb a pack can use", () => {
     for (const type of ELEMENT_TYPES) expect(packFormat).toContain(`\`${type}\``);
-    for (const measure of MEASURES) expect(packFormat).toContain(`\`${measure}\``);
+    for (const measure of RULE_MEASURES) expect(packFormat).toContain(`\`${measure}\``);
     for (const verb of AVAILABLE_VERBS) {
       expect(packFormat).toContain(verb === "checkout" ? "`checkout`" : `${verb}`);
     }

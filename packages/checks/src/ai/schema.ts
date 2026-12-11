@@ -1,4 +1,4 @@
-import { MEASURES } from "../measure.js";
+import { RULE_MEASURES } from "../measure.js";
 import { LANGUAGES, TEXT_SIZES } from "../personas/schema.js";
 import { SCREEN_PRESETS } from "../personas/screens.js";
 import type { JsonSchema } from "./client/client.js";
@@ -167,7 +167,7 @@ export function regressSchema(verbs: readonly string[]): JsonSchema {
           title_ar: { type: "string" },
           severity: { type: "string", enum: ["blocker", "advice"] },
           element: { type: "string" },
-          measure: { type: "string", enum: [...MEASURES] },
+          measure: { type: "string", enum: [...RULE_MEASURES] },
           expect_kind: { type: "string", enum: ["equals", "not_equals", "at_least", "at_most"] },
           expect_value: { type: "number" },
           reason: { type: "string" },

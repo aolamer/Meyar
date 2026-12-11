@@ -42,9 +42,20 @@ UNVERIFIED, to be settled by walks W1 and W2:
 
 | Task | Builder | Commit | Targeted checks |
 |---|---|---|---|
-| T001 | orchestrator | this commit | ledger written |
-| T006, `signals/types.ts` | orchestrator | this commit | `signals-identifying.test.ts` 5/5; typecheck; biome |
+| T001 | orchestrator | `5c501d7` | ledger written |
+| T006, `signals/types.ts` | orchestrator | `5c501d7` | `signals-identifying.test.ts` 5/5; typecheck; biome |
+| T016 | Haiku subagent | cherry-picked | demo-store tests 91/91; tsc ×3; biome. Not yet wired into e2e files (T017 onward) |
+| T014 | Haiku subagent | cherry-picked | config-tracking and neighbours 156/156; audit refusal wording is new (contract names only live) |
+| T004, T005 | Haiku subagent; orchestrator fixed the matcher to compare host with port | cherry-picked | endpoints, pack-bundled, pack-load, pack-overlay, cli-pack 67/67 |
+| T003 | Haiku subagent; orchestrator moved the AI proposer and the reference test to `RULE_MEASURES` and documented the new reasons and the `signal` type | cherry-picked, then follow-up | agent-surfaces, ai-*, measure, pack-schema 714/714; unit suite 4884, 1 expectation updated (cli-android run args) |
 | T002 | OWNER | | waiting: approve, change or refuse amendment 9.0.0 (research 14) |
+
+### Builders
+
+amer asked (2026-12-11) for OpenCode with Z.AI GLM 5.3 Flash, Antigravity and Claude Haiku. `/claude-delegate` cannot run
+on this server (it needs `bwrap` and `socat`), so Haiku runs as Agent-tool subagents. Antigravity runs headless with
+`--dangerously-skip-permissions`, approved by amer on 2026-12-11, in its own worktree. Every builder works in its own
+git worktree; the orchestrator reviews, re-runs the targeted checks and commits.
 
 ## Gate
 

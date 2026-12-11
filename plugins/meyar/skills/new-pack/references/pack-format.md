@@ -48,11 +48,17 @@ elements:
 | `layout` | the page's layout                | `direction`, `overflow`, `clipped`, `present`    |
 | `field`  | an input the store validates     | `rejected`, `present`                            |
 | `link`   | a link in the served HTML        | `present`                                        |
+| `signal` | a count over the whole run       | `failed_calls` or `console_errors`, `present`    |
 
 Readings: `value` the number read; `order` 1 if the prices rise, -1 if they fall, 0 if neither;
 `count` how many; `direction` 1 right to left, 0 left to right; `overflow` pixels the page is wider
 than the screen; `clipped` blocks of text cut off by their box; `rejected` how many values the
 store's own validation refused while typing; `present` 1 if there, else 0.
+
+A `signal` element has no map entry: it names `signal: failed_calls` (the page's calls to the store that failed) or
+`signal: console_errors` (console errors and uncaught page errors), summed over the run. A rule may also name a call the
+project maps in its own map, `call.<name>`, with no entry here: its readings are `made` (1 or 0), `status`, `answer_ms`
+and `shape_errors`. Rules about calls belong to the project, in `meyar-rules/`, not to a country pack.
 
 ## A rule
 

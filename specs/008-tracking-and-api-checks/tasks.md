@@ -105,7 +105,7 @@ profile block and the demo store's sink. Every user story needs them.
 
 **⚠️ CRITICAL**: no user-story task starts before this phase is done.
 
-- [ ] T003 [P] The new element type, measures and reason codes:
+- [X] T003 [P] The new element type, measures and reason codes:
   - **`measure.ts`**:
     - `ELEMENT_TYPES` gains `signal`;
     - `MEASURES` gains `made`, `status`, `answer_ms`, `shape_errors`, `failed_calls` and `console_errors`;
@@ -124,7 +124,7 @@ profile block and the demo store's sink. Every user story needs them.
     report's reason text (`report/text.ts`), in Arabic and English.
   - **Tests**: `packages/checks/tests/pack-schema.test.ts` gains the `signal` and `call.*` cases. `measure.test.ts`
     checks that every measure has both labels.
-- [ ] T004 [P] The pack's `tracking.yaml`, as contracts/pack-tracking.md says, in `signals/endpoints.ts`:
+- [X] T004 [P] The pack's `tracking.yaml`, as contracts/pack-tracking.md says, in `signals/endpoints.ts`:
   - **The schema**: `TrackingPackFileSchema`, strict: `version`, `endpoints` (`id`, `platform`, `hosts`, `paths`,
     `format`, `event_field?`, `params_field?`), `identifying` (parameter names) and `out_of_reach` (event names by
     platform and reason code).
@@ -143,7 +143,7 @@ profile block and the demo store's sink. Every user story needs them.
     - the add-only overlay;
     - matching order, `self`, wildcards and prefixes;
     - a store request that matches no endpoint.
-- [ ] T005 Write `packs/sa-commerce/tracking.yaml` (depends on T004):
+- [X] T005 Write `packs/sa-commerce/tracking.yaml` (depends on T004):
   - **The five platforms' endpoints**, with hosts and paths from research 2 to 5;
   - **`identifying`**: research 2 to 5's identifying fields (for example `uid`, `cid`, `_fid`, `em`, `ph`, `fn`, `ln`,
     `external_id`, `ud[*]`, `user_id`, `u_hem`, `u_hpn`, `sha256_email`, `sha256_phone_number`);
@@ -210,7 +210,7 @@ profile block and the demo store's sink. Every user story needs them.
   - **The MCP tool**: `tracking_check` in `mcp/tools.ts`. It returns ids, states and reason codes only.
   - **Tests**: `packages/checks/tests/cli-tracking.test.ts` and `packages/checks/tests/mcp.test.ts` (the tool's
     output holds no endpoint path or parameter value).
-- [ ] T014 [P] The profile's `tracking:` block, in `config/schema.ts` (`send`, `wait_seconds` 1 to 30, `plan`):
+- [X] T014 [P] The profile's `tracking:` block, in `config/schema.ts` (`send`, `wait_seconds` 1 to 30, `plan`):
   - **The resolver**: it refuses `send: true` when the stage is `live` or the mode is audit, with contracts/cli.md's
     message and exit 2, before any page.
   - **`--tracking <file>` and `--no-tracking`** on `meyar run`, in `cli/args.ts`.
@@ -235,7 +235,7 @@ profile block and the demo store's sink. Every user story needs them.
     - latched visits;
     - a recorder that never stores a dropped value. It is checked by planting a value and searching the recorder's
       serialized state.
-- [ ] T016 [P] The demo store's tracking sink, as contracts/demo-store.md says:
+- [X] T016 [P] The demo store's tracking sink, as contracts/demo-store.md says:
   - **`fixtures/demo-store/src/tracking-sink.ts`**: a second local server, started and stopped with the demo store
     (`server.ts` and the `startDemoStore` helper). It answers the platforms' paths with 204 and counts. The store
     reports the count at `GET /__demo/sink-count`.
