@@ -17,7 +17,7 @@ npx meyar tracking check
 ```
 
 Expected: every event `ok`, except `ga4-purchase` (`not_reachable_order`). Exit 0. Break the plan (give `value` the
-expectation `{ equals: product.nothing }`): exit 2, naming the file, the event and the line.
+expectation `{ equals: product.nothing }`): exit 2, naming the file, the line and the event's place in the list (`events.1.params.value`).
 
 ## 2. The clean store passes, and nothing reaches the sink
 
@@ -32,7 +32,7 @@ Expected:
 - exit 0;
 - every planned event passes, apart from the out-of-reach one;
 - `signals.failed-calls` and `signals.console-errors` pass;
-- the summary line says `… requests recorded and blocked`;
+- the summary line says `… events recorded, their requests blocked`;
 - the sink count is `0`;
 - `meyar-report/signals.json` holds the events and calls, with its notice first; `meyar-report/report.json` holds only
   their counts, and each tracking result has a `measured` value.
@@ -44,9 +44,11 @@ npm run demo -- --bugs track-value-without-vat --port 4155
 npx meyar run http://127.0.0.1:4155 --report-dir meyar-report
 ```
 
-Expected: exit 1. `tracking.ga4-add-to-cart` fails, showing the value sent, the price measured and the tolerance. Every
+Expected: exit 1. `tracking.ga4-begin-checkout` fails (the example plan compares the value there), showing the value
+sent, the price measured and the tolerance. Every
 other result is as in step 2, and the comparison lists only that event as changed. Repeat for each switch in
-contracts/demo-store.md.
+contracts/demo-store.md. `track-wrong-currency` fails every event that plans `currency`. `call-bad-shape` fails only with
+a rule that measures the call's shape, which the demo project does not ship (`tests/e2e/signals-calls.test.ts` adds one).
 
 ## 4. Consent
 
@@ -54,7 +56,11 @@ contracts/demo-store.md.
 npm run demo -- --variants consent-required --port 4155
 ```
 
-- With the example journeys, which start with `consent: accept`, step 2's results hold.
+The example plan has no `consent: after` event and the demo map no `consent.accept`: use the plan of
+`tests/e2e/consent.test.ts` (Meta `PageView` and GA4 `page_view` on home, both `consent: after`), map `consent.accept` to
+the banner's «قبول الكل», and a journey that opens home, accepts consent and opens a product.
+
+- With the consent step, both events pass.
 - Remove the consent step and approve again: every `consent: after` event is "could not test: consent not given",
   never "fail".
 - Add the bug `track-before-consent`: the Meta `PageView` check fails.
@@ -63,7 +69,7 @@ npm run demo -- --variants consent-required --port 4155
 
 Set `stage: live` and `tracking: { send: true }` in the profile, then run. Expected: exit 2 before any page, with the
 message about live stores. Set the stage to `pre_launch`: the run sends, the report says `delivered`, and the sink
-counts exactly the requests listed.
+counts the requests (fewer than the events listed: one GA4 request can carry several events).
 
 ## 6. A proposed plan
 

@@ -318,6 +318,33 @@ Weakly covered, for amer:
 - SC-002 on Windows and SC-007 (W1, W2) wait for T051 and the owner walks.
 - SC-006: the 7.7% is the measure above; the committed test is a loose bound (twice, plus the waits).
 
+## Quickstart steps 1 to 6, by hand (T050, 2026-12-11)
+
+On this server, in a scratch copy of the branch, the demo store on port 4155, `--no-sandbox` (this server cannot start
+Chromium's sandbox, as in the tests). The journeys are the pack's six, proposed and approved as the README says.
+
+| Step | Outcome |
+|---|---|
+| 1 | `meyar tracking check`: 6 events ok, `ga4-purchase` out of reach (`not_reachable_order`), exit 0. Broken (`value: { equals: product.nothing }`): exit 2, `meyar.tracking.yaml:18: events.1.params.value: Invalid input`. With only the demo's own `meyar.scenarios.yaml` (no search journey) `store-search` is out of reach (`no_occurrence`), as it should be. |
+| 2 | Clean store: exit 0; 6 pass, `ga4-purchase` could not test; both signal rules pass; 84 events recorded, all blocked; sink 0; `signals.json` opens with its notice; every tracking pass carries `measured`. |
+| 3 | Per bug, against the clean run: `track-missing-add-to-cart` fails `ga4-add-to-cart`; `track-value-without-vat` fails `ga4-begin-checkout`; `track-wrong-currency` fails the four events that plan `currency`; `track-missing-param` fails `ga4-view-item`; `track-twice` fails `ga4-add-to-cart`; `call-500` fails `signals.failed-calls` and `project.delivery-estimate`; `console-error` fails `signals.console-errors`; each exit 1, nothing else changed. `call-bad-shape` changes nothing: the demo project ships no shape rule (the e2e test adds one). |
+| 4 | Variant `consent-required`, the consent test's two-event plan, `consent.accept` mapped: with the consent step both pass (exit 0); without it both are could not test `consent_not_given` (exit 0); with `track-before-consent` Meta `PageView` fails and GA4 passes (exit 1). |
+| 5 | `stage: live` with `send: true`: exit 2 before any page, "Tracking requests are always blocked on a live store…", sink 0. `pre_launch`: exit 0, `delivery: sent`, 76 events in 55 requests at the sink. |
+| 6 | `meyar explore` twice (6 approved journeys walked), then `meyar tracking propose meyar-explore`: 38 proposed events, names only, every parameter `present`, no value, no identifying name. |
+
+Fixed in this pass:
+
+- The summary line said "N requests recorded"; it counts events, and one GA4 request carries several (76 events, 55
+  requests in step 5). It now reads "N events recorded, their requests blocked" (Arabic "حدثًا مسجّلًا، وطلباتها
+  محجوبة"); contract, docs, quickstart, test and sheet row 359 follow.
+- The proposed plan wrote a shared `on` as a YAML anchor and 27 aliases (`on: *a1`); it is now written out on each
+  event, with a unit test that fails without the fix.
+- The quickstart: step 3's VAT bug fails `ga4-begin-checkout` (the example compares the value there), `call-bad-shape`
+  needs a shape rule; step 4 names the plan, map entry and journey to use (the example has no `consent: after` event);
+  step 5's sink count is of requests; step 1's message names the event's place, not its id.
+
+Left for amer: a plan error names `events.1`, not the event's id (the YAML validator is shared by every Meyar file).
+
 ## Gate
 
 Not run. One gate, T051, when every agent task is built.

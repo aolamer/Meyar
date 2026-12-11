@@ -241,14 +241,14 @@ describe("report-tracking: the store's text stays in signals.json and report.htm
   it("states the summary line's numbers and the blocked sentence", () => {
     const text = formatReport(reportWith());
     expect(text).toContain(
-      "Tracking: 2 events planned, 1 pass, 1 fail, 0 could not test; 2 requests recorded and blocked.",
+      "Tracking: 2 events planned, 1 pass, 1 fail, 0 could not test; 2 events recorded, their requests blocked.",
     );
     expect(text).toContain("The requests were blocked, and none reached the platforms.");
   });
 
   it("states that the requests were sent when the delivery is sent", () => {
     const text = formatReport(reportWith({ tracking: { ...TRACKING, delivery: "sent" } }));
-    expect(text).toContain("2 requests recorded and sent.");
+    expect(text).toContain("2 events recorded, their requests sent.");
     expect(text).toContain("The requests were sent to the platforms.");
     expect(text).not.toContain("none reached the platforms");
   });

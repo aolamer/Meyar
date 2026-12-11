@@ -116,4 +116,4 @@ plants store text in every field and checks that `report.json` holds none of it 
 ## The comparison (FR-028)
 
 Unchanged code: tracking results are results, so a changed status is listed under its `tracking.<id>`. A new line in
-the summary: `Tracking: 12 events planned, 9 pass, 1 fail, 2 could not test; 14 requests recorded and blocked.`
+the summary: `Tracking: 12 events planned, 9 pass, 1 fail, 2 could not test; 14 events recorded, their requests blocked.`

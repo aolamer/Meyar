@@ -144,8 +144,8 @@ tracking:
 ```
 
 The report says what happened to the requests: `delivery` is `blocked`, or `sent` when `send: true` let them through.
-The summary line reads, for example, `Tracking: 12 events planned, 9 pass, 1 fail, 2 could not test; 14 requests recorded
-and blocked.`
+The summary line reads, for example, `Tracking: 12 events planned, 9 pass, 1 fail, 2 could not test; 14 events recorded,
+their requests blocked.` The count is of events: one request can carry several (GA4 sends them in batches).
 
 Meyar never calls an API. It watches the requests the page and its tags make, and sends nothing itself.
 

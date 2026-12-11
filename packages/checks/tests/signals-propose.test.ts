@@ -184,6 +184,17 @@ describe("proposePlan: the output", () => {
     expect(() => TrackingPlanSchema.parse(parse(text))).not.toThrow();
   });
 
+  it("writes each event's on in full, with no YAML anchor or alias, even when events share it (T050)", () => {
+    const plan = proposePlan(SEEN);
+    const ons = plan.events.map((event) => event.on);
+    // The precondition: two events hold the same on object, which YAML would otherwise write as &a1 and *a1.
+    expect(ons.some((on, index) => ons.indexOf(on) !== index)).toBe(true);
+    const text = proposalYaml(plan);
+    expect(text).not.toMatch(/[&*]a\d/u);
+    const events = (parse(text) as { events: { on: unknown }[] }).events;
+    expect(events.every((event) => typeof event.on === "object" && event.on !== null)).toBe(true);
+  });
+
   it("gives the same bytes on a second call", () => {
     const first = proposalYaml(proposePlan(SEEN));
     const second = proposalYaml(proposePlan(SEEN));

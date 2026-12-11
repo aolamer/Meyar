@@ -227,5 +227,7 @@ const PROPOSAL_HEADER = [
 
 /** The proposal as YAML text: the header, then the plan. */
 export function proposalYaml(plan: ProposedPlan): string {
-  return `${PROPOSAL_HEADER}${stringify(plan)}`;
+  // A shared `on` is written out in full on each event: the developer edits this file by hand, and an anchor (`&a1`,
+  // `*a1`) would hide the page an event is on.
+  return `${PROPOSAL_HEADER}${stringify(plan, { aliasDuplicateObjects: false })}`;
 }

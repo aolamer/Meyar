@@ -625,8 +625,8 @@ export const TRACKING_TEXT = {
   }): Bilingual => {
     const word = TRACKING_TEXT.delivery[counts.delivery].word;
     return {
-      en: `Tracking: ${counts.planned} events planned, ${counts.pass} pass, ${counts.fail} fail, ${counts.notTested} could not test; ${counts.recorded} requests recorded and ${word.en}.`,
-      ar: `التتبع: ${counts.planned} حدثًا مخططًا، ${counts.pass} ناجحًا، ${counts.fail} فاشلًا، ${counts.notTested} تعذّر اختبارها؛ ${counts.recorded} طلبًا مسجّلًا و${word.ar}.`,
+      en: `Tracking: ${counts.planned} events planned, ${counts.pass} pass, ${counts.fail} fail, ${counts.notTested} could not test; ${counts.recorded} events recorded, their requests ${word.en}.`,
+      ar: `التتبع: ${counts.planned} حدثًا مخططًا، ${counts.pass} ناجحًا، ${counts.fail} فاشلًا، ${counts.notTested} تعذّر اختبارها؛ ${counts.recorded} حدثًا مسجّلًا، وطلباتها ${word.ar}.`,
     };
   },
 } as const;
