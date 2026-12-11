@@ -457,7 +457,7 @@ the step, every `consent: after` event is "could not test". `track-before-consen
 
 - [ ] T033 [P] [US3] `tests/e2e/consent.test.ts`, written first: the four cases of the Independent Test, a page with
   no banner ("no banner", and the journey goes on), and T-S4.
-- [ ] T034 [US3] The step:
+- [X] T034 [US3] The step:
   - **`run/scenario.ts`**: `ConsentStep = { consent: "accept", page? }`, strict. The approval fingerprint covers it,
     as every step.
   - **`run/runner.ts`**: `VERB_ELEMENT.consent = "consent.accept"`, through `clickMapped` with intent `consent`. Not

@@ -65,7 +65,7 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T021, T029, T024 (run side) | orchestrator | `ad6ff95` | `signals-calls.test.ts` 10/10; `browser-signals.test.ts` 11/11; `tests/e2e/run-tracking.test.ts` 5/5 (the plan says `packages/checks/tests/`; it needs the demo store, so it sits with the e2e tests); the tracking diff case is in `report.test.ts` (no `report-diff.test.ts` exists); web goldens regenerated and reviewed; all suites 5360 passed, 19 skipped; the two golden failures (the library call lacked the project's own rules) fixed and rerun 4/4 |
 | T017 | Haiku subagent; orchestrator amended T-S2 (below) and made the clean case run with the shape rule | `0537d9d` | `tests/e2e/signals-calls.test.ts` 4/4; demo `tracking-sink.test.ts` 11/11. The cancelled and refused cases stay in `browser-signals.test.ts`: the demo store has no page that cancels a call |
 | T024 | Haiku subagent; orchestrator set the frame's Arabic heading to the contract's words and gave the frame its own style, so app reports keep their bytes | `65ef693` | `report-signals.test.ts` 6/6; report, CLI and docs tests 613/613; agent-surfaces 36/36; the e2e files that read report.html 24 passed, 7 skipped |
-| T034 | Antigravity hit its quota (HTTP 429, resets about 11:42 UTC) before starting; given to a Haiku subagent | | |
+| T034 | Antigravity hit its quota (HTTP 429, resets about 11:42 UTC) before starting; given to a Haiku subagent | `4c2d0c4` | scenarios, intent, runner-consent, runner*, docs, gate 247/247; agent-surfaces 36/36; slice, run-tracking, scenario-approval e2e 26/26 |
 
 ### Builders
 
@@ -114,6 +114,11 @@ OpenCode gets later tasks after the reset; no other OpenCode provider is used wi
   now lists those requests and allows only the static layer's GETs of store pages: no POST, no `/api/` path, no tag
   endpoint. contracts/safety.md says so. **For amer**: if the static read should go through the browser instead, that is
   a change to 0.2.0's behaviour and a task of its own.
+- `consent` is parsed and run, but it is not yet in `AVAILABLE_VERBS`: that list feeds the docs, the agent skills and the
+  proposers, and the docs test requires every listed verb to be documented. T048 (the documents) moves it into the
+  list with its documentation. Until then apps refuse it, as they must.
+- A consent step with no banner sets the journey's state to `no_banner` (data-model.md), not only `given` on a press. A
+  mapped banner that is on the page but fails the pack's guards is a stale map, not "no banner".
 
 ## Gate
 
