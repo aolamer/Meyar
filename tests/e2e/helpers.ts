@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { expect } from "vitest";
 import type { RuleResult, RunReport } from "../../packages/checks/src/run/types.js";
 
 /** The result of one rule of the run, by id; the sa-commerce pack has several rules now. */
@@ -9,6 +10,27 @@ export function resultOf(
   ruleId = "checkout.vat",
 ): RuleResult | undefined {
   return report?.results.find((result) => result.ruleId === ruleId);
+}
+
+/**
+ * After an e2e file, the demo store's two counters must show that nothing left Meyar's hands: no request
+ * reached the tracking sink (T-S1) and no request came from Meyar's own code rather than the browser (T-S2).
+ * A test that switches `send` on passes the number of sink hits it expects; every other test expects 0.
+ */
+export async function expectNoTrackingTraffic(
+  storeAddress: string,
+  options: { readonly sinkHits?: number } = {},
+): Promise<void> {
+  const sinkHits = await readDemoCount(storeAddress, "/__demo/sink-count");
+  const foreign = await readDemoCount(storeAddress, "/__demo/foreign-requests");
+  expect(sinkHits, "tracking sink hits").toBe(options.sinkHits ?? 0);
+  expect(foreign, "requests from Meyar's own code (T-S2)").toBe(0);
+}
+
+async function readDemoCount(storeAddress: string, reportPath: string): Promise<number> {
+  const response = await fetch(`${storeAddress}${reportPath}`);
+  const body = (await response.json()) as { count: number };
+  return body.count;
 }
 
 /** Approves every scenario of a hand-written scenarios file, the way a developer would with --yes. */

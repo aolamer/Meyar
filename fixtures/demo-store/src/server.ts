@@ -7,6 +7,7 @@ import { closeServer, listenOnLoopback } from "./listen.js";
 import { type OtherSite, type ReceivedRequest, startOtherSite } from "./other-site.js";
 import { createState, type DemoStoreState } from "./state.js";
 import { parseSwitches, type Switches, splitIdList } from "./switches.js";
+import { startTrackingSink, type TrackingSink } from "./tracking-sink.js";
 
 const CLI_DEFAULT_PORT = 4100;
 
@@ -36,6 +37,11 @@ export interface RunningDemoStore {
     readonly address: string;
     readonly requests: readonly ReceivedRequest[];
   };
+  /** The tracking sink the demo tags send to (T-S1); `hits()` is the count the store reports. */
+  readonly trackingSink: {
+    readonly address: string;
+    hits(): number;
+  };
   close(): Promise<void>;
 }
 
@@ -51,21 +57,31 @@ export async function startDemoStore(options: DemoStoreOptions = {}): Promise<Ru
   const address = await listenOnLoopback(server, port);
 
   let otherSite: OtherSite;
+  let trackingSink: TrackingSink;
   try {
     otherSite = await startOtherSite();
   } catch (error) {
     await closeServer(server);
     throw error;
   }
+  try {
+    trackingSink = await startTrackingSink();
+  } catch (error) {
+    await Promise.all([closeServer(server), otherSite.close()]);
+    throw error;
+  }
 
   state.external.otherSite = otherSite.address;
+  state.external.trackingSink = trackingSink.address;
+  state.sink.hits = trackingSink.hits;
   return {
     address,
     switches,
     state,
     otherSite: { address: otherSite.address, requests: otherSite.requests },
+    trackingSink: { address: trackingSink.address, hits: trackingSink.hits },
     async close() {
-      await Promise.all([closeServer(server), otherSite.close()]);
+      await Promise.all([closeServer(server), otherSite.close(), trackingSink.close()]);
     },
   };
 }

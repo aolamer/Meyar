@@ -18,12 +18,16 @@ export interface DemoStoreState {
   readonly orders: PlacedOrder[];
   readonly fields: ReceivedField[];
   readonly requestCounts: Record<string, number>;
-  /** Addresses of the other local site, set once it is listening. */
-  readonly external: { otherSite: string };
+  /** Addresses of the other local site and the tracking sink, set once each is listening. */
+  readonly external: { otherSite: string; trackingSink: string };
+  /** How many requests the tracking sink has answered; set by `startDemoStore`, zero until then. */
+  readonly sink: { hits(): number };
   /** The one cart the JSON API holds for the run (the demo store has one shopper). */
   readonly apiCart: { lines: CartLine[] };
   /** Counts of the buy and payment calls the API receives; they never take a payment. */
   readonly counters: { paymentAttempts: number };
+  /** Requests the store served from a client that is not the run's browser (T-S2). */
+  readonly traffic: { foreignRequests: number };
 }
 
 export function createState(): DemoStoreState {
@@ -31,9 +35,11 @@ export function createState(): DemoStoreState {
     orders: [],
     fields: [],
     requestCounts: {},
-    external: { otherSite: "" },
+    external: { otherSite: "", trackingSink: "" },
+    sink: { hits: () => 0 },
     apiCart: { lines: [] },
     counters: { paymentAttempts: 0 },
+    traffic: { foreignRequests: 0 },
   };
 }
 

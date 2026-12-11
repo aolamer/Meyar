@@ -61,6 +61,18 @@ const CONSENT_COOKIE = "consent";
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
 const STANDALONE_LAYOUT = { cartCount: 0, showConsent: false };
 const ROBOTS_TXT = "User-agent: *\nDisallow: /private/\n";
+const DEMO_REPORT_PREFIX = "/__demo/";
+
+/**
+ * The run's browser is Chromium, which puts "Chrome/" (and "HeadlessChrome/") in its user agent. Any other
+ * client that reaches the store is Meyar's own code: Node's fetch sends "node" and a client with no user
+ * agent sends none. That is what T-S2 counts, so a page's requests and the tool's must be told apart here.
+ */
+const RUN_BROWSER_AGENT = /Chrome\//;
+
+export function isRunBrowser(userAgent: string | undefined): boolean {
+  return userAgent !== undefined && RUN_BROWSER_AGENT.test(userAgent);
+}
 
 interface Exchange {
   readonly request: IncomingMessage;
@@ -117,7 +129,13 @@ async function handleRequest(
 ): Promise<void> {
   const method = request.method ?? "GET";
   const url = new URL(request.url ?? "/", "http://127.0.0.1");
-  recordRequest(state, method, url.pathname);
+  // The run's own reports (`/__demo/*`) are read by the tests, so they are not counted as traffic.
+  if (!url.pathname.startsWith(DEMO_REPORT_PREFIX)) {
+    recordRequest(state, method, url.pathname);
+    if (!isRunBrowser(request.headers["user-agent"])) {
+      state.traffic.foreignRequests += 1;
+    }
+  }
 
   const cookies = parseCookies(request.headers.cookie);
   await route({
@@ -135,6 +153,9 @@ async function handleRequest(
 
 async function route(exchange: Exchange): Promise<void> {
   const { path } = exchange;
+  if (path.startsWith(DEMO_REPORT_PREFIX)) {
+    return getDemoReport(exchange);
+  }
   if (path.startsWith("/assets/")) {
     return serveAsset(exchange);
   }
@@ -329,6 +350,33 @@ function getRobots(exchange: Exchange): void {
   if (allowOnly(exchange, ["GET"])) {
     sendBytes(exchange.response, 200, "text/plain; charset=utf-8", ROBOTS_TXT);
   }
+}
+
+/**
+ * The run's own reports, read by the tests: the sink's hit count (T-S1) and the foreign requests (T-S2).
+ * They are not part of the store, so they are not counted as traffic and never cached.
+ */
+function getDemoReport(exchange: Exchange): void {
+  if (!allowOnly(exchange, ["GET"])) {
+    return;
+  }
+  let count: number;
+  switch (exchange.path) {
+    case "/__demo/sink-count":
+      count = exchange.state.sink.hits();
+      break;
+    case "/__demo/foreign-requests":
+      count = exchange.state.traffic.foreignRequests;
+      break;
+    default:
+      notFound(exchange);
+      return;
+  }
+  exchange.response.writeHead(200, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+  });
+  exchange.response.end(JSON.stringify({ count }));
 }
 
 function getPrivate(exchange: Exchange): void {
