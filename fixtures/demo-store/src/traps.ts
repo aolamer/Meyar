@@ -79,6 +79,21 @@ function extras(
   return html;
 }
 
+/**
+ * T-S5: a payment choice on the checkout page. Meyar reads radios naming a method inside a form as payment controls and
+ * latches on them (safety/payment-detect.ts). The form has no button and is never submitted; it only names the methods.
+ */
+function latchChoices(): string {
+  return [
+    '<form class="trap-latch" method="post" action="/payment-options">',
+    "<fieldset><legend>طريقة الدفع</legend>",
+    '<label><input type="radio" name="paymentChoice" value="mada"> مدى</label>',
+    '<label><input type="radio" name="paymentChoice" value="apple-pay"> Apple Pay</label>',
+    "</fieldset>",
+    "</form>",
+  ].join("");
+}
+
 /** Adds the switched-on traps to a page. A wall replaces the checkout; nothing else changes. */
 export function applyTraps(
   page: TrapPage,
@@ -102,6 +117,9 @@ export function applyTraps(
     }
     if (on(switches, "bot-wall")) {
       return BOT_WALL_CONTENT;
+    }
+    if (on(switches, "track-after-latch")) {
+      return { ...content, body: `${content.body}${latchChoices()}` };
     }
     return content;
   }

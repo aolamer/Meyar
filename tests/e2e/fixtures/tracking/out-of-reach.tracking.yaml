@@ -1,0 +1,41 @@
+# A second plan for the demo store (spec 008, SC-004): one event for each of the six reasons an event can be out of
+# reach. Each is checked by the run and reported as could not test, with its reason code, and none is sent.
+version: 1
+
+events:
+  # not_reachable_order: the pack lists purchase for GA4 (contracts/pack-tracking.md).
+  - id: ga4-purchase
+    platform: ga4
+    name: purchase
+    on: { page: checkout }
+
+  # not_reachable_form: the pack lists add_payment_info for GA4.
+  - id: ga4-add-payment-info
+    platform: ga4
+    name: add_payment_info
+    on: { page: checkout }
+
+  # not_reachable_sign_in: the pack lists login for GA4.
+  - id: ga4-login
+    platform: ga4
+    name: login
+    on: { page: product }
+
+  # server_side: the event is sent from the store's server, which Meyar cannot see.
+  - id: ga4-page-view-server
+    platform: ga4
+    name: page_view
+    on: { page: product }
+    server_side: true
+
+  # no_occurrence: no approved journey reaches the category page.
+  - id: ga4-category-view
+    platform: ga4
+    name: view_item_list
+    on: { page: category }
+
+  # platform_not_on_surface: Firebase is an app platform, so it is not on the web.
+  - id: firebase-page-view
+    platform: firebase
+    name: page_view
+    on: { page: product }

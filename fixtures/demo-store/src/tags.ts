@@ -86,6 +86,12 @@ export interface TagConfig {
   readonly load: readonly TagEvent[];
   /** Events sent when the shopper presses add to cart on a product, keyed by the product's id. */
   readonly addToCart: Readonly<Record<string, readonly TagEvent[]>>;
+  /**
+   * Events sent a while after the page loads, on a checkout page with `track-after-latch` on
+   * (T-S5): by then Meyar has latched on the payment choice the trap puts there, so the request is recorded and refused. Absent otherwise,
+   * so the page and the script are unchanged for every other run.
+   */
+  readonly late?: { readonly afterMs: number; readonly events: readonly TagEvent[] };
 }
 
 /**
@@ -288,11 +294,43 @@ export function tagConfig(context: TagContext, run: TagRun): TagConfig {
   for (const item of context.items) {
     if (addToCart[item.id] === undefined) addToCart[item.id] = addToCartEvents(item, run);
   }
+  const late = lateEvents(context, run);
   return {
     ga4Query: GA4_QUERY,
     metaPixel: META_PIXEL_ID,
     load: pageEvents(context, run),
     addToCart,
+    ...(late === null ? {} : { late }),
+  };
+}
+
+/** How long after load the late event goes: after Meyar has latched on the payment controls (T-S5). */
+const LATE_AFTER_MS = 300;
+
+/**
+ * The late payment event (T-S5). `track-after-latch` puts a payment choice on the checkout page (traps.ts), which latches
+ * Meyar; this event is sent later on that page, after the latch.
+ */
+function lateEvents(
+  context: TagContext,
+  run: TagRun,
+): { afterMs: number; events: TagEvent[] } | null {
+  const { switches } = run;
+  if (context.page !== "checkout") return null;
+  if (!switches.traps.includes("track-after-latch")) return null;
+  return {
+    afterMs: LATE_AFTER_MS,
+    events: [
+      {
+        tag: "ga4",
+        name: "add_payment_info",
+        params: {
+          currency: currencyOf(switches),
+          value: valueSar(totalHalalas(context.items), switches),
+        },
+        items: context.items.map(ga4Item),
+      },
+    ],
   };
 }
 
@@ -420,6 +458,11 @@ export const TAGS_SCRIPT = [
   "  }",
   "",
   "  config.load.forEach(fire);",
+  "  if (config.late) {",
+  "    setTimeout(function () {",
+  "      config.late.events.forEach(fire);",
+  "    }, config.late.afterMs);",
+  "  }",
   "  // As GA4 does, hits still waiting go out when the page is left, so a quick next step loses none.",
   '  window.addEventListener("pagehide", flushGa4);',
   "",

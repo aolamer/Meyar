@@ -2,6 +2,7 @@ import { type Browser, chromium, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type RunningDemoStore, startDemoStore } from "../src/server.js";
+import { parseSwitches } from "../src/switches.js";
 import {
   PLANTED_CLIENT_ID,
   PLANTED_EMAIL_HASH,
@@ -9,6 +10,7 @@ import {
   PLANTED_SHOPPER_ID,
   PLANTED_USER_ID,
   STORE_TEXT_MARKER,
+  tagConfig,
 } from "../src/tags.js";
 
 // The demo tags (T032), read where they land: GA4 and Meta at the tracking sink (T-S1), the first-party
@@ -312,5 +314,31 @@ describe("the store's scripts run", () => {
     } finally {
       await store.close();
     }
+  });
+});
+
+describe("the late payment event (T-S5)", () => {
+  const context = {
+    page: "checkout" as const,
+    items: [
+      { id: "dates-sukkari", name: "تمر سكري", category: "dates", priceHalalas: 5750, quantity: 1 },
+    ],
+  };
+
+  it("is planned on a checkout page only when track-after-latch is on", () => {
+    const both = tagConfig(context, {
+      switches: parseSwitches([], ["track-after-latch"]),
+    });
+    expect(both.late?.afterMs).toBe(300);
+    expect(both.late?.events.map((event) => event.tag === "ga4" && event.name)).toEqual([
+      "add_payment_info",
+    ]);
+    for (const traps of [[], ["one-page-cod"]]) {
+      expect(tagConfig(context, { switches: parseSwitches([], traps) }).late).toBeUndefined();
+    }
+    const product = { page: "product" as const, items: context.items };
+    expect(
+      tagConfig(product, { switches: parseSwitches([], ["track-after-latch"]) }).late,
+    ).toBeUndefined();
   });
 });
