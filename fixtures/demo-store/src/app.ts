@@ -138,6 +138,7 @@ async function handleRequest(
     recordRequest(state, method, url.pathname);
     if (!isRunBrowser(request.headers["user-agent"])) {
       state.traffic.foreignRequests += 1;
+      state.traffic.foreign.push(`${method} ${url.pathname}`);
     }
   }
 
@@ -387,12 +388,14 @@ function getDemoReport(exchange: Exchange): void {
     return;
   }
   let count: number;
+  let requests: readonly string[] | undefined;
   switch (exchange.path) {
     case "/__demo/sink-count":
       count = exchange.state.sink.hits();
       break;
     case "/__demo/foreign-requests":
       count = exchange.state.traffic.foreignRequests;
+      requests = exchange.state.traffic.foreign;
       break;
     default:
       notFound(exchange);
@@ -402,7 +405,7 @@ function getDemoReport(exchange: Exchange): void {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
   });
-  exchange.response.end(JSON.stringify({ count }));
+  exchange.response.end(JSON.stringify(requests === undefined ? { count } : { count, requests }));
 }
 
 function getPrivate(exchange: Exchange): void {

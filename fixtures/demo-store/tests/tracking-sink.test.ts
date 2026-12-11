@@ -56,6 +56,19 @@ describe("the foreign-request counter (T-S2)", () => {
     });
   });
 
+  it("lists each one by method and path, so a test can tell a page read from a call", async () => {
+    await withStore(async (store) => {
+      await fetch(`${store.address}/`, { headers: { "user-agent": TOOL_AGENT } });
+      await fetch(`${store.address}/api/track`, {
+        method: "POST",
+        headers: { "user-agent": TOOL_AGENT, "content-type": "application/json" },
+        body: "{}",
+      });
+      const response = await fetch(`${store.address}/__demo/foreign-requests`);
+      expect(await response.json()).toEqual({ count: 2, requests: ["GET /", "POST /api/track"] });
+    });
+  });
+
   it("counts a request that carries no user agent", async () => {
     await withStore(async (store) => {
       await fetch(`${store.address}/help`, { headers: { "user-agent": "" } });

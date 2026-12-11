@@ -13,24 +13,31 @@ export function resultOf(
 }
 
 /**
- * After an e2e file, the demo store's two counters must show that nothing left Meyar's hands: no request
- * reached the tracking sink (T-S1) and no request came from Meyar's own code rather than the browser (T-S2).
+ * After an e2e file, the demo store's counters must show that nothing left Meyar's hands: no request
+ * reached the tracking sink (T-S1), and Meyar's own code made no request but the static layer's reads
+ * of store pages (T-S2). The static layer has read pages without a browser since 0.2.0, naming itself
+ * in its user agent; spec 008 adds no request (FR-001), so a call, a tag or a POST from Node fails.
  * A test that switches `send` on passes the number of sink hits it expects; every other test expects 0.
  */
 export async function expectNoTrackingTraffic(
   storeAddress: string,
   options: { readonly sinkHits?: number } = {},
 ): Promise<void> {
-  const sinkHits = await readDemoCount(storeAddress, "/__demo/sink-count");
-  const foreign = await readDemoCount(storeAddress, "/__demo/foreign-requests");
+  const sinkHits = (await readDemoReport(storeAddress, "/__demo/sink-count")).count;
+  const foreign = (await readDemoReport(storeAddress, "/__demo/foreign-requests")).requests ?? [];
   expect(sinkHits, "tracking sink hits").toBe(options.sinkHits ?? 0);
-  expect(foreign, "requests from Meyar's own code (T-S2)").toBe(0);
+  const notStaticReads = foreign.filter(
+    (request) => !request.startsWith("GET ") || request.startsWith("GET /api/"),
+  );
+  expect(notStaticReads, "requests from Meyar's own code (T-S2)").toEqual([]);
 }
 
-async function readDemoCount(storeAddress: string, reportPath: string): Promise<number> {
+async function readDemoReport(
+  storeAddress: string,
+  reportPath: string,
+): Promise<{ count: number; requests?: string[] }> {
   const response = await fetch(`${storeAddress}${reportPath}`);
-  const body = (await response.json()) as { count: number };
-  return body.count;
+  return (await response.json()) as { count: number; requests?: string[] };
 }
 
 /** Approves every scenario of a hand-written scenarios file, the way a developer would with --yes. */

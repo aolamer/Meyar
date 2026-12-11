@@ -27,7 +27,8 @@ export interface DemoStoreState {
   /** Counts of the buy and payment calls the API receives; they never take a payment. */
   readonly counters: { paymentAttempts: number };
   /** Requests the store served from a client that is not the run's browser (T-S2). */
-  readonly traffic: { foreignRequests: number };
+  /** Requests served to something other than the run's browser: their count and each method and path. */
+  readonly traffic: { foreignRequests: number; readonly foreign: string[] };
 }
 
 export function createState(): DemoStoreState {
@@ -39,7 +40,7 @@ export function createState(): DemoStoreState {
     sink: { hits: () => 0 },
     apiCart: { lines: [] },
     counters: { paymentAttempts: 0 },
-    traffic: { foreignRequests: 0 },
+    traffic: { foreignRequests: 0, foreign: [] },
   };
 }
 
