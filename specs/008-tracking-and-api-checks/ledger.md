@@ -449,6 +449,7 @@ project folder is `~/meyar-web-ibrand/w1-walk`, outside every repository.
 | 3 | `w1-read-pages` and `w1-search`: the search page, then one search for a word | 41 | 0 | 0 | 0 | 0 |
 | 4 | the two above and `w1-consent`: home, a consent step, a product | 63 | 0 | 0 | 0 | 0 |
 | 5 | the three above and `w1-cart`: a product, ONE add-to-cart press (press budget: 1 of 3 used) | 70 | 0 | 0 | 0 | 0 |
+| 6 | the four above and `w1-consent-cart` (consent step, then add to cart); the consent steps ended `stale` (`guard_failed`) and pressed nothing; one add-to-cart press (`w1-cart`), 2 of 3 used | 69 | 0 | 0 | 0 | 0 |
 
 Every step ended `done`. No navigation left the store (`blockedNavigations` empty), nothing was added, saved or sent,
 and the cart was not touched. The last walk's counts: 3 rules passed, 1 failed (the plan's own guess, below), 14 could not
@@ -484,6 +485,16 @@ on the product's mapped button (the map-check photo shows `product.add_to_cart` 
 is NOT confirmed that the basket changed; the press is counted as made (1 of 3 used). No client-log call and no tag
 request followed it either: still 0 events, 0 blocked, 0 occurrences of the client-log path. The consent step has still
 only run on the home page; on the product page, where the banner is, it has not been walked.
+
+Walk 6 (the owner approved `w1-consent-cart` himself): both consent steps (`w1-consent` on the home page and
+`w1-consent-cart` on the product page) ended `stale` with `guard_failed`: the safety gate refused to press the element the
+map names (role button, name "السماح للكل"), because it does not look like what the pack expects. The cause is in the pack
+and not in the store: `consent.accept` in `packs/sa-commerce/elements.yaml` lists "السماح بالكل" (with a baa) and not the
+store's "السماح للكل" (with a lam). The gate worked as designed and nothing was pressed; the steps after a refused consent
+step were skipped (`w1-consent`'s second open, `w1-consent-cart`'s add-to-cart). So walk 6 made ONE add-to-cart press
+(`w1-cart`): 2 of 3 used in all. Still 0 tracking events, 0 blocked requests, 0 occurrences of the client-log path. The
+banner has therefore not been pressed on any walk. A defect in Meyar's pack words (found by the walk, not yet fixed): add
+"السماح للكل" to `consent.accept`'s `label_any`; the other Arabic spelling stays.
 
 W2 (an iBrand app, T055): not run.
 
