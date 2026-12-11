@@ -3,6 +3,7 @@ import { isAbsent, type MeyarMap } from "../map/schema.js";
 import type { Measure } from "../measure.js";
 import type { LoadedRule } from "../pack/load.js";
 import { appliesTo, appliesToPlatform, inScope, type Profile, severityFor } from "../profile.js";
+import { SIGNALS_PAGE } from "../signals/calls.js";
 import {
   type Observation,
   type Reason,
@@ -140,6 +141,24 @@ export function evaluateRule(rule: LoadedRule, context: EvaluationContext): Rule
         present.add(id);
         readings.set(id, read.readings);
       }
+      continue;
+    }
+    // A signal element is a count over the run; a named call is read on visits to the page the map
+    // gives it (spec 008). Neither has a locator, so neither can be stale or confirmed absent.
+    if (need.layer === "signal" || need.layer === "call") {
+      const page = need.layer === "signal" ? SIGNALS_PAGE : context.map.calls?.[id]?.page;
+      if (page === undefined) {
+        notMapped ??= id;
+        continue;
+      }
+      const read = context.observations.get(page)?.get(id);
+      if (read === undefined || read.state !== "found") {
+        unreached ??= id;
+        continue;
+      }
+      present.add(id);
+      readings.set(id, read.readings);
+      if (read.value !== null) found.set(id, read.value);
       continue;
     }
     if (mapped === undefined) {

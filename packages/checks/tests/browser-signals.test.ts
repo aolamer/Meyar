@@ -10,7 +10,7 @@ import {
 import { createSiteScope } from "../src/safety/scope.js";
 import { SignalRecorder, type VisitRecord } from "../src/signals/recorder.js";
 import type { TrackingEndpoint } from "../src/signals/types.js";
-import { WebSignals } from "../src/signals/web.js";
+import { type NamedShape, WebSignals } from "../src/signals/web.js";
 import { html, type Site, send, startSite } from "./test-servers.js";
 
 const TEST_TIMEOUT = 30_000;
@@ -34,7 +34,7 @@ type Rig = {
 };
 
 async function withRig(
-  options: { send: boolean; page: (tracker: Site) => string },
+  options: { send: boolean; page: (tracker: Site) => string; shapes?: readonly NamedShape[] },
   fn: (rig: Rig) => Promise<void>,
 ): Promise<void> {
   const tracker = await startSite((_req, res) => send(res, 204, {}, ""));
@@ -68,6 +68,7 @@ async function withRig(
       planEndpoints: [],
       packEndpoints: [GA4],
       send: options.send,
+      ...(options.shapes === undefined ? {} : { shapes: options.shapes }),
     });
     const filter = await createRequestFilter(context, {
       scope,
@@ -249,6 +250,25 @@ describe("tracking requests in the request filter (T026)", () => {
       const [first, second] = rig.signals.recorder.visits();
       expect(first?.tracking.map((event) => event.name)).toEqual(["page_view"]);
       expect(second?.tracking).toEqual([]);
+    });
+  });
+});
+
+describe("a named call's answer against its shape (T020, T021)", () => {
+  it("counts the fields the answer lacks, and keeps their paths, never a value", {
+    timeout: TEST_TIMEOUT,
+  }, async () => {
+    const page = () => `<p>منتج</p><script>
+      fetch("/api/ok").then(() => setTimeout(() => { window.done = true; }, 200));
+    </script>`;
+    const shapes: NamedShape[] = [
+      { method: "GET", path: "/api/ok", shape: { type: "object", required: ["days"] } },
+    ];
+    await withRig({ send: false, page, shapes }, async (rig) => {
+      await step(rig, 0, `${rig.site.origin}/`);
+      const [answered] = onlyVisit(rig.signals).calls;
+      expect(answered?.shape?.errors).toBe(1);
+      expect(answered?.shape?.paths).toHaveLength(1);
     });
   });
 });

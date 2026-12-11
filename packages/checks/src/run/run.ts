@@ -13,6 +13,10 @@ import { PRODUCT_NAME } from "../product.js";
 import { appliesTo, inScope, normalizeProfile, type ProfileInput } from "../profile.js";
 import { createSiteScope, type SiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
+import { callObservations, SIGNALS_PAGE, signalObservations } from "../signals/calls.js";
+import { SignalRecorder } from "../signals/recorder.js";
+import { loadShape } from "../signals/shape.js";
+import { type NamedShape, WebSignals } from "../signals/web.js";
 import { readStaticElements } from "../static/read.js";
 import type { Platform, Surface } from "../surface/surface.js";
 import { WebSurface } from "../surface/web.js";
@@ -82,6 +86,11 @@ export interface RunChecksOptions {
   readonly evidenceDir?: string;
   /** The conditions a web run sets and reads back before any page is visited; none when absent. */
   readonly persona?: WebPersona;
+  /**
+   * The folder the map sits in: a named call's answer shape is read from it (contracts/map-calls.md).
+   * When absent no answer is checked against a shape. The command line always gives it.
+   */
+  readonly projectDir?: string;
 }
 
 export const DEFAULT_MAX_MINUTES = 5;
@@ -110,6 +119,7 @@ export async function openSurface(
     readonly headed?: boolean;
     readonly settleMs?: number;
     readonly persona?: WebPersona;
+    readonly signals?: WebSignals;
   },
 ): Promise<OpenedSurface> {
   if (platform === "android") {
@@ -124,6 +134,7 @@ export async function openSurface(
     headed: options.headed,
     settleMs: options.settleMs,
     persona: options.persona,
+    ...(options.signals === undefined ? {} : { signals: options.signals }),
   });
   const surface = new WebSurface(session);
   return {
@@ -231,6 +242,37 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
   const generatedAt = new Date().toISOString();
   const deadline = Date.now() + maxMinutes * 60_000;
   const scope = appRun ? null : createSiteScope(storeUrl.origin);
+  // The page's calls to the store and its console are recorded on the web (spec 008). One recorder for
+  // the run, one tap per scenario's session; each session's documents carry their own prefix.
+  const signalRecorder =
+    scope === null
+      ? null
+      : new SignalRecorder({
+          identifying: options.pack.tracking?.identifying ?? [],
+          plannedParams: () => [],
+          send: false,
+        });
+  const runStartedAt = Date.now();
+  // Without the project folder no shape can be found, so no answer is checked (`shape_errors` is unreadable).
+  const shapes =
+    scope === null || options.projectDir === undefined
+      ? []
+      : namedShapes(map, options.projectDir, options.pack.rules);
+  let sessions = 0;
+  const signalsFor = (): WebSignals | undefined =>
+    signalRecorder === null || scope === null
+      ? undefined
+      : new WebSignals({
+          recorder: signalRecorder,
+          scope,
+          storeHost: storeUrl.host,
+          planEndpoints: [],
+          packEndpoints: options.pack.tracking?.endpoints ?? [],
+          send: false,
+          now: () => Date.now() - runStartedAt,
+          documentPrefix: `s${++sessions}-`,
+          shapes,
+        });
   const observations = new Map<string, Map<string, Observation>>();
   /** The first scenario to read each element supplies its reading. */
   const observedIn = new Map<string, string>();
@@ -297,7 +339,14 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
       }
       for (const scenario of options.scenarios) {
         recorder.beginScenario(scenario.id);
-        const opened = await openSurfaceFor(options, preflight, iosPreflight, scope, storeUrl);
+        const opened = await openSurfaceFor(
+          options,
+          preflight,
+          iosPreflight,
+          scope,
+          storeUrl,
+          signalsFor(),
+        );
         const { surface } = opened;
         personaRecord ??= opened.persona;
         try {
@@ -379,6 +428,9 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
   }
   // Written beside report.json, also when the time cap stopped the run; a failure to write it changes nothing.
   if (options.evidenceDir !== undefined) await writePath(options.evidenceDir, recorder.toRecord());
+
+  if (signalRecorder !== null)
+    addSignalObservations(observations, signalRecorder, options.pack, map);
 
   const results = options.pack.rules.map((rule) => {
     const result = evaluateRule(rule, {
@@ -494,6 +546,7 @@ async function openSurfaceFor(
   iosPreflight: IosPreflight | null,
   scope: SiteScope | null,
   storeUrl: URL,
+  signals: WebSignals | undefined,
 ): Promise<OpenedSurface> {
   if (preflight !== null) {
     const surface: AndroidSurface = await openAndroidSurface(preflight, {
@@ -524,5 +577,52 @@ async function openSurfaceFor(
     headed: options.headed,
     settleMs: options.settleMs,
     persona: options.persona,
+    ...(signals === undefined ? {} : { signals }),
   });
+}
+
+/**
+ * The named calls whose answer a rule measures against its shape, each shape read from the project
+ * folder. A shape no rule reads is not loaded, so a map copied without it still runs.
+ */
+function namedShapes(map: MeyarMap, projectDir: string, rules: LoadedPack["rules"]): NamedShape[] {
+  const measured = new Set(
+    rules.filter((rule) => rule.measure.as === "shape_errors").map((rule) => rule.measure.element),
+  );
+  return Object.entries(map.calls ?? {}).flatMap(([id, call]) =>
+    call.shape === undefined || !measured.has(id)
+      ? []
+      : [
+          {
+            method: call.method,
+            path: call.path,
+            shape: loadShape(path.resolve(projectDir, call.shape)),
+          },
+        ],
+  );
+}
+
+/**
+ * Adds what the signals read to the observations the rules are decided from: the run-wide counts
+ * under their own key, and each named call on its page. A reading already there is kept.
+ */
+function addSignalObservations(
+  observations: Map<string, Map<string, Observation>>,
+  recorder: SignalRecorder,
+  pack: LoadedPack,
+  map: MeyarMap,
+): void {
+  const visits = recorder.visits();
+  const elements = [...pack.elements].flatMap(([id, definition]) =>
+    definition.type === "signal" && definition.signal !== undefined
+      ? [{ id, signal: definition.signal }]
+      : [],
+  );
+  const counts = signalObservations(visits, elements);
+  if (counts.size > 0) observations.set(SIGNALS_PAGE, counts);
+  for (const [page, seen] of callObservations(visits, map.calls ?? {})) {
+    const merged = observations.get(page) ?? new Map<string, Observation>();
+    for (const [id, observation] of seen) if (!merged.has(id)) merged.set(id, observation);
+    observations.set(page, merged);
+  }
 }

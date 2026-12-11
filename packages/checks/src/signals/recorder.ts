@@ -14,6 +14,11 @@ export interface StoreCall {
   readonly status: number | null;
   readonly outcome: CallOutcome;
   readonly answerMs: number | null;
+  /**
+   * The answer checked against a named call's shape: the count of failing fields and their JSON
+   * paths, never a value. Absent when no shape applied or the answer was not checked.
+   */
+  readonly shape?: { readonly errors: number; readonly paths: readonly string[] };
 }
 
 /** One page or screen of a journey, with what was recorded on it. */
@@ -70,6 +75,7 @@ export interface StoreCallInput {
   readonly status: number | null;
   readonly outcome: CallOutcome;
   readonly answerMs: number | null;
+  readonly shape?: StoreCall["shape"];
 }
 
 export interface ConsoleErrorInput {
@@ -220,6 +226,7 @@ export class SignalRecorder {
         status: input.status,
         outcome: input.outcome,
         answerMs: input.answerMs,
+        ...(input.shape === undefined ? {} : { shape: input.shape }),
       },
     });
   }
@@ -431,7 +438,8 @@ export class SignalRecorder {
   }
 }
 
-function isFailed(call: StoreCall): boolean {
+/** A call failed when it got no answer for a reason other than a cancel or a refusal, or answered 400 or more. */
+export function isFailed(call: StoreCall): boolean {
   if (call.outcome === "failed") return true;
   return call.status !== null && call.status >= 400;
 }

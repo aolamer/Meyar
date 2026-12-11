@@ -637,6 +637,7 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
       maxMinutes: args.maxMinutes ?? undefined,
       sandbox: args.sandbox,
       headed: args.headed,
+      projectDir: path.dirname(path.resolve(args.map)),
       ...(persona === null ? {} : { persona }),
     });
     return finishRun(args, io, report, reportDir, previous);
