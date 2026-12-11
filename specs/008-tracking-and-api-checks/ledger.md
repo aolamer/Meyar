@@ -78,6 +78,7 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T048 | Haiku subagent; orchestrator made the AI proposer refuse the consent step (`ai/proposals.ts`) | `7e85a00` | build OK; docs, agent-surfaces, scenarios, runner, CLI, AI, proposals and explore tests 1550/1550 |
 | T046 | Haiku subagent | `96da505` | `demo-ios-app-files.test.ts` 9/9; the Swift is compiled first by the `ios` workflow at the gate (no Xcode on this server); names checked against `Models.swift` by hand. The sample in `recorded/analytics/` is written from the code, not recorded |
 | T045 | Haiku subagent; orchestrator made begin_checkout carry the items' total and the lines, as the web store and the iOS app do | `81711d8` | `demo-app-files.test.ts` 8/8; the Kotlin is compiled first by the `android` workflow at the gate. The short names `_vi` and `_bc` are guesses for T047 and W2 to confirm |
+| T041 | Haiku subagent, two rounds | `3c412f7` | signals tests 207/207, including both demo apps' samples end to end. Unverified until W2: the FE-before-FA-SVC order, items on iOS, a message split across records |
 
 ### Builders
 

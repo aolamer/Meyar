@@ -541,7 +541,7 @@ planted bug fails exactly its event. The debug property is restored after every 
   - version 9.0.0, Last Amended with the approval date;
   - the Sync Impact Report entry of research 14;
   - `plan.md`'s Constitution Check line for Principle II, which then reads "MAJOR 9.0.0 approved and applied".
-- [ ] T041 [P] [US5] The log-line parser, `signals/app-log.ts`, from research 12:
+- [X] T041 [P] [US5] The log-line parser, `signals/app-log.ts`, from research 12:
   - the Android logcat form and the iOS unified-log form of a logged event;
   - the bundle into parameters, through `splitParams`;
   - item lists;
