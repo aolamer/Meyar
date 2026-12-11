@@ -73,6 +73,7 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T039 (unit part) | Haiku subagent | `15b1cba` | signals, CLI and docs tests 711/711; agent-surfaces 36/36. The e2e part (SC-008) waits for T038; T039 stays open |
 | T035 | OpenCode, GLM 5.3 Flash (`zai-coding-plan/glm-5.3-flash`) | `77d95ab` | explore, pack and docs tests 365/365; explore, explore-traps, explore-walk, map-tools e2e 48/48. `explore/candidates.ts` needed no change: the element goes through the generic action path |
 | T025 | Haiku subagent, three rounds; orchestrator fixed the plan's endpoint check and the example (`bf42341`) | `aa6a51c` | tracking e2e 17/17; demo-store and plan tests 145/145; tracking, safety-traps, run-tracking, examples, tracking-compare e2e 58/58 |
+| T033 | Haiku subagent; orchestrator fixed `run.ts` (`f9557d3`) and the test's verdict read | `f379da7` | consent and run-tracking e2e 12/12; runner, run, signals and scenario tests 353/353 |
 
 ### Builders
 
@@ -144,6 +145,10 @@ OpenCode gets later tasks after the reset; no other OpenCode provider is used wi
   sent on that page is `fail_not_sent` (M1); with `send: true`, the request is still refused and the same planned event
   is `could_not_test` `network_latched`. The existing latch traps stay covered by `request-filter.test.ts`.
 - `add_payment_info` stays out of reach in the pack (`not_reachable_form`): Meyar never fills a payment form.
+- A consent step whose mapped element has no consent word is recorded `stale`, `guard_failed` (the pack's label guard
+  runs before the intent), not `refused` as spec.md US3 Acceptance 2 says; the journey stops either way. An action word
+  in a label that also has a consent word gives `refused`, `blocked_by_safety`. For amer: change the spec's word, or
+  map a guard failure on the consent step to `refused`.
 
 ## Gate
 

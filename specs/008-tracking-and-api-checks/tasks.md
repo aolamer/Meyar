@@ -455,7 +455,7 @@ tracking bug fails exactly its event. The sink count stays 0.
 the step, every `consent: after` event is "could not test". `track-before-consent` fails its check, and
 `consent-look-alike` is never pressed.
 
-- [ ] T033 [P] [US3] `tests/e2e/consent.test.ts`, written first: the four cases of the Independent Test, a page with
+- [X] T033 [P] [US3] `tests/e2e/consent.test.ts`, written first: the four cases of the Independent Test, a page with
   no banner ("no banner", and the journey goes on), and T-S4.
 - [X] T034 [US3] The step:
   - **`run/scenario.ts`**: `ConsentStep = { consent: "accept", page? }`, strict. The approval fingerprint covers it,
