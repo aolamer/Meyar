@@ -9,7 +9,7 @@ fixtures; none touches a real site (FR-024). Contracts: `contracts/cli.md`, `con
 - Node 22.12 or later and `npm install` at the repository root; `npx playwright install chromium` once.
 - The test harness serves the demo store under a fixture host name (for example `shop.example.test`) that a test-only policy maps
   to `127.0.0.1`. The real policy refuses loopback, and scenario 2 proves it. Run the whole set with
-  `npx vitest run tests/research*.test.ts tests/e2e/research*.test.ts` from `packages/checks`.
+  `npx vitest run research` from the repository root.
 
 ## 1. A journey map of a public site (US1, SC-001, SC-005, SC-009)
 

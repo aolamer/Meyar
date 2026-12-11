@@ -123,7 +123,7 @@ packages/checks/tests/
 ├── research-pictures.test.ts               # deleted on every way out, kept on request
 ├── research-stories.test.ts                # the stand-in model, the hostile one, the agent route
 ├── research-agent-surfaces.test.ts         # the tools refuse without a confirmation and have no confirm input
-└── e2e/research*.test.ts                   # the demo store as a fixture host: quickstart 1 to 9
+(the end-to-end tests are in the repository's tests/e2e/research*.test.ts)
 
 fixtures/demo-store/                # CHANGED: traps for a foreign site (login, bot wall, robots files, POST on load, links to other hosts)
 plugins/meyar/skills/research/      # NEW skill
