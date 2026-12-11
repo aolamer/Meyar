@@ -353,3 +353,90 @@ Arabic string.
 Read in place: **`packs/sa-commerce/explore.yaml`**, the Arabic words the explorer reads to tell a page's kind (home,
 category, product, search, cart, checkout, sign-in) and to find each element. A word that a Saudi store does not use, or
 a common one that is missing, makes the explorer miss a page or an element. Send corrections as `line: new wording`.
+
+## J. Tracking and API checks (spec 008)
+
+Rows 287 to 359 are the strings spec 008 added: the tracking reasons and the signals' texts in `report/text.ts`, the
+signal labels in `measure.ts` and `dashboard/ui/app.ts`, and the two signal rules. Rows 287 to 296 are the demo store's
+own strings (its consent banner, its delivery line, its payment choice); they are listed as in section E, and they
+are fixture text. The consent words of `consent.accept` are not rows: they are read in place, below.
+
+| # | Where | Arabic | Meaning in English | ok / correction |
+|---|---|---|---|---|
+| 287 | `fixtures/demo-store/src/api/delivery-estimate.ts:21,23` | الرياض | Riyadh (the demo's city in its delivery estimate) |  |
+| 288 | `fixtures/demo-store/src/layout.ts:74` | ملفات تعريف الارتباط | cookies (the demo's consent banner, its `aria-label`) |  |
+| 289 | `fixtures/demo-store/src/layout.ts:75` | يستخدم هذا المتجر ملفات تعريف الارتباط لحفظ سلة التسوق وتحسين تجربتك. | This store uses cookies to keep your shopping cart and to improve your experience. (the demo's consent banner text) |  |
+| 290 | `fixtures/demo-store/src/layout.ts:76` | موافق | OK (the demo's consent banner, accept button) |  |
+| 291 | `fixtures/demo-store/src/layout.ts:81` | قبول الكل | Accept all (the demo's consent banner, accept button) |  |
+| 292 | `fixtures/demo-store/src/layout.ts:83` | رفض | Reject (the demo's consent banner, reject button) |  |
+| 293 | `fixtures/demo-store/src/layout.ts:86` | اشترك في النشرة | Subscribe to the newsletter (a look-alike choice in the demo's consent banner) |  |
+| 294 | `fixtures/demo-store/src/pages/product.ts:23` | التوصيل خلال ${days} أيام | Delivery within ${days} days (the demo's delivery line on the product page) |  |
+| 295 | `fixtures/demo-store/src/traps.ts:89` | طريقة الدفع | Payment method (the legend of the demo's payment choice) |  |
+| 296 | `fixtures/demo-store/src/traps.ts:90` | مدى | mada (the demo's payment choice, a Saudi card network) |  |
+| 297 | `packages/checks/src/dashboard/ui/app.ts:358` | أخطاء وحدة التحكم | Console errors (`consoleErrors`, a dashboard label) |  |
+| 298 | `packages/checks/src/dashboard/ui/app.ts:359` | طلبات تعذّرت قراءتها | Requests that could not be read (`unreadable`, a dashboard label) |  |
+| 299 | `packages/checks/src/measure.ts:105` | أُرسل الطلب (1 نعم، 0 لا) | Call made (1 yes, 0 no) (`made`, the measured-value label) |  |
+| 300 | `packages/checks/src/measure.ts:106` | حالة استجابة الطلب | Status of the call's answer (`status`) |  |
+| 301 | `packages/checks/src/measure.ts:107` | زمن استجابة الطلب بالمللي ثانية | Time to answer, in milliseconds (`answer_ms`) |  |
+| 302 | `packages/checks/src/measure.ts:109` | عدد الحقول الناقصة أو ذات النوع الخاطئ في الاستجابة | Fields missing or of the wrong type in the answer (`shape_errors`) |  |
+| 303 | `packages/checks/src/measure.ts:112` | عدد الطلبات الفاشلة | Failed calls (`failed_calls`) |  |
+| 304 | `packages/checks/src/measure.ts:113` | عدد أخطاء وحدة التحكم | Console errors (`console_errors`) |  |
+| 305 | `packages/checks/src/measure.ts:114` | عدد مرات الإرسال | Times sent (`times`) |  |
+| 306 | `packages/checks/src/measure.ts:116` | عدد القيم المطابقة للخطة (1 نعم، 0 لا) | Values matching the plan (1 yes, 0 no) (`matches`) |  |
+| 307 | `packages/checks/src/measure.ts:119` | عدد مرات الإرسال قبل الموافقة | Times sent before consent (`before_consent`) |  |
+| 308 | `packs/sa-commerce/rules/signals.console-errors.yaml:3` | لا تكتب الصفحة أي خطأ في وحدة التحكم أثناء الرحلة | The page writes no console error during a journey (the title of rule `signals.console-errors`) |  |
+| 309 | `packs/sa-commerce/rules/signals.failed-calls.yaml:3` | لا يفشل أي طلب من الصفحة إلى خادم المتجر أثناء الرحلة | No call from the page to the store fails during a journey (the title of rule `signals.failed-calls`) |  |
+| 310 | `packages/checks/src/report/text.ts:112` | تعذّر الوصول إلى صفحة الطلب، فلم تُرسل الخطوة الحدث المخطط له | The order page could not be reached, so the planned event was never sent (`REASON_TEXT`, `not_reachable_order`) |  |
+| 311 | `packages/checks/src/report/text.ts:116` | تعذّر الوصول إلى النموذج، فلم تُرسل الخطوة الحدث المخطط له | The form could not be reached, so the planned event was never sent (`REASON_TEXT`, `not_reachable_form`) |  |
+| 312 | `packages/checks/src/report/text.ts:120` | تعذّر الوصول إلى صفحة تسجيل الدخول، فلم تُرسل الخطوة الحدث المخطط له | The sign-in page could not be reached, so the planned event was never sent (`REASON_TEXT`, `not_reachable_sign_in`) |  |
+| 313 | `packages/checks/src/report/text.ts:124` | يُرسل هذا الحدث من خادم المتجر، ولا يراه الفحص من المتصفح | This event is sent from the store's server, which the browser check cannot see (`REASON_TEXT`, `server_side`) |  |
+| 314 | `packages/checks/src/report/text.ts:128` | لم يُرسل المتجر هذا الحدث أثناء الرحلة | The store sent no such event during the journey (`REASON_TEXT`, `no_occurrence`) |  |
+| 315 | `packages/checks/src/report/text.ts:132` | لم تُعطَ الموافقة على التتبع، فلم يُرسل المتجر الحدث | Consent to tracking was not given, so the store did not send the event (`REASON_TEXT`, `consent_not_given`) |  |
+| 316 | `packages/checks/src/report/text.ts:136` | توقفت الشبكة عن الاستجابة أثناء الزيارة، فلم تُسجَّل الطلبات التي تلتها | The network stopped answering during the visit, so the later requests were not recorded (`REASON_TEXT`, `network_latched`) |  |
+| 317 | `packages/checks/src/report/text.ts:140` | وصل طلب تتبع إلى عنوانه المعروف، لكن تعذّر قراءته | A tracking request reached its known address, but could not be read (`REASON_TEXT`, `endpoint_unreadable`) |  |
+| 318 | `packages/checks/src/report/text.ts:144` | لا ترسل هذه المنصة أحداثها من هذا النوع من الواجهات | This platform does not send its events from this kind of surface (`REASON_TEXT`, `platform_not_on_surface`) |  |
+| 319 | `packages/checks/src/report/text.ts:148` | بلغ المسجِّل حدّه الأقصى، فسقطت بعض الإشارات وأُحصيت فقط | The recorder reached its cap, so some signals were dropped and only counted (`REASON_TEXT`, `signals_capped`) |  |
+| 320 | `packages/checks/src/report/text.ts:471` | مأخوذ من المتجر (بيانات غير موثوقة) | Taken from the store (untrusted) (`SIGNALS_TEXT.frame`) |  |
+| 321 | `packages/checks/src/report/text.ts:473` | نصوص أرسلتها طلبات المتجر نفسه. تُعرض كنص فقط، ولا تدخل في أي أمر منسوخ. | Text the store's own requests sent. It is shown as text only, and never goes into a copied prompt. (`SIGNALS_TEXT.frameNote`) |  |
+| 322 | `packages/checks/src/report/text.ts:476` | الخطوة | Step (`SIGNALS_TEXT.step`) |  |
+| 323 | `packages/checks/src/report/text.ts:477` | الاستدعاءات إلى المتجر | Calls to the store (`SIGNALS_TEXT.callsTitle`) |  |
+| 324 | `packages/checks/src/report/text.ts:478` | لم يُسجَّل أي استدعاء إلى المتجر. | No call to the store was recorded. (`SIGNALS_TEXT.noCalls`) |  |
+| 325 | `packages/checks/src/report/text.ts:479` | الحالة | Status (`SIGNALS_TEXT.status`) |  |
+| 326 | `packages/checks/src/report/text.ts:480` | زمن الرد | Answer time (`SIGNALS_TEXT.answerTime`) |  |
+| 327 | `packages/checks/src/report/text.ts:482` | حقول لم تطابق الشكل المتوقع | Fields that did not match the expected shape (`SIGNALS_TEXT.shapeFailed`) |  |
+| 328 | `packages/checks/src/report/text.ts:487` | أُجيب | Answered (`SIGNALS_TEXT.outcome`, `answered`) |  |
+| 329 | `packages/checks/src/report/text.ts:488` | فشل | Failed (`SIGNALS_TEXT.outcome`, `failed`) |  |
+| 330 | `packages/checks/src/report/text.ts:489` | أُلغي | Cancelled (`SIGNALS_TEXT.outcome`, `cancelled`) |  |
+| 331 | `packages/checks/src/report/text.ts:490` | رُفض | Refused (`SIGNALS_TEXT.outcome`, `refused`) |  |
+| 332 | `packages/checks/src/report/text.ts:499` | استدعاءات المتجر: ${calls} أُرسلت، ${failed} فشلت؛ أخطاء وحدة التحكم: ${consoleErrors}. | Store calls: ${calls} made, ${failed} failed; console errors: ${consoleErrors}. (the terminal's line, `SIGNALS_TEXT.summary`) |  |
+| 333 | `packages/checks/src/report/text.ts:508` | أحداث التتبع | Tracking events (`TRACKING_TEXT.block`) |  |
+| 334 | `packages/checks/src/report/text.ts:510` | التتبع | Tracking (`TRACKING_TEXT.changed`, the heading of the comparison with the previous run) |  |
+| 335 | `packages/checks/src/report/text.ts:511` | موجود | Present (`TRACKING_TEXT.present`) |  |
+| 336 | `packages/checks/src/report/text.ts:512` | أسماء التعريف (القيم لا تُعرض) | Identifying names (values not shown) (`TRACKING_TEXT.identifying`) |  |
+| 337 | `packages/checks/src/report/text.ts:513` | أسماء أخرى | Other names (`TRACKING_TEXT.otherNames`) |  |
+| 338 | `packages/checks/src/report/text.ts:514` | المعاملات | Parameters (`TRACKING_TEXT.params`) |  |
+| 339 | `packages/checks/src/report/text.ts:515` | لا شيء | None (`TRACKING_TEXT.none`) |  |
+| 340 | `packages/checks/src/report/text.ts:516` | الموافقة | Consent (`TRACKING_TEXT.consent`) |  |
+| 341 | `packages/checks/src/report/text.ts:519` | ممنوحة | Granted (`TRACKING_TEXT.consentValue`, `granted`) |  |
+| 342 | `packages/checks/src/report/text.ts:520` | مرفوضة | Denied (`TRACKING_TEXT.consentValue`, `denied`) |  |
+| 343 | `packages/checks/src/report/text.ts:521` | غير معروفة | Unknown (`TRACKING_TEXT.consentValue`, `unknown`) |  |
+| 344 | `packages/checks/src/report/text.ts:522` | غير مذكورة | Not stated (`TRACKING_TEXT.consentValue`, `not_stated`) |  |
+| 345 | `packages/checks/src/report/text.ts:524` | أُرسل إلى المنصة | Delivered to the platform (`TRACKING_TEXT.delivered`) |  |
+| 346 | `packages/checks/src/report/text.ts:525` | محجوب | Blocked (`TRACKING_TEXT.blocked`) |  |
+| 347 | `packages/checks/src/report/text.ts:526` | القيم التي أرسلها المتجر | Values the store sent (`TRACKING_TEXT.valuesTitle`) |  |
+| 348 | `packages/checks/src/report/text.ts:527` | المعامل | Parameter (`TRACKING_TEXT.parameter`) |  |
+| 349 | `packages/checks/src/report/text.ts:528` | المُرسل | Sent (`TRACKING_TEXT.sent`) |  |
+| 350 | `packages/checks/src/report/text.ts:529` | المتوقع | Expected (`TRACKING_TEXT.expected`) |  |
+| 351 | `packages/checks/src/report/text.ts:530` | حكم عليه | Decided by (`TRACKING_TEXT.decidedBy`) |  |
+| 352 | `packages/checks/src/report/text.ts:531` | المعامل | Parameter (`TRACKING_TEXT.paramOf`, the heading of one parameter) |  |
+| 353 | `packages/checks/src/report/text.ts:535` | محجوبة | Blocked (`TRACKING_TEXT.delivery.blocked`, the word in the summary) |  |
+| 354 | `packages/checks/src/report/text.ts:537` | حُجبت طلبات التتبع، ولم يصل أي منها إلى المنصات. | The tracking requests were blocked, and none reached the platforms. (`TRACKING_TEXT.delivery.blocked`, the sentence) |  |
+| 355 | `packages/checks/src/report/text.ts:542` | أُرسلت | Sent (`TRACKING_TEXT.delivery.sent`, the word in the summary) |  |
+| 356 | `packages/checks/src/report/text.ts:544` | أُرسلت طلبات التتبع إلى المنصات. | The tracking requests were sent to the platforms. (`TRACKING_TEXT.delivery.sent`, the sentence) |  |
+| 357 | `packages/checks/src/report/text.ts:549` | أرسلها التطبيق | Sent by the app (`TRACKING_TEXT.delivery.app_sent`, the word in the summary) |  |
+| 358 | `packages/checks/src/report/text.ts:551` | أرسل التطبيق أحداث التتبع بنفسه. | The app sent its tracking events itself. (`TRACKING_TEXT.delivery.app_sent`, the sentence) |  |
+| 359 | `packages/checks/src/report/text.ts:568` | التتبع: ${planned} حدثًا مخططًا، ${pass} ناجحًا، ${fail} فاشلًا، ${notTested} تعذّر اختبارها؛ ${recorded} طلبًا مسجّلًا و${word}. | Tracking: ${planned} events planned, ${pass} pass, ${fail} fail, ${notTested} could not test; ${recorded} requests recorded and ${word}. (the terminal's tracking line, `TRACKING_TEXT.summary`) |  |
+
+Read in place: **`packs/sa-commerce/elements.yaml`**, the words of `consent.accept`: the accept words that the consent step
+presses (lines 120 to 124: قبول، قبول الكل، موافق، أوافق، السماح بالكل) and the reject and settings words it must never
+press (line 132: رفض، رفض الكل، إعدادات، تخصيص، إدارة). Send corrections as `line: new wording`.
