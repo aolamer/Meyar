@@ -18,6 +18,37 @@ const CART_BUTTON: ElementDefinition = {
 const SORT_ASC: ElementDefinition = { type: "action", roles: ["link", "button"] };
 const SORT_ASC_WORDS = { words: ["من الأقل", "الأقل سعرا", "low to high", "lowest"] };
 
+// The consent words of research 9a, as the pack's consent.accept element carries them.
+const CONSENT_ACCEPT: ElementDefinition = {
+  type: "action",
+  roles: ["button", "link"],
+  label_any: [
+    "قبول",
+    "قبول الكل",
+    "موافق",
+    "أوافق",
+    "السماح بالكل",
+    "Accept",
+    "Accept all",
+    "Allow all",
+    "Agree",
+    "I agree",
+    "OK",
+  ],
+  label_none: [
+    "رفض",
+    "رفض الكل",
+    "إعدادات",
+    "تخصيص",
+    "إدارة",
+    "Reject",
+    "Decline",
+    "Settings",
+    "Manage",
+    "Customize",
+  ],
+};
+
 const CHECKOUT_TOTAL: ElementDefinition = {
   type: "money",
   label_any: ["الإجمالي", "total"],
@@ -95,6 +126,38 @@ describe("candidates for an action", () => {
         lookAlike: false,
       },
     ]);
+  });
+});
+
+describe("candidates for the consent banner", () => {
+  it("proposes only the accept button, never the reject or settings button beside it", () => {
+    const outline = [
+      item("يستخدم هذا المتجر ملفات تعريف الارتباط.", {
+        tag: "p",
+        role: "generic",
+        css: ".cookie-banner p",
+      }),
+      item("موافق", { css: "#consent-accept" }),
+      item("رفض الكل", { css: "#consent-reject" }),
+      item("إدارة التفضيلات", { css: "#consent-settings" }),
+    ];
+    expect(candidatesFor("consent.accept", outline, CONSENT_ACCEPT, undefined)).toEqual([
+      {
+        find: { role: "button", name: "موافق" },
+        order: "role",
+        text: "موافق",
+        index: 1,
+        lookAlike: false,
+      },
+    ]);
+  });
+
+  it("gives no candidate on a page with no banner", () => {
+    const outline = [
+      item("الرئيسية", { tag: "a", role: "link", css: "nav a.brand" }),
+      item("أضف إلى السلة", { css: "#add" }),
+    ];
+    expect(candidatesFor("consent.accept", outline, CONSENT_ACCEPT, undefined)).toEqual([]);
   });
 });
 

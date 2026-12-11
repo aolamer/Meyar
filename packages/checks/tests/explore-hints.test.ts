@@ -79,7 +79,7 @@ describe("the explore.yaml of a pack", () => {
       "search",
       "sign_in",
     ]);
-    expect(hints?.elements.size).toBe(23);
+    expect(hints?.elements.size).toBe(24);
     expect(hints?.elements.has("trust.returns")).toBe(false);
     expect(hints?.pages.product?.has).toEqual(["product.add_to_cart"]);
     expect(hints?.pages.category?.minPrices).toBe(2);
@@ -192,11 +192,11 @@ describe("the explore.yaml of a pack", () => {
 
   it("pack check reports the bundled hints, in the text and in the JSON", async () => {
     const text = await run(["pack", "check", REAL_PACK]);
-    expect(text.out).toMatch(/^ {2}explore hints: 6 page kinds, 23 elements$/mu);
+    expect(text.out).toMatch(/^ {2}explore hints: 6 page kinds, 24 elements$/mu);
     const json = await run(["pack", "check", REAL_PACK, "--json"]);
     expect((JSON.parse(json.out) as { exploreHints: unknown }).exploreHints).toEqual({
       pages: 6,
-      elements: 23,
+      elements: 24,
     });
   });
 });

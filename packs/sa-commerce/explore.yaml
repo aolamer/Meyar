@@ -38,6 +38,8 @@ elements:
   checkout.discount: { page: checkout }
   payments.mada: { page: checkout }
   layout.page: { page: home }
+  # The banner's accept button, proposed on the home page the banner sits on.
+  consent.accept: { page: home }
   search.input: { page: search }
   search.results: { page: results }
   search.results_variant: { page: results_variant }

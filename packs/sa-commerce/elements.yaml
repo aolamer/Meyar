@@ -111,6 +111,25 @@ elements:
   trust.returns:
     type: link
     label_any: [الاسترجاع, الإرجاع, الارجاع, الاستبدال, returns, return policy, refund, exchange]
+  # The accept button of the cookie banner, which the consent step presses; the reject and settings words are never it.
+  consent.accept:
+    type: action
+    roles: [button, link]
+    label_any:
+      [
+        قبول,
+        قبول الكل,
+        موافق,
+        أوافق,
+        السماح بالكل,
+        Accept,
+        Accept all,
+        Allow all,
+        Agree,
+        I agree,
+        OK,
+      ]
+    label_none: [رفض, رفض الكل, إعدادات, تخصيص, إدارة, Reject, Decline, Settings, Manage, Customize]
   # Counts over the whole run (spec 008): read from the page's calls to the store and its console, never mapped.
   signals.failed_calls:
     type: signal
