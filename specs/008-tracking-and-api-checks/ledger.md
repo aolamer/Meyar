@@ -83,6 +83,7 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T043 | Haiku subagent, two rounds | `96b127a` | iOS, signals and AI-boundary tests 1181/1181 (12 skipped, the macOS-only ones as before); the run's wiring is T044's |
 | T042 | Haiku subagent, two rounds; orchestrator let the persona guard name its one setter and moved the interrupt helper to `src/interrupt.ts` (Android may not import `src/ios/`) | `5578634` | Android, iOS, signals, AI and boundary tests 2589/2589 (12 skipped); agent-surfaces 36/36 after the build |
 | T044 | Haiku subagent, two rounds | `308b180` | the whole unit suite 5157/5157 (12 skipped); tracking, run-tracking, golden-web, consent and MCP e2e 38/38 |
+| T047 | Haiku subagent; orchestrator fixed the demo apps' missing-param bug | `b795e84` | written, not yet run: both files are gated and run first in T051's `android` and `ios` workflows; the plan is valid for the demo app (`meyar tracking check`: 4 events ok on android); typecheck and lint clean; demo-app files, app-log and app run tests 38/38 |
 
 ### Builders
 
@@ -185,6 +186,12 @@ OpenCode gets later tasks after the reset; no other OpenCode provider is used wi
   ignored; both now read the project's tracking settings and list what the plan cannot reach before the run. It also
   found that a journey's surface begins twice (in `openAndroidSurface`/`openIosSurface` and in `runScenario`); both
   log sessions' `start` is now idempotent, so no false refusal and no second iOS log stream.
+- Review of T047 found that both demo apps planted `track-missing-param` as `items=[]`. The reader keeps an empty list
+  as a sent parameter (checked by feeding it the line) and the contract defines `present` as "sent, with any value", so
+  `items: present` would have passed and the device proofs would have failed on CI. The contract's bug is "`items`
+  left out of `view_item`", and on the web the GA4 tag drops an empty list from the request, so the apps now leave the
+  parameter out. For amer: a store that really sends an empty `items` list passes `present`; a plan cannot yet ask
+  for a list that is not empty.
 
 ## SC-006, measured 2026-12-11 (T050)
 

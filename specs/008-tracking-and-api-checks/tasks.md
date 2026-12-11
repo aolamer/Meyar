@@ -582,7 +582,7 @@ planted bug fails exactly its event. The debug property is restored after every 
 - [X] T046 [P] [US5] The demo iOS app, `fixtures/demo-ios-app/Sources/DemoStore/Analytics.swift`: the same, through
   `os_log` with the real subsystem, only when launched with the debug argument. A recorded sample goes in
   `fixtures/demo-ios-app/recorded/`.
-- [ ] T047 [US5] The device proofs:
+- [X] T047 [US5] The device proofs:
   - **Android**: `tests/e2e/android/tracking.test.ts`, gated by `MEYAR_ANDROID`. The clean app passes, each bug fails
     exactly its event, and the properties read as before afterwards.
   - **iOS**: `tests/e2e/ios/tracking.test.ts`, gated by `MEYAR_IOS`. The same.
