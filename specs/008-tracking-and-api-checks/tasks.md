@@ -93,7 +93,7 @@ follow-up round with its own gate.
   - the plan's spec changes P1 to P4;
   - the MAJOR level of the amendment (research 14: Governance makes any weakening of Principle II MAJOR);
   - the vendor facts research 2 to 5 and 12 rest on, with their dates, and which are UNVERIFIED.
-- [ ] T002 OWNER TASK Approve, change or refuse the wording of amendment 9.0.0 in research 14. The answer goes in
+- [X] T002 OWNER TASK Approve, change or refuse the wording of amendment 9.0.0 in research 14. The answer goes in
   `ledger.md`, with its date. A narrower wording (for example Android only) shrinks T041 to T047 to match.
 
 ---
@@ -536,7 +536,7 @@ planted bug fails exactly its event. The debug property is restored after every 
 
 **⚠️ GATE**: no task of this phase starts before T002 records the owner's approval. T040 applies it first.
 
-- [ ] T040 (orchestrator) Apply the approved amendment to `.specify/memory/constitution.md` (depends on T002):
+- [X] T040 (orchestrator) Apply the approved amendment to `.specify/memory/constitution.md` (depends on T002):
   - the wording T002 approved, in Principle II's bullet for apps;
   - version 9.0.0, Last Amended with the approval date;
   - the Sync Impact Report entry of research 14;

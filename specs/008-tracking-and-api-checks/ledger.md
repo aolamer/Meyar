@@ -157,6 +157,11 @@ OpenCode gets later tasks after the reset; no other OpenCode provider is used wi
   references stay absolute while the app part is not built; the README names the planned exception (M4). When T043
   lands, those four files gain the same sentence.
 - `docs/tracking.md` says the explorer does not record tracking yet: T038 changes that line.
+- **T002, amendment 9.0.0, approved by amer on 2026-12-11** after an interview: Android and iOS together; the iOS
+  fallback that writes the app's own debug settings in the Simulator and deletes them after the run is allowed; the
+  draft wording of research 14 approved as it stands. amer also chose to lift the ban on physical devices, in two steps:
+  9.0.0 covers the emulator and the Simulator only, and a later spec, with its own amendment (10.0.0), lifts the ban on
+  physical devices for app runs and extends the debug log to real phones. Applied to the constitution in T040.
 
 ## Gate
 

@@ -1,7 +1,30 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 8.0.0 → 8.0.1 (PATCH, 2026-12-10, spec 007, "the store explorer": an exploration counts as a run for what the
+Version change: 8.0.1 → 9.0.0 (MAJOR, 2026-12-11, spec 008, "tracking and API checks": in the emulator or the Simulator, the
+tool may switch on and read the analytics debug log of the app under test, to check the tracking events a journey sends. Reading
+more than the app's own screens weakens a promise of Principle II, so Governance makes it MAJOR, as for 8.0.0. The owner approved it
+on 2026-12-11, after answering four questions: Android and iOS together; the iOS fallback that writes the app's two debug settings
+in the Simulator and deletes them after the run is allowed; the draft wording of research 14 as it stands; and physical devices stay
+out of this amendment. The owner chose to lift the ban on physical devices in a later spec with its own amendment, which will also
+extend the debug log to real phones.)
+
+Modified principles (9.0.0):
+- II. Stay in Bounds and Protect People: in the bullet for an app, after "MUST NOT use a physical device", a sentence that lets the
+  tool, in the emulator or the Simulator, switch on and read the app's analytics debug log, under five MUSTs: only that app's
+  analytics lines, each line dropped once read, only the parameters the developer's tracking plan names, no identifying data, and
+  every changed setting restored on every way a run ends. The report says that the app's tracking events were sent. All earlier
+  clauses are kept: the tool still does not observe or limit the app's network traffic, and still never uses a physical device.
+
+Added sections: none
+Removed sections: none
+Removed requirements: none
+Reason: a tracking plan can be checked in apps only through the analytics debug log; the web part of spec 008 needs no amendment
+(blocking a tracking request is stricter than before, and watching the page's own calls is reading what the page does).
+Sources: specs/008-tracking-and-api-checks/spec.md FR-031 to FR-037 and FR-041, research.md section 14, ledger.md (T002)
+Deferred placeholders: none
+
+Previous version change: 8.0.0 → 8.0.1 (PATCH, 2026-12-10, spec 007, "the store explorer": an exploration counts as a run for what the
 optional AI layer may read. No meaning changes. The owner approved the wording on 2026-12-10.)
 
 Modified principles (8.0.1):
@@ -157,7 +180,14 @@ an agent, so a wrong entry must never be able to click "Place order".
 - The tool MUST visit only the store it was given, plus at most one checkout site the developer
   names. *For a run against an Android app or an iOS app, the store is the one app under test: the
   tool MUST press and read only that app's own screens, MUST refuse any step that leaves it, MUST
-  return to it and record the event when something does, and MUST NOT use a physical device. It does
+  return to it and record the event when something does, and MUST NOT use a physical device. In the
+  emulator or the Simulator it MAY switch on and read the analytics debug log of the app under test,
+  to check the tracking events a journey sends: by launch arguments or a debug property, or, in the
+  Simulator only and when those do not take effect, by writing the app's own debug settings, which
+  the report names. It MUST read only that app's analytics lines, MUST drop each line once read,
+  MUST keep only the parameters the developer's tracking plan names, MUST NOT keep identifying data,
+  and MUST restore any setting it changed, on every way a run ends; it cannot hold back what the app
+  sends, and the report MUST say that the app's tracking events were sent. It does
   not observe or limit the app's network traffic; the developer declares the backend and
   confirms either that it is a test backend or, only where the project's setup permits production
   runs and the run is confirmed on the command line, that it is production, at the read-only level
@@ -296,4 +326,4 @@ opinion that people see labelled and that never changes a verdict.
 - Principles I and II cannot be waived by justifying complexity in a plan. Any other departure MUST
   be recorded in the plan with its reason and the simpler option that was rejected.
 
-**Version**: 8.0.1 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-10
+**Version**: 9.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-11
