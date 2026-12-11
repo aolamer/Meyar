@@ -99,6 +99,8 @@ export function acceptProposal(
     elements,
     ...(map?.android === undefined ? {} : { android: map.android }),
     ...(map?.ios === undefined ? {} : { ios: map.ios }),
+    // A proposal never carries named calls, and accepting never writes them: the map's own are kept as they are.
+    ...(map?.calls === undefined ? {} : { calls: map.calls }),
   };
   return { map: result, lines, refused };
 }

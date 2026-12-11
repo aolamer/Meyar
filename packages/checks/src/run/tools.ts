@@ -4,7 +4,7 @@ import { AndroidSurface } from "../android/session.js";
 import { ScreenshotSaver } from "../browser/screenshot.js";
 import { createBrowserSession } from "../browser/session.js";
 import type { Contact } from "../config/schema.js";
-import { checkPageElements, type ElementCheck } from "../map/check.js";
+import { callChecks, checkPageElements, type ElementCheck } from "../map/check.js";
 import { formatAndroidOutline, formatOutline } from "../map/inspect.js";
 import type { MeyarMap } from "../map/schema.js";
 import type { LoadedPack } from "../pack/load.js";
@@ -142,6 +142,7 @@ export async function checkMap(options: MapCheckOptions): Promise<ElementCheck[]
     }
   }
   addNotReached(checks, options.map);
+  checks.push(...callChecks(options.map));
   return checks;
 }
 

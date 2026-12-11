@@ -4,10 +4,26 @@ import { resolveElement } from "../run/resolve.js";
 import type { FoundMapElement, Surface } from "../surface/surface.js";
 import { isAbsent, type MeyarMap } from "./schema.js";
 
+/**
+ * One line per named call of the map, for `map check`. A call is not photographed: it is checked by a run, on the page
+ * it is made from, whenever the run reaches that page. The line says so, so nobody reads it as a checked element.
+ */
+export function callChecks(map: MeyarMap): ElementCheck[] {
+  return Object.entries(map.calls ?? {}).map(([call, named]) => ({
+    element: call,
+    page: named.page,
+    status: "when_reached",
+    why: null,
+    value: null,
+    screenshot: null,
+  }));
+}
+
 export interface ElementCheck {
   readonly element: string;
   readonly page: string;
-  readonly status: "ok" | "stale" | "absent" | "not_reached";
+  /** `when_reached`: a named call, listed and not photographed; a run checks it on its page. */
+  readonly status: "ok" | "stale" | "absent" | "not_reached" | "when_reached";
   readonly why: string | null;
   /** For a money element, the amount read from it, in riyals. */
   readonly value: number | null;

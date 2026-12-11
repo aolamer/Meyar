@@ -195,6 +195,7 @@ const CHECK_LABEL = {
   stale: "STALE",
   absent: "absent",
   not_reached: "not reached",
+  when_reached: "named call",
 } as const;
 
 /** One line per mapped element; the photo shows the element outlined. Numbers and ids only. */
@@ -211,7 +212,9 @@ export function formatMapCheck(checks: readonly ElementCheck[], currency: string
               ? null
               : (REASON_TEXT[check.why as keyof typeof REASON_TEXT]?.en ?? check.why),
           ];
-    return `${CHECK_LABEL[check.status].padEnd(12)} ${check.element.padEnd(24)} page ${check.page.padEnd(10)} ${detail.filter((part) => part !== null).join(" · ")}`.trimEnd();
+    // A named call says what a run does with it, in the place a photographed element says what it reads.
+    const note = check.status === "when_reached" ? ["checked when a run reaches the page"] : detail;
+    return `${CHECK_LABEL[check.status].padEnd(12)} ${check.element.padEnd(24)} page ${check.page.padEnd(10)} ${note.filter((part) => part !== null).join(" · ")}`.trimEnd();
   });
   const stale = checks.filter((check) => check.status === "stale").length;
   lines.push(

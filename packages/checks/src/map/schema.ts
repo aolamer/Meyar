@@ -43,6 +43,33 @@ const AbsentElementSchema = z
 
 export const MapElementSchema = z.union([FoundElementSchema, AbsentElementSchema]);
 
+/** A named call: `call.` and lower-case words joined by `_`, for example call.delivery_estimate. */
+export const CallIdSchema = z.string().regex(/^call\.[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/u, {
+  message:
+    "a call id is call. and lower-case words joined by _, for example call.delivery_estimate",
+});
+
+const CallPathSchema = z
+  .string()
+  .max(300)
+  .regex(/^\/[^?#*\s]*\*?$/u, {
+    message:
+      "a call path starts with /, has no query part, and may end with one * to match a prefix",
+  });
+
+/**
+ * One named call: the page it is made from, the HTTP method, the path the store's own requests use, and optionally the
+ * answer's shape (a JSON file beside the map, checked by load.ts: it must stay inside the project folder).
+ */
+export const CallSchema = z
+  .object({
+    page: PageSchema,
+    method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
+    path: CallPathSchema,
+    shape: z.string().min(1).max(300).optional(),
+  })
+  .strict();
+
 export const SLOT_NAME = /^[a-z][a-z0-9_]*$/u;
 
 const SlotName = z.string().regex(SLOT_NAME, { message: "a lower-case name such as product" });
@@ -96,6 +123,13 @@ export const AppMapSchema = z
   .object({
     slots: z.record(SlotName, SlotValue).optional(),
     elements: z.record(ElementIdSchema, AppElementSchema),
+    // Named calls are the web part's (contracts/map-calls.md): an app part refuses them with its own message.
+    calls: z
+      .unknown()
+      .optional()
+      .refine((value) => value === undefined, {
+        message: "calls belong to the web part of the map, not to an android or ios part",
+      }),
   })
   .strict();
 
@@ -116,6 +150,8 @@ export const MapFileSchema = z
     slots: z.record(SlotName, SlotValue).optional(),
     /** The web part. May be omitted only when an android or an ios part is present (checked below). */
     elements: z.record(ElementIdSchema, MapElementSchema).optional(),
+    /** Named calls of the web part: a call the run checks on the page it is made from (contracts/map-calls.md). */
+    calls: z.record(CallIdSchema, CallSchema).optional(),
     android: AndroidMapSchema.optional(),
     ios: IosMapSchema.optional(),
   })
@@ -135,6 +171,7 @@ export const MapFileSchema = z
 
 export type Find = z.infer<typeof FindSchema>;
 export type MapElement = z.infer<typeof MapElementSchema>;
+export type MapCall = z.infer<typeof CallSchema>;
 export type AndroidFind = z.infer<typeof AndroidFindSchema>;
 export type AndroidElement = z.infer<typeof AndroidElementSchema>;
 export type AndroidMap = z.infer<typeof AndroidMapSchema>;
