@@ -71,6 +71,7 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T037 | Haiku subagent | `e86daa9` | report, CLI and docs tests 672/672; tracking-compare, examples, report e2e 17/17 |
 | T031 | Haiku subagent | `55174e7` | dashboard and AI-boundary tests 859/859; dashboard e2e 21/21; no `innerHTML` added; the run detail is read by the dashboard only |
 | T039 (unit part) | Haiku subagent | `15b1cba` | signals, CLI and docs tests 711/711; agent-surfaces 36/36. The e2e part (SC-008) waits for T038; T039 stays open |
+| T035 | OpenCode, GLM 5.3 Flash (`zai-coding-plan/glm-5.3-flash`) | `77d95ab` | explore, pack and docs tests 365/365; explore, explore-traps, explore-walk, map-tools e2e 48/48. `explore/candidates.ts` needed no change: the element goes through the generic action path |
 
 ### Builders
 

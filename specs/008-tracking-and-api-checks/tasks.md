@@ -466,7 +466,7 @@ the step, every `consent: after` event is "could not test". `track-before-consen
   - **The consent state**: goes to the recorder (T027).
   - **Tests**: `packages/checks/tests/scenarios.test.ts`, `packages/checks/tests/intent.test.ts` and
     `packages/checks/tests/runner-consent.test.ts`.
-- [ ] T035 [US3] The pack and the explorer:
+- [X] T035 [US3] The pack and the explorer:
   - **`packs/sa-commerce/elements.yaml`**: `consent.accept`, `type: action`, with `label_any` the consent words in
     Arabic and English (research 9a) and `label_none` the reject and settings words.
   - **`packs/sa-commerce/explore.yaml`**: an `elements` entry for it on `home`.
