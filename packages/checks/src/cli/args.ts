@@ -55,6 +55,10 @@ export interface RunArgs extends Omit<CommonArgs, "url" | "pack"> {
   readonly productionScope?: ProductionScope | null;
   /** Web only: the id of an approved persona in meyar.personas.yaml that sets the browser; null for none. */
   readonly persona: string | null;
+  /** The tracking plan from --tracking, or null when the flag is absent. */
+  readonly tracking: string | null;
+  /** True when --no-tracking is given: the plan is ignored for this run. */
+  readonly noTracking: boolean;
 }
 
 export interface InitArgs {
@@ -156,7 +160,10 @@ export type AppToolPlatform = "android" | "ios";
 
 /** `meyar inspect|map-check --platform android|ios`: the app is named by the config, so there is no address. */
 export interface AppToolArgs
-  extends Omit<RunArgs, "reportDir" | "previous" | "url" | "persona" | "udid" | "platform"> {
+  extends Omit<
+    RunArgs,
+    "reportDir" | "previous" | "url" | "persona" | "udid" | "platform" | "tracking" | "noTracking"
+  > {
   readonly platform: AppToolPlatform;
   /** iOS only: which Simulator, from `--udid`; null for Android and when the flag is absent. */
   readonly udid: string | null;
@@ -405,6 +412,8 @@ const OPTIONS = {
   picture: { type: "string" },
   cases: { type: "string" },
   persona: { type: "string" },
+  tracking: { type: "string" },
+  "no-tracking": { type: "boolean" },
   "no-sandbox": { type: "boolean" },
   headed: { type: "boolean" },
   udid: { type: "string" },
@@ -436,6 +445,13 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   if (values.version === true) return { command: "version" };
 
   const [first, ...rest] = positionals;
+  // --tracking and --no-tracking belong to meyar run alone; every other command refuses them as unknown options.
+  if (first !== "run" && (values.tracking !== undefined || values["no-tracking"] === true)) {
+    return fail("An option is not known or is missing its value. See meyar --help.");
+  }
+  if (first === "run" && values.tracking !== undefined && values["no-tracking"] === true) {
+    return fail("--tracking and --no-tracking cannot be given together.");
+  }
   if (first === "explore") return parseExplore(values, rest);
   // These options belong to explore alone; every other command refuses them by name.
   for (const name of EXPLORE_ONLY_OPTIONS) {
@@ -709,6 +725,8 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
         ...(productionScope === null ? {} : { productionScope }),
         ...(platform === "ios" && values.udid !== undefined ? { udid: values.udid } : {}),
         persona: values.persona ?? null,
+        tracking: values.tracking ?? null,
+        noTracking: values["no-tracking"] === true,
       },
     };
   }
@@ -1469,6 +1487,9 @@ Run options:
   --open <slot|link>    android or ios inspect: open a slot of the map or a deep link first (presses nothing)
   --persona <id>        web run: set the browser's screen, language, text size and dark mode from this
                         persona in meyar.personas.yaml; it must be approved (meyar personas approve <id>)
+  --tracking <file>     the tracking plan (default: tracking.plan in the config, else meyar.tracking.yaml
+                        when it exists); an invalid plan stops the run before any page opens
+  --no-tracking         ignore the tracking plan for this run (store calls are still recorded)
 
 Scenario options:
   --from <file>         approve: take scenarios from a proposal file

@@ -23,6 +23,21 @@ export interface ProjectOptions {
   readonly countries: readonly string[] | null;
   readonly stage: Stage | null;
   readonly flags: readonly string[];
+  /** `meyar run` only: the tracking plan from --tracking; absent for the other commands. */
+  readonly tracking?: string | null;
+  /** `meyar run` only: --no-tracking; absent for the other commands. */
+  readonly noTracking?: boolean;
+}
+
+/** The tracking settings of one run (spec 008), from the config's `tracking:` block and the run's flags. */
+export interface TrackingSettings {
+  /** Whether the store's tracking requests are let through. Always false on a live stage and in audit mode. */
+  readonly send: boolean;
+  readonly waitSeconds: number;
+  /** The plan file, absolute; null when there is none, or when --no-tracking ignores it. */
+  readonly plan: string | null;
+  /** True when --no-tracking was given. */
+  readonly disabled: boolean;
 }
 
 export interface ResolvedProject {
@@ -30,6 +45,7 @@ export interface ResolvedProject {
   readonly configFile: string | null;
   readonly pack: LoadedPack;
   readonly profile: Profile;
+  readonly tracking: TrackingSettings;
 }
 
 export interface ResolvedRun extends ResolvedProject {
@@ -42,6 +58,54 @@ function hostOf(address: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** The plan a run checks when the command line names none: the config's, else meyar.tracking.yaml when it exists. */
+export const DEFAULT_TRACKING_PLAN = "meyar.tracking.yaml";
+
+/**
+ * The tracking settings of a run. A config asks for `send: true` only on a stage that is not live and in builder mode;
+ * anything else stops the run here, before a browser or a device is touched. The plan is read from the command line
+ * first, then the config (relative to the config's folder, as packs are), then the default file when it exists.
+ */
+function trackingOf(
+  options: ProjectOptions,
+  config: ConfigFile | null,
+  profile: Profile,
+  configDir: string,
+  cwd: string,
+): TrackingSettings {
+  const block = config?.tracking;
+  const send = block?.send === true;
+  if (send && profile.stage === "live") {
+    throw new RunError(
+      "invalid_options",
+      "Tracking requests are always blocked on a live store. Remove `send: true`, or change the stage.",
+    );
+  }
+  if (send && profile.mode === "audit") {
+    throw new RunError(
+      "invalid_options",
+      "Tracking requests are always blocked in audit mode. Remove `send: true`, or change the mode.",
+    );
+  }
+  const waitSeconds = block?.wait_seconds ?? 5;
+  if (options.noTracking === true) {
+    return { send, waitSeconds, plan: null, disabled: true };
+  }
+  if (options.tracking !== null && options.tracking !== undefined) {
+    return { send, waitSeconds, plan: path.resolve(cwd, options.tracking), disabled: false };
+  }
+  if (block?.plan !== undefined) {
+    return { send, waitSeconds, plan: path.resolve(configDir, block.plan), disabled: false };
+  }
+  const fallback = path.resolve(configDir, DEFAULT_TRACKING_PLAN);
+  return {
+    send,
+    waitSeconds,
+    plan: fs.existsSync(fallback) ? fallback : null,
+    disabled: false,
+  };
 }
 
 /** The config the run uses: the one named, or meyar.config.yaml in the current folder if there is one. */
@@ -113,7 +177,8 @@ export function resolveProject(
     );
   }
   // The project's own rules sit beside its config file, or in the folder the command runs in.
-  pack = withProjectRules(pack, found === null ? cwd : path.dirname(found.file));
+  const projectDir = found === null ? cwd : path.dirname(found.file);
+  pack = withProjectRules(pack, projectDir);
   const profile = normalizeProfile({
     countries: countries ?? pack.countries,
     stage: options.stage ?? fromConfig?.stage ?? null,
@@ -126,7 +191,8 @@ export function resolveProject(
     environment: fromConfig?.environment ?? null,
     scope: fromConfig?.scope ?? null,
   });
-  return { config, configFile: found?.file ?? null, pack, profile };
+  const tracking = trackingOf(options, config, profile, projectDir, cwd);
+  return { config, configFile: found?.file ?? null, pack, profile, tracking };
 }
 
 /** The project, and the address a run opens: the command line's, or the config's. */

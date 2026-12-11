@@ -197,6 +197,29 @@ export const ExploreSchema = z
 
 export type ExploreConfig = z.infer<typeof ExploreSchema>;
 
+/**
+ * The tracking block (spec 008): whether a run lets the store's tracking requests through, how long it waits for
+ * the events they send, and the plan of events to check. `send: true` is refused on a live stage and in audit mode;
+ * the resolver stops the run for that, before any page opens.
+ */
+export const TrackingSchema = z
+  .object({
+    send: z.boolean().default(false),
+    wait_seconds: z.number().int().min(1).max(30).default(5),
+    /** A path relative to the config file; an absolute path would tie the project to one machine. */
+    plan: z
+      .string()
+      .min(1)
+      .max(300)
+      .refine((value) => !/^([/\\]|[A-Za-z]:)/u.test(value), {
+        message: "a relative file path such as meyar.tracking.yaml",
+      })
+      .optional(),
+  })
+  .strict();
+
+export type TrackingConfig = z.infer<typeof TrackingSchema>;
+
 export const ConfigFileSchema = z
   .object({
     version: z.literal(1),
@@ -246,6 +269,8 @@ export const ConfigFileSchema = z
     permission: z.object({ confirmed: IsoDate }).strict().optional(),
     /** The answers `meyar explore` keeps (spec 007). A run never reads them. */
     explore: ExploreSchema.optional(),
+    /** Tracking requests a run may send, and the plan it checks (spec 008). Absent means the defaults. */
+    tracking: TrackingSchema.optional(),
     /** The layer's own loader validates it; a run never reads it. */
     ai: z.unknown().optional(),
   })
