@@ -413,7 +413,7 @@ tracking bug fails exactly its event. The sink count stays 0.
   - **The report**: write the report-level `tracking` block (`delivery`, `recorded`, `blocked`, `outOfReach`).
   - **Tests**: `packages/checks/tests/run-tracking.test.ts`; `packages/checks/tests/report-diff.test.ts` gains a
     tracking result that changes.
-- [ ] T030 [US2] The report for tracking:
+- [X] T030 [US2] The report for tracking:
   - **Per step**: tracking events with their planned parameters, identifying names as "present", and other names, in
     `signals.json`; their counts in `report.json`.
   - **Per result**: the deciding occurrence and the parameter detail; the text value sent is in `signals.json` and

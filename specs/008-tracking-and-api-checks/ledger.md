@@ -66,6 +66,7 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T017 | Haiku subagent; orchestrator amended T-S2 (below) and made the clean case run with the shape rule | `0537d9d` | `tests/e2e/signals-calls.test.ts` 4/4; demo `tracking-sink.test.ts` 11/11. The cancelled and refused cases stay in `browser-signals.test.ts`: the demo store has no page that cancels a call |
 | T024 | Haiku subagent; orchestrator set the frame's Arabic heading to the contract's words and gave the frame its own style, so app reports keep their bytes | `65ef693` | `report-signals.test.ts` 6/6; report, CLI and docs tests 613/613; agent-surfaces 36/36; the e2e files that read report.html 24 passed, 7 skipped |
 | T034 | Antigravity hit its quota (HTTP 429, resets about 11:42 UTC) before starting; given to a Haiku subagent | `4c2d0c4` | scenarios, intent, runner-consent, runner*, docs, gate 247/247; agent-surfaces 36/36; slice, run-tracking, scenario-approval e2e 26/26 |
+| T030 | Haiku subagent | `cdd785e` | `report-tracking.test.ts`; report, CLI and docs tests 670/670; run-tracking and report e2e 9/9. "Could not test" in the summary line counts `map_stale` too, so the four numbers add up to the planned count |
 
 ### Builders
 
