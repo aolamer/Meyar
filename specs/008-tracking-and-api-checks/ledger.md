@@ -171,6 +171,23 @@ OpenCode gets later tasks after the reset; no other OpenCode provider is used wi
   its own `/api/track`, which the sink never sees. The two name sets are equal (13 names).
 - `docs/tracking.md`'s line that the explorer does not record tracking is fixed in T050.
 
+## SC-006, measured 2026-12-11 (T050)
+
+Five runs of the clean demo store (`product-to-checkout` and `search-arabic-spelling`, requests blocked, `wait_seconds`
+5) with the example plan, and five with no plan (the `--no-tracking` form), alternating, on this server. The time spent
+in the tracking waits was measured by a temporary timer around `waitForTracking`, in a scratch tree, not committed.
+
+| | runs (ms) | median (ms) |
+|---|---|---|
+| no plan | 746, 739, 638, 616, 578 | 638 |
+| with the plan | 826, 787, 739, 696, 815 | 787 |
+| waits in the plan runs | 101, 100, 100, 100, 101 | 100 |
+| with the plan, apart from the waits | 725, 687, 639, 596, 714 | 687 |
+
+Apart from the waits, the plan costs 49 ms on a median of 638 ms: 7.7%, within SC-006's 10%. The runs are short and
+their spread (about 170 ms) is larger than the difference, so the measure says only that the cost is small. The waits
+are the GA4 tag's 100 ms batch, which the wait is there to catch.
+
 ## Gate
 
 Not run. One gate, T051, when every agent task is built.
