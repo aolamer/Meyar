@@ -17,7 +17,14 @@ export const ALL_VERBS = [
   "checkout",
   "fill_contact",
   "switch_language",
+  "consent",
 ] as const;
+
+/**
+ * The consent step (spec 008, T034): presses the banner's accept element. It is runnable on the web only, so it is not
+ * in AVAILABLE_VERBS yet: the verb lists the docs and the pack writer read stay as they are until the docs task names it.
+ */
+export const CONSENT_VERB = "consent" as const;
 
 /** The verbs the engine runs so far. */
 export const AVAILABLE_VERBS = [
@@ -51,7 +58,7 @@ const VERBS_WITH_TARGET: ReadonlySet<string> = new Set(["search", "sort", "fill_
 export const SORT_ORDERS = ["price_asc", "price_desc"] as const;
 export const CONTACT_PARTS = ["phone", "address"] as const;
 export const SEARCH_VARIANTS = ["spelling"] as const;
-export type Verb = (typeof AVAILABLE_VERBS)[number];
+export type Verb = (typeof AVAILABLE_VERBS)[number] | typeof CONSENT_VERB;
 
 const PageName = z
   .string()
@@ -65,7 +72,8 @@ const SCENARIO_HASH = /^sha256:[0-9a-f]{64}$/u;
 /** The developer's approval of one scenario: the day, and a fingerprint of the id and steps approved. */
 const ApprovalSchema = z.object({ on: IsoDate, hash: z.string().regex(SCENARIO_HASH) }).strict();
 
-const BareStep = VerbName;
+/** A bare verb takes no target; the consent step needs its object (`consent: accept`), so it is never bare. */
+const BareStep = VerbName.exclude([CONSENT_VERB]);
 const OpenStep = z.object({ open: z.string().min(1).max(500), page: PageName }).strict();
 const AddToCartStep = z.object({ add_to_cart: z.literal(true), page: PageName }).strict();
 const CheckoutStep = z.object({ checkout: z.literal(true), page: PageName }).strict();
@@ -80,6 +88,8 @@ const SearchStep = z
 const SortStep = z.object({ sort: z.enum(SORT_ORDERS), page: PageName }).strict();
 /** Types the contact details the project supplied into a checkout form; it never submits the form. */
 const FillContactStep = z.object({ fill_contact: z.enum(CONTACT_PARTS), page: PageName }).strict();
+/** Presses the store's accept button on the cookie banner, if there is one; with no banner the step is done and the journey goes on. */
+const ConsentStep = z.object({ consent: z.literal("accept"), page: PageName.optional() }).strict();
 
 export const StepSchema = z.union([
   BareStep,
@@ -89,6 +99,7 @@ export const StepSchema = z.union([
   SearchStep,
   SortStep,
   FillContactStep,
+  ConsentStep,
 ]);
 
 const ScenarioFileSchema = z
@@ -164,6 +175,9 @@ export function toStep(raw: z.infer<typeof StepSchema>): RawStep {
   if ("fill_contact" in raw) {
     return { verb: "fill_contact", target: raw.fill_contact, page: raw.page, variant: null };
   }
+  if ("consent" in raw) {
+    return { verb: CONSENT_VERB, target: raw.consent, page: raw.page ?? null, variant: null };
+  }
   return {
     verb: "add_to_cart" in raw ? "add_to_cart" : "checkout",
     target: null,
@@ -215,7 +229,10 @@ export function parseScenarios(file: string, text: string, platform: Platform = 
     seen.add(scenario.id);
     const steps = scenario.steps.map((raw, stepIndex): Step => {
       const step = toStep(raw);
-      if (!(AVAILABLE_VERBS as readonly string[]).includes(step.verb)) {
+      if (
+        step.verb !== CONSENT_VERB &&
+        !(AVAILABLE_VERBS as readonly string[]).includes(step.verb)
+      ) {
         throw new FileError({
           file,
           line: parsed.lineOf(["scenarios", scenarioIndex, "steps", stepIndex]),
@@ -293,6 +310,9 @@ export function stepToFile(step: RawStep): string | Record<string, unknown> {
   }
   if (step.verb === "sort" || step.verb === "fill_contact") {
     return { [step.verb]: step.target, page: step.page };
+  }
+  if (step.verb === CONSENT_VERB) {
+    return { consent: step.target, ...(step.page === null ? {} : { page: step.page }) };
   }
   if ((step.verb === "add_to_cart" || step.verb === "checkout") && step.page !== null) {
     return { [step.verb]: true, page: step.page };

@@ -21,7 +21,7 @@ import type { Blocking } from "./evaluate.js";
 import { ADDRESS_PARTS, saudiMobileForms, spellingVariant } from "./forms.js";
 import type { PathRecorder } from "./path.js";
 import { type Resolved, resolveElement } from "./resolve.js";
-import { landingPageOf, type Scenario, type Step } from "./scenario.js";
+import { CONSENT_VERB, landingPageOf, type Scenario, type Step } from "./scenario.js";
 import type { IosLeftAppRecord, LeftAppRecord, Observation, StepRecord } from "./types.js";
 
 export interface ScenarioOutcome {
@@ -143,6 +143,7 @@ type StepResult =
 const VERB_ELEMENT: Readonly<Record<string, string>> = {
   add_to_cart: "product.add_to_cart",
   checkout: "cart.checkout",
+  consent: "consent.accept",
 };
 
 /** The element that shows a field's rejection, when the map names one (Android maps do; web maps do not). */
@@ -155,6 +156,7 @@ function errorOf(mapped: MapElement | undefined): FoundMapElement | undefined {
 const VERB_INTENT: Readonly<Record<string, ClickIntent>> = {
   add_to_cart: "add_to_cart",
   checkout: "go_to_checkout",
+  consent: "consent",
 };
 
 /** The phase each verb moves the safety layers to once it has succeeded. */
@@ -400,8 +402,9 @@ async function clickMapped(
   gate: ActionGate,
   id: string,
   intent: ClickIntent,
+  known?: { readonly ok: true; readonly resolved: Found },
 ): Promise<StepResult> {
-  const found = await findMapped(input, surface, id);
+  const found = known ?? (await findMapped(input, surface, id));
   if (!found.ok) return found.failure;
   const { resolved } = found;
   if (resolved.facts === null || resolved.handle === null) {
@@ -501,6 +504,43 @@ async function sortStep(
   }
   const clicked = await clickMapped(input, surface, gate, id, "sort");
   return clicked.ok ? { ok: true, page: step.page } : clicked;
+}
+
+/**
+ * Presses the banner's accept element. A banner that is not on the page (no element mapped or in the pack, or none on the
+ * screen) is done with the note `no banner`, and the journey goes on. Either way the journey's consent state is set, and
+ * the safety phase does not move: consent is not a payment step.
+ */
+async function consentStep(
+  input: RunnerInput,
+  surface: Surface,
+  gate: ActionGate,
+  step: Step,
+): Promise<StepResult> {
+  const id = VERB_ELEMENT[CONSENT_VERB] ?? "consent.accept";
+  const noBanner = (): StepResult => {
+    surface.signals?.recorder.setConsent(input.scenario.id, "no_banner");
+    return { ok: true, page: step.page, note: "no banner" };
+  };
+  const mapped = input.map.elements[id];
+  if (mapped === undefined || input.pack.elements.get(id) === undefined || isAbsent(mapped)) {
+    return noBanner();
+  }
+  const found = await findMapped(input, surface, id);
+  if (!found.ok) {
+    return found.failure.record.reason === "element_not_found" ? noBanner() : found.failure;
+  }
+  const clicked = await clickMapped(
+    input,
+    surface,
+    gate,
+    id,
+    VERB_INTENT[CONSENT_VERB] as ClickIntent,
+    found,
+  );
+  if (!clicked.ok) return clicked;
+  surface.signals?.recorder.setConsent(input.scenario.id, "given");
+  return { ok: true, page: step.page };
 }
 
 /** What goes into each address field, from the project's own supplied address. */
@@ -650,6 +690,7 @@ async function runStep(
     if (opened === "failed") return failed(null, `the link ${url.protocol}// could not be opened`);
     return { ok: true, page: step.page };
   }
+  if (step.verb === CONSENT_VERB) return consentStep(input, surface, gate, step);
   if (step.verb === "search") return searchStep(input, surface, gate, step);
   if (step.verb === "sort") return sortStep(input, surface, gate, step);
   if (step.verb === "fill_contact") return fillContactStep(input, surface, gate, step, clock);
