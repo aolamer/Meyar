@@ -110,6 +110,60 @@ interface RunDetail {
   evidence: string[];
   evidenceRecords: { element: string; page: string; file: string }[];
   missing: string[];
+  // The run's signals.json, or null when the folder has none. Store text: shown as text only, labelled.
+  signals: StoreSignals | null;
+}
+// signals.json, as runs.ts shapes it for the page. Every string in it is text the store sent (or a count).
+interface StoreLabels {
+  frame: Bi;
+  frameNote: Bi;
+  step: Bi;
+  callsTitle: Bi;
+  noCalls: Bi;
+  status: Bi;
+  answerTime: Bi;
+  shapeFailed: Bi;
+  outcome: Record<string, Bi>;
+  block: Bi;
+  present: Bi;
+  identifying: Bi;
+  otherNames: Bi;
+  params: Bi;
+  none: Bi;
+  consent: Bi;
+  consentValue: Record<string, Bi>;
+  delivered: Bi;
+  blocked: Bi;
+}
+interface StoreCall {
+  method: string;
+  pattern: string;
+  status: number | null;
+  outcome: string;
+  answer_ms: number | null;
+  shape_paths?: string[];
+}
+interface StoreEvent {
+  platform: string;
+  endpoint: string;
+  name: string;
+  params: Record<string, string | number | { [key: string]: string | number }[]>;
+  identifying: string[];
+  otherNames: string[];
+  consent: string | null;
+  delivered: boolean;
+}
+interface StoreStep {
+  scenario: string;
+  step: number;
+  consoleErrors: number | null;
+  calls: StoreCall[];
+  tracking: StoreEvent[];
+  unreadable: { endpoint: string; count: number }[];
+}
+interface StoreSignals {
+  steps: StoreStep[];
+  labels: StoreLabels;
 }
 interface Card {
   key: string;
@@ -301,6 +355,8 @@ const WORDS = {
   timedOut: { ar: "انتهى الوقت قبل اكتمال التشغيل", en: "Ran out of time before finishing" },
   bytes: { ar: "بايت", en: "bytes" },
   platform: { ar: "المنصة", en: "Platform" },
+  consoleErrors: { ar: "أخطاء وحدة التحكم", en: "console errors" },
+  unreadable: { ar: "طلبات تعذّرت قراءتها", en: "requests that could not be read" },
   productionReadOnly: { ar: "إنتاج · للقراءة فقط", en: "Production · read-only" },
   productionFull: { ar: "إنتاج · كامل", en: "Production · full" },
 } satisfies Record<string, Bi>;
@@ -472,6 +528,7 @@ function render(): void {
       state.loading ? h("p", { class: "quiet" }, word("loading")) : null,
       state.selected.length > 0 && !state.loading ? mapSection() : null,
       state.selected.length > 0 && !state.loading ? detailSection() : null,
+      state.selected.length > 0 && !state.loading ? storeSection() : null,
       state.selected.length > 0 && !state.loading ? resultsSection() : null,
       state.selected.length > 0 && !state.loading ? disclosureSection() : null,
     ),
@@ -969,6 +1026,166 @@ function aiBlock(pictureName: string | undefined): HTMLElement {
   });
   if (!any) block.append(h("p", { class: "quiet" }, word("advisoryNone")));
   return block;
+}
+
+// ---- the store's own text, one card per step
+
+/** One card per step of each chosen run that has a signals.json: its calls, console errors and tracking events. Nothing here is markup. */
+function storeSection(): HTMLElement | null {
+  const withSignals = state.selected.flatMap((id, order) => {
+    const signals = state.details.get(id)?.signals;
+    return signals === null || signals === undefined ? [] : [{ id, order, signals }];
+  });
+  if (withSignals.length === 0) return null;
+  const labels = withSignals[0]?.signals.labels;
+  if (labels === undefined) return null;
+  const section = h("section", { class: "store-text", "aria-labelledby": "store-h" });
+  section.append(
+    h("h2", { id: "store-h" }, bi(labels.frame)),
+    h("p", { class: "notice" }, bi(labels.frameNote)),
+  );
+  for (const { id, order, signals } of withSignals) {
+    section.append(
+      h(
+        "p",
+        { class: "run-label" },
+        swatch(colourOf(order)),
+        isolated(state.details.get(id)?.folder ?? String(id)),
+      ),
+    );
+    for (const step of signals.steps) section.append(stepCard(step, signals.labels));
+  }
+  return section;
+}
+
+/** The text of a label the page knows, or the raw value when the file names one it does not. */
+function labelOf(map: Record<string, Bi>, key: string): Bi {
+  return map[key] ?? { ar: key, en: key };
+}
+
+function stepCard(step: StoreStep, labels: StoreLabels): HTMLElement {
+  const calls =
+    step.calls.length === 0
+      ? h("p", { class: "quiet" }, bi(labels.noCalls))
+      : h("ul", { class: "calls" }, ...step.calls.map((call) => callItem(call, labels)));
+  const events =
+    step.tracking.length === 0
+      ? null
+      : h(
+          "div",
+          {},
+          h("p", { class: "quiet" }, bi(labels.block)),
+          h("ul", { class: "calls" }, ...step.tracking.map((event) => eventItem(event, labels))),
+        );
+  const unreadable =
+    step.unreadable.length === 0
+      ? null
+      : h(
+          "p",
+          { class: "quiet" },
+          `${word("unreadable")}: `,
+          ...step.unreadable.flatMap((item, index) => [
+            index === 0 ? null : " · ",
+            isolated(item.endpoint),
+            ` ${item.count}`,
+          ]),
+        );
+  return h(
+    "article",
+    { class: "step-card" },
+    h("h3", {}, bi(labels.step), " ", isolated(`${step.scenario} · ${step.step}`)),
+    h("p", { class: "quiet" }, bi(labels.callsTitle)),
+    calls,
+    h(
+      "p",
+      { class: "quiet" },
+      `${word("consoleErrors")}: `,
+      h("bdi", { dir: "ltr" }, step.consoleErrors === null ? "—" : String(step.consoleErrors)),
+    ),
+    events,
+    unreadable,
+  );
+}
+
+/** One call: its method and path pattern, its status, its outcome and its answer time. */
+function callItem(call: StoreCall, labels: StoreLabels): HTMLElement {
+  const time = call.answer_ms === null ? "—" : `${call.answer_ms} ms`;
+  const shape =
+    Array.isArray(call.shape_paths) && call.shape_paths.length > 0
+      ? h(
+          "span",
+          {},
+          " · ",
+          bi(labels.shapeFailed),
+          ": ",
+          isolated(call.shape_paths.map(String).join(", ")),
+        )
+      : null;
+  return h(
+    "li",
+    {},
+    h("code", { dir: "ltr" }, call.method),
+    " ",
+    isolated(call.pattern),
+    ` · ${bi(labels.status)} `,
+    h("bdi", { dir: "ltr" }, call.status === null ? "—" : String(call.status)),
+    ` · ${bi(labelOf(labels.outcome, call.outcome))} · ${bi(labels.answerTime)} `,
+    h("bdi", { dir: "ltr" }, time),
+    shape,
+  );
+}
+
+/** One tracking event: platform and name, whether it was let through, its consent, and its parameters. */
+function eventItem(event: StoreEvent, labels: StoreLabels): HTMLElement {
+  const consent =
+    event.consent === null
+      ? labelOf(labels.consentValue, "not_stated")
+      : labelOf(labels.consentValue, event.consent);
+  const params = Object.entries(event.params);
+  return h(
+    "li",
+    {},
+    isolated(event.platform),
+    " · ",
+    isolated(event.name),
+    ` · ${bi(event.delivered ? labels.delivered : labels.blocked)} · ${bi(labels.consent)}: ${bi(consent)}`,
+    h(
+      "p",
+      { class: "quiet" },
+      `${bi(labels.params)}: `,
+      ...(params.length === 0
+        ? [bi(labels.none)]
+        : params.flatMap(([name, value], index) => [
+            index === 0 ? null : " · ",
+            isolated(name),
+            " = ",
+            isolated(Array.isArray(value) ? JSON.stringify(value) : String(value)),
+          ])),
+    ),
+    event.identifying.length === 0
+      ? null
+      : h(
+          "p",
+          { class: "quiet" },
+          `${bi(labels.identifying)}: `,
+          ...event.identifying.flatMap((name, index) => [
+            index === 0 ? null : " · ",
+            isolated(name),
+            ` ${bi(labels.present)}`,
+          ]),
+        ),
+    event.otherNames.length === 0
+      ? null
+      : h(
+          "p",
+          { class: "quiet" },
+          `${bi(labels.otherNames)}: `,
+          ...event.otherNames.flatMap((name, index) => [
+            index === 0 ? null : " · ",
+            isolated(name),
+          ]),
+        ),
+  );
 }
 
 // ---- results

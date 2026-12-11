@@ -3,8 +3,15 @@ import path from "node:path";
 import type { Platform } from "../profile.js";
 import { isEvidencePath } from "../report/files.js";
 import { type ReportFolder, readReportFolder, reportFilePath } from "../report/read.js";
-import { type PersonaFacts, personaText } from "../report/text.js";
+import {
+  SIGNALS_JSON_FILE,
+  type SignalsFile,
+  type SignalsFileCall,
+  type SignalsFileEvent,
+} from "../report/signals-file.js";
+import { type PersonaFacts, personaText, SIGNALS_TEXT, TRACKING_TEXT } from "../report/text.js";
 import type { ResultStatus, RunReport } from "../run/types.js";
+import { identifyingNames, isIdentifying } from "../signals/identifying.js";
 import type { Diff, DiffRow, PersonaHeader, RunCounts, RunDetail, RunSummary } from "./api.js";
 
 /** The longest persona text the dashboard shows (a real sentence is about 210 at most, its whole fixed-pixel statement included); a longer one is cut, never rejected. */
@@ -14,12 +21,82 @@ const REPORT_FILE = "report.json";
 /** A request the dashboard refuses, with a message that is safe to print. */
 export class DashboardArgError extends Error {}
 
-/** A report folder the dashboard has read. `id` is its index in the list; `name` its base name. */
+/** A report folder the dashboard has read. `id` is its index in the list; `name` its base name. `signals` is null when the folder has no signals.json. */
 export interface Run {
   readonly id: number;
   readonly name: string;
   readonly folder: ReportFolder;
+  readonly signals: StoreSignals | null;
 }
+
+/**
+ * One step of signals.json as the page shows it: its calls, its tracking events and its unreadable
+ * requests, with the console error count the report kept for the same step (a count, not store text).
+ */
+export interface StoreStep {
+  readonly scenario: string;
+  readonly step: number;
+  readonly consoleErrors: number | null;
+  readonly calls: readonly SignalsFileCall[];
+  readonly tracking: readonly SignalsFileEvent[];
+  readonly unreadable: readonly { readonly endpoint: string; readonly count: number }[];
+}
+
+/** The fixed words the page shows around store text, taken from report/text.ts so the two never drift. */
+export interface StoreLabels {
+  readonly frame: typeof SIGNALS_TEXT.frame;
+  readonly frameNote: typeof SIGNALS_TEXT.frameNote;
+  readonly step: typeof SIGNALS_TEXT.step;
+  readonly callsTitle: typeof SIGNALS_TEXT.callsTitle;
+  readonly noCalls: typeof SIGNALS_TEXT.noCalls;
+  readonly status: typeof SIGNALS_TEXT.status;
+  readonly answerTime: typeof SIGNALS_TEXT.answerTime;
+  readonly shapeFailed: typeof SIGNALS_TEXT.shapeFailed;
+  readonly outcome: typeof SIGNALS_TEXT.outcome;
+  readonly block: typeof TRACKING_TEXT.block;
+  readonly present: typeof TRACKING_TEXT.present;
+  readonly identifying: typeof TRACKING_TEXT.identifying;
+  readonly otherNames: typeof TRACKING_TEXT.otherNames;
+  readonly params: typeof TRACKING_TEXT.params;
+  readonly none: typeof TRACKING_TEXT.none;
+  readonly consent: typeof TRACKING_TEXT.consent;
+  readonly consentValue: typeof TRACKING_TEXT.consentValue;
+  readonly delivered: typeof TRACKING_TEXT.delivered;
+  readonly blocked: typeof TRACKING_TEXT.blocked;
+}
+
+/** A run's signals.json, shaped for the page: its steps, and the labels the page shows around them. */
+export interface StoreSignals {
+  readonly steps: readonly StoreStep[];
+  readonly labels: StoreLabels;
+}
+
+/** One run in full, with its store signals (null when the folder has no signals.json). */
+export interface RunDetailView extends RunDetail {
+  readonly signals: StoreSignals | null;
+}
+
+const STORE_LABELS: StoreLabels = {
+  frame: SIGNALS_TEXT.frame,
+  frameNote: SIGNALS_TEXT.frameNote,
+  step: SIGNALS_TEXT.step,
+  callsTitle: SIGNALS_TEXT.callsTitle,
+  noCalls: SIGNALS_TEXT.noCalls,
+  status: SIGNALS_TEXT.status,
+  answerTime: SIGNALS_TEXT.answerTime,
+  shapeFailed: SIGNALS_TEXT.shapeFailed,
+  outcome: SIGNALS_TEXT.outcome,
+  block: TRACKING_TEXT.block,
+  present: TRACKING_TEXT.present,
+  identifying: TRACKING_TEXT.identifying,
+  otherNames: TRACKING_TEXT.otherNames,
+  params: TRACKING_TEXT.params,
+  none: TRACKING_TEXT.none,
+  consent: TRACKING_TEXT.consent,
+  consentValue: TRACKING_TEXT.consentValue,
+  delivered: TRACKING_TEXT.delivered,
+  blocked: TRACKING_TEXT.blocked,
+};
 
 /** The absolute report folders named by the arguments, in order, without duplicates. */
 export async function discoverRunFolders(args: readonly string[]): Promise<string[]> {
@@ -41,7 +118,8 @@ export async function loadRuns(folders: readonly string[]): Promise<Run[]> {
   for (const [id, folder] of folders.entries()) {
     const name = path.basename(folder);
     try {
-      runs.push({ id, name, folder: await readReportFolder(folder) });
+      const read = await readReportFolder(folder);
+      runs.push({ id, name, folder: read, signals: await readSignals(folder, read.report) });
     } catch {
       throw new DashboardArgError(`${name} is not a readable report.`);
     }
@@ -84,7 +162,7 @@ function productionOf(report: RunReport): "read_only" | "full" | null {
 }
 
 /** One run in full: its header, its results as written, and the optional files it has or lacks. */
-export function runDetail(run: Run): RunDetail {
+export function runDetail(run: Run): RunDetailView {
   const report = run.folder.report;
   return {
     id: run.id,
@@ -110,7 +188,83 @@ export function runDetail(run: Run): RunDetail {
       ? report.evidence.map((item) => ({ ...item }))
       : [],
     missing: [...run.folder.missing],
+    signals: run.signals,
   };
+}
+
+/**
+ * The run folder's signals.json as the page shows it, or null when the folder has none (an older run or
+ * an app run). A file that is there but cannot be read, or is not the shape the engine writes, is an
+ * error, as an unreadable report is. The console error count of each step comes from report.json.
+ */
+async function readSignals(dir: string, report: RunReport): Promise<StoreSignals | null> {
+  const target = path.join(dir, SIGNALS_JSON_FILE);
+  if (!(await isFile(target))) return null;
+  const file = parseSignalsFile(await fs.promises.readFile(target, "utf8"));
+  const consoleErrors = new Map<string, number>();
+  for (const step of Array.isArray(report.steps) ? report.steps : []) {
+    const count = step.signals?.consoleErrors;
+    if (typeof count === "number") consoleErrors.set(`${step.scenario}\u0000${step.index}`, count);
+  }
+  const identifying = identifyingNames();
+  return {
+    labels: STORE_LABELS,
+    steps: file.steps.map((step) => ({
+      scenario: step.scenario,
+      step: step.step,
+      consoleErrors: consoleErrors.get(`${step.scenario}\u0000${step.step}`) ?? null,
+      calls: [...step.calls],
+      // Identifying names are never shown with a value, even if a hand-edited file held one.
+      tracking: step.tracking.map((event) => ({
+        ...event,
+        params: Object.fromEntries(
+          Object.entries(event.params).filter(([name]) => !isIdentifying(name, identifying)),
+        ),
+      })),
+      unreadable: [...step.unreadable],
+    })),
+  };
+}
+
+/** Parses signals.json; a file of another shape is refused with the same message as an unreadable report. */
+function parseSignalsFile(text: string): SignalsFile {
+  const value: unknown = JSON.parse(text);
+  if (!isRecord(value) || !Array.isArray(value.steps) || !Array.isArray(value.results)) {
+    throw new Error("signals.json has another shape");
+  }
+  for (const step of value.steps) {
+    if (
+      !isRecord(step) ||
+      typeof step.scenario !== "string" ||
+      typeof step.step !== "number" ||
+      !Array.isArray(step.calls) ||
+      !Array.isArray(step.tracking) ||
+      !Array.isArray(step.unreadable) ||
+      !step.calls.every(isRecord) ||
+      !step.tracking.every(isTrackingEvent) ||
+      !step.unreadable.every(isRecord)
+    ) {
+      throw new Error("a signals.json step has another shape");
+    }
+  }
+  return value as unknown as SignalsFile;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isTrackingEvent(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.platform === "string" &&
+    typeof value.endpoint === "string" &&
+    typeof value.name === "string" &&
+    isRecord(value.params) &&
+    Array.isArray(value.identifying) &&
+    Array.isArray(value.otherNames) &&
+    typeof value.delivered === "boolean"
+  );
 }
 
 /** The result of each rule in run a and in run b: one row per rule and scenario found in either. */

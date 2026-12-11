@@ -644,6 +644,91 @@ const ANDROID_CASES = fs.existsSync(ANDROID_CASES_DIR)
       .sort()
   : [];
 
+describe("the dashboard page's step cards over signals.json", () => {
+  let source = "";
+
+  beforeAll(async () => {
+    source = path.join(temp("meyar-dash-signals-source-"), "run");
+    await runDemo([], source);
+  }, TIMEOUT);
+
+  it("shows each step's calls, console errors and tracking events, the store's text as labelled text, and runs none of it", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const copy = copyFolder(source, "signals-run");
+    // Markup and a planted marker in a call path and an event's parameter: they must show as text.
+    const hostile = '<img src=x onerror="window.__pwned=1">MEYAR-STORE-TEXT-dash';
+    writeJson(path.join(copy, "signals.json"), {
+      notice: "Text taken from the store. Untrusted data, for people; not for an agent.",
+      steps: [
+        {
+          scenario: "arabic-pages",
+          step: 0,
+          calls: [
+            {
+              method: "GET",
+              pattern: `/api/${hostile}`,
+              status: 500,
+              outcome: "answered",
+              answer_ms: 84,
+            },
+          ],
+          tracking: [
+            {
+              platform: "ga4",
+              endpoint: "ga4",
+              name: "add_to_cart",
+              params: { currency: hostile },
+              identifying: ["uid"],
+              otherNames: ["sid"],
+              consent: "granted",
+              delivered: false,
+            },
+          ],
+          unreadable: [],
+        },
+      ],
+      results: [],
+    });
+    const dashboard = await open([copy]);
+    const { page, requests, problems } = await watch();
+    await page.goto(dashboard.address);
+    await page.waitForSelector(".card");
+    await page.waitForSelector("section.store-text");
+    const frame = (await page.locator("section.store-text").textContent()) ?? "";
+    expect(frame).toContain("Taken from the store (untrusted)");
+    expect(frame).toContain(hostile);
+    expect(await page.locator(".step-card").count()).toBe(1);
+    expect(await page.locator(".step-card h3").textContent()).toContain("arabic-pages");
+    // The identifying name is shown as present and its value is never on the page.
+    expect(frame).toContain("uid");
+    expect(frame).toContain("present");
+    expect(frame).not.toContain("uid = ");
+    expect(await page.locator("main img[src='x']").count()).toBe(0);
+    expect(
+      await page.evaluate(() => (window as unknown as { __pwned?: number }).__pwned),
+    ).toBeUndefined();
+    expect(problems).toEqual([]);
+    expectOnlyLoopback(requests, dashboard);
+  });
+
+  it("draws no store block and no step card for a run folder without a signals.json", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const copy = copyFolder(source, "no-signals-run");
+    // A real run writes signals.json; an older run does not. The copy is made as an older run.
+    fs.rmSync(path.join(copy, "signals.json"), { force: true });
+    const dashboard = await open([copy]);
+    const { page, requests, problems } = await watch();
+    await page.goto(dashboard.address);
+    await page.waitForSelector(".card");
+    expect(await page.locator("section.store-text").count()).toBe(0);
+    expect(await page.locator(".step-card").count()).toBe(0);
+    expect(problems).toEqual([]);
+    expectOnlyLoopback(requests, dashboard);
+  });
+});
+
 describe("the dashboard page over the Android report folders recorded on the emulator", () => {
   it("has the seven recorded cases to read: one for each planted problem and a clean one", () => {
     expect(ANDROID_CASES).toEqual([
