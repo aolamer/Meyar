@@ -409,9 +409,29 @@ spec's: leg B is optional, and `main`'s last good run (48670666499) had the same
 The debug output (`MEYAR_DEBUG=1`) now says whether the Android log stream started and how many lines and events it
 read, with the first lines' heads (time, process, level, tag) and never a value.
 
+T051, final pass, on `8abe446` (2026-12-11), all green:
+
+| Leg | Result |
+| --- | --- |
+| Local `npm run typecheck` | exit 0 |
+| Local `npm run lint` | exit 0, 2 warnings in files this spec did not touch |
+| Local `npm test` | exit 0: 301 files passed, 1 skipped; 5612 tests passed, 19 skipped |
+| CI, Linux and Windows (run 48826510912) | success |
+| Android device proofs (run 48826510674) | success, every file, the four tracking cases with them |
+| iOS device proofs, leg a, Xcode 26.6 (run 48836110494, tag `ios-quick-008-gate-1` on `8abe446`) | success |
+| iOS device proofs, leg b, Xcode 27.2, advisory (same run) | failure: the Simulator tool did not answer in 240 s on the runner, and `safety.test.ts:214`, which also failed on leg b of `main`'s last good run (48670666499); no tracking case failed |
+
+The branch's own iOS run on `8abe446` (48826510851) never got a macOS runner for leg a ("The job was not acquired by Runner
+of type hosted even after multiple attempts", a GitHub capacity fault), so the proof was run again from a tag on the same
+commit, which is the documented way. The earlier passes of this round are above. Commits of the whole spec carry one
+author (amer) and no Claude trailer.
+
 ## Landing
 
-Not landed. One landing, T052.
+T052, 2026-12-11: `main` was `b64ecb4` and had not moved, so no merge was needed. `8abe446` was pushed to `main` as a
+fast-forward (`git push origin 8abe446:refs/heads/main`: `b64ecb4..8abe446`, 91 commits), and the remote `main` was read
+back and equals `8abe446`. The tag `ios-quick-008-gate-1` and the failed-proof log branches of the first passes were
+deleted. No Meyar session was reachable to tell (the Mac sessions were offline); the owner tasks T053 to T055 remain.
 
 ## Walks
 

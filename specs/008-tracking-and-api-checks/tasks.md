@@ -622,7 +622,7 @@ planted bug fails exactly its event. The debug property is restored after every 
   - **The quickstart**: steps 1 to 6 run by hand on the demo store, with the outputs recorded.
   - **SC-006**: five runs of the clean demo store with the example plan and five with `--no-tracking`; the medians
     differ by at most 10% apart from the waits. Recorded in `ledger.md`.
-- [ ] T051 (orchestrator) ONE gate:
+- [X] T051 (orchestrator) ONE gate:
   - `npm run typecheck`, `npm run lint` and `npm test` on this server;
   - the push of the branch;
   - the `CI` workflow on Linux and Windows;
@@ -630,7 +630,7 @@ planted bug fails exactly its event. The debug property is restored after every 
   - the `ios` workflow (T047 iOS, leg a required, leg b advisory as today).
 
   Record the counts and the run ids in `ledger.md`. A failure is fixed in one follow-up round.
-- [ ] T052 (orchestrator) ONE landing (depends on T051):
+- [X] T052 (orchestrator) ONE landing (depends on T051):
   1. merge `main` into the branch if it moved, and re-run only what the merge touched;
   2. `git merge --ff-only` into `main`, and push `main`;
   3. record the range in `ledger.md`;
