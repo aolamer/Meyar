@@ -1,0 +1,11 @@
+--------- beginning of main
+1796947200.050  4321  4321 I ActivityThread: start proc
+1796947200.100  4321  4350 I FA      : Logging event (FE): add_to_cart(_add), Bundle[{ga_event_origin(_o)=app, currency=SAR, value=57.5, items=[Bundle[{item_id=SKU-TEST-1, item_name=Sample Shirt, quantity=1, price=57.5}]]}]
+1796947200.600  4321  4350 V FA-SVC  : Logging event: origin=app,name=add_to_cart(_add),params=Bundle[{currency=SAR, value=57.5, items=[Bundle[{item_id=SKU-TEST-1, item_name=Sample Shirt, quantity=1, price=57.5}]]}]
+1796947201.200  4321  4350 I FA      : Logging event (FE): screen_view(_vs), Bundle[{ga_event_origin(_o)=app, firebase_screen(_sc)=Home, firebase_screen_class(_sn)=MainActivity, user_id(_uid)=TEST-USER-0001, engagement_time_msec(_et)=1200}]
+1796947201.250  4321  4350 V FA-SVC  : Logging event: origin=app,name=screen_view(_vs),params=Bundle[{firebase_screen=Home, firebase_screen_class=MainActivity, user_id=TEST-USER-0001}]
+1796947202.000  4321  4350 V FA-SVC  : Logging event: origin=app,name=user_engagement(_e),params=Bundle[{engagement_time_msec=1200}]
+1796947202.100  4321  4350 D FA      : Upload scheduled in 300 seconds
+1796947202.200  4321  4350 W FA      : Consent is not set; analytics storage stays on
+1796947202.300  4321  4321 I ActivityThread: 0 gc
+1796947204.000  4321  4350 I FA      : Logging event (FE): purchase(_p), Bundle[{currency=SAR, value=12

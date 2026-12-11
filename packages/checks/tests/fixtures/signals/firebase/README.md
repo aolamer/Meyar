@@ -4,7 +4,7 @@ These files hold the line forms documented in `specs/008-tracking-and-api-checks
 the documented forms, not recorded lines: W2 records the real ones from an emulator and a Simulator, and the tests
 are changed to read those.
 
-- `android-logcat.log`: `adb logcat -v epoch` output. The epoch, process and thread ids are added to the documented
+- `android-logcat.txt`: `adb logcat -v epoch` output. The epoch, process and thread ids are added to the documented
   `I FA : ...` and `V FA-SVC : ...` forms, because the reader needs the epoch for the duplicate window. Holds an
   `add_to_cart` event with an item list, its `FA-SVC` duplicate, a `screen_view` with its duplicate, an `FA-SVC`
   line with no `FE` line, noise lines, and a cut-off `FE` line.

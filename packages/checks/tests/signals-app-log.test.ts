@@ -37,7 +37,7 @@ function lines(name: string): string[] {
 /** Every event of a fixture, fed in order through one reader, as the run would feed them. */
 function androidEvents(): TrackingEvent[] {
   const app = reader();
-  return lines("android-logcat.log").flatMap((line) => app.feedAndroidLine(line));
+  return lines("android-logcat.txt").flatMap((line) => app.feedAndroidLine(line));
 }
 
 function iosEvents(): TrackingEvent[] {
