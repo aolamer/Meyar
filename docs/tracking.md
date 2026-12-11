@@ -235,10 +235,12 @@ and check that no file a run writes holds an identifying value, and that `report
 | `meyar run <address> --tracking <file>`                   | runs with that plan                                                                          |
 | `meyar run <address> --no-tracking`                       | runs without the plan; store calls are still recorded                                        |
 | `meyar tracking check [--tracking <file>] [--json]`       | checks the plan; opens nothing and sends nothing                                             |
-| `meyar tracking propose <folder> [--out <file>]`          | proposes a plan from a run's report folder; never overwrites your plan                       |
+| `meyar tracking propose <folder> [--out <file>]`          | proposes a plan from a run's report folder or an exploration folder; never overwrites your plan |
 | `meyar run ... --report-dir <folder>`                     | writes `report.html`, `report.json` and, beside them, `signals.json`                         |
 
 The MCP tool `meyar_tracking_check` gives the same answer as `meyar tracking check --json`, with ids, states and reasons only.
 
 Tracking results appear in the dashboard on each step card, with the store calls and console errors of that step.
-[`docs/explore.md`](explore.md) describes the explorer, which does not record tracking requests yet.
+[`docs/explore.md`](explore.md) describes the explorer. It records the tracking requests it sees, always blocked, and
+writes their names (never a value) to `tracking-seen.json` in the exploration folder, so `meyar tracking propose
+<exploration folder>` can start a plan before any journey is approved.
