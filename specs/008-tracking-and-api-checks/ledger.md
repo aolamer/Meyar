@@ -435,4 +435,44 @@ deleted. No Meyar session was reachable to tell (the Mac sessions were offline);
 
 ## Walks
 
-W1 (matgrk web, T054) and W2 (an iBrand app, T055): not run.
+### W1, matgrk.goibrand.com (T054), walked 2026-12-11 on `main` at `6f253b2`
+
+Run on the owner's word ("walk W1 on matgrk"), in audit mode, stage `live`, permission dated 2026-12-10 in the project's
+config. The owner approved each journey himself with `meyar scenarios approve`; the agent approved none. The browser ran
+in the Playwright container (the VPS's own sandbox is closed by the kernel's user-namespace rule), as `pwuser`. The
+project folder is `~/meyar-web-ibrand/w1-walk`, outside every repository.
+
+| Walk | Journeys | Store calls | Failed calls | Console errors | Tracking events recorded | Requests blocked |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | `w1-read-pages`: home, a category, a product (opens only) | 31 | 0 | 0 | 0 | 0 |
+| 2 | the same, the search not yet approved, so not walked (a race of seconds; set aside) | 19 | 0 | 0 | 0 | 0 |
+| 3 | `w1-read-pages` and `w1-search`: the search page, then one search for a word | 41 | 0 | 0 | 0 | 0 |
+| 4 | the two above and `w1-consent`: home, a consent step, a product | 63 | 0 | 0 | 0 | 0 |
+
+Every step ended `done`. No navigation left the store (`blockedNavigations` empty), nothing was added, saved or sent,
+and the cart was not touched. The last walk's counts: 3 rules passed, 1 failed (the plan's own guess, below), 14 could not
+test (the map holds one element, so the rules that read other elements say so), score 83.
+
+What the walk showed, and what it did not:
+
+- **The store never called `/_storefront/client-log` in any of the four walks.** The path appears 0 times among the store
+  calls (counted in `signals.json` without reading the store's text). The only `/_storefront/` path the pages called was
+  `/_storefront/builds/meta/<id>`. So the plan's endpoint rule could not be exercised: "every request to it is recorded
+  and blocked" holds vacuously, and no event format could be read.
+- **The plan's event `store-log-search` fails (sent 0 times, expected at least 1).** This is the plan's guess, not a
+  store defect: the endpoint is declared as `json` with `event_field: event` and `params_field: data`, taken from the
+  contract's example, and the store posts nothing on a plain load, a category, a product or a search.
+- **The consent step reports `no_banner`.** The Arabic home page outlines to 204 elements and none carries a consent,
+  cookie or accept word, so on a first visit there is no banner to press. The step pressed nothing. The spec's "if there
+  is one" is answered: there is none.
+- **Tracking from the browser: none.** No request to GA4, Meta, TikTok, Snap or Google Ads was recorded on the home,
+  category, product, search or consent journeys, which agrees with the story's claim that the store sends no tag when
+  no consent was given. Nothing reached a platform.
+
+Open: what makes the store post to client-log, and with which events and fields. That is the owner's, or the storefront
+developers', to say. Untested triggers: an add-to-cart press (a cart journey, which needs its own approval and a press
+budget of at most 3), a script error, or something later in a page's life. T054 stays open until the plan can name the
+events the owner expects and a walk has seen one.
+
+W2 (an iBrand app, T055): not run.
+
