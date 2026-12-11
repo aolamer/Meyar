@@ -519,6 +519,19 @@ describe("reachability says which events the run can reach", () => {
       { id: "page-event", state: "out_of_reach", reason: "no_occurrence" },
       { id: "cart-event", state: "out_of_reach", reason: "no_occurrence" },
     ]);
+    // In a run the journeys are the ones walked, already approved where the run began (T051: the Android proof adds
+    // its server's port to a link, which changes the fingerprint and not the journey).
+    const walked = reachability(
+      parseTrackingPlan("meyar.tracking.yaml", text),
+      realPack(),
+      unapproved,
+      "web",
+      { walked: true },
+    );
+    expect(walked.map((result) => result.state)).toEqual(
+      reach(text, "web", SHOP.slice(0, 1)).map((result) => result.state),
+    );
+    expect(walked.some((result) => result.state === "ok")).toBe(true);
     expect(reach(text, "web", SHOP).map((result) => result.state)).toEqual([
       "out_of_reach",
       "ok",

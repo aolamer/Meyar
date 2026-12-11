@@ -426,10 +426,17 @@ export function reachability(
   pack: LoadedPack,
   approvedScenarios: readonly Scenario[],
   platform: Platform,
+  options: {
+    /**
+     * True in a run: the journeys are the ones it walks, already let through the approval gate where the run began, so
+     * they are not checked again here (a test that adds its server's port to a link changes the fingerprint, not the
+     * journey). `meyar tracking check` leaves it false: only approved journeys count.
+     */
+    readonly walked?: boolean;
+  } = {},
 ): Reachability[] {
-  const journeys = approvedOnly(approvedScenarios).filter(
-    (scenario) => scenario.platform === platform,
-  );
+  const pool = options.walked === true ? approvedScenarios : approvedOnly(approvedScenarios);
+  const journeys = pool.filter((scenario) => scenario.platform === platform);
   const outOfReach = pack.tracking?.outOfReach ?? {};
   const endpointPlatform = new Map(
     plan.endpoints.map((endpoint) => [endpoint.id, endpoint.platform]),

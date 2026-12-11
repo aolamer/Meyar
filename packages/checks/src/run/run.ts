@@ -541,7 +541,9 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           plan,
           profile,
           endpoints: [...(options.pack.tracking?.endpoints ?? []), ...plan.endpoints],
-          reachability: reachability(plan, options.pack, options.scenarios, platform),
+          reachability: reachability(plan, options.pack, options.scenarios, platform, {
+            walked: true,
+          }),
           visits,
           steps: options.scenarios.flatMap((scenario) =>
             scenario.steps.map((step, index) => ({
@@ -692,8 +694,8 @@ function trackingBlockOf(
     outOfReach:
       plan === null
         ? []
-        : reachability(plan, options.pack, options.scenarios, platform).flatMap((item) =>
-            item.state === "out_of_reach" ? [{ id: item.id, reason: item.reason }] : [],
+        : reachability(plan, options.pack, options.scenarios, platform, { walked: true }).flatMap(
+            (item) => (item.state === "out_of_reach" ? [{ id: item.id, reason: item.reason }] : []),
           ),
     ...(appLog === null ? {} : { appLog }),
   };

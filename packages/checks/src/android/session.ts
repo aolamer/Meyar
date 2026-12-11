@@ -158,6 +158,9 @@ export class AppLogSession {
   #setUp: Promise<void> | null = null;
   #stopping: Promise<void> | null = null;
   #stream: LogStream | null = null;
+  /** Lines and events read, for the debug output only (MEYAR_DEBUG=1). */
+  #linesRead = 0;
+  #eventsRead = 0;
   #timer: ReturnType<typeof setTimeout> | null = null;
   #detach: (() => void) | null = null;
   #refusal: string | null = null;
@@ -259,9 +262,13 @@ export class AppLogSession {
     let stream: LogStream | null;
     try {
       stream = await this.#setup.device.streamLog(this.#setup.app, (line) => this.#feed(line));
-    } catch {
+    } catch (error) {
+      debugLog("app log: the logcat stream could not start", error);
       return;
     }
+    debugLog(
+      `app log: logcat stream ${stream === null ? "not started (the app has no process)" : "started"}`,
+    );
     // The app may have stopped, or the run ended, while the stream was being started.
     if (stream === null) return;
     if (this.#phase !== "on" || this.#stream !== null) {
@@ -286,7 +293,15 @@ export class AppLogSession {
   /** One line of `logcat`: read for its events, which are recorded; the line is not kept. */
   #feed(line: string): void {
     if (this.#phase !== "on") return;
-    for (const event of this.#reader.feedAndroidLine(line)) {
+    const events = this.#reader.feedAndroidLine(line);
+    this.#linesRead += 1;
+    this.#eventsRead += events.length;
+    if (this.#linesRead <= 5) {
+      // The line's head only (time, process, level, tag): never a parameter value.
+      const head = line.slice(0, Math.max(0, line.indexOf(": ")) || 40);
+      debugLog(`app log: line ${this.#linesRead} [${head}] gave ${events.length} event(s)`);
+    }
+    for (const event of events) {
       this.#setup.recorder.appEvent({
         atMs: event.atMs,
         name: event.name,
@@ -299,6 +314,8 @@ export class AppLogSession {
   async #finish(): Promise<void> {
     // A start still setting the properties finishes first, so the restore is the last write.
     await this.#setUp?.catch(() => undefined);
+    if (this.#phase === "on")
+      debugLog(`app log: ${this.#linesRead} line(s) read, ${this.#eventsRead} event(s)`);
     this.#phase = "done";
     if (this.#timer !== null) clearTimeout(this.#timer);
     this.#timer = null;
