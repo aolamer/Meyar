@@ -571,7 +571,7 @@ planted bug fails exactly its event. The debug property is restored after every 
   - **The plan**: `platform_not_on_surface` for non-Firebase events.
   - **Files and strings**: `report/android.ts`, `report/ios.ts`, and `report/text.ts` in Arabic and English.
   - **Tests**: `packages/checks/tests/report-app-tracking.test.ts`.
-- [ ] T045 [P] [US5] The demo Android app, `fixtures/demo-app/app/src/main/kotlin/dev/meyar/demo/store/Analytics.kt`:
+- [X] T045 [P] [US5] The demo Android app, `fixtures/demo-app/app/src/main/kotlin/dev/meyar/demo/store/Analytics.kt`:
   - it writes the Firebase-format lines of research 12 under the real tag, and only while the debug property names
     the app;
   - events `screen_view`, `view_item`, `add_to_cart` and `begin_checkout`;
