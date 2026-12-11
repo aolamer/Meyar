@@ -1,0 +1,6 @@
+{
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-TEST0001&_p=1700000000003&cid=2222222222.1700000000&cu=SAR&gcs=G1x0&en=purchase&epn.value=120&ep.transaction_id=TEST-ORDER-1",
+  "method": "GET",
+  "body": null,
+  "contentType": null
+}

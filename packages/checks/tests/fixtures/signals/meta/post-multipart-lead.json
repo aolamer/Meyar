@@ -1,0 +1,6 @@
+{
+  "url": "https://www.facebook.com/tr/?id=900000000000001",
+  "method": "POST",
+  "body": "--sampleboundary\r\nContent-Disposition: form-data; name=\"ev\"\r\n\r\nLead\r\n--sampleboundary\r\nContent-Disposition: form-data; name=\"cd[content_name]\"\r\n\r\nNewsletter signup\r\n--sampleboundary\r\nContent-Disposition: form-data; name=\"ud[external_id]\"\r\n\r\nexternal-test-1\r\n--sampleboundary--\r\n",
+  "contentType": "multipart/form-data; boundary=sampleboundary"
+}

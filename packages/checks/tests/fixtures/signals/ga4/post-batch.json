@@ -1,0 +1,6 @@
+{
+  "url": "https://region1.google-analytics.com/g/collect?v=2&tid=G-TEST0001&_p=1700000000002&cid=1111111111.1700000000&sid=1700000000&cu=SAR&gcs=G111&dl=https%3A%2F%2Fshop.example.test%2Fen%2Fproduct%2Fsample-shirt",
+  "method": "POST",
+  "body": "en=view_item&_et=8&ep.currency_source=store&epn.value=99.5&pr1=idSKU-1~nmSample%20Shirt~brExample~caApparel~pr99.5~qt1~lpsearch\nen=add_to_cart&_et=35&epn.value=99.5&pr1=idSKU-1~nmSample%20Shirt~pr99.5~qt2~k0nmcolour~v0blue\nen=page_view&_et=2&ep.page_title=Sample%20Shirt&up.membership=gold",
+  "contentType": "text/plain"
+}

@@ -1,0 +1,6 @@
+{
+  "url": "https://www.facebook.com/tr/?id=900000000000001",
+  "method": "POST",
+  "body": "ev=Purchase&dl=https%3A%2F%2Fshop.example.test%2Fen%2Fcheckout%2Fthanks&id=900000000000001&cd%5Bcontents%5D=%5B%7B%22id%22%3A%22SKU-1%22%2C%22quantity%22%3A2%2C%22item_price%22%3A49.75%2C%22delivery_category%22%3A%7B%22x%22%3A1%7D%7D%2C%7B%22id%22%3A%22SKU-2%22%2C%22quantity%22%3A1%2C%22item_price%22%3A10%7D%5D&cd%5Bcurrency%5D=SAR&cd%5Bnum_items%5D=3&cd%5Bvalue%5D=109.5&ud%5Bem%5D=ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+  "contentType": "application/x-www-form-urlencoded"
+}
