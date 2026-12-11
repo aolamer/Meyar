@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { contentHash, stampStatus } from "../approval/stamp.js";
 import { FileError, parseStructured, validateFile } from "../files.js";
+import { type LoadedTracking, TrackingPackFileSchema, trackingFrom } from "../signals/endpoints.js";
+import { identifyingNames } from "../signals/identifying.js";
 import { type LoadedPack, type LoadedRule, loadRule } from "./load.js";
 import { type ElementDefinition, ElementsFileSchema } from "./schema.js";
 
@@ -30,6 +32,42 @@ function entriesOf(dir: string): fs.Dirent[] {
   } catch {
     throw new FileError({ file: dir, line: 0, message: "The folder cannot be read" });
   }
+}
+
+/**
+ * The project's tracking.yaml added to the pack's. It can add endpoints, identifying names and events
+ * out of reach, and never remove one: the engine's names are always kept, as a pack may add safety
+ * words and never remove them. An endpoint id the pack has is refused.
+ */
+function overlayTracking(base: LoadedTracking | null, file: string): LoadedTracking {
+  const parsed = parseStructured(file, readText(file));
+  const added = validateFile(file, parsed, TrackingPackFileSchema);
+  const extra = trackingFrom(added);
+  const known = new Set((base?.endpoints ?? []).map((endpoint) => endpoint.id));
+  for (const [index, endpoint] of extra.endpoints.entries()) {
+    if (known.has(endpoint.id)) {
+      throw new FileError({
+        file,
+        line: parsed.lineOf(["endpoints", index, "id"]),
+        message: `${endpoint.id} is already defined in the pack's tracking.yaml`,
+      });
+    }
+  }
+  const outOfReach: Record<string, Record<string, string[]>> = {};
+  for (const source of [base?.outOfReach ?? {}, extra.outOfReach]) {
+    for (const [reason, byPlatform] of Object.entries(source)) {
+      outOfReach[reason] ??= {};
+      const merged = outOfReach[reason];
+      for (const [platform, events] of Object.entries(byPlatform)) {
+        merged[platform] = [...new Set([...(merged[platform] ?? []), ...events])];
+      }
+    }
+  }
+  return {
+    endpoints: [...(base?.endpoints ?? []), ...extra.endpoints],
+    identifying: identifyingNames([...(base?.identifying ?? []), ...extra.identifying]),
+    outOfReach,
+  };
 }
 
 /** A rule with `proposed_by` runs only when its stamp matches the rule as it now stands. */
@@ -91,7 +129,13 @@ export function withProjectRules(pack: LoadedPack, projectDir: string): LoadedPa
   // The layout of a pack's folder: rules/*.yaml beside elements.yaml. A rule file placed directly in
   // meyar-rules/ is refused, so a misplaced rule is never silently skipped.
   for (const entry of entriesOf(root)) {
-    if (entry.name === "elements.yaml" || entry.name === "rules") continue;
+    if (
+      entry.name === "elements.yaml" ||
+      entry.name === "rules" ||
+      entry.name === "tracking.yaml"
+    ) {
+      continue;
+    }
     if (entry.name.endsWith(".yaml")) {
       throw new FileError({
         file: path.join(root, entry.name),
@@ -136,5 +180,9 @@ export function withProjectRules(pack: LoadedPack, projectDir: string): LoadedPa
     rules.push(rule);
   }
 
-  return { ...pack, elements, rules: [...pack.rules, ...rules] };
+  const trackingFile = path.join(root, "tracking.yaml");
+  const tracking = fs.existsSync(trackingFile)
+    ? overlayTracking(pack.tracking ?? null, trackingFile)
+    : (pack.tracking ?? null);
+  return { ...pack, elements, rules: [...pack.rules, ...rules], tracking };
 }

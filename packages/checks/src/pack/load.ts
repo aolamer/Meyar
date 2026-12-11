@@ -6,6 +6,7 @@ import { FileError, type ParsedFile, parseStructured, validateFile } from "../fi
 import { HAS_VALUE, HAS_ZERO, type Measure, READINGS, STATIC_TYPES } from "../measure.js";
 import type { AppliesTo, Severity, Stage } from "../profile.js";
 import { loadTemplates, type ScenarioTemplate } from "../scenarios/template.js";
+import { type LoadedTracking, TrackingPackFileSchema, trackingFrom } from "../signals/endpoints.js";
 import {
   type ElementDefinition,
   ElementsFileSchema,
@@ -76,6 +77,8 @@ export interface LoadedPack {
    * tests build one, need not carry it.
    */
   readonly exploreHints?: ExploreHints | null;
+  /** The pack's tracking.yaml, or null when it has none. Optional, as exploreHints is. */
+  readonly tracking?: LoadedTracking | null;
 }
 
 function readText(file: string): string {
@@ -342,5 +345,14 @@ export function loadPack(dir: string): LoadedPack {
     rules,
     templates,
     exploreHints: loadExploreHints(dir, elements, templates),
+    tracking: loadTracking(dir),
   };
+}
+
+/** The pack's optional tracking.yaml, or null. A problem names the file and the line. */
+function loadTracking(dir: string): LoadedTracking | null {
+  const file = path.join(dir, "tracking.yaml");
+  if (!fs.existsSync(file)) return null;
+  const parsed = parseStructured(file, readText(file));
+  return trackingFrom(validateFile(file, parsed, TrackingPackFileSchema));
 }

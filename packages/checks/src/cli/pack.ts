@@ -42,6 +42,13 @@ function summary(pack: LoadedPack) {
       slots: template.slots,
       verbs: [...new Set(template.steps.map((step) => step.verb))],
     })),
+    tracking:
+      pack.tracking === undefined || pack.tracking === null
+        ? null
+        : {
+            endpoints: pack.tracking.endpoints.length,
+            identifying: pack.tracking.identifying.length,
+          },
     exploreHints:
       pack.exploreHints === undefined || pack.exploreHints === null
         ? null
@@ -77,6 +84,10 @@ export function packCheck(args: PackCheckArgs, io: Io): number {
   const types = Object.entries(result.elements.byType)
     .map(([type, count]) => `${type} ${count}`)
     .join(", ");
+  const tracking =
+    result.tracking === null
+      ? null
+      : `  tracking: ${result.tracking.endpoints} endpoints, ${result.tracking.identifying} identifying names`;
   const hints =
     result.exploreHints === null
       ? "  no explore hints"
@@ -91,6 +102,7 @@ export function packCheck(args: PackCheckArgs, io: Io): number {
       ),
       `  scenario templates  ${result.templates.length}`,
       ...result.templates.map((template) => `    ${template.id}  ${template.verbs.join(" → ")}`),
+      ...(tracking === null ? [] : [tracking]),
       hints,
       "",
     ].join("\n"),
