@@ -18,7 +18,6 @@ interface Step {
   readonly run?: string;
   readonly if?: string;
   readonly uses?: string;
-  readonly if?: string;
   readonly with?: Record<string, unknown>;
 }
 
