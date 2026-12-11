@@ -448,6 +448,7 @@ project folder is `~/meyar-web-ibrand/w1-walk`, outside every repository.
 | 2 | the same, the search not yet approved, so not walked (a race of seconds; set aside) | 19 | 0 | 0 | 0 | 0 |
 | 3 | `w1-read-pages` and `w1-search`: the search page, then one search for a word | 41 | 0 | 0 | 0 | 0 |
 | 4 | the two above and `w1-consent`: home, a consent step, a product | 63 | 0 | 0 | 0 | 0 |
+| 5 | the three above and `w1-cart`: a product, ONE add-to-cart press (press budget: 1 of 3 used) | 70 | 0 | 0 | 0 | 0 |
 
 Every step ended `done`. No navigation left the store (`blockedNavigations` empty), nothing was added, saved or sent,
 and the cart was not touched. The last walk's counts: 3 rules passed, 1 failed (the plan's own guess, below), 14 could not
@@ -476,6 +477,13 @@ Open: what makes the store post to client-log, and with which events and fields.
 developers', to say. Untested triggers: an add-to-cart press (a cart journey, which needs its own approval and a press
 budget of at most 3), a script error, or something later in a page's life. T054 stays open until the plan can name the
 events the owner expects and a walk has seen one.
+
+Walk 5 (the cart journey, approved by the owner with his own `scenarios approve`): the one add-to-cart press ended `done`,
+on the product's mapped button (the map-check photo shows `product.add_to_cart` outlined on "add to cart", not on the
+"buy now" button beside it). The step recorded 0 store calls, and the report holds no press count or basket reading, so it
+is NOT confirmed that the basket changed; the press is counted as made (1 of 3 used). No client-log call and no tag
+request followed it either: still 0 events, 0 blocked, 0 occurrences of the client-log path. The consent step has still
+only run on the home page; on the product page, where the banner is, it has not been walked.
 
 W2 (an iBrand app, T055): not run.
 
