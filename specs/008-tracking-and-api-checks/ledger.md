@@ -58,7 +58,11 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T023 | Haiku subagent | `fe8c69b` | demo-store 96/96; the clean product page's visual baseline re-taken (the page now calls the estimate) |
 | T022 | orchestrator (the Haiku subagent stopped on a conflict: signal elements needed an explore hint) | `f9a425b`, `641ad80` | pack-bundled, docs, agent-surfaces, explore-preferences, Android goldens (two more not applicable rules) |
 | T013 | Haiku subagent; orchestrator renamed the MCP tool | `546acaa` | cli-tracking, mcp, docs, agent-surfaces, agent-tools, mcp-explore 197/197 |
-| T018, T026 | orchestrator | next commit | `browser-signals.test.ts` 8/8 on a real page and real routes (the four filter cases are there, not on a fake route); `signals-recorder.test.ts` 20/20; checks suite 4931 passed, 12 skipped |
+| T018, T026 | orchestrator | `cb2bb2f` | `browser-signals.test.ts` 8/8 on a real page and real routes (the four filter cases are there, not on a fake route); `signals-recorder.test.ts` 20/20; checks suite 4931 passed, 12 skipped |
+| T028 | Haiku subagent; orchestrator made a planned event with no `applies_to.platforms` apply to every surface | `29c37ed` | `signals-judge.test.ts` 31/31 |
+| T027 | Haiku subagent | `7cd21dd` | `runner-tracking-wait.test.ts` 5/5 |
+| T032 | Haiku subagent; orchestrator sent it the CSP fix (the inline scripts never ran under `script-src 'none'`) | `d9ac265` | demo-store 107/107; `tags.test.ts` 11/11; 20 visual baselines re-taken |
+| T021, T029, T024 (run side) | orchestrator | `ad6ff95` | `signals-calls.test.ts` 10/10; `browser-signals.test.ts` 11/11; `tests/e2e/run-tracking.test.ts` 5/5 (the plan says `packages/checks/tests/`; it needs the demo store, so it sits with the e2e tests); the tracking diff case is in `report.test.ts` (no `report-diff.test.ts` exists); web goldens regenerated and reviewed; all suites 5360 passed, 19 skipped; the two golden failures (the library call lacked the project's own rules) fixed and rerun 4/4 |
 
 ### Builders
 
@@ -86,6 +90,22 @@ OpenCode gets later tasks after the reset; no other OpenCode provider is used wi
   latest visit that landed on its document and had opened by its time. So the event a press sends counts for the press,
   the `page_view` of a new page for the step that opened it, and an unload beacon for the last step on the page it
   leaves (research 10).
+- A plan event `on: { step }` holds what the step's press sent, from whichever page sent it: the visit's own events plus
+  those any page of the journey sent between the step's start and the next step's (`eventsDuringStep`). An add-to-cart
+  press sends from the product page, which research 10 gives to the product page's visit.
+- `on: { page }` matches the page a step lands on, a `checkout` press included (it always opens the checkout), in the
+  runner and in the plan's reachability alike (`landingPageOf`).
+- Requests a page sends while it is being left (a `pagehide` beacon, a keepalive fetch) pass no page route: measured on
+  2026-12-11, every one reached its host, with `page.route`, `context.route` and CDP `Network.setBlockedURLs` alike. The
+  request filter now also pauses what the browser itself sends (CDP `Fetch` on the browser session): a tracking request
+  is recorded for the page being left and refused unless it may go, and nothing is sent once the network is closed.
+  This hole was older than spec 008 for the latch: a store's `pagehide` POST went out after the payment latch.
+- The two signals rules carry `countries: [SA]` like every rule of the Saudi pack (T022 said platforms only): without it
+  they applied under `--country AE` and opened a browser for a pack that does not apply.
+- `steps[].signals.calls.slowestMs` is a time on this machine: the goldens mask it, as they mask the clock.
+- The demo store's tags and calls are its own project's: `fixtures/demo-store/meyar-rules/tracking.yaml` adds the sink and
+  first-party endpoints, and the shape file is read only when a rule measures `shape_errors`.
+- The demo store's GA4 tag sends hits still waiting when the page is left, as gtag does.
 
 ## Gate
 

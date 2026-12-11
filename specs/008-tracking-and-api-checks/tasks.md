@@ -294,7 +294,7 @@ the status. The clean store passes. Meyar made no request of its own (T-S2 count
   - the result is a count and the failing paths, never values.
 
   Tests in `packages/checks/tests/signals-shape.test.ts`.
-- [ ] T021 [US1] Observations for signal elements and named calls, `signals/calls.ts` (depends on T018, T019, T020):
+- [X] T021 [US1] Observations for signal elements and named calls, `signals/calls.ts` (depends on T018, T019, T020):
   - **Signal elements**: run-wide sums over every visit. With no visit, the result is `page_not_reached`.
   - **Named calls**: per visit to their page: `made`, `status`, `answer_ms`, `shape_errors`. A rule naming a call the
     map lacks is "could not test", `not_mapped`, and never stops the run.
@@ -404,7 +404,7 @@ tracking bug fails exactly its event. The sink count stays 0.
     `applies_to` giving not applicable, a `measured` value on every pass and fail, and the consent cases: sent before
     a consent step that pressed the banner (fail), sent in a journey with no consent step (judged on parameters), and
     a consent step that found no banner (never a "before consent" fail).
-- [ ] T029 [US2] The run, `run/run.ts` (depends on T013, T014, T026, T027, T028):
+- [X] T029 [US2] The run, `run/run.ts` (depends on T013, T014, T026, T027, T028):
   - **The plan**: load it from `--tracking`, the profile or the default file, and skip it with `--no-tracking`.
   - **Before the run**: print the out-of-reach list.
   - **The session**: give the session the endpoints.
