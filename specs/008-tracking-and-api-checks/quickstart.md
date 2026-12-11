@@ -33,7 +33,9 @@ Expected:
 - every planned event passes, apart from the out-of-reach one;
 - `signals.failed-calls` and `signals.console-errors` pass;
 - the summary line says `… requests recorded and blocked`;
-- the sink count is `0`.
+- the sink count is `0`;
+- `meyar-report/signals.json` holds the events and calls, with its notice first; `meyar-report/report.json` holds only
+  their counts, and each tracking result has a `measured` value.
 
 ## 3. Each planted bug fails exactly its check
 
@@ -70,8 +72,9 @@ npx meyar explore http://127.0.0.1:4155
 npx meyar tracking propose meyar-explore
 ```
 
-Expected: `meyar.tracking.proposed.yaml` with the six demo events, their parameter names as `present`, no value, and no
-identifying name.
+Run both exploration passes, with the cart allowed and the example journeys approved (spec 007's flow). Expected:
+`meyar.tracking.proposed.yaml` with every event the demo store sent during them, their parameter names as `present`,
+no value, and no identifying name.
 
 ## 7. Apps (after amendment 9.0.0)
 

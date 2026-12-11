@@ -38,7 +38,21 @@ the explorer never write `calls`.
 | `answer_ms` | its time to the answer |
 | `shape_errors` | how many fields of the shape were missing or of the wrong type; needs `shape` |
 
-The project's own rules read them, for example:
+## How a rule names a call (H2)
+
+A call is not declared in the pack's `elements.yaml`: it lives in the project's map. So:
+
+- **`call` is a built-in element kind.** Pack and rule validation accept any element id that starts with `call.`,
+  with no `elements.yaml` entry. Its readings are `made`, `status`, `answer_ms` and `shape_errors` (`READINGS.call`).
+  A pack's own `elements.yaml` may not declare an id that starts with `call.`.
+- **At the start of a run**, a rule that names a `call.*` id missing from the map's `calls` is "could not test" with
+  `not_mapped`, as an unmapped element is today. It never stops the run, so the bundled pack stays valid for every
+  project.
+- **Project rules live in the project's `meyar-rules/` folder**, beside `meyar.config.yaml`, which `withProjectRules`
+  (`pack/overlay.ts`) already adds to the pack. Calls are the project's own, so their rules belong there, not in a
+  country pack.
+
+The project's own rules read them, for example `meyar-rules/project.delivery-estimate.yaml`:
 
 ```yaml
 id: project.delivery-estimate

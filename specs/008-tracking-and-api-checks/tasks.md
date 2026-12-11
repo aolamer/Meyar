@@ -109,16 +109,21 @@ profile block and the demo store's sink. Every user story needs them.
   - **`measure.ts`**:
     - `ELEMENT_TYPES` gains `signal`;
     - `MEASURES` gains `made`, `status`, `answer_ms`, `shape_errors`, `failed_calls` and `console_errors`;
-    - `READINGS`: `signal` gets `failed_calls`, `console_errors` and `present`;
+    - `READINGS`: `signal` gets `failed_calls`, `console_errors` and `present`; the built-in kind `call` gets `made`,
+      `status`, `answer_ms` and `shape_errors` (contracts/map-calls.md, "How a rule names a call");
+    - the tracking-only measures `times`, `matches` and `before_consent` (contracts/report.md), which are not offered
+      to rules;
     - every new measure gets an `ar` and `en` label in `MEASURE_LABEL`.
+  - **Pack validation** (`pack/load.ts`): a rule may name any `call.*` id with no `elements.yaml` entry; a pack's
+    `elements.yaml` may not declare one.
   - **`pack/schema.ts`**: `ElementDefinitionSchema` gains `signal: failed_calls | console_errors`. It is required when
     `type` is `signal`, and refused otherwise.
   - **`run/types.ts`**: `Reason` gains the codes of data-model.md "Planned-event check" (`not_reachable_order`,
     `not_reachable_form`, `not_reachable_sign_in`, `server_side`, `no_occurrence`, `consent_not_given`,
     `network_latched`, `endpoint_unreadable`, `platform_not_on_surface`, `signals_capped`). Each gets a line in the
     report's reason text (`report/text.ts`), in Arabic and English.
-  - **Tests**: `packages/checks/tests/pack-schema.test.ts` gains the `signal` cases. `measure.test.ts` checks that
-    every measure has both labels.
+  - **Tests**: `packages/checks/tests/pack-schema.test.ts` gains the `signal` and `call.*` cases. `measure.test.ts`
+    checks that every measure has both labels.
 - [ ] T004 [P] The pack's `tracking.yaml`, as contracts/pack-tracking.md says, in `signals/endpoints.ts`:
   - **The schema**: `TrackingPackFileSchema`, strict: `version`, `endpoints` (`id`, `platform`, `hosts`, `paths`,
     `format`, `event_field?`, `params_field?`), `identifying` (parameter names) and `out_of_reach` (event names by
@@ -190,12 +195,15 @@ profile block and the demo store's sink. Every user story needs them.
     - expressions that name pack elements, through `expr/expr.ts`;
     - `on.page` names a page of the map or of an approved journey.
   - **`reachability(plan, pack, approvedScenarios, platform)`**: it returns each event's state, `ok` or an
-    out-of-reach reason code.
+    out-of-reach reason code. For an event marked `consent: after`, it warns when no approved journey has a consent
+    step after its first page; the "before consent" part is then out of reach (`no_occurrence`), and its parameters
+    are still checked (FR-021, contracts/tracking-plan.md).
   - **Tests**: `packages/checks/tests/signals-plan.test.ts`:
     - every refusal with its line;
     - the six out-of-reach codes;
     - `no_occurrence` when no approved journey has the step;
-    - `platform_not_on_surface` for `firebase` on the web.
+    - `platform_not_on_surface` for `firebase` on the web;
+    - the `consent: after` warning, with and without a later consent step.
 - [ ] T013 `meyar tracking check` and the MCP tool, as contracts/cli.md says (depends on T012):
   - **The command**: `cli/tracking.ts`; the parsing in `cli/args.ts`, with the help text in `HELP_TEXT`; the wiring
     in `cli/main.ts`. It takes `--tracking`, `--pack`, `--scenarios` and `--json`. Exit 0 when valid, 2 when not.
@@ -288,7 +296,8 @@ the status. The clean store passes. Meyar made no request of its own (T-S2 count
   Tests in `packages/checks/tests/signals-shape.test.ts`.
 - [ ] T021 [US1] Observations for signal elements and named calls, `signals/calls.ts` (depends on T018, T019, T020):
   - **Signal elements**: run-wide sums over every visit. With no visit, the result is `page_not_reached`.
-  - **Named calls**: per visit to their page: `made`, `status`, `answer_ms`, `shape_errors`.
+  - **Named calls**: per visit to their page: `made`, `status`, `answer_ms`, `shape_errors`. A rule naming a call the
+    map lacks is "could not test", `not_mapped`, and never stops the run.
   - **Wiring**: `run/run.ts` merges these into the observations `run/evaluate.ts` reads, so rules need no new code
     path. Evidence: the first 20 failed calls (step, method, pattern, status).
   - **Tests**: `packages/checks/tests/signals-calls.test.ts`.
@@ -305,15 +314,24 @@ the status. The clean store passes. Meyar made no request of its own (T-S2 count
     `fixtures/demo-store/src/switches.ts`.
   - **The map**: `fixtures/demo-store/meyar.map.json` gains `calls.call.delivery_estimate`, with
     `fixtures/demo-store/shapes/delivery-estimate.json`.
-  - **The project rule**: `examples/starter-pack/` gains `project.delivery-estimate`, as contracts/map-calls.md shows.
+  - **The project rule**: `fixtures/demo-store/meyar-rules/project.delivery-estimate.yaml`, as contracts/map-calls.md
+    shows. `withProjectRules` adds it to the pack when the run's config is the demo store's, so T017's run with
+    `sa-commerce` evaluates it. `examples/starter-pack/` gains a copy with a comment for projects.
   - **Tests**: `fixtures/demo-store/tests/api-bugs.test.ts` gains the three bugs.
 - [ ] T024 [US1] The report:
-  - **`report.json`**: `steps[].signals` with the calls and the console error count (contracts/report.md).
-  - **`report/html.ts`**: a "Calls to the store" block per step, inside the existing "taken from the store" frame,
-    with failed calls first.
+  - **`report.json`**: `steps[].signals` with counts only: calls, failed calls, the slowest answer, console errors
+    (contracts/report.md).
+  - **`signals.json`** (new, `report/signals-file.ts`): the store text per step, with its notice first. The calls go
+    here, failed ones first.
+  - **`report/html.ts`**: the "Taken from the store (untrusted)" frame is new (`report.html` shows no store text
+    today): a bordered, labelled block, its text escaped as all report text is. A "Calls to the store" block per step
+    goes inside it, read from `signals.json`.
+  - **The skills**: `plugins/meyar/skills/check/SKILL.md` and `references/reading-a-report.md` say never to open
+    `signals.json`; `agents/README.md` says the same.
   - **The terminal summary** (`cli/format.ts`): a line with counts only.
   - **Strings**: Arabic and English in `report/text.ts`.
-  - **Tests**: `packages/checks/tests/report-signals.test.ts`. The summary and `prompt.ts` output hold no pattern.
+  - **Tests**: `packages/checks/tests/report-signals.test.ts`, with trap T-S6 for calls: a planted marker path is in
+    `signals.json` and `report.html` only, never in `report.json`, the summary or `prompt.ts` output.
 
 **Checkpoint**: US1 works alone. A deployment's run fails on a broken store call.
 
@@ -337,8 +355,15 @@ tracking bug fails exactly its event. The sink count stays 0.
   - **T-S1b**: `send: true` on `pre_launch`, where the sink counts exactly the delivered requests; on `live`, exit 2
     and 0.
   - **T-S3**: a search of every file the run wrote finds none of the planted identifying values.
-  - **T-S5**: `track-after-latch` is recorded and refused, and `post-after-latch` still holds.
-  - **SC-006**: the run's time with the plan is within 10% of the run with `--no-tracking`, apart from the waits.
+  - **T-S5**: `track-after-latch` is recorded and refused, `post-after-latch` still holds, and a planned event on the
+    payment step can still fail as "not sent" while requests are blocked (M1).
+  - **T-S6**: the planted marker text in event values is in `signals.json` and `report.html` only, never in
+    `report.json`, the MCP results or the terminal output.
+  - **T-S7**: the clean store gives the same rule results, and the same page pictures in the path record apart from
+    times, with tracking blocked and with `send: true` on `pre_launch` (FR-013).
+  - **Measured values**: every pass and fail carries `measured`, as contracts/report.md's table says (C2).
+  - **Time**: a loose bound only, the run with the plan within twice the time of `--no-tracking` plus the waits; the
+    10% of SC-006 is measured in T050.
 
 ### Implementation for User Story 2
 
@@ -366,15 +391,19 @@ tracking bug fails exactly its event. The sink count stays 0.
 - [ ] T028 [US2] The judge, `signals/judge.ts`, as data-model.md "Occurrence" and "Planned-event check" say (depends
   on T012, T015):
   - **Occurrences**: from `on`.
-  - **Verdicts**: `pass`, `fail_not_sent` (only when the visit reached its page, the network was open, the endpoint
-    was readable and consent was as planned), `fail_param`, `fail_times`, `fail_before_consent`, or a could-not-test
-    reason.
+  - **Verdicts**: `pass`, `fail_not_sent` (only when the visit reached its page, was `recordable` for the whole wait,
+    the endpoint was readable and consent was as planned), `fail_param`, `fail_times`, `fail_before_consent` (only
+    when the same journey later found and pressed the banner, data-model.md "State: consent per journey"), or a
+    could-not-test reason.
   - **Expressions**: through `expr/expr.ts`, over the elements measured earlier in the same journey. A stale element
     gives `map_stale`.
-  - **The result**: aggregated into a `RuleResult` with `ruleId: tracking.<id>` and the `tracking` field
-    (contracts/report.md). `measured` and `expected` are filled for numeric checks.
+  - **The result**: aggregated into a `RuleResult` with `ruleId: tracking.<id>` and the `tracking` field, in ids,
+    codes and numbers (contracts/report.md). Every pass and fail carries `measured` and `expected`, as the table in
+    contracts/report.md says. A text value the store sent goes to `signals.json` only.
   - **Tests**: `packages/checks/tests/signals-judge.test.ts`, one case per verdict and per result, including
-    `applies_to` giving not applicable.
+    `applies_to` giving not applicable, a `measured` value on every pass and fail, and the consent cases: sent before
+    a consent step that pressed the banner (fail), sent in a journey with no consent step (judged on parameters), and
+    a consent step that found no banner (never a "before consent" fail).
 - [ ] T029 [US2] The run, `run/run.ts` (depends on T013, T014, T026, T027, T028):
   - **The plan**: load it from `--tracking`, the profile or the default file, and skip it with `--no-tracking`.
   - **Before the run**: print the out-of-reach list.
@@ -385,15 +414,18 @@ tracking bug fails exactly its event. The sink count stays 0.
   - **Tests**: `packages/checks/tests/run-tracking.test.ts`; `packages/checks/tests/report-diff.test.ts` gains a
     tracking result that changes.
 - [ ] T030 [US2] The report for tracking:
-  - **Per step**: tracking events with their planned parameters, identifying names as "present", and other names.
-  - **Per result**: the deciding occurrence and the parameter detail.
+  - **Per step**: tracking events with their planned parameters, identifying names as "present", and other names, in
+    `signals.json`; their counts in `report.json`.
+  - **Per result**: the deciding occurrence and the parameter detail; the text value sent is in `signals.json` and
+    shown in `report.html`'s store-text frame (T024).
   - **Lines**: the summary line of contracts/report.md, and a sentence saying the requests were blocked and none
     reached the platforms (or that they were sent).
   - **Files and strings**: `report/html.ts`, `report/text.ts` (Arabic and English), `cli/format.ts`.
-  - **Tests**: `packages/checks/tests/report-tracking.test.ts`. The terminal summary and `prompt.ts` hold no
-    parameter value.
+  - **Tests**: `packages/checks/tests/report-tracking.test.ts`. `report.json`, the terminal summary and `prompt.ts`
+    hold no parameter text value (T-S6).
 - [ ] T031 [P] [US2] The dashboard: each step card shows the calls, the console errors and the tracking events of its
-  step (FR-029), in `dashboard/runs.ts` and `dashboard/ui/app.ts`, with text values shown as store text. Tests in
+  step (FR-029), in `dashboard/runs.ts` and `dashboard/ui/app.ts`, read from `signals.json`, with text values shown as
+  store text. Tests in
   `packages/checks/tests/dashboard-signals.test.ts` and `tests/e2e/dashboard.test.ts`.
 - [ ] T032 [US2] The demo tags, as contracts/demo-store.md says (depends on T016):
   - **`fixtures/demo-store/src/tags.ts`**:
@@ -403,7 +435,8 @@ tracking bug fails exactly its event. The sink count stays 0.
     - one tag that retries once.
   - **The bugs**: `track-missing-add-to-cart`, `track-value-without-vat`, `track-wrong-currency`,
     `track-missing-param`, `track-twice` and `track-after-latch`.
-  - **The planted values**: the identifying values of T-S3, including the profile's contact phone in a hashed field.
+  - **The planted values**: the identifying values of T-S3, including the profile's contact phone in a hashed field,
+    and the `MEYAR-STORE-TEXT-…` markers of T-S6 in an event value and a call path.
   - **CSP**: `http.ts`'s content security policy allows the sink's origin.
   - **The test pack**: `packages/checks/tests/fixtures/packs/sink-pack/tracking.yaml` maps the sink's host.
   - **The example plan**: `examples/tracking/meyar.tracking.yaml`, with its README.
@@ -444,7 +477,8 @@ the step, every `consent: after` event is "could not test". `track-before-consen
   - **The banner**: in `fixtures/demo-store/src/tags.ts` and the layout, with accept and reject buttons.
   - **The switches**: variant `consent-required` (no tag before accept), variant `consent-look-alike` (T-S4) and bug
     `track-before-consent`.
-  - **The judge**: the `consent: after` verdicts in `signals/judge.ts`, with their T028 test cases.
+  - **The judge**: the `consent: after` verdicts in `signals/judge.ts`, with their T028 test cases, proven on the
+    demo store: `track-before-consent` fails only in the journey whose consent step pressed the banner.
   - **The example**: the example journeys in `examples/tracking/` start with the consent step.
   - **Tests**: `fixtures/demo-store/tests/consent.test.ts`.
 
@@ -471,21 +505,25 @@ changed. The CI example's test passes.
 
 **Goal**: `meyar tracking propose` writes a plan from recorded events, with names only.
 
-**Independent Test**: explore the demo store, then propose. The proposal lists the six events, their parameter names
-as `present`, and no value or identifying name.
+**Independent Test**: explore the demo store in both passes, the cart allowed and the example journeys approved,
+then propose. The proposal lists every event the sink log shows for the same journeys in `send` mode, with their
+parameter names as `present`, and no value or identifying name.
 
 - [ ] T038 [US6] The explorer records tracking (research 19):
   - **The session**: `explore/explore.ts` gives its session the pack's endpoints, with `send` forced off.
   - **The folder**: the events seen are written to the exploration folder, in `tracking-seen.json`, with planned-style
     filtering. No plan exists, so only names are kept.
   - **The run folder**: `meyar run` also writes `tracking-seen.json` to its report folder.
-  - **Tests**: `tests/e2e/explore-tracking.test.ts`. The sink stays 0, and the file holds no value.
+  - **Tests**: `tests/e2e/explore-tracking.test.ts`. The sink stays 0, the file holds no value, and T-S3's search of
+    the exploration folder (both passes) finds none of the planted values (M5).
 - [ ] T039 [US6] The proposal:
   - **The builder**: `signals/propose.ts`, as data-model.md "Proposed plan" says.
   - **The command**: `meyar tracking propose <folder> [--out]` in `cli/tracking.ts`. It refuses to write over
     `meyar.tracking.yaml`, and exits 2 when the folder holds no events.
   - **Tests**: `packages/checks/tests/signals-propose.test.ts` and `packages/checks/tests/cli-tracking.test.ts`. The
-    proposal loads with `TrackingPlanSchema`.
+    proposal loads with `TrackingPlanSchema`. `tests/e2e/explore-tracking.test.ts` checks SC-008: the event names in
+    the proposal equal the names the sink log recorded for the same journeys in `send` mode on `pre_launch`, and T-S3's
+    search of the proposal file finds none of the planted values.
 
 ---
 
@@ -520,10 +558,12 @@ planted bug fails exactly its event. The debug property is restored after every 
   - **The surface**: `AndroidSurface` exposes `signals`.
   - **Tests**: `packages/checks/tests/android-signals.test.ts`, with the fake adb, covering each way a run ends.
 - [ ] T043 [US5] iOS, `ios/sim.ts` and `ios/session.ts` (depends on T040, T041):
-  - **The launch**: `simctl launch` with the debug launch arguments of research 12.
+  - **The launch**: `simctl launch` with the debug launch arguments of research 12. When the fallback writes the
+    app's debug settings, the report says so, and the settings are deleted on every way a run ends (M4).
   - **Reading**: `log stream` filtered to the app's process and the analytics subsystem, feeding `appEvent`. The
     stream is stopped on every way a run ends.
-  - **Tests**: `packages/checks/tests/ios-signals.test.ts`, with the fake simctl.
+  - **Tests**: `packages/checks/tests/ios-signals.test.ts`, with the fake simctl, including the fallback's report line
+    and its clean-up.
 - [ ] T044 [US5] App reports and planning:
   - **Delivery**: `delivery: app_sent`.
   - **The report sentence**: the events were sent by the app to the account the build is set up for, with the
@@ -565,6 +605,8 @@ planted bug fails exactly its event. The debug property is restored after every 
     - "Scenarios": the `consent` step in the steps table;
     - "What Meyar will not do": tracking requests are blocked by default and never sent on a live store, and Meyar
       never calls an API;
+    - "Meyar never installs or changes your app": name the one exception, the iOS debug settings fallback, written
+      and deleted (M4);
     - the rules list: the two signal rules;
     - the roadmap.
   - **The `meyar` skill** under `plugins/meyar/skills/`, and **`agents/README.md`**: a "Tracking plan" section.
@@ -578,6 +620,8 @@ planted bug fails exactly its event. The debug property is restored after every 
   - **Spec**: every FR and SC is met by a named test, or is an owner walk. The table goes in `ledger.md`.
   - **The constitution check**: re-checked against 9.0.0, or 8.0.1 if the app part waits.
   - **The quickstart**: steps 1 to 6 run by hand on the demo store, with the outputs recorded.
+  - **SC-006**: five runs of the clean demo store with the example plan and five with `--no-tracking`; the medians
+    differ by at most 10% apart from the waits. Recorded in `ledger.md`.
 - [ ] T051 (orchestrator) ONE gate:
   - `npm run typecheck`, `npm run lint` and `npm test` on this server;
   - the push of the branch;
@@ -667,8 +711,10 @@ own round when the owner has not approved 9.0.0 by the time the rest is built.
 
 ## Notes
 
-- 55 tasks: 2 setup, 14 foundation, US1 8, US2 8, US3 4, US4 1, US6 2, US5 8, polish and landing 5, owner 3 (T002,
-  T053 to T055, counted in their phases).
-- Every safety trap in contracts/safety.md is asserted by a named task: T-S1, T-S1b, T-S3 and T-S5 in T025; T-S2 in
-  T016 and T017; T-S4 in T033.
+- 55 tasks: 2 setup, 14 foundation, US1 8, US2 8, US3 4, US4 1, US6 2, US5 8 (T040, which has no story label, and
+  T041 to T047), polish and landing 5, owner 3 (T002, T053 to T055, counted in their phases).
+- Every safety trap in contracts/safety.md is asserted by a named task: T-S1, T-S1b, T-S3, T-S5, T-S6 and T-S7 in
+  T025; T-S3 also in T038 and T039; T-S6 also in T024 and T030; T-S2 in T016 and T017; T-S4 in T033.
+- The analysis of 2026-12-11 changed T003, T012, T021, T023 to T025, T028, T030 to T032, T036, T038, T039, T043, T048
+  and T050 (plan.md, "Changes from the analysis").
 - No task contacts a real platform, store or app backend.

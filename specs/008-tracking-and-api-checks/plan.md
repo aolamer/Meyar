@@ -23,17 +23,21 @@ sends a request of its own. The approach, from [research.md](research.md):
 3. **Formats are parsers; addresses are data.** Seven parsers in the engine: `ga4`, `meta`, `tiktok`, `snap`,
    `google_ads`, `json`, `query`. Which hosts and paths use which parser is pack data, in a new optional pack file
    `tracking.yaml`. The plan can add an endpoint of its own, such as matgrk's `/_storefront/client-log`. Each parser
-   returns events with only the planned parameters, plus the names of the others. A pack list of identifying
-   parameter names is add-only, as the safety word lists are.
+   returns events with only the planned parameters, plus the names of the others. The engine's built-in list of
+   identifying parameter names can be added to by a pack and never shortened, as the safety word lists can.
 4. **Planned events become results like rules.** Each planned event becomes a `RuleResult` with the id
    `tracking.<event-id>`, so the five results, the score, the comparison with the previous run, JUnit, the dashboard
    and the exit code all work unchanged. A new optional `tracking` field on the result holds the occurrence that
-   decided it.
+   decided it, in ids and codes. Every pass and fail carries a measured value (Principle III), such as the number
+   sent, 1 or 0 for a match, or how many times the event was sent. Store text (call patterns, the values the store
+   sent) goes to a file of its own, `signals.json`, for `report.html` and the dashboard. `report.json`, which the
+   `check` skill reads, keeps ids, codes and numbers only (FR-027).
 5. **Store calls become signal elements.** A new element type `signal` in `elements.yaml`, which needs no map entry,
    reads a run-wide number: `failed_calls` or `console_errors`. The two pack rules read them. A named call is a new
-   `calls` part of the web map (`call.<name>`: page, method and path), with the readings `made`, `status` and
-   `answer_ms`. An answer shape is the developer's own JSON Schema subset file, checked by a small checker written
-   here.
+   `calls` part of the web map (`call.<name>`: page, method and path), with the readings `made`, `status`,
+   `answer_ms` and `shape_errors`. `call` is a built-in element kind that needs no `elements.yaml` entry. The rules
+   that read calls are the project's own, in its `meyar-rules/` folder, which the run already adds to the pack. An
+   answer shape is the developer's own JSON Schema subset file, checked by a small checker written here.
 6. **The consent step.** The new journey step `consent: accept` presses `consent.accept` through the unchanged action
    gate. Its label must match the element's `label_any` (the consent words) and none of the safety lists. Not found
    means "no banner": the step is done, with a note. The explorer proposes `consent.accept` as a candidate and never
@@ -47,7 +51,8 @@ sends a request of its own. The approach, from [research.md](research.md):
    first-party JSON events, with ten planted bugs. The demo apps write Firebase-format log lines, with three planted
    bugs each.
 
-Four details of the spec change in this plan. They are listed under "Spec changes this plan needs".
+Four details of the spec change in this plan, and the analysis changed more. Both are listed under "Spec changes
+this plan needs".
 
 ## Technical Context
 
@@ -64,7 +69,9 @@ a small subset of JSON Schema (type, required, properties, items), written here 
 - `meyar.map.json`, which gains a `calls` part for the web;
 - `meyar.config.yaml`, which gains a `tracking:` block (`send`, `wait_seconds`);
 - the pack's optional `tracking.yaml` (new);
-- the report folder: `report.json` gains `signals` per step, and results gain an optional `tracking` field.
+- the report folder:
+  - `report.json` gains counts per step and an optional `tracking` field on results, as ids, codes and numbers;
+  - the new `signals.json` holds the store text.
 
 **Testing**:
 
@@ -92,8 +99,8 @@ stops waiting as soon as every planned event of that step was seen.
 - the payment latch is never loosened: after it, tracking requests are still recorded and refused;
 - identifying parameters are never kept: they are dropped as soon as a request is parsed, and only present or absent
   is shown;
-- store text (address patterns, parameter values) goes only to `report.json` and `report.html`, labelled, never into
-  MCP results, prompts or the terminal summary;
+- store text (address patterns, parameter values) goes only to `signals.json` and `report.html`, labelled. It never
+  goes into `report.json` (which the `check` skill reads), MCP results, prompts or the terminal summary (trap T-S6);
 - at most 200 store calls and 200 tracking events kept per step, and 2,000 per run, with what was dropped counted
   (research 11);
 - one parameter value is cut to 200 characters.
@@ -112,12 +119,12 @@ about 35 new Arabic strings.
 | Principle | Result | How the plan meets it |
 |---|---|---|
 | **I. Never Buy by Accident** | **Pass** | No verb pays or orders. The consent step goes through the unchanged `ActionGate`, and its label must carry a consent word and no action word (research 9). The payment latch is unchanged: after it, every non-GET request is still refused, tracking requests included. They are only recorded. |
-| **II. Stay in Bounds and Protect People** | **Pass for the web. The app part waits for MAJOR 9.0.0 (research 14), which the owner approves before any app task.** | Watching only: Meyar sends no request (FR-001; trap T-S2). Blocking a tracking request keeps the run inside the store more strictly than today. Identifying parameters are dropped when parsed and never written (FR-026; SC-003 searches every output). Store text reaches people only, labelled, never an agent (FR-027). Apps: reading the analytics debug log of the app under test is new. The sentence "does not observe or limit the app's network traffic" stays, and the amendment adds the log. |
-| **III. Report Only What Was Observed** | **Pass** | "Not sent" fails only when the step reached its page, the network was open for the whole wait, the parser could read the endpoint, and consent was as the plan asks. Every other case is "could not test", with a fixed reason code. Unreachable events are "could not test" by design and listed before the run (FR-022). |
+| **II. Stay in Bounds and Protect People** | **Pass for the web. The app part waits for MAJOR 9.0.0 (research 14), which the owner approves before any app task.** | Watching only: Meyar sends no request (FR-001; trap T-S2). Blocking a tracking request keeps the run inside the store more strictly than today. Identifying parameters are dropped when parsed and never written (FR-026; SC-003 searches every output). Store text reaches people only, labelled, in `signals.json`, which the skills tell an agent not to open. `report.json`, the MCP tools and prompts carry ids, codes and numbers only (FR-027; trap T-S6). Apps: reading the analytics debug log of the app under test is new. The sentence "does not observe or limit the app's network traffic" stays, and the amendment adds the log. |
+| **III. Report Only What Was Observed** | **Pass** | "Not sent" fails only when the step reached its page, tracking requests could be recorded for the whole wait, the parser could read the endpoint, and consent was as the plan asks. Every other case is "could not test", with a fixed reason code. Every pass and fail carries a measured value, and "sent before consent" fails only after the same journey found and pressed the banner. Unreachable events are "could not test" by design and listed before the run (FR-022). |
 | **IV. Code Decides; an Agent Only Maps** | **Pass** | Parsers and checks are deterministic. An agent may write a plan or named calls. A plan presses nothing and loosens nothing, so it needs no approval (FR-024). The consent step is a journey step, and journeys are approved as today. A proposed plan is a proposal file. |
 | **V. One Engine, Rules as Data** | **Pass** | Endpoints, identifying names, unreachable events and consent words are pack data. The two new rules are YAML. New measurements (`failed_calls`, `console_errors`, `made`, `status`, `answer_ms`) and the parsers are an engine change, made once here and proven with an English test pack that adds an endpoint with no code. An invalid plan stops the run before any page, naming file, event and line. |
 | **VI. Bounded Time** | **Pass** | The plan's wait (1 to 30 s) sits inside the step clock and the run's cap. A capped run still writes the signals so far, and the events not judged say `time_cap`. |
-| **VII. Proven on the Demo Store** | **Pass** | Every new rule and every plan check has a planted bug and a clean variant (contracts/demo-store.md). The new limits have traps: the sink counter (T-S1), no request of Meyar's own (T-S2), identifying values absent from every output (T-S3), a consent look-alike that must be refused (T-S4), and the latch still refusing a tracking request (T-S5). No automated test touches a real store or platform. |
+| **VII. Proven on the Demo Store** | **Pass** | Every new rule and every plan check has a planted bug and a clean variant (contracts/demo-store.md). The new limits have traps: the sink counter (T-S1), no request of Meyar's own (T-S2), identifying values absent from every output (T-S3), a consent look-alike that must be refused (T-S4), the latch still refusing a tracking request (T-S5), store text kept out of what an agent reads (T-S6), and the page unchanged by blocking (T-S7). No automated test touches a real store or platform. |
 | Technology and Platform | **Pass** | No new dependency. The same results on Windows and Linux. Vendor facts (formats, adb properties, launch arguments) are taken from current documentation and dated 2026-12-11 (research 2 to 7). |
 | Development Workflow | **Pass** | Typecheck, lint and the routine suite with every trap, before the one landing. The spec is updated with the four changes below. Nothing from a real store is committed. |
 
@@ -141,6 +148,26 @@ These are applied to `spec.md` in the same commit as this plan.
 | P3 | FR-038, FR-039 | The "made-up address" is a second local server of the demo store, the tracking sink. It counts what reaches it, so the trap can count. | A host that does not exist cannot count anything, and the trap must prove that nothing got through (research 15). |
 | P4 | FR-022, FR-030 | The command that checks the plan without running is `meyar tracking check`. The proposal is written by `meyar tracking propose <report-or-exploration-folder>`. | They are the names this plan gives the two commands (contracts/cli.md). |
 
+### Changes from the analysis (2026-12-11)
+
+`/speckit-analyze` found two conflicts with the constitution (C1, C2), three high findings (H1 to H3), six medium
+(M1 to M6) and four low (L1 to L4). All are fixed in the spec, this plan, the data model, the contracts and the tasks:
+
+| # | Fix |
+|---|---|
+| C1 | Store text goes to `signals.json`, never to `report.json`, which the `check` skill reads (FR-027, research 18, trap T-S6). |
+| C2 | Every pass and fail carries a measured value (FR-018, contracts/report.md). |
+| H1 | "Sent before consent" fails only when the same journey later found and pressed the banner (FR-021, data-model.md). |
+| H2 | `call` is a built-in element kind, and call rules live in the project's `meyar-rules/` (contracts/map-calls.md). |
+| H3 | The proposal is measured after both exploration passes, against what the sink log shows (story 6, SC-008). |
+| M1 | "Network open" means tracking requests could be recorded, which stays true after the payment latch while they are blocked (FR-018). |
+| M2 | The "taken from the store" frame in `report.html` is new, built in T024. |
+| M3 | Trap T-S7: the page is unchanged by blocking (FR-013). |
+| M4 | The iOS fallback that writes the app's settings is reported, and the README names it (research 12). |
+| M5 | Trap T-S3 searches the exploration and proposal outputs too (SC-003). |
+| M6 | `meyar tracking check` warns when no journey has a consent step after its first page (FR-021). |
+| L1 to L4 | `fill contact` in FR-016; the edge case points to FR-026; the timing check moves to T050; the task notes count T040. |
+
 ## Project Structure
 
 ### Documentation (this feature)
@@ -157,7 +184,7 @@ specs/008-tracking-and-api-checks/
 │   ├── map-calls.md         # the map's calls part and the answer shape
 │   ├── report.md            # report.json additions and the result codes
 │   ├── cli.md               # commands, options, exit codes, MCP tool
-│   ├── safety.md            # traps T-S1 to T-S5 and what each proves
+│   ├── safety.md            # traps T-S1 to T-S7 and what each proves
 │   └── demo-store.md        # the sink, the tags, the planted bugs, the demo apps
 ├── checklists/requirements.md
 └── tasks.md             # Phase 2 (/speckit-tasks)
@@ -188,7 +215,7 @@ packages/checks/src/
 ├── config/schema.ts             # + tracking block
 ├── android/session.ts adb.ts    # + debug log on, read, off (after 9.0.0)
 ├── ios/session.ts sim.ts        # + launch arguments, log stream (after 9.0.0)
-├── report/*.ts dashboard/*      # + signals per step, tracking detail
+├── report/*.ts dashboard/*      # + counts per step, tracking detail; report/signals-file.ts writes signals.json
 ├── cli/tracking.ts args.ts main.ts  # + meyar tracking check | propose, --tracking
 └── mcp/tools.ts                 # + tracking_check (counts and ids only)
 

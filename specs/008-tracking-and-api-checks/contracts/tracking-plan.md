@@ -106,6 +106,15 @@ list. `items.count` reads its length, and `items[0].price` and `items[0].item_id
 
 A plan event whose `on` no approved journey has is out of reach, with the reason `no_occurrence` (FR-022).
 
+### Consent and `consent: after` (H1, M6, FR-021)
+
+- An event marked `consent: after` that is sent before consent **fails only** when the same journey later has a
+  consent step that found the banner and pressed it. That press proves the store asks for consent.
+- Sent in a journey with no consent step, or one whose consent step found no banner, it is never a "before consent"
+  failure. It is judged on its parameters only.
+- `meyar tracking check` warns when no approved journey has a consent step after its first page. The "before consent"
+  part of such an event is then out of reach (`no_occurrence`), and its parameters are still checked.
+
 ## Out of reach before the run (FR-022)
 
 `meyar tracking check` and the start of `meyar run` list:

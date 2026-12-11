@@ -12,8 +12,8 @@ One page or screen the shopper was on during a journey, opened by a step.
 | `scenario`, `step` | the journey and the index of the step that brought the shopper here |
 | `page` | the page name the step declares, or null when the step names none |
 | `opened_at` | milliseconds from the start of the run |
-| `consent` | `given`, `not_given` or `no_banner`: the journey's consent state when the visit opened |
-| `network` | `open` or `latched`: whether the payment latch was closed at any time during the visit |
+| `consent` | `not_asked`, `given` or `no_banner`: the journey's consent state when the visit opened |
+| `recordable` | whether Meyar could record tracking requests for the whole visit: always true while requests are blocked (they are recorded after the payment latch too, FR-014); with `send: true`, false once the latch closed |
 
 A visit ends when the next step opens another one or the journey ends. Everything sent by its document belongs to it
 (spec change P1). On an app, a visit is the screen a step lands on, and log lines are assigned by time.
@@ -50,6 +50,10 @@ In `meyar.map.json`, under `calls` (spec change P2):
 
 Readings, for rules: `made` (1 or 0), `status` (the status of the first matching call of the visit), `answer_ms`, and
 `shape_errors` (the number of fields missing or of the wrong type, only when `shape` is given).
+
+`call` is a built-in element kind (contracts/map-calls.md): rules may name any `call.*` id with no `elements.yaml`
+entry, a pack may not declare one, and a rule naming a call the map lacks is "could not test" (`not_mapped`). The
+rules that read calls are the project's own, in `meyar-rules/`.
 
 ## Signal element
 
@@ -92,6 +96,9 @@ tracking events, and then refused (or let through, FR-012).
 
 A request that matches an endpoint but parses to no event is recorded as `unreadable` with the endpoint id.
 
+Store calls and tracking events, with their text, are written to `signals.json`. `report.json` gets only their
+counts per step (contracts/report.md, FR-027).
+
 ## Tracking plan
 
 `meyar.tracking.yaml` (contracts/tracking-plan.md): `version: 1`, optional `endpoints`, and `events`.
@@ -119,6 +126,13 @@ Each time the plan event's `on` matched a visit (or a step), in any journey. It 
 name seen in the visit, and its own verdict: `pass`, `fail_not_sent`, `fail_param`, `fail_times`, `fail_before_consent`,
 or a could-not-test reason.
 
+`fail_not_sent` needs all of: the step reached its page, the visit was `recordable`, the endpoint was readable, and
+consent was as planned. Otherwise the occurrence is "could not test" with the reason that failed (`page_not_reached`,
+`network_latched`, `endpoint_unreadable`, `consent_not_given`).
+
+Every pass and fail carries a measured value (Principle III), as contracts/report.md's table says: the number sent,
+1 or 0 for a match or presence, or how many times the event was sent (0 for `fail_not_sent`).
+
 ## Planned-event check
 
 A `RuleResult` with `ruleId: tracking.<id>`, its severity, and the new optional field `tracking`:
@@ -127,8 +141,12 @@ A `RuleResult` with `ruleId: tracking.<id>`, its severity, and the new optional 
 |---|---|
 | `platform`, `name` | as planned |
 | `occurrences` | how many were judged, and how many passed |
-| `decided_by` | the occurrence that decided the result: journey, step, verdict |
-| `param` | on a parameter failure: name, the value sent (absent for identifying names), the expectation |
+| `verdict` | the deciding occurrence's verdict |
+| `param` | on a parameter failure: the parameter's name, from the plan |
+| `decided_by` | the occurrence that decided the result: journey and step |
+
+The text value the store sent, when a parameter failed on text, is kept in `signals.json` only (contracts/report.md).
+Numbers go in `measured`.
 
 Result per plan event:
 
@@ -176,6 +194,14 @@ not_asked --(consent step: pressed)--> given
 not_asked --(consent step: no banner)--> no_banner
 ```
 
-There is no transition back. A new journey starts at `not_asked`, but a new browser context starts with no consent
-cookie, because each journey has its own session, as today. An event marked `consent: after` is judged only on a visit
-in state `given` or `no_banner`. Before that, it fails only when sent (`fail_before_consent`).
+There is no transition back. Each journey has its own browser session, as today, so every journey starts at
+`not_asked`, with no consent cookie. For an event marked `consent: after`:
+
+- **On a visit in state `given` or `no_banner`**: judged on its parameters, as any event.
+- **On a visit in state `not_asked`**:
+  - if the same journey **later** reaches `given` (its consent step found the banner and pressed it), a send here is
+    `fail_before_consent`, and not sending here is a pass for this occurrence;
+  - otherwise (no consent step, or `no_banner`), it is never a "before consent" failure. When sent, it is judged on its
+    parameters; when not sent, the occurrence is "could not test", `consent_not_given`.
+
+So "before consent" can fail only after the journey has proved that the store asks for consent (FR-021).

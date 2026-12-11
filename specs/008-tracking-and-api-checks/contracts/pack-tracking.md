@@ -61,11 +61,12 @@ out_of_reach:
 | `endpoints[].paths` | 1 to 10 path prefixes starting with `/` |
 | `endpoints[].format` | `ga4`, `meta`, `tiktok`, `snap`, `google_ads`, `json` or `query` |
 | `event_field`, `params_field` | required for `json` and `query`, refused for the others |
-| `identifying` | names; `*` at the end of a name matches any suffix; add-only in overlays |
+| `identifying` | names; `*` at the end of a name matches any suffix; merged with the engine's built-in list, which a pack may add to and never shorten |
 | `out_of_reach` | reason code to platform to event names |
 
-The `firebase` platform has no endpoint. Its events come from the app log (research 12). A pack overlay may add
-endpoints, identifying names and out-of-reach names, and may not remove any.
+The `firebase` platform has no endpoint. Its events come from the app log (research 12). The engine keeps a built-in
+identifying list (`signals/identifying.ts`) with the same names. A pack's `identifying` is added to it and can never
+remove a name, as a pack may add words to a safety word list and never remove one (Principle II).
 
 ## Signal elements, in `elements.yaml`
 

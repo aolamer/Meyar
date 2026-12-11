@@ -58,6 +58,10 @@ except for the consent step, which this spec needs.
 - Q: Does "check backend APIs" mean that Meyar calls the store's APIs itself? A: No. Meyar watches the calls the page
   makes during approved journeys and never sends a request the page did not send. This was the recommendation of the
   gap analysis, and the owner's next message did not change it. FR-001.
+- The analysis (2026-12-11) changed six details: a fail always carries a measured value (FR-018); "network open"
+  means tracking requests could be recorded (FR-018, story 2); "before consent" fails only when the journey later
+  found and pressed the banner (FR-021); store text is kept in a file of its own (FR-027); the proposal is measured
+  after both exploration passes (story 6, SC-008); and `fill contact` is a step kind (FR-016).
 - The plan (2026-12-11) changed four details, listed in `plan.md` under "Spec changes this plan needs", P1 to P4: which
   step an unload beacon belongs to, named calls in a `calls` part of the map, the demo store's tracking sink, and the
   names of the two commands.
@@ -106,7 +110,7 @@ address in the plan with the format the requests use.
 platform debugger does, and it rests on what Meyar already measures.
 
 **Independent Test**: On the demo store, which sends GA4-format and Meta-format events to its own tracking sink,
-run with a plan of six events. Each planted bug fails exactly its event: an event never sent, `value` without VAT,
+run with the example plan. Each planted bug fails exactly its event: an event never sent, `value` without VAT,
 the wrong currency, a missing parameter. The clean store passes all six. No tracking request leaves the browser.
 
 **Acceptance Scenarios**:
@@ -114,8 +118,8 @@ the wrong currency, a missing parameter. The clean store passes all six. No trac
 1. **Given** a plan event `add_to_cart` with `value` equal to the product price, **When** the store sends `value`
    without VAT, **Then** the check fails, showing the value sent and the price measured.
 2. **Given** a plan event that the store never sends after its step, **When** the step reached its page, the network
-   was open for the whole wait and consent was in the state the plan asks for, **Then** the check fails with "not
-   sent". Otherwise it is "could not test", with the reason.
+   could record tracking requests for the whole wait and consent was in the state the plan asks for, **Then** the
+   check fails with "not sent". Otherwise it is "could not test", with the reason.
 3. **Given** a plan event Meyar can never reach, such as `purchase`, **When** the plan is loaded, **Then** Meyar says
    so before the run starts. The event's result is "could not test" with the reason "Meyar never places an order",
    never "fail".
@@ -204,8 +208,9 @@ edits it and keeps it as the plan.
 **Why this priority**: Writing a plan from nothing is slow, just as writing the map by hand was. It is useful, but the
 checks work without it.
 
-**Independent Test**: Explore the demo store, then ask for a proposed plan. It lists the six events the demo store
-sends, each with its parameter names and the step where it was seen, and no parameter values.
+**Independent Test**: Explore the demo store in both passes, with the cart allowed and the example journeys approved,
+then ask for a proposed plan. It lists every event the demo store sent during the exploration, each with its parameter
+names and the step where it was seen, and no parameter values.
 
 **Acceptance Scenarios**:
 
@@ -250,13 +255,12 @@ the store's analytics from the web walk.
 - **The store sends its events to its own server.** Tagging servers and first-party endpoints are read when the plan
   names their address and format. What a server forwards to the platforms afterwards cannot be seen from the browser,
   and the plan check says so for an event marked server-side.
-- **Identifying data.** A request may carry a hashed email, a phone, a user id or a client id. These are never shown
-  or stored, even when the plan names them. Only whether they were present is shown (FR-026).
+- **Identifying data.** A request may carry a hashed email, a phone, a user id or a client id. FR-026 applies.
 - **Unknown format.** A request goes to a planned address in a format Meyar cannot read. It is recorded as
   "unreadable", and the events planned on it are "could not test".
 - **Third-party scripts fail to load.** A tag script is blocked by the store's own settings or fails to load. Its
-  events are "not sent" only if the network was open and the script was requested. Otherwise they are "could not
-  test".
+  events are "not sent" only if tracking requests could be recorded and the script was requested. Otherwise they are
+  "could not test".
 - **A call to the store that the page aborts.** A call the page itself cancels is not a failure. A call that gets no
   answer before the step's wait ends is recorded as "no answer".
 - **Calls the run refused.** A store call that Meyar's own safety layers refused is never counted as a store failure.
@@ -334,7 +338,7 @@ the store's analytics from the web walk.
   - the platform, or a named address and its format;
   - the event name;
   - the step that should send it: a page a journey reaches, or a step kind of a journey (open, search, sort, add to
-    cart, checkout, consent);
+    cart, checkout, fill contact, consent);
   - the parameters it must carry, and for each, nothing more (it must be present), or a fixed value, a type, a pattern,
     or a comparison with an element Meyar measures, with a tolerance (for example `value` equal to `product.price`
     within 0.01);
@@ -345,8 +349,10 @@ the store's analytics from the web walk.
 - **FR-018**: Each planned event MUST end as one of the five results:
   - **pass**: it was sent after its step, with every planned parameter as planned;
   - **fail**: it was sent with a parameter not as planned (the report shows the value sent, unless it is identifying
-    data, and what was expected); or it was not sent, when the step reached its page, the network was open for the
-    whole wait, and consent was as the plan asks;
+    data, and what was expected); or it was not sent, when the step reached its page, Meyar could record tracking
+    requests for the whole wait (true after the payment latch while requests are blocked, FR-014), and consent was as
+    the plan asks. A fail carries a measured value: the value sent, or how many times the event was sent (Principle
+    III);
   - **not applicable**: the plan says it does not apply to this profile (countries, stage, languages, payment
     methods), as a rule says;
   - **could not test**: its step was not reached, consent was not as the plan asks, the platform cannot be read on
@@ -360,8 +366,11 @@ the store's analytics from the web walk.
 - **FR-020**: The `sa-commerce` pack MUST carry consent words in Arabic and English (for example قبول, موافق, Accept,
   Allow all) and an element definition for `consent.accept`. The explorer (spec 007) MUST propose a candidate for
   `consent.accept` when a banner is on a page it opens, without pressing it.
-- **FR-021**: A plan event marked "only after consent" MUST fail when it is sent before the consent step pressed the
-  button. Such events MUST be checked on a journey that has a consent step later than its first page.
+- **FR-021**: A plan event marked "only after consent" MUST fail when it is sent before a consent step that, later
+  in the same journey, found the banner and pressed its accept button. Sent in a journey with no consent step, or one
+  whose consent step found no banner, it MUST NOT fail for coming before consent. `meyar tracking check` MUST say
+  when no approved journey has a consent step later than its first page. Such an event is then out of reach for that
+  check.
 - **FR-022**: Before a run starts, Meyar MUST check the plan and list the events it can never reach, with the reason:
   - `purchase` and `refund`: Meyar never places an order;
   - `add_payment_info`, `add_shipping_info`, `generate_lead`, `sign_up`, `login` and form submissions: Meyar never
@@ -386,8 +395,9 @@ the store's analytics from the web walk.
   parameter names, which a pack MAY extend and MUST NOT shorten. For these, only "present" or "absent" MUST be shown.
   Contact details from the profile MUST never be shown, as today.
 - **FR-027**: Text values taken from the store's requests (event parameters, address patterns) MUST be shown to people
-  only, labelled as taken from the store. Outputs read by a coding agent MUST carry the check id, its result and
-  numbers only (Principle II).
+  only, labelled as taken from the store. They MUST be kept in a file of their own beside the report, which the skills
+  tell an agent not to open. The report file an agent reads, the MCP tools, the terminal summary and the AI-layer
+  prompts MUST carry ids, result codes and numbers only (Principle II).
 - **FR-028**: Planned events and named calls MUST take part in the score like rules, with their severity, and in the
   comparison with the previous run: each one whose result changed MUST be listed with both results.
 - **FR-029**: The dashboard (spec 004) MUST show, for each step card, the store calls, console errors and tracking
@@ -462,8 +472,9 @@ the store's analytics from the web walk.
   plants, and the clean store passes every planned event and both pack rules.
 - **SC-002**: Across the whole test suite, no tracking request reaches the demo store's tracking sink, and Meyar sends
   no request that the page did not send. Both counters stay at zero, on Linux and on Windows.
-- **SC-003**: No identifying value of FR-026 appears in any file a run writes, checked by searching every output of the
-  test suite for the planted identifying values.
+- **SC-003**: No identifying value of FR-026 appears in any file a run, an exploration or a proposal writes, checked by
+  searching every output of the test suite for the planted identifying values. No planted store text appears in the
+  report file an agent reads.
 - **SC-004**: A plan holding the six unreachable events of FR-022 gives six "could not test" results with their
   reasons, and no "fail", and the plan check lists them before any run.
 - **SC-005**: Two runs with one event broken in the second: the comparison lists that event, and only it, as changed.
@@ -472,8 +483,9 @@ the store's analytics from the web walk.
 - **SC-007**: In an owner walk on matgrk.goibrand.com, every request to the planned first-party address is recorded and
   blocked, each planned event ends with a result and a reason, and the store's analytics received no request from the
   walk. In an owner walk on an iBrand app debug build, the Firebase events of one journey are read and checked.
-- **SC-008**: A martech expert with no plan file gets a proposed plan from one exploration of the demo store that
-  lists all six events the demo store sends, with their parameter names and no values.
+- **SC-008**: A martech expert with no plan file gets a proposed plan from the two passes of an exploration of the demo
+  store (the cart allowed, the example journeys approved). It lists every event the demo store sent during them, as the
+  demo store's own sink log shows in `send` mode, with their parameter names and no values.
 - **SC-009**: On the demo Android app and the demo iOS app, each planted event bug fails exactly its event, and the
   clean apps pass.
 

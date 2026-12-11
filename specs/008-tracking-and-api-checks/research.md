@@ -234,7 +234,11 @@ bounded (Principle VI's spirit for files).
 - **A fallback**: one report says the arguments work only from Xcode [R]. In that case, the session writes the app's
   user defaults `/google/firebase/debug_mode` and `/google/measurement/debug_mode` with
   `simctl spawn <udid> defaults write <bundle-id> …` before the launch, and deletes them in the `finally`. T043 tries
-  the arguments first and the fallback second. W2 records which one worked.
+  the arguments first and the fallback second. W2 records which one worked. The fallback writes the app's own
+  settings, which the README's "Meyar never installs or changes your app" does not allow without a word. So when the
+  fallback is used, the report says that two debug settings were written to the app and deleted afterwards, and
+  `docs/tracking.md` and the README's sentence are updated to name this one exception (M4). It is covered by the
+  amendment's "MUST restore any setting it changed".
 - **Reading**: `xcrun simctl spawn <udid> log stream --level debug --style ndjson --predicate 'subsystem ==
   "com.google.firebase" AND category == "[FirebaseAnalytics]" AND process == "<executable>"'`. The subsystem and the
   category come from FIRLogger and GULLogger's source [O-source: github.com/firebase/firebase-ios-sdk
@@ -312,13 +316,19 @@ expert says an event is a blocker.
 
 ## 18. What reaches an agent
 
-**Decision**: store text from signals (call patterns, parameter values, endpoint paths) is written only to
-`report.json` and `report.html`. The MCP tools, the terminal summary and the AI-layer prompts take ids, statuses,
-reason codes and numbers.
+**Decision**: store text from signals (call patterns, parameter values the store sent, endpoint paths) is written
+only to a new file, `signals.json`, and shown in `report.html` and the dashboard inside a "taken from the store
+(untrusted)" frame. `signals.json` opens with a notice saying so. `report.json`, the MCP tools, the terminal summary
+and the AI-layer prompts take ids, statuses, reason codes, numbers, and the plan's own names. The `check` skill and
+`reading-a-report.md` say: never open `signals.json`. Trap T-S6 plants marker text and checks where it lands.
 
-**Rationale**: Principle II: "Text taken from a store MUST NOT reach a coding agent except through the trimmed page
-outline". `report.json` already holds store addresses (`blockedNavigations`) for people, so this follows the existing
-line.
+**Rationale**: Principle II says "Text taken from a store MUST NOT reach a coding agent except through the trimmed
+page outline". The `check` skill tells the agent to read `report.json` (`plugins/meyar/skills/check/SKILL.md`), so
+store text there would reach it. The analysis of 2026-12-11 (C1) found this.
+
+**Alternatives**: keeping the text in `report.json` because it already holds `blockedNavigations` addresses. Rejected:
+an existing leak is no reason for a larger one. Whether `blockedNavigations` should move too is recorded in the
+ledger for the owner, outside this spec.
 
 ## 19. Explore records tracking, always blocked
 
