@@ -348,7 +348,43 @@ Left for amer: a plan error names `events.1`, not the event's id (the YAML valid
 
 ## Gate
 
-Not run. One gate, T051, when every agent task is built.
+T051, first pass, on `78935a2` (2026-12-11):
+
+| Leg | Result |
+| --- | --- |
+| Local `npm run typecheck` | exit 0 |
+| Local `npm run lint` | exit 0, 2 warnings in files this spec did not touch |
+| Local `npm test` | exit 0: 301 files passed, 1 skipped; 5607 tests passed, 19 skipped |
+| CI, Linux and Windows (run 48778101690) | success |
+| Android device proofs (run 48778015209, on `da067c6`) | failure: every file passed but `tests/e2e/android/tracking.test.ts`, whose 4 cases were could not test |
+| iOS device proofs (run 48778015294, on `da067c6`) | cancelled by the follow-up push: its plan had the defect below |
+
+The one follow-up round. Three throwaway runs on the branch `008-diag-android-tracking` (runs 48786237388,
+48787560634, 48788436421, deleted after use) found three causes, each fixed with a unit test that fails without it:
+
+1. **Reach checked the journeys' approval a second time.** The proof adds its server's port to each deep link, which
+   changes the journey's fingerprint, so `reachability` dropped the journey and every event was `no_occurrence` before
+   a single event was looked at. A run already lets only approved journeys through where it begins, so a run now
+   judges reach against the journeys it walks; `meyar tracking check` still counts approved journeys only.
+2. **No line of a real emulator was read.** `logcat -v epoch` pads the time with spaces; the reader's pattern wanted
+   the time at the start of the line. The fixtures had no padding, so every fake-device test passed. The reader now
+   takes the padding (the new test copies the real line's head).
+3. **An event logged just after a tap was put on the step before.** The emulator's clock lags the host's by a fraction
+   of a second, so an add_to_cart logged at the tap fell before the step's visit opened; the step then waited its full
+   tracking wait (14.7 s) for an event it had already received. An Android event is now placed by when its line
+   reached Meyar (a line is read as it is written, so it never arrives before its step); the device time still drops a
+   line logged before the run began. iOS keeps the line's time: the Simulator runs on the host's clock.
+
+One defect was in the proofs' plan, not in Meyar: it compared add_to_cart's value with `checkout.items`, which is read
+on the checkout page, a step later, so Meyar answered "could not test, page not reached", as it should. Both proofs
+now compare begin_checkout's value with it, as the web quickstart does, and `track-value-without-vat` fails
+`fb-begin-checkout` alone.
+
+With the three fixes, a fourth throwaway run (48790709704) passed the four Android tracking cases: the clean app passes
+every planned event, and each planted bug fails its one event and nothing else.
+
+The debug output (`MEYAR_DEBUG=1`) now says whether the Android log stream started and how many lines and events it
+read, with the first lines' heads (time, process, level, tag) and never a value.
 
 ## Landing
 
