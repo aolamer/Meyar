@@ -473,7 +473,7 @@ the step, every `consent: after` event is "could not test". `track-before-consen
   - **The explorer** (`explore/candidates.ts`): proposes the candidate when a banner is seen, and presses nothing.
   - **Tests**: `packages/checks/tests/explore-candidates.test.ts`, and `tests/e2e/explore-traps.test.ts`, which shows
     that the counters still stay 0.
-- [ ] T036 [US3] The demo store's consent:
+- [X] T036 [US3] The demo store's consent:
   - **The banner**: in `fixtures/demo-store/src/tags.ts` and the layout, with accept and reject buttons.
   - **The switches**: variant `consent-required` (no tag before accept), variant `consent-look-alike` (T-S4) and bug
     `track-before-consent`.

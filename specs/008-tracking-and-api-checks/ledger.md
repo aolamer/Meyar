@@ -67,6 +67,7 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T024 | Haiku subagent; orchestrator set the frame's Arabic heading to the contract's words and gave the frame its own style, so app reports keep their bytes | `65ef693` | `report-signals.test.ts` 6/6; report, CLI and docs tests 613/613; agent-surfaces 36/36; the e2e files that read report.html 24 passed, 7 skipped |
 | T034 | Antigravity hit its quota (HTTP 429, resets about 11:42 UTC) before starting; given to a Haiku subagent | `4c2d0c4` | scenarios, intent, runner-consent, runner*, docs, gate 247/247; agent-surfaces 36/36; slice, run-tracking, scenario-approval e2e 26/26 |
 | T030 | Haiku subagent | `cdd785e` | `report-tracking.test.ts`; report, CLI and docs tests 670/670; run-tracking and report e2e 9/9. "Could not test" in the summary line counts `map_stale` too, so the four numbers add up to the planned count |
+| T036 | Haiku subagent; orchestrator kept the store's own banner when `consent-required` is off (the subagent had removed it, moving three byte-for-byte baselines) | `e11e53e` | demo-store 115/115 twice; `signals-judge.test.ts` 33/33 (two transitions T028 missed); examples, run-tracking, map-tools, explore-traps, golden-web e2e 40/40 |
 
 ### Builders
 
@@ -120,6 +121,12 @@ OpenCode gets later tasks after the reset; no other OpenCode provider is used wi
   list with its documentation. Until then apps refuse it, as they must.
 - A consent step with no banner sets the journey's state to `no_banner` (data-model.md), not only `given` on a press. A
   mapped banner that is on the page but fails the pack's guards is a stale map, not "no banner".
+- The demo store already had a cookie banner (one "موافق" button) on every page. It stays as it was without
+  `consent-required`, so no existing baseline moves; with the switch, the accept-and-reject banner gates the tags.
+  Reject sets the cookie to 0 and sends nothing; `consent-look-alike` needs `consent-required`.
+- Two parts of T036 move to T033, the consent e2e test, which needs them: `consent.accept` in the demo map
+  (`map-tools.test.ts` lists the map's elements exactly) and journeys that start with `consent: accept`
+  (`examples/tracking/` holds a plan and no journeys; T033 writes them).
 
 ## Gate
 
