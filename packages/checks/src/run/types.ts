@@ -37,7 +37,17 @@ export type Reason =
   | "step_failed"
   | "not_settled"
   | "partial_list"
-  | "not_on_page";
+  | "not_on_page"
+  | "not_reachable_order"
+  | "not_reachable_form"
+  | "not_reachable_sign_in"
+  | "server_side"
+  | "no_occurrence"
+  | "consent_not_given"
+  | "network_latched"
+  | "endpoint_unreadable"
+  | "platform_not_on_surface"
+  | "signals_capped";
 
 export type StaleWhy =
   | "element_not_found"

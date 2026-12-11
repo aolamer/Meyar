@@ -243,6 +243,9 @@ function draftsOf(
       return [{ find: { css: "html" }, order: "css", text: "", index: 0, lookAlike: false }];
     case "link":
       return [];
+    case "signal":
+      // A signal is read from the store's requests and console, not from a page element: nothing to find.
+      return [];
   }
 }
 

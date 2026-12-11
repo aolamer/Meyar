@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ElementIdSchema } from "../map/schema.js";
-import { ELEMENT_TYPES, MEASURES } from "../measure.js";
+import { ELEMENT_TYPES, RULE_MEASURES, SIGNAL_KINDS } from "../measure.js";
 import {
   type AppliesTo,
   BUSINESS_TYPES,
@@ -58,11 +58,21 @@ const ElementDefinitionSchema = z
       .array(z.string().regex(/^[a-z]+$/u))
       .max(6)
       .optional(),
+    /** For a signal: which signal it reads. Only a signal element names one. */
+    signal: z.enum(SIGNAL_KINDS).optional(),
   })
   .strict()
   .refine((definition) => definition.type !== "link" || definition.label_any !== undefined, {
     message: "a link is found by the words it carries: give label_any",
     path: ["label_any"],
+  })
+  .refine((definition) => definition.type !== "signal" || definition.signal !== undefined, {
+    message: "a signal element names its signal: failed_calls or console_errors",
+    path: ["signal"],
+  })
+  .refine((definition) => definition.signal === undefined || definition.type === "signal", {
+    message: "only a signal element names a signal",
+    path: ["signal"],
   })
   .refine(
     (definition) =>
@@ -108,10 +118,11 @@ const NeedSchema = z.union([
 /**
  * What a rule measures: an element's own reading (what the bare id means for its type), or a named
  * reading of it, such as whether it is on the page (1 or 0), how many there are, or its direction.
+ * The tracking-only readings are not offered here.
  */
 const MeasureSchema = z.union([
   ElementIdSchema,
-  z.object({ element: ElementIdSchema, as: z.enum(MEASURES) }).strict(),
+  z.object({ element: ElementIdSchema, as: z.enum(RULE_MEASURES) }).strict(),
 ]);
 
 export const AppliesToSchema = z

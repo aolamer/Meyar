@@ -3,7 +3,14 @@ import path from "node:path";
 import { type ExploreHints, loadExploreHints } from "../explore/hints.js";
 import { type Expr, ExpressionError, namesIn, parseExpression } from "../expr/expr.js";
 import { FileError, type ParsedFile, parseStructured, validateFile } from "../files.js";
-import { HAS_VALUE, HAS_ZERO, type Measure, READINGS, STATIC_TYPES } from "../measure.js";
+import {
+  CALL_READINGS,
+  HAS_VALUE,
+  HAS_ZERO,
+  type Measure,
+  READINGS,
+  STATIC_TYPES,
+} from "../measure.js";
 import type { AppliesTo, Severity, Stage } from "../profile.js";
 import { loadTemplates, type ScenarioTemplate } from "../scenarios/template.js";
 import { type LoadedTracking, TrackingPackFileSchema, trackingFrom } from "../signals/endpoints.js";
@@ -136,6 +143,24 @@ function parseExpect(
   return { expect: { kind: "at_most", expr }, sources: [{ path: ["expect", "at_most"], expr }] };
 }
 
+/** A built-in call id: `call.*`, named in the project's map rather than in elements.yaml. */
+function isCallId(id: string): boolean {
+  return id.startsWith("call.");
+}
+
+/**
+ * The readings an id can give: a call's are built in, any other id reads the type of its elements.yaml
+ * entry. Null for an id that is defined nowhere.
+ */
+function readingsOf(
+  elements: ReadonlyMap<string, ElementDefinition>,
+  id: string,
+): readonly Measure[] | null {
+  if (isCallId(id)) return CALL_READINGS;
+  const definition = elements.get(id);
+  return definition === undefined ? null : READINGS[definition.type];
+}
+
 /** An element that is not defined is reported where the rule is checked; until then it counts as a browser one. */
 function layerOf(
   elements: ReadonlyMap<string, ElementDefinition>,
@@ -200,22 +225,27 @@ export function loadRuleText(
   if (!ids.includes(measuredId)) {
     fail(["measure"], `measure ${measuredId} is not in needs`);
   }
-  const measuredDefinition = elements.get(measuredId);
-  if (measuredDefinition === undefined) {
+  const allowed = readingsOf(elements, measuredId);
+  if (allowed === null) {
     fail(["measure"], `${measuredId} is not defined in elements.yaml`);
   }
-  const allowed = READINGS[(measuredDefinition as ElementDefinition).type];
+  const measuredKind = isCallId(measuredId)
+    ? "a call"
+    : `type ${(elements.get(measuredId) as ElementDefinition).type}`;
   const measure: { element: string; as: Measure } = {
     element: measuredId,
-    as: typeof rule.measure === "string" ? (allowed[0] as Measure) : rule.measure.as,
+    as:
+      typeof rule.measure === "string"
+        ? ((allowed as readonly Measure[])[0] as Measure)
+        : rule.measure.as,
   };
-  if (!allowed.includes(measure.as)) {
+  if (!(allowed as readonly Measure[]).includes(measure.as)) {
     fail(
       ["measure"],
-      `${measuredId} has type ${(measuredDefinition as ElementDefinition).type}; it can be measured as ${allowed.join(", ")}`,
+      `${measuredId} has ${measuredKind}; it can be measured as ${(allowed as readonly Measure[]).join(", ")}`,
     );
   }
-  if (measure.as === "order" && (measuredDefinition as ElementDefinition).many !== true) {
+  if (measure.as === "order" && (elements.get(measuredId) as ElementDefinition).many !== true) {
     fail(["measure"], "order reads the prices of a list: the element needs many: true");
   }
 
@@ -232,6 +262,19 @@ export function loadRuleText(
 
   for (const [index, need] of needs.entries()) {
     const definition = elements.get(need.element);
+    if (definition === undefined && isCallId(need.element)) {
+      // A call has no zero reading and carries no number an expression can use.
+      if (named.has(need.element)) {
+        fail(
+          ["needs", index],
+          `${need.element} is a call: rules can only use the number of a money, count or field element`,
+        );
+      }
+      if (need.ifZero !== null || need.ifAbsent === "zero") {
+        fail(["needs", index], `${need.element} is a call, which has no zero reading`);
+      }
+      continue;
+    }
     if (definition === undefined) {
       fail(["needs", index], `${need.element} is not defined in elements.yaml`);
       continue;
@@ -293,13 +336,17 @@ export function loadPack(dir: string): LoadedPack {
   const constants = new Map(Object.entries(pack.constants ?? {}));
 
   const elementsFile = path.join(dir, "elements.yaml");
-  const elementsData = validateFile(
-    elementsFile,
-    parseStructured(elementsFile, readText(elementsFile)),
-    ElementsFileSchema,
-  );
+  const elementsParsed = parseStructured(elementsFile, readText(elementsFile));
+  const elementsData = validateFile(elementsFile, elementsParsed, ElementsFileSchema);
   const elements = new Map(Object.entries(elementsData.elements));
   for (const name of elements.keys()) {
+    if (isCallId(name)) {
+      throw new FileError({
+        file: elementsFile,
+        line: elementsParsed.lineOf(["elements", name]),
+        message: `${name} is a built-in call: a call is named in the project's map, not in elements.yaml`,
+      });
+    }
     if (constants.has(name)) {
       throw new FileError({ file: elementsFile, line: 0, message: `${name} is also a constant` });
     }

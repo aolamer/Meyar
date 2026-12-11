@@ -10,6 +10,7 @@ export const ELEMENT_TYPES = [
   "layout",
   "field",
   "link",
+  "signal",
 ] as const;
 export type ElementType = (typeof ELEMENT_TYPES)[number];
 
@@ -19,7 +20,8 @@ export type ElementType = (typeof ELEMENT_TYPES)[number];
  */
 export const STATIC_TYPES: ReadonlySet<ElementType> = new Set<ElementType>(["link"]);
 
-export const MEASURES = [
+/** The readings a rule may ask for. */
+export const RULE_MEASURES = [
   "value",
   "present",
   "count",
@@ -28,8 +30,25 @@ export const MEASURES = [
   "overflow",
   "clipped",
   "rejected",
+  "made",
+  "status",
+  "answer_ms",
+  "shape_errors",
+  "failed_calls",
+  "console_errors",
 ] as const;
+
+/**
+ * Readings the tracking checks report and no rule may ask for (contracts/report.md): how often a
+ * planned event was sent, how many of its parameters matched, and how often it came before consent.
+ */
+export const TRACKING_MEASURES = ["times", "matches", "before_consent"] as const;
+
+export const MEASURES = [...RULE_MEASURES, ...TRACKING_MEASURES] as const;
 export type Measure = (typeof MEASURES)[number];
+
+/** The kinds of signal a `signal` element reads: failed requests to the store, and console errors. */
+export const SIGNAL_KINDS = ["failed_calls", "console_errors"] as const;
 
 /** The readings each kind of element can give. The first is what the bare element id means in a rule. */
 export const READINGS: Readonly<Record<ElementType, readonly Measure[]>> = {
@@ -40,7 +59,14 @@ export const READINGS: Readonly<Record<ElementType, readonly Measure[]>> = {
   layout: ["direction", "overflow", "clipped", "present"],
   field: ["rejected", "present"],
   link: ["present"],
+  signal: ["failed_calls", "console_errors", "present"],
 };
+
+/**
+ * The readings of a `call.*` id. A call is not an element type: it is named in the project's map and
+ * needs no elements.yaml entry (contracts/map-calls.md, "How a rule names a call").
+ */
+export const CALL_READINGS: readonly Measure[] = ["made", "status", "answer_ms", "shape_errors"];
 
 /** Element types whose reading is one number a rule may use in an expression. */
 export const HAS_VALUE: ReadonlySet<ElementType> = new Set<ElementType>([
@@ -70,6 +96,21 @@ export const MEASURE_LABEL: Readonly<
   overflow: { ar: "الفائض الأفقي بالبكسل", en: "horizontal overflow in pixels" },
   clipped: { ar: "عدد النصوص المقطوعة", en: "blocks of clipped text" },
   rejected: { ar: "عدد القيم التي رفضها الحقل", en: "values the field rejected" },
+  made: { ar: "أُرسل الطلب (1 نعم، 0 لا)", en: "call made (1 yes, 0 no)" },
+  status: { ar: "حالة استجابة الطلب", en: "status of the call's answer" },
+  answer_ms: { ar: "زمن استجابة الطلب بالمللي ثانية", en: "time to answer, in milliseconds" },
+  shape_errors: {
+    ar: "عدد الحقول الناقصة أو ذات النوع الخاطئ في الاستجابة",
+    en: "fields missing or of the wrong type in the answer",
+  },
+  failed_calls: { ar: "عدد الطلبات الفاشلة", en: "failed calls" },
+  console_errors: { ar: "عدد أخطاء وحدة التحكم", en: "console errors" },
+  times: { ar: "عدد مرات الإرسال", en: "times sent" },
+  matches: {
+    ar: "عدد القيم المطابقة للخطة (1 نعم، 0 لا)",
+    en: "values matching the plan (1 yes, 0 no)",
+  },
+  before_consent: { ar: "عدد مرات الإرسال قبل الموافقة", en: "times sent before consent" },
 };
 
 /** `rising` is 1, `falling` is -1, anything else 0. Fewer than two values cannot be ordered. */

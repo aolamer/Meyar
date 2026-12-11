@@ -107,6 +107,46 @@ export const REASON_TEXT: Record<Reason, Bilingual> = {
     ar: "لم يثبت أن الشاشة هي الصفحة التي تبلغها الخطوة، إذ لم يظهر عليها عنصر آخر من عناصرها في الخريطة، فلم تُقَس القيمة",
     en: "The screen was not shown to be the page the step reaches (no other element of that page in the map was on it), so the value was not measured",
   },
+  not_reachable_order: {
+    ar: "تعذّر الوصول إلى صفحة الطلب، فلم تُرسل الخطوة الحدث المخطط له",
+    en: "the order page could not be reached, so the planned event was never sent",
+  },
+  not_reachable_form: {
+    ar: "تعذّر الوصول إلى النموذج، فلم تُرسل الخطوة الحدث المخطط له",
+    en: "the form could not be reached, so the planned event was never sent",
+  },
+  not_reachable_sign_in: {
+    ar: "تعذّر الوصول إلى صفحة تسجيل الدخول، فلم تُرسل الخطوة الحدث المخطط له",
+    en: "the sign-in page could not be reached, so the planned event was never sent",
+  },
+  server_side: {
+    ar: "يُرسل هذا الحدث من خادم المتجر، ولا يراه الفحص من المتصفح",
+    en: "this event is sent from the store's server, which the browser check cannot see",
+  },
+  no_occurrence: {
+    ar: "لم يُرسل المتجر هذا الحدث أثناء الرحلة",
+    en: "the store sent no matching event during the journey",
+  },
+  consent_not_given: {
+    ar: "لم تُعطَ الموافقة على التتبع، فلم يُرسل المتجر الحدث",
+    en: "consent to tracking was not given, so the store did not send the event",
+  },
+  network_latched: {
+    ar: "توقفت الشبكة عن الاستجابة أثناء الزيارة، فلم تُسجَّل الطلبات التي تلتها",
+    en: "the network stopped answering during the visit, so the later requests were not recorded",
+  },
+  endpoint_unreadable: {
+    ar: "وصل طلب تتبع إلى عنوانه المعروف، لكن تعذّر قراءته",
+    en: "a tracking request reached its known endpoint, but could not be read",
+  },
+  platform_not_on_surface: {
+    ar: "لا ترسل هذه المنصة أحداثها من هذا النوع من الواجهات",
+    en: "this platform does not send its events from this kind of surface",
+  },
+  signals_capped: {
+    ar: "بلغ المسجِّل حدّه الأقصى، فسقطت بعض الإشارات وأُحصيت فقط",
+    en: "the recorder reached its cap, so some signals were dropped and only counted",
+  },
 };
 
 /** The rule groups the first packs use; any other group shows under its own id. */
