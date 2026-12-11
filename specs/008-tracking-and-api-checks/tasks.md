@@ -427,7 +427,7 @@ tracking bug fails exactly its event. The sink count stays 0.
   step (FR-029), in `dashboard/runs.ts` and `dashboard/ui/app.ts`, read from `signals.json`, with text values shown as
   store text. Tests in
   `packages/checks/tests/dashboard-signals.test.ts` and `tests/e2e/dashboard.test.ts`.
-- [ ] T032 [US2] The demo tags, as contracts/demo-store.md says (depends on T016):
+- [X] T032 [US2] The demo tags, as contracts/demo-store.md says (depends on T016):
   - **`fixtures/demo-store/src/tags.ts`**:
     - GA4 to the sink's `/g/collect`, batching events within 100 ms;
     - Meta to `/tr`;
