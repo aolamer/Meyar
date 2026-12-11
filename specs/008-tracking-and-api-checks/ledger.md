@@ -68,6 +68,7 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T034 | Antigravity hit its quota (HTTP 429, resets about 11:42 UTC) before starting; given to a Haiku subagent | `4c2d0c4` | scenarios, intent, runner-consent, runner*, docs, gate 247/247; agent-surfaces 36/36; slice, run-tracking, scenario-approval e2e 26/26 |
 | T030 | Haiku subagent | `cdd785e` | `report-tracking.test.ts`; report, CLI and docs tests 670/670; run-tracking and report e2e 9/9. "Could not test" in the summary line counts `map_stale` too, so the four numbers add up to the planned count |
 | T036 | Haiku subagent; orchestrator kept the store's own banner when `consent-required` is off (the subagent had removed it, moving three byte-for-byte baselines) | `e11e53e` | demo-store 115/115 twice; `signals-judge.test.ts` 33/33 (two transitions T028 missed); examples, run-tracking, map-tools, explore-traps, golden-web e2e 40/40 |
+| T037 | Haiku subagent | `e86daa9` | report, CLI and docs tests 672/672; tracking-compare, examples, report e2e 17/17 |
 
 ### Builders
 
@@ -127,6 +128,9 @@ OpenCode gets later tasks after the reset; no other OpenCode provider is used wi
 - Two parts of T036 move to T033, the consent e2e test, which needs them: `consent.accept` in the demo map
   (`map-tools.test.ts` lists the map's elements exactly) and journeys that start with `consent: accept`
   (`examples/tracking/` holds a plan and no journeys; T033 writes them).
+- The comparison groups an entry as tracking by its `tracking.` rule id prefix (the contract's form). The pack schema
+  does not yet refuse a pack rule id that starts with `tracking.`; such a rule would be grouped and could collide with
+  a planned event. Named for the gate (T051) to decide: refuse the prefix in the pack and project schemas.
 
 ## Gate
 

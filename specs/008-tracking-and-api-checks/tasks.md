@@ -491,7 +491,7 @@ the step, every `consent: after` event is "could not test". `track-before-consen
 **Independent Test**: two runs, with one event broken in the second: the comparison lists only that event as
 changed. The CI example's test passes.
 
-- [ ] T037 [US4] The comparison and the schedule:
+- [X] T037 [US4] The comparison and the schedule:
   - **The comparison**: `report/diff.ts` lists tracking results under a "Tracking" heading when any changed. It needs
     no new logic, only the grouping. The summary gains the line of contracts/report.md.
   - **The CI example**: `examples/ci/github-actions.yml` gains `schedule: - cron: "0 5 * * 1"`, with a comment that a
