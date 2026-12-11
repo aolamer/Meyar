@@ -32,6 +32,9 @@ struct HomeScreen: View {
         .task(id: sort) {
             await load()
         }
+        .onAppear {
+            Analytics.screenView("home")
+        }
     }
 
     @ViewBuilder

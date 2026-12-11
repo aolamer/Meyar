@@ -41,6 +41,9 @@ struct CartScreen: View {
         .task {
             await load()
         }
+        .onAppear {
+            Analytics.screenView("cart")
+        }
     }
 
     private func load() async {

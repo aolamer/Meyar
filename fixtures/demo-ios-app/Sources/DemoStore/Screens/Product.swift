@@ -31,7 +31,7 @@ struct ProductScreen: View {
                     }
                     Button(Strings.addToCart) {
                         Task {
-                            await addToCart(product.slug)
+                            await addToCart(product)
                         }
                     }
                     .accessibilityIdentifier("add_to_cart")
@@ -46,6 +46,9 @@ struct ProductScreen: View {
         .task {
             await load()
         }
+        .onAppear {
+            Analytics.screenView("product")
+        }
     }
 
     private func load() async {
@@ -53,15 +56,17 @@ struct ProductScreen: View {
         do {
             let product: ProductDetail = try await Api.get("/api/product/\(encoded)")
             page = .loaded(product)
+            Analytics.viewItem(product, switches: switches)
         } catch {
             page = .failed
         }
     }
 
     // Adds one of the product to the cart, then opens the cart. A failure shows the backend-error text here.
-    private func addToCart(_ productSlug: String) async {
+    private func addToCart(_ product: ProductDetail) async {
         do {
-            let _: Cart = try await Api.post("/api/cart", AddLineBody(slug: productSlug, quantity: 1))
+            let _: Cart = try await Api.post("/api/cart", AddLineBody(slug: product.slug, quantity: 1))
+            Analytics.addToCart(product, switches: switches)
             navigator.go(.cart)
         } catch {
             addFailed = true

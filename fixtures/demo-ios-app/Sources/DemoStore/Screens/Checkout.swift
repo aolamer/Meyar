@@ -12,6 +12,7 @@ struct CheckoutScreen: View {
         checkoutBody
             .onAppear {
                 crashIfAsked(switches)
+                Analytics.screenView("checkout")
             }
     }
 
@@ -116,6 +117,7 @@ struct CheckoutScreen: View {
         do {
             let figures: CheckoutFigures = try await Api.get("/api/checkout")
             page = .loaded(figures)
+            Analytics.beginCheckout(figures, switches: switches)
         } catch {
             page = .failed
         }
