@@ -63,6 +63,9 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T027 | Haiku subagent | `7cd21dd` | `runner-tracking-wait.test.ts` 5/5 |
 | T032 | Haiku subagent; orchestrator sent it the CSP fix (the inline scripts never ran under `script-src 'none'`) | `d9ac265` | demo-store 107/107; `tags.test.ts` 11/11; 20 visual baselines re-taken |
 | T021, T029, T024 (run side) | orchestrator | `ad6ff95` | `signals-calls.test.ts` 10/10; `browser-signals.test.ts` 11/11; `tests/e2e/run-tracking.test.ts` 5/5 (the plan says `packages/checks/tests/`; it needs the demo store, so it sits with the e2e tests); the tracking diff case is in `report.test.ts` (no `report-diff.test.ts` exists); web goldens regenerated and reviewed; all suites 5360 passed, 19 skipped; the two golden failures (the library call lacked the project's own rules) fixed and rerun 4/4 |
+| T017 | Haiku subagent; orchestrator amended T-S2 (below) and made the clean case run with the shape rule | `0537d9d` | `tests/e2e/signals-calls.test.ts` 4/4; demo `tracking-sink.test.ts` 11/11. The cancelled and refused cases stay in `browser-signals.test.ts`: the demo store has no page that cancels a call |
+| T024 | Haiku subagent; orchestrator set the frame's Arabic heading to the contract's words and gave the frame its own style, so app reports keep their bytes | `65ef693` | `report-signals.test.ts` 6/6; report, CLI and docs tests 613/613; agent-surfaces 36/36; the e2e files that read report.html 24 passed, 7 skipped |
+| T034 | Antigravity hit its quota (HTTP 429, resets about 11:42 UTC) before starting; given to a Haiku subagent | | |
 
 ### Builders
 
@@ -106,6 +109,11 @@ OpenCode gets later tasks after the reset; no other OpenCode provider is used wi
 - The demo store's tags and calls are its own project's: `fixtures/demo-store/meyar-rules/tracking.yaml` adds the sink and
   first-party endpoints, and the shape file is read only when a rule measures `shape_errors`.
 - The demo store's GA4 tag sends hits still waiting when the page is left, as gtag does.
+- T-S2 as first written ("the count stays 0") could not hold: Meyar's static layer has read store pages without a
+  browser since 0.2.0, under its own user agent. FR-001's own sentence is "This spec adds observation only", so the trap
+  now lists those requests and allows only the static layer's GETs of store pages: no POST, no `/api/` path, no tag
+  endpoint. contracts/safety.md says so. **For amer**: if the static read should go through the browser instead, that is
+  a change to 0.2.0's behaviour and a task of its own.
 
 ## Gate
 

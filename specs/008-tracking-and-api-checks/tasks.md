@@ -260,7 +260,7 @@ the status. The clean store passes. Meyar made no request of its own (T-S2 count
 
 ### Tests for User Story 1
 
-- [ ] T017 [P] [US1] `tests/e2e/signals-calls.test.ts`, written first, failing until T018 to T024 are done:
+- [X] T017 [P] [US1] `tests/e2e/signals-calls.test.ts`, written first, failing until T018 to T024 are done:
   - the clean store passes `signals.failed-calls` and `signals.console-errors`;
   - `call-500` fails `signals.failed-calls` and `project.delivery-estimate` only;
   - `call-bad-shape` fails only the shape rule;
@@ -318,7 +318,7 @@ the status. The clean store passes. Meyar made no request of its own (T-S2 count
     shows. `withProjectRules` adds it to the pack when the run's config is the demo store's, so T017's run with
     `sa-commerce` evaluates it. `examples/starter-pack/` gains a copy with a comment for projects.
   - **Tests**: `fixtures/demo-store/tests/api-bugs.test.ts` gains the three bugs.
-- [ ] T024 [US1] The report:
+- [X] T024 [US1] The report:
   - **`report.json`**: `steps[].signals` with counts only: calls, failed calls, the slowest answer, console errors
     (contracts/report.md).
   - **`signals.json`** (new, `report/signals-file.ts`): the store text per step, with its notice first. The calls go
