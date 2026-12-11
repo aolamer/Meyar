@@ -36,11 +36,10 @@ enum Analytics {
             ("currency", "SAR"),
             ("value", amount(product.priceHalalas, switches)),
         ]
-        // The missing-param bug sends the event with an empty list of items, so the event is there and its item is not.
-        let listed = switches.bug("track-missing-param")
-            ? "[]"
-            : items([(product.slug, product.name, product.priceHalalas, 1)])
-        params.append(("items", listed))
+        // The missing-param bug sends the event with no items parameter at all, as the web tag's request has none.
+        if !switches.bug("track-missing-param") {
+            params.append(("items", items([(product.slug, product.name, product.priceHalalas, 1)])))
+        }
         write("view_item", params)
     }
 
