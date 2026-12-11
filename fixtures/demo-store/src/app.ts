@@ -50,7 +50,7 @@ import { type DemoStoreState, recordField, recordOrder, recordRequest } from "./
 import { findStaticFile } from "./static-files.js";
 import { SITE_CSS } from "./style.js";
 import type { Switches } from "./switches.js";
-import { type TagContext, type TagItem, tagConfig, tagsScript } from "./tags.js";
+import { type TagContext, type TagItem, TRACK_PATH, tagConfig, tagsScript } from "./tags.js";
 import {
   actionFooterLinks,
   applyGlobalTraps,
@@ -163,7 +163,7 @@ async function route(exchange: Exchange): Promise<void> {
   if (path.startsWith("/assets/")) {
     return serveAsset(exchange);
   }
-  if (path === "/api/track") {
+  if (path === TRACK_PATH) {
     return trackRoute(exchange);
   }
   if (path.startsWith("/api/")) {

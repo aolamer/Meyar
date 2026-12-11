@@ -10,7 +10,7 @@ import {
 import { createSiteScope } from "../src/safety/scope.js";
 import { SignalRecorder, type VisitRecord } from "../src/signals/recorder.js";
 import type { TrackingEndpoint } from "../src/signals/types.js";
-import { WebSignals } from "../src/signals/web.js";
+import { type NamedShape, WebSignals } from "../src/signals/web.js";
 import { html, type Site, send, startSite } from "./test-servers.js";
 
 const TEST_TIMEOUT = 30_000;
@@ -34,7 +34,7 @@ type Rig = {
 };
 
 async function withRig(
-  options: { send: boolean; page: (tracker: Site) => string },
+  options: { send: boolean; page: (tracker: Site) => string; shapes?: readonly NamedShape[] },
   fn: (rig: Rig) => Promise<void>,
 ): Promise<void> {
   const tracker = await startSite((_req, res) => send(res, 204, {}, ""));
@@ -68,6 +68,7 @@ async function withRig(
       planEndpoints: [],
       packEndpoints: [GA4],
       send: options.send,
+      ...(options.shapes === undefined ? {} : { shapes: options.shapes }),
     });
     const filter = await createRequestFilter(context, {
       scope,
@@ -249,6 +250,80 @@ describe("tracking requests in the request filter (T026)", () => {
       const [first, second] = rig.signals.recorder.visits();
       expect(first?.tracking.map((event) => event.name)).toEqual(["page_view"]);
       expect(second?.tracking).toEqual([]);
+    });
+  });
+});
+
+describe("requests a page sends while it is being left", () => {
+  // The browser sends these for a page that is going away, so no page route sees them. Measured on
+  // 2026-12-11: without the browser layer, every one reached its host.
+  const LEAVING_PAGE = (tracker: Site) => `<p>المتجر</p><script>
+    window.addEventListener("pagehide", () => {
+      navigator.sendBeacon("${tracker.origin}/g/collect?v=2&tid=G-TEST&en=user_engagement", "");
+      fetch("${tracker.origin}/g/collect?v=2&tid=G-TEST&en=scroll", {
+        method: "POST", mode: "no-cors", keepalive: true,
+      }).catch(() => undefined);
+      fetch("/api/ok", { method: "POST", body: "{}", keepalive: true }).catch(() => undefined);
+    });
+    window.done = true;
+  </script>`;
+
+  async function leave(rig: Rig): Promise<void> {
+    rig.signals.openVisit({ scenario: "buy", step: 1, page: null });
+    await rig.page.goto(`${rig.site.origin}/next`);
+    rig.signals.landVisit("buy", "cart");
+    await rig.page.waitForTimeout(500);
+  }
+
+  it("records a tracking beacon for the page being left, and refuses it", {
+    timeout: TEST_TIMEOUT,
+  }, async () => {
+    await withRig({ send: false, page: LEAVING_PAGE }, async (rig) => {
+      await step(rig, 0, `${rig.site.origin}/`);
+      await leave(rig);
+      const [first, second] = rig.signals.recorder.visits();
+      expect(first?.tracking.map((event) => [event.name, event.delivered]).sort()).toEqual([
+        ["scroll", false],
+        ["user_engagement", false],
+      ]);
+      expect(second?.tracking).toEqual([]);
+      expect(rig.tracker.hits).toEqual([]);
+      // Before the latch, the page's own call to the store goes, as it would from a live page.
+      expect(rig.site.hits.filter((hit) => hit.method === "POST").map((hit) => hit.path)).toEqual([
+        "/api/ok",
+      ]);
+    });
+  });
+
+  it("sends nothing once the network is closed", { timeout: TEST_TIMEOUT }, async () => {
+    await withRig({ send: true, page: LEAVING_PAGE }, async (rig) => {
+      await step(rig, 0, `${rig.site.origin}/`);
+      rig.phases.advanceTo("payment-latched");
+      await rig.filter.latch();
+      // The page is left by the browser closing it: the latch refuses every navigation.
+      await rig.page.close({ runBeforeUnload: false });
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(rig.tracker.hits).toEqual([]);
+      expect(rig.site.hits.filter((hit) => hit.method === "POST")).toEqual([]);
+    });
+  });
+});
+
+describe("a named call's answer against its shape (T020, T021)", () => {
+  it("counts the fields the answer lacks, and keeps their paths, never a value", {
+    timeout: TEST_TIMEOUT,
+  }, async () => {
+    const page = () => `<p>منتج</p><script>
+      fetch("/api/ok").then(() => setTimeout(() => { window.done = true; }, 200));
+    </script>`;
+    const shapes: NamedShape[] = [
+      { method: "GET", path: "/api/ok", shape: { type: "object", required: ["days"] } },
+    ];
+    await withRig({ send: false, page, shapes }, async (rig) => {
+      await step(rig, 0, `${rig.site.origin}/`);
+      const [answered] = onlyVisit(rig.signals).calls;
+      expect(answered?.shape?.errors).toBe(1);
+      expect(answered?.shape?.paths).toHaveLength(1);
     });
   });
 });

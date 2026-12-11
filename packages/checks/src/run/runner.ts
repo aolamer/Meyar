@@ -6,6 +6,7 @@ import { ActionGate } from "../safety/gate.js";
 import { type ClickIntent, intentAllows } from "../safety/intent.js";
 import { isAtLeast } from "../safety/phases.js";
 import type { PlannedEvent } from "../signals/plan.js";
+import { eventsDuringStep } from "../signals/recorder.js";
 import type { TrackingEvent } from "../signals/types.js";
 import {
   type Departure,
@@ -20,7 +21,7 @@ import type { Blocking } from "./evaluate.js";
 import { ADDRESS_PARTS, saudiMobileForms, spellingVariant } from "./forms.js";
 import type { PathRecorder } from "./path.js";
 import { type Resolved, resolveElement } from "./resolve.js";
-import type { Scenario, Step } from "./scenario.js";
+import { landingPageOf, type Scenario, type Step } from "./scenario.js";
 import type { IosLeftAppRecord, LeftAppRecord, Observation, StepRecord } from "./types.js";
 
 export interface ScenarioOutcome {
@@ -292,7 +293,7 @@ async function waitForTracking(
       .visits()
       .filter((candidate) => candidate.scenario === input.scenario.id && candidate.step === index)
       .at(-1);
-    const seen = visit?.tracking ?? [];
+    const seen = visit === undefined ? [] : eventsDuringStep(recorder.visits(), visit);
     if (expected.every((planned) => seen.some((event) => isPlannedEvent(planned, event)))) return;
     const remaining = cap - Date.now();
     if (remaining <= 0) return;
@@ -663,7 +664,7 @@ async function runStep(
   );
   if (!clicked.ok) return clicked;
   surface.phaseController.advanceTo(VERB_PHASE[step.verb as keyof typeof VERB_PHASE]);
-  return { ok: true, page: step.page ?? (step.verb === "checkout" ? "checkout" : null) };
+  return { ok: true, page: landingPageOf(step) };
 }
 
 /**

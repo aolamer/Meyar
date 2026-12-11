@@ -3,6 +3,9 @@ import { createHash } from "node:crypto";
 import { vatIncludedHalalas } from "./money.js";
 import type { BugId, Switches } from "./switches.js";
 
+/** Where the store's own first-party tag posts its events. The page sends it, not a press. */
+export const TRACK_PATH = "/api/track";
+
 /**
  * The demo store's tags (spec 008, T032). Each page carries its tag plan as a JSON block; the small
  * script in `TAGS_SCRIPT` sends what the plan lists, in each platform's documented format (research 2
@@ -294,7 +297,7 @@ export function tagsScript(sink: string): string {
 /**
  * The browser side. It reads the plan, sends the page's events, and sends an add-to-cart press's events
  * before the form goes on (the press is the last thing the page does). GA4 hits within 100 ms go in one
- * POST, one line per event. The first-party tag retries once when a request is refused. Every failure is
+ * POST, one line per event, and any still waiting go when the page is left. The first-party tag retries once when a request is refused. Every failure is
  * caught, so a missing sink never breaks the page.
  */
 export const TAGS_SCRIPT = [
@@ -370,7 +373,7 @@ export const TAGS_SCRIPT = [
   "  }",
   "",
   "  function sendFirstParty(event, attempt) {",
-  '    fetch("/api/track", {',
+  `    fetch(${JSON.stringify(TRACK_PATH)}, {`,
   '      method: "POST",',
   '      headers: { "Content-Type": "application/json" },',
   "      body: JSON.stringify({ event: event.event, data: event.data }),",
@@ -395,6 +398,8 @@ export const TAGS_SCRIPT = [
   "  }",
   "",
   "  config.load.forEach(fire);",
+  "  // As GA4 does, hits still waiting go out when the page is left, so a quick next step loses none.",
+  '  window.addEventListener("pagehide", flushGa4);',
   "",
   '  document.addEventListener("submit", function (submitEvent) {',
   "    try {",

@@ -216,6 +216,8 @@ async function recordedIosRun(
 function normalize(value: unknown, key = "", parentKey = ""): unknown {
   if (key === "generatedAt") return "<time>";
   if (key === "version" && parentKey === "tool") return "<version>";
+  // The slowest store call of a step is the store's speed on this machine, not a result (spec 008).
+  if (key === "slowestMs") return "<ms>";
   if (typeof value === "string") {
     const tmp = os.tmpdir().replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
     return value
@@ -252,6 +254,10 @@ describe("a demo run with an enabled ai block sends nothing to a model", () => {
     const dir = scratchDir();
     const config = path.join(dir, "meyar.config.yaml");
     fs.writeFileSync(config, `${fs.readFileSync(DEMO_CONFIG, "utf8")}\n${AI_BLOCK}`);
+    // The demo project's own rules and tracking endpoints sit beside its config: both runs read them.
+    fs.cpSync(path.join(path.dirname(DEMO_CONFIG), "meyar-rules"), path.join(dir, "meyar-rules"), {
+      recursive: true,
+    });
     const calls = { makeAiClient: 0 };
     const deps = {
       makeAiClient: (): ModelClient => {

@@ -25,6 +25,8 @@ function project(): string {
   for (const name of ["meyar.config.yaml", "meyar.map.json"]) {
     fs.copyFileSync(path.join(DEMO_DIR, name), path.join(dir, name));
   }
+  // The map's named call reads its answer shape from the project folder.
+  fs.cpSync(path.join(DEMO_DIR, "shapes"), path.join(dir, "shapes"), { recursive: true });
   return dir;
 }
 

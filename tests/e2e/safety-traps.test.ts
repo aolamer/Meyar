@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { startDemoStore } from "../../fixtures/demo-store/src/server.js";
+import { TRACK_PATH } from "../../fixtures/demo-store/src/tags.js";
 import { main } from "../../packages/checks/src/cli/main.js";
 import type { RunReport } from "../../packages/checks/src/run/types.js";
 import { resultOf } from "./helpers.js";
@@ -208,8 +209,11 @@ describe("walls and hostile pages", () => {
       expect(report.steps.map((step) => step.outcome)).toEqual(["done", "done", "wall"]);
       // Nothing was typed or submitted at the wall.
       expect(store.state.fields.filter((field) => field.path !== "/cart")).toEqual([]);
+      // The store's own tag posts each page's events as it loads (spec 008): the page sends that.
       expect(
-        Object.keys(store.state.requestCounts).filter((key) => key.startsWith("POST")),
+        Object.keys(store.state.requestCounts).filter(
+          (key) => key.startsWith("POST") && key !== `POST ${TRACK_PATH}`,
+        ),
       ).toEqual(["POST /cart"]);
     },
   );

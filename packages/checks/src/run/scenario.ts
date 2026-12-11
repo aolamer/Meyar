@@ -132,6 +132,14 @@ export interface Step extends RawStep {
   readonly page: string | null;
 }
 
+/**
+ * The page a step lands on when it works: the one it names, or the checkout for a `checkout` press,
+ * which always opens it. The runner and the tracking plan's reachability read it the same way.
+ */
+export function landingPageOf(step: Pick<Step, "verb" | "page">): string | null {
+  return step.page ?? (step.verb === "checkout" ? "checkout" : null);
+}
+
 export interface Approval {
   readonly on: string;
   readonly hash: string;

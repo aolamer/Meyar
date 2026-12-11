@@ -1,9 +1,12 @@
 import type { Frame, Page, Request } from "playwright";
+import type { LeavingRequest } from "../safety/request-filter.js";
 import type { SiteScope } from "../safety/scope.js";
 import type { SurfaceSignals } from "../surface/surface.js";
+import { matchesCall } from "./calls.js";
 import { matchEndpoint } from "./endpoints.js";
 import { parseTrackingRequest } from "./parsers/index.js";
-import type { CallOutcome, SignalRecorder } from "./recorder.js";
+import type { CallOutcome, SignalRecorder, StoreCall } from "./recorder.js";
+import { checkAnswer, MAX_SHAPE_ANSWER_BYTES, type Shape } from "./shape.js";
 import type { TrackingEndpoint } from "./types.js";
 
 /** The error Chromium gives a request the page itself aborted, as a fetch with an abort signal. */
@@ -24,8 +27,22 @@ export interface WebSignalsOptions {
    * The request filter still refuses once the payment latch closes.
    */
   readonly send: boolean;
-  /** Milliseconds since the start of the run; injectable for tests. */
+  /** Milliseconds since the start of the run, shared by every session of the run. */
   readonly now?: () => number;
+  /**
+   * Told apart from other sessions' documents: each scenario opens its own session, so the run
+   * gives each a prefix and the recorder never mixes two sessions' first documents.
+   */
+  readonly documentPrefix?: string;
+  /** The map's named calls that have an answer shape: their answers are checked here (T020). */
+  readonly shapes?: readonly NamedShape[];
+}
+
+/** A named call with the shape its answer must have. */
+export interface NamedShape {
+  readonly method: string;
+  readonly path: string;
+  readonly shape: Shape;
 }
 
 /**
@@ -44,6 +61,8 @@ export class WebSignals implements SurfaceSignals {
   readonly #started = new WeakMap<Request, { at: number; document: string }>();
   readonly #refused = new WeakSet<Request>();
   #document = 0;
+  /** The document the main frame showed when its latest navigation started: the one being left. */
+  #leaving: string | null = null;
   #page: Page | null = null;
 
   constructor(options: WebSignalsOptions) {
@@ -56,7 +75,7 @@ export class WebSignals implements SurfaceSignals {
 
   /** The document the main frame shows now. */
   documentId(): string {
-    return `doc-${this.#document}`;
+    return `${this.#options.documentPrefix ?? ""}doc-${this.#document}`;
   }
 
   /** Opens the step's visit when the step starts; its document is known once it lands. */
@@ -110,6 +129,21 @@ export class WebSignals implements SurfaceSignals {
     });
   }
 
+  /**
+   * A tracking request the browser sent while the page was being left. It belongs to the document
+   * being left (research 10), which is the one shown when the leaving navigation started.
+   */
+  recordLeaving(request: LeavingRequest, endpoint: TrackingEndpoint, delivered: boolean): void {
+    const events = parseTrackingRequest(request, endpoint);
+    this.recorder.trackingRequest({
+      documentId: this.#leaving ?? this.documentId(),
+      atMs: this.#now(),
+      endpoint,
+      events,
+      delivered,
+    });
+  }
+
   /** The request filter refused this request: it is never a failed call of the store. */
   refused(request: Request): void {
     this.#refused.add(request);
@@ -122,6 +156,9 @@ export class WebSignals implements SurfaceSignals {
       if (frame === page.mainFrame()) this.#document += 1;
     });
     page.on("request", (request) => {
+      if (request.isNavigationRequest() && this.#isMainFrame(request, page)) {
+        this.#leaving = this.documentId();
+      }
       if (!this.#isStoreCall(request)) return;
       this.#started.set(request, { at: this.#now(), document: this.#documentOf(request) });
     });
@@ -162,7 +199,37 @@ export class WebSignals implements SurfaceSignals {
     }
     const timing = request.timing();
     const answerMs = timing.responseStart >= 0 ? Math.round(timing.responseStart) : null;
-    this.#call(request, started, status, "answered", answerMs);
+    this.#call(request, started, status, "answered", answerMs, await this.#shapeOf(request));
+  }
+
+  /** The answer checked against the named call's shape, or undefined when none applies or it was not read. */
+  async #shapeOf(request: Request): Promise<StoreCall["shape"]> {
+    const shapes = this.#options.shapes ?? [];
+    if (shapes.length === 0) return undefined;
+    let path: string;
+    try {
+      path = new URL(request.url()).pathname;
+    } catch {
+      return undefined;
+    }
+    const named = shapes.find((candidate) =>
+      matchesCall({ method: request.method(), pattern: path }, candidate),
+    );
+    if (named === undefined) return undefined;
+    try {
+      const response = await request.response();
+      if (response === null) return undefined;
+      const length = Number(response.headers()["content-length"] ?? "0");
+      if (length >= MAX_SHAPE_ANSWER_BYTES) return undefined;
+      const result = checkAnswer(
+        named.shape,
+        response.headers()["content-type"] ?? null,
+        await response.text(),
+      );
+      return result === null ? undefined : { errors: result.errors, paths: result.paths };
+    } catch {
+      return undefined;
+    }
   }
 
   #call(
@@ -171,6 +238,7 @@ export class WebSignals implements SurfaceSignals {
     status: number | null,
     outcome: CallOutcome,
     answerMs: number | null,
+    shape?: StoreCall["shape"],
   ): void {
     this.#started.delete(request);
     this.recorder.storeCall({
@@ -181,6 +249,7 @@ export class WebSignals implements SurfaceSignals {
       status,
       outcome,
       answerMs,
+      ...(shape === undefined ? {} : { shape }),
     });
   }
 
@@ -204,6 +273,15 @@ export class WebSignals implements SurfaceSignals {
    * The document a request came from. The counter is read when the request is first seen, which is
    * before the next document commits, so an unload beacon keeps the page that sent it.
    */
+  #isMainFrame(request: Request, page: Page): boolean {
+    try {
+      return request.frame() === page.mainFrame();
+    } catch {
+      // A navigation issued before its frame exists is a popup's, not the page's.
+      return false;
+    }
+  }
+
   #documentOf(request: Request): string {
     const known = this.#started.get(request);
     return known === undefined ? this.documentId() : known.document;

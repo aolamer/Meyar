@@ -32,11 +32,16 @@ export type ParsedExpect =
 
 export type IfAbsent = "fail" | "zero" | "not_applicable";
 
+export type NeedLayer = "static" | "browser" | "signal" | "call";
+
 /** An element a rule needs, and what its absence or a zero reading means for the rule. */
 export interface LoadedNeed {
   readonly element: string;
-  /** `static` elements are read from the served HTML; the rest need the browser and a mapped locator. */
-  readonly layer: "static" | "browser";
+  /**
+   * `static` elements are read from the served HTML; `signal` elements are counts over the whole run
+   * and `call` ids are the map's named calls (spec 008); the rest need the browser and a mapped locator.
+   */
+  readonly layer: NeedLayer;
   readonly ifAbsent: IfAbsent;
   readonly ifZero: "not_applicable" | null;
 }
@@ -162,11 +167,10 @@ function readingsOf(
 }
 
 /** An element that is not defined is reported where the rule is checked; until then it counts as a browser one. */
-function layerOf(
-  elements: ReadonlyMap<string, ElementDefinition>,
-  id: string,
-): "static" | "browser" {
+function layerOf(elements: ReadonlyMap<string, ElementDefinition>, id: string): NeedLayer {
+  if (isCallId(id)) return "call";
   const definition = elements.get(id);
+  if (definition?.type === "signal") return "signal";
   return definition !== undefined && STATIC_TYPES.has(definition.type) ? "static" : "browser";
 }
 

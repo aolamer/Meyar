@@ -7,6 +7,7 @@ import { main } from "../../packages/checks/src/cli/main.js";
 import { loadConfig, profileOf } from "../../packages/checks/src/config/load.js";
 import { loadMap } from "../../packages/checks/src/map/load.js";
 import { loadPack } from "../../packages/checks/src/pack/load.js";
+import { withProjectRules } from "../../packages/checks/src/pack/overlay.js";
 import { runChecks } from "../../packages/checks/src/run/run.js";
 import { loadScenarios } from "../../packages/checks/src/run/scenario.js";
 import type { RunReport } from "../../packages/checks/src/run/types.js";
@@ -63,6 +64,8 @@ function normalize(value: unknown, key = "", parentKey = ""): unknown {
   if (key === "generatedAt") return "<time>";
   // The package version: tool.version is read from the package, so it changes with each release.
   if (key === "version" && parentKey === "tool") return "<version>";
+  // The slowest store call of a step is the store's speed on this machine, not a result (spec 008).
+  if (key === "slowestMs") return "<ms>";
   if (typeof value === "string") {
     // The demo store listens on a free loopback port each run, so its origin differs every time.
     let text = value.replace(/https?:\/\/(?:127\.0\.0\.1|localhost):\d+/gu, "<url>");
@@ -149,13 +152,18 @@ function expectGolden(report: unknown, file: string, label: string): void {
   }
 }
 
-/** The report of the library call, with the same profile, pack, scenarios and map the command line uses. */
+/**
+ * The report of the library call, with the same profile, pack, scenarios and map the command line uses.
+ * The pack carries the demo project's own rules and endpoints, as the command line adds them from the
+ * folder of the config.
+ */
 async function libraryReport(address: string): Promise<RunReport> {
   const config = loadConfig(DEMO_CONFIG);
   return runChecks({
     storeUrl: address,
-    pack: loadPack(PACK),
+    pack: withProjectRules(loadPack(PACK), path.dirname(DEMO_CONFIG)),
     map: loadMap(DEMO_MAP),
+    projectDir: path.dirname(DEMO_MAP),
     scenarios: loadScenarios(await allJourneys()),
     profile: profileOf(config),
     contact: config.contact ?? null,

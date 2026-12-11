@@ -28,6 +28,7 @@ import { PERSONAS_FILE } from "../personas/schema.js";
 import { type ScreenPresetName, TEXT_SIZE_PIXELS } from "../personas/screens.js";
 import { PRODUCT_NAME } from "../product.js";
 import { diffReports } from "../report/diff.js";
+import type { SignalsFile } from "../report/signals-file.js";
 import { readPrevious, type WrittenReports, writeReports } from "../report/write.js";
 import type { AdbFactory } from "../run/android.js";
 import {
@@ -37,7 +38,7 @@ import {
   openIosSurface,
   preflightIos,
 } from "../run/ios.js";
-import { runChecks } from "../run/run.js";
+import { type RunTracking, runChecks, runChecksWithSignals } from "../run/run.js";
 import { runScenario } from "../run/runner.js";
 import type { Scenario } from "../run/scenario.js";
 import { loadApprovedScenarios, readOnlyLeftOut, readOnlyWalk } from "../run/scenario.js";
@@ -51,6 +52,7 @@ import {
 } from "../run/tools.js";
 import type { RunReport } from "../run/types.js";
 import { RunError } from "../scan/errors.js";
+import { loadTrackingPlan, mapPagesOf, reachability, validatePlan } from "../signals/plan.js";
 import { runAi } from "./ai.js";
 import {
   type AppToolArgs,
@@ -78,6 +80,7 @@ import {
   resolveAndroidRun,
   resolveIosRun,
   resolveRun,
+  type TrackingSettings,
 } from "./resolve.js";
 import { runRules } from "./rules.js";
 import { runScenarios } from "./scenarios.js";
@@ -431,11 +434,12 @@ async function finishRun(
   report: RunReport,
   reportDir: string | null,
   previous: ReturnType<typeof readPrevious>,
+  signals: SignalsFile | null = null,
 ): Promise<number> {
   let diff = previous === null ? null : diffReports(previous, report);
   let written: WrittenReports | null = null;
   if (reportDir !== null) {
-    written = await writeReports(reportDir, report, previous);
+    written = await writeReports(reportDir, report, previous, signals);
     diff = written.diff;
   }
   io.out(
@@ -444,6 +448,45 @@ async function finishRun(
       : `${formatReport(report, diff)}${written === null ? "" : `Report: ${written.html}\n`}`,
   );
   return report.counts.fail > 0 ? 1 : 0;
+}
+
+/**
+ * The run's tracking: the plan read and checked against the pack, the map and the approved journeys,
+ * before any page is opened. An invalid plan stops the run (exit 2). With a plan, what it cannot reach
+ * is said first, one line per reason (contracts/cli.md).
+ */
+function trackingForRun(
+  settings: TrackingSettings,
+  pack: LoadedPack,
+  map: MeyarMap,
+  scenarios: readonly Scenario[],
+  io: Io,
+): RunTracking {
+  if (settings.plan === null) {
+    return { plan: null, planFile: null, send: settings.send, waitSeconds: settings.waitSeconds };
+  }
+  const plan = loadTrackingPlan(settings.plan);
+  const problem = validatePlan(plan, pack, mapPagesOf(map), scenarios)[0];
+  if (problem !== undefined) {
+    throw new FileError({ file: settings.plan, line: problem.line, message: problem.message });
+  }
+  const reasons = new Map<string, number>();
+  for (const item of reachability(plan, pack, scenarios, "web")) {
+    if (item.state === "out_of_reach")
+      reasons.set(item.reason, (reasons.get(item.reason) ?? 0) + 1);
+  }
+  for (const [reason, count] of reasons) {
+    io.err(
+      `Tracking: ${count} planned ${count === 1 ? "event is" : "events are"} out of reach: ${reason}\n`,
+    );
+  }
+  const shown = path.relative(process.cwd(), settings.plan);
+  return {
+    plan,
+    planFile: shown.startsWith("..") ? settings.plan : shown,
+    send: settings.send,
+    waitSeconds: settings.waitSeconds,
+  };
 }
 
 /** The report folder of a run, or null when nothing is written. */
@@ -619,13 +662,14 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
     if (args.platform === "ios") return await runIos(args, io, deps);
     // An unapproved or changed persona stops the run here, before the project or the browser is touched.
     const persona = args.persona === null ? null : webPersonaOf(args.persona);
-    const { url, pack, profile, config } = resolveRun(args);
+    const { url, pack, profile, config, tracking } = resolveRun(args);
     const map = loadMap(path.resolve(args.map));
     const scenarios = loadApprovedScenarios(path.resolve(args.scenarios));
+    const runTracking = trackingForRun(tracking, pack, map, scenarios, io);
     const reportDir = reportDirOf(args);
     // The earlier report is read before this run replaces anything in the folder.
     const previous = previousOf(args, reportDir);
-    const report = await runChecks({
+    const { report, signals } = await runChecksWithSignals({
       evidenceDir: reportDir ?? undefined,
       storeUrl: url,
       pack,
@@ -637,9 +681,11 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
       maxMinutes: args.maxMinutes ?? undefined,
       sandbox: args.sandbox,
       headed: args.headed,
+      projectDir: path.dirname(path.resolve(args.map)),
+      tracking: runTracking,
       ...(persona === null ? {} : { persona }),
     });
-    return finishRun(args, io, report, reportDir, previous);
+    return finishRun(args, io, report, reportDir, previous, signals);
   } catch (error) {
     if (
       error instanceof FileError ||

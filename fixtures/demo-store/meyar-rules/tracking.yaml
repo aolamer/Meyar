@@ -1,0 +1,23 @@
+# The demo store's own tracking endpoints, added to the pack's (spec 008). Its tags send to a local sink
+# whose port changes each run, so the host alone is matched; the paths and formats are the platforms'
+# own. Its first-party endpoint is on the store's own site.
+version: 1
+
+endpoints:
+  - id: demo_ga4
+    platform: ga4
+    hosts: [127.0.0.1]
+    paths: [/g/collect]
+    format: ga4
+  - id: demo_meta
+    platform: meta
+    hosts: [127.0.0.1]
+    paths: [/tr]
+    format: meta
+  - id: demo_store
+    platform: store
+    hosts: [self]
+    paths: [/api/track]
+    format: json
+    event_field: event
+    params_field: data

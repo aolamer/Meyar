@@ -138,6 +138,7 @@ beforeAll(async () => {
   store = await startDemoStore({ bugs: [] });
   project = temp("meyar-ai-suggest-");
   fs.copyFileSync(path.join(DEMO_DIR, "meyar.map.json"), path.join(project, "meyar.map.json"));
+  fs.cpSync(path.join(DEMO_DIR, "shapes"), path.join(project, "shapes"), { recursive: true });
   fs.copyFileSync(
     path.join(DEMO_DIR, "meyar.scenarios.yaml"),
     path.join(project, "meyar.scenarios.yaml"),

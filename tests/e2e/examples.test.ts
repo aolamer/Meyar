@@ -26,6 +26,8 @@ function project(): string {
   for (const name of ["meyar.config.yaml", "meyar.map.json"]) {
     fs.copyFileSync(path.join(DEMO_DIR, name), path.join(dir, name));
   }
+  // The map's named call reads its answer shape from the project folder.
+  fs.cpSync(path.join(DEMO_DIR, "shapes"), path.join(dir, "shapes"), { recursive: true });
   return dir;
 }
 
@@ -168,7 +170,7 @@ describe("your own journey: the checkout rules in one browser session", () => {
         (result) => result.status !== "pass" && result.status !== "not_applicable",
       );
       expect(unmeasured.map((result) => result.ruleId)).toEqual([]);
-      expect(report.counts.pass).toBe(14);
+      expect(report.counts.pass).toBe(16);
     } finally {
       await store.close();
     }

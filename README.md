@@ -174,14 +174,15 @@ journeys, not a finding about your store. The file is in [`examples/journeys/`](
 
 ## Examples
 
-| I want to...                                    | Do this                                                                                  | Example                                           |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| see a whole project, and try Meyar safely       | run the demo store with a bug switched on, as [above](#try-it-on-the-demo-store)         | [`fixtures/demo-store/`](fixtures/demo-store)     |
-| walk fewer pages in a run                       | write one journey that does the work of three                                            | [`examples/journeys/`](examples/journeys)         |
-| add a check the store sets for itself           | write a rule pack of your own: one YAML file for the rule, one for the number it uses    | [`examples/starter-pack/`](examples/starter-pack) |
-| stop a pull request that breaks the checkout    | run Meyar in CI; exit code 1 fails the job, and the report is kept                       | [`examples/ci/`](examples/ci)                     |
-| have my coding agent map the store and run it   | install the skill for it (the table above)                                               | [`agents/README.md`](agents/README.md)            |
-| check a store that is not mine, with permission | `npx meyar init --mode audit --confirm-permission` records that you said you may test it | [`agents/README.md`](agents/README.md)            |
+| I want to...                                           | Do this                                                                                  | Example                                           |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| see a whole project, and try Meyar safely              | run the demo store with a bug switched on, as [above](#try-it-on-the-demo-store)         | [`fixtures/demo-store/`](fixtures/demo-store)     |
+| walk fewer pages in a run                              | write one journey that does the work of three                                            | [`examples/journeys/`](examples/journeys)         |
+| add a check the store sets for itself                  | write a rule pack of your own: one YAML file for the rule, one for the number it uses    | [`examples/starter-pack/`](examples/starter-pack) |
+| check that my store's tracking sends what my plan says | write a tracking plan: the events, the step or page of each, and their parameters        | [`examples/tracking/`](examples/tracking)         |
+| stop a pull request that breaks the checkout           | run Meyar in CI; exit code 1 fails the job, and the report is kept                       | [`examples/ci/`](examples/ci)                     |
+| have my coding agent map the store and run it          | install the skill for it (the table above)                                               | [`agents/README.md`](agents/README.md)            |
+| check a store that is not mine, with permission        | `npx meyar init --mode audit --confirm-permission` records that you said you may test it | [`agents/README.md`](agents/README.md)            |
 
 Each example is run by a test. [`examples/README.md`](examples/README.md) has the commands to try them on the
 demo store.

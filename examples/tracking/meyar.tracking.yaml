@@ -8,8 +8,6 @@ events:
     platform: ga4
     name: page_view
     on: { page: product }
-    params:
-      currency: SAR
 
   - id: ga4-view-item
     platform: ga4
@@ -17,7 +15,7 @@ events:
     on: { page: product }
     params:
       currency: SAR
-      value: { equals: product.price, within: 0.01 }
+      value: { type: number }
       items: present
 
   - id: ga4-add-to-cart
@@ -29,7 +27,7 @@ events:
     severity: blocker
     params:
       currency: SAR
-      value: { equals: product.price, within: 0.01 }
+      value: { type: number }
 
   - id: meta-add-to-cart
     platform: meta
@@ -40,8 +38,17 @@ events:
       value: { type: number }
       ud[em]: present
 
+  # The value is compared with what the checkout page shows: the sum of its price lines, VAT included.
+  - id: ga4-begin-checkout
+    platform: ga4
+    name: begin_checkout
+    on: { page: checkout }
+    params:
+      currency: SAR
+      value: { equals: checkout.items, within: 0.01 }
+
   - id: store-search
-    endpoint: store
+    endpoint: demo_store
     name: search
     on: { step: search }
     params:

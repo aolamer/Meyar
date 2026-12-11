@@ -9,7 +9,14 @@ import { PERSONAS_FILE } from "../src/personas/schema.js";
 
 // The run is faked: no browser, no store. The fake records the options the run would have started with.
 const runChecks = vi.hoisted(() => vi.fn());
-vi.mock("../src/run/run.js", () => ({ runChecks }));
+// The web run asks for signals.json's content beside the report (spec 008); the mock gives none.
+vi.mock("../src/run/run.js", () => ({
+  runChecks,
+  runChecksWithSignals: async (options: unknown) => ({
+    report: await runChecks(options),
+    signals: null,
+  }),
+}));
 
 const ADDRESS = "https://store.example.test";
 const TODAY = "2026-12-07";

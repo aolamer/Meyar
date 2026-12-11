@@ -14,6 +14,11 @@ export interface StoreCall {
   readonly status: number | null;
   readonly outcome: CallOutcome;
   readonly answerMs: number | null;
+  /**
+   * The answer checked against a named call's shape: the count of failing fields and their JSON
+   * paths, never a value. Absent when no shape applied or the answer was not checked.
+   */
+  readonly shape?: { readonly errors: number; readonly paths: readonly string[] };
 }
 
 /** One page or screen of a journey, with what was recorded on it. */
@@ -70,6 +75,7 @@ export interface StoreCallInput {
   readonly status: number | null;
   readonly outcome: CallOutcome;
   readonly answerMs: number | null;
+  readonly shape?: StoreCall["shape"];
 }
 
 export interface ConsoleErrorInput {
@@ -220,6 +226,7 @@ export class SignalRecorder {
         status: input.status,
         outcome: input.outcome,
         answerMs: input.answerMs,
+        ...(input.shape === undefined ? {} : { shape: input.shape }),
       },
     });
   }
@@ -431,7 +438,8 @@ export class SignalRecorder {
   }
 }
 
-function isFailed(call: StoreCall): boolean {
+/** A call failed when it got no answer for a reason other than a cancel or a refusal, or answered 400 or more. */
+export function isFailed(call: StoreCall): boolean {
   if (call.outcome === "failed") return true;
   return call.status !== null && call.status >= 400;
 }
@@ -452,4 +460,24 @@ export function patternOf(url: string): string {
   }
   const pattern = names.length === 0 ? path : `${path}?${names.join("&")}`;
   return pattern.length > MAX_PATTERN_LENGTH ? pattern.slice(0, MAX_PATTERN_LENGTH) : pattern;
+}
+
+/**
+ * The tracking events of a step, for a plan event that names the step (`on: { step }`). A press's own
+ * request is sent by the page the press leaves, so research 10 gives it to that page's visit. The step
+ * still caused it: its events are the visit's own, plus those any page of the journey sent between the
+ * step's start and the next step's.
+ */
+export function eventsDuringStep(
+  visits: readonly VisitRecord[],
+  visit: VisitRecord,
+): readonly TrackingEvent[] {
+  const journey = visits.filter((candidate) => candidate.scenario === visit.scenario);
+  const next = journey.find((candidate) => candidate.openedAtMs > visit.openedAtMs);
+  const until = next?.openedAtMs ?? Number.POSITIVE_INFINITY;
+  const borrowed = journey
+    .filter((candidate) => candidate !== visit)
+    .flatMap((candidate) => candidate.tracking)
+    .filter((event) => event.atMs >= visit.openedAtMs && event.atMs < until);
+  return [...visit.tracking, ...borrowed];
 }

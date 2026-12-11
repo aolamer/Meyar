@@ -6,6 +6,7 @@ import { diffReports, type PreviousReport, parsePreviousReport, type ReportDiff 
 import { readEvidence, writeFileAtomic } from "./files.js";
 import { renderHtml } from "./html.js";
 import { renderJunit } from "./junit.js";
+import { type SignalsFile, writeSignalsFile } from "./signals-file.js";
 
 export const REPORT_JSON_FILE = "report.json";
 export const REPORT_HTML_FILE = "report.html";
@@ -46,6 +47,7 @@ export async function writeReports(
   dir: string,
   report: RunReport,
   previous: PreviousReport | null,
+  signals: SignalsFile | null = null,
 ): Promise<WrittenReports> {
   const diff = previous === null ? null : diffReports(previous, report);
   const evidence = new Map<string, Uint8Array>();
@@ -59,5 +61,7 @@ export async function writeReports(
   await writeFileAtomic(json, `${JSON.stringify(report, null, 2)}\n`);
   await writeFileAtomic(html, renderHtml(report, { evidence, diff }));
   await writeFileAtomic(junit, renderJunit(report));
+  // The store's own text, kept out of report.json (contracts/report.md, C1).
+  if (signals !== null) await writeSignalsFile(dir, signals);
   return { json, html, junit, diff };
 }

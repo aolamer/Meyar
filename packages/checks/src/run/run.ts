@@ -11,8 +11,15 @@ import { isAbsent, type MeyarMap } from "../map/schema.js";
 import type { LoadedPack, LoadedRule } from "../pack/load.js";
 import { PRODUCT_NAME } from "../product.js";
 import { appliesTo, inScope, normalizeProfile, type ProfileInput } from "../profile.js";
+import { buildSignalsFile, type SignalsFile } from "../report/signals-file.js";
 import { createSiteScope, type SiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
+import { callObservations, SIGNALS_PAGE, signalObservations } from "../signals/calls.js";
+import { judgeTracking, type MeasuredElement } from "../signals/judge.js";
+import { reachability, type TrackingPlan } from "../signals/plan.js";
+import { SignalRecorder, type VisitRecord } from "../signals/recorder.js";
+import { loadShape } from "../signals/shape.js";
+import { type NamedShape, WebSignals } from "../signals/web.js";
 import { readStaticElements } from "../static/read.js";
 import type { Platform, Surface } from "../surface/surface.js";
 import { WebSurface } from "../surface/web.js";
@@ -49,6 +56,7 @@ import {
   type LeftAppRecord,
   type Observation,
   REPORT_VERSION,
+  type ReportTracking,
   type RuleResult,
   type RunReport,
   STATIC_PAGE,
@@ -82,6 +90,29 @@ export interface RunChecksOptions {
   readonly evidenceDir?: string;
   /** The conditions a web run sets and reads back before any page is visited; none when absent. */
   readonly persona?: WebPersona;
+  /**
+   * The folder the map sits in: a named call's answer shape is read from it (contracts/map-calls.md).
+   * When absent no answer is checked against a shape. The command line always gives it.
+   */
+  readonly projectDir?: string;
+  /** The tracking plan and the profile's tracking block (spec 008); no plan and nothing sent when absent. */
+  readonly tracking?: RunTracking;
+}
+
+/** What a run needs of tracking: the plan (or none), whether requests go out, and the wait. */
+export interface RunTracking {
+  readonly plan: TrackingPlan | null;
+  /** The plan file as the report names it. */
+  readonly planFile: string | null;
+  /** Already refused on a live stage and in audit mode by the resolver. */
+  readonly send: boolean;
+  readonly waitSeconds: number;
+}
+
+/** A run's report, and what it took from the store's requests for signals.json (web runs only). */
+export interface RunOutput {
+  readonly report: RunReport;
+  readonly signals: SignalsFile | null;
 }
 
 export const DEFAULT_MAX_MINUTES = 5;
@@ -110,6 +141,7 @@ export async function openSurface(
     readonly headed?: boolean;
     readonly settleMs?: number;
     readonly persona?: WebPersona;
+    readonly signals?: WebSignals;
   },
 ): Promise<OpenedSurface> {
   if (platform === "android") {
@@ -124,6 +156,7 @@ export async function openSurface(
     headed: options.headed,
     settleMs: options.settleMs,
     persona: options.persona,
+    ...(options.signals === undefined ? {} : { signals: options.signals }),
   });
   const surface = new WebSurface(session);
   return {
@@ -186,6 +219,14 @@ function staticNeeds(rules: LoadedPack["rules"]): string[] {
  * another country are not applicable and need no browser. Nothing here asks a model.
  */
 export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
+  return (await runChecksWithSignals(options)).report;
+}
+
+/**
+ * The run, with signals.json's content beside the report. The store's text goes there and never into
+ * the report (contracts/report.md, C1).
+ */
+export async function runChecksWithSignals(options: RunChecksOptions): Promise<RunOutput> {
   const platform = options.platform ?? "web";
   const android = platform === "android";
   const ios = platform === "ios";
@@ -231,7 +272,45 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
   const generatedAt = new Date().toISOString();
   const deadline = Date.now() + maxMinutes * 60_000;
   const scope = appRun ? null : createSiteScope(storeUrl.origin);
+  const tracking = options.tracking;
+  const plan = tracking?.plan ?? null;
+  // The page's calls to the store and its console are recorded on the web (spec 008). One recorder for
+  // the run, one tap per scenario's session; each session's documents carry their own prefix.
+  const signalRecorder =
+    scope === null
+      ? null
+      : new SignalRecorder({
+          identifying: options.pack.tracking?.identifying ?? [],
+          plannedParams: plannedParamsOf(plan),
+          send: tracking?.send ?? false,
+        });
+  const runStartedAt = Date.now();
+  // Without the project folder no shape can be found, so no answer is checked (`shape_errors` is unreadable).
+  const shapes =
+    scope === null || options.projectDir === undefined
+      ? []
+      : namedShapes(map, options.projectDir, options.pack.rules);
+  let sessions = 0;
+  const signalsFor = (): WebSignals | undefined =>
+    signalRecorder === null || scope === null
+      ? undefined
+      : new WebSignals({
+          recorder: signalRecorder,
+          scope,
+          storeHost: storeUrl.host,
+          planEndpoints: plan?.endpoints ?? [],
+          packEndpoints: options.pack.tracking?.endpoints ?? [],
+          send: tracking?.send ?? false,
+          now: () => Date.now() - runStartedAt,
+          documentPrefix: `s${++sessions}-`,
+          shapes,
+        });
   const observations = new Map<string, Map<string, Observation>>();
+  /** Each journey's own readings, for the expressions of the tracking plan. */
+  const journeyObservations: {
+    scenario: string;
+    observations: ReadonlyMap<string, ReadonlyMap<string, Observation>>;
+  }[] = [];
   /** The first scenario to read each element supplies its reading. */
   const observedIn = new Map<string, string>();
   const evidence = new Map<string, EvidenceRecord>();
@@ -297,7 +376,14 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
       }
       for (const scenario of options.scenarios) {
         recorder.beginScenario(scenario.id);
-        const opened = await openSurfaceFor(options, preflight, iosPreflight, scope, storeUrl);
+        const opened = await openSurfaceFor(
+          options,
+          preflight,
+          iosPreflight,
+          scope,
+          storeUrl,
+          signalsFor(),
+        );
         const { surface } = opened;
         personaRecord ??= opened.persona;
         try {
@@ -311,6 +397,14 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
             contact: options.contact,
             deadline,
             ...(appRun ? { stepLimitMs: ios ? IOS_STEP_LIMIT_MS : ANDROID_STEP_LIMIT_MS } : {}),
+            ...(plan === null || signalRecorder === null
+              ? {}
+              : {
+                  tracking: {
+                    events: plan.events,
+                    waitMs: (tracking?.waitSeconds ?? DEFAULT_WAIT_SECONDS) * 1000,
+                  },
+                }),
             path: recorder,
             afterPage:
               saver === null
@@ -352,6 +446,7 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
                   },
           });
           steps.push(...outcome.steps);
+          journeyObservations.push({ scenario: scenario.id, observations: outcome.observations });
           for (const [page, seen] of outcome.observations) {
             const merged = observations.get(page) ?? new Map<string, Observation>();
             for (const [id, observation] of seen) {
@@ -380,7 +475,10 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
   // Written beside report.json, also when the time cap stopped the run; a failure to write it changes nothing.
   if (options.evidenceDir !== undefined) await writePath(options.evidenceDir, recorder.toRecord());
 
-  const results = options.pack.rules.map((rule) => {
+  if (signalRecorder !== null)
+    addSignalObservations(observations, signalRecorder, options.pack, map);
+
+  const ruleResults = options.pack.rules.map((rule) => {
     const result = evaluateRule(rule, {
       map: map,
       constants: options.pack.constants,
@@ -393,8 +491,39 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
       null;
     return withRegression(rule, { ...result, scenario });
   });
+  const visits = signalRecorder?.visits() ?? [];
+  const judged =
+    plan === null || signalRecorder === null
+      ? null
+      : judgeTracking({
+          plan,
+          profile,
+          endpoints: [...(options.pack.tracking?.endpoints ?? []), ...plan.endpoints],
+          reachability: reachability(plan, options.pack, options.scenarios, platform),
+          visits,
+          steps: options.scenarios.flatMap((scenario) =>
+            scenario.steps.map((step, index) => ({
+              scenario: scenario.id,
+              index,
+              kind: step.verb,
+            })),
+          ),
+          pressed: [],
+          measured: measuredElements(journeyObservations, visits),
+          constants: options.pack.constants,
+        });
+  const results = [...ruleResults, ...(judged?.results ?? [])];
+  const stepsWithSignals =
+    signalRecorder === null
+      ? steps
+      : steps.map((step) => ({
+          ...step,
+          signals: signalRecorder.stepSignals(step.scenario, step.index),
+        }));
+  const trackingBlock: ReportTracking | null =
+    signalRecorder === null ? null : trackingBlockOf(visits, tracking, plan, options, platform);
 
-  return {
+  const report: RunReport = {
     reportVersion: REPORT_VERSION,
     generatedAt,
     tool: { name: PRODUCT_NAME, version: options.version },
@@ -410,7 +539,7 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
         : storeUrl.origin,
     profile,
     results,
-    steps,
+    steps: stepsWithSignals,
     blockedNavigations,
     counts: countResults(results),
     score: scoreOf(results),
@@ -438,6 +567,76 @@ export async function runChecks(options: RunChecksOptions): Promise<RunReport> {
           leftApp,
         }
       : {}),
+    ...(trackingBlock === null ? {} : { tracking: trackingBlock }),
+  };
+  return {
+    report,
+    signals: signalRecorder === null ? null : buildSignalsFile(visits, judged?.storeText ?? []),
+  };
+}
+
+/** The wait for planned events when the profile names none (contracts/cli.md). */
+const DEFAULT_WAIT_SECONDS = 5;
+
+/** The parameter names the plan names for an event, so the recorder keeps only those values. */
+function plannedParamsOf(
+  plan: TrackingPlan | null,
+): (platform: string, name: string) => readonly string[] {
+  if (plan === null) return () => [];
+  return (platform, name) => [
+    ...new Set(
+      plan.events
+        .filter((event) => event.name === name && (event.platform ?? platform) === platform)
+        .flatMap((event) => Object.keys(event.params)),
+    ),
+  ];
+}
+
+/**
+ * Each journey's readings as the plan's expressions read them: an element counts on the first step
+ * of that journey whose visit reached the page it sits on.
+ */
+function measuredElements(
+  journeys: readonly {
+    scenario: string;
+    observations: ReadonlyMap<string, ReadonlyMap<string, Observation>>;
+  }[],
+  visits: readonly VisitRecord[],
+): MeasuredElement[] {
+  const measured: MeasuredElement[] = [];
+  for (const journey of journeys) {
+    for (const [page, seen] of journey.observations) {
+      const visit = visits.find((v) => v.scenario === journey.scenario && v.page === page);
+      if (visit === undefined) continue;
+      for (const [element, observation] of seen) {
+        if (observation.state !== "found" && observation.state !== "stale") continue;
+        measured.push({ scenario: journey.scenario, step: visit.step, element, observation });
+      }
+    }
+  }
+  return measured;
+}
+
+/** The report-level tracking block: what was recorded and refused, and what the plan cannot reach. */
+function trackingBlockOf(
+  visits: readonly VisitRecord[],
+  tracking: RunTracking | undefined,
+  plan: TrackingPlan | null,
+  options: RunChecksOptions,
+  platform: Platform,
+): ReportTracking {
+  const events = visits.flatMap((visit) => visit.tracking);
+  return {
+    plan: plan === null ? null : (tracking?.planFile ?? null),
+    delivery: tracking?.send === true ? "sent" : "blocked",
+    recorded: events.length,
+    blocked: events.filter((event) => !event.delivered).length,
+    outOfReach:
+      plan === null
+        ? []
+        : reachability(plan, options.pack, options.scenarios, platform).flatMap((item) =>
+            item.state === "out_of_reach" ? [{ id: item.id, reason: item.reason }] : [],
+          ),
   };
 }
 
@@ -494,6 +693,7 @@ async function openSurfaceFor(
   iosPreflight: IosPreflight | null,
   scope: SiteScope | null,
   storeUrl: URL,
+  signals: WebSignals | undefined,
 ): Promise<OpenedSurface> {
   if (preflight !== null) {
     const surface: AndroidSurface = await openAndroidSurface(preflight, {
@@ -524,5 +724,52 @@ async function openSurfaceFor(
     headed: options.headed,
     settleMs: options.settleMs,
     persona: options.persona,
+    ...(signals === undefined ? {} : { signals }),
   });
+}
+
+/**
+ * The named calls whose answer a rule measures against its shape, each shape read from the project
+ * folder. A shape no rule reads is not loaded, so a map copied without it still runs.
+ */
+function namedShapes(map: MeyarMap, projectDir: string, rules: LoadedPack["rules"]): NamedShape[] {
+  const measured = new Set(
+    rules.filter((rule) => rule.measure.as === "shape_errors").map((rule) => rule.measure.element),
+  );
+  return Object.entries(map.calls ?? {}).flatMap(([id, call]) =>
+    call.shape === undefined || !measured.has(id)
+      ? []
+      : [
+          {
+            method: call.method,
+            path: call.path,
+            shape: loadShape(path.resolve(projectDir, call.shape)),
+          },
+        ],
+  );
+}
+
+/**
+ * Adds what the signals read to the observations the rules are decided from: the run-wide counts
+ * under their own key, and each named call on its page. A reading already there is kept.
+ */
+function addSignalObservations(
+  observations: Map<string, Map<string, Observation>>,
+  recorder: SignalRecorder,
+  pack: LoadedPack,
+  map: MeyarMap,
+): void {
+  const visits = recorder.visits();
+  const elements = [...pack.elements].flatMap(([id, definition]) =>
+    definition.type === "signal" && definition.signal !== undefined
+      ? [{ id, signal: definition.signal }]
+      : [],
+  );
+  const counts = signalObservations(visits, elements);
+  if (counts.size > 0) observations.set(SIGNALS_PAGE, counts);
+  for (const [page, seen] of callObservations(visits, map.calls ?? {})) {
+    const merged = observations.get(page) ?? new Map<string, Observation>();
+    for (const [id, observation] of seen) if (!merged.has(id)) merged.set(id, observation);
+    observations.set(page, merged);
+  }
 }

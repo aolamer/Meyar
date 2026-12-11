@@ -6,7 +6,7 @@ import type { MeyarMap } from "../map/schema.js";
 import type { LoadedPack } from "../pack/load.js";
 import { AppliesToSchema, toAppliesTo } from "../pack/schema.js";
 import type { AppliesTo, Platform } from "../profile.js";
-import { approvalStatus, type Scenario } from "../run/scenario.js";
+import { approvalStatus, landingPageOf, type Scenario } from "../run/scenario.js";
 import { TrackingPackFileSchema } from "./endpoints.js";
 import { identifyingNames, isIdentifying, MAX_VALUE_LENGTH } from "./identifying.js";
 import type { TrackingEndpoint } from "./types.js";
@@ -453,7 +453,9 @@ export function reachability(
     const on = event.on;
     const occurs =
       "page" in on
-        ? journeys.some((scenario) => scenario.steps.some((step) => step.page === on.page))
+        ? journeys.some((scenario) =>
+            scenario.steps.some((step) => landingPageOf(step) === on.page),
+          )
         : journeys.some((scenario) =>
             scenario.steps.some((step) => (step.verb as string) === on.step),
           );

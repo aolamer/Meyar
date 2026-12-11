@@ -2,6 +2,7 @@ import type { PersonaRecord } from "../browser/persona.js";
 import type { ProductionScope, RunBackend } from "../cli/backend.js";
 import type { Measure } from "../measure.js";
 import type { Profile, Severity } from "../profile.js";
+import type { StepSignals } from "../signals/recorder.js";
 
 export const RESULT_STATUSES = [
   "pass",
@@ -153,6 +154,20 @@ export interface StepRecord {
   readonly reason: Reason | null;
   /** Android only: fixed words and element ids, never app text, for what a step left undone on purpose. */
   readonly note?: string;
+  /** Web, spec 008: what the step's visits recorded, in counts only (contracts/report.md). */
+  readonly signals?: StepSignals;
+}
+
+/** The report-level tracking block (contracts/report.md): ids, codes and counts. */
+export interface ReportTracking {
+  /** The plan file as the run named it; null with no plan. */
+  readonly plan: string | null;
+  readonly delivery: "blocked" | "sent" | "app_sent";
+  /** Tracking events recorded over the run. */
+  readonly recorded: number;
+  /** Of those, the ones whose request was refused. */
+  readonly blocked: number;
+  readonly outOfReach: readonly { readonly id: string; readonly reason: string }[];
 }
 
 export interface BlockedNavigationRecord {
@@ -200,6 +215,8 @@ export interface RunReport {
   readonly backend?: AndroidBackend | IosBackend;
   /** On an app run: each time the shopper's journey left the app, in order. */
   readonly leftApp?: readonly (LeftAppRecord | IosLeftAppRecord)[];
+  /** Spec 008: the tracking block, on a run that recorded signals. */
+  readonly tracking?: ReportTracking;
 }
 
 export interface AndroidApp {

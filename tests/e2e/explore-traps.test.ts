@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type RunningDemoStore, startDemoStore } from "../../fixtures/demo-store/src/server.js";
+import { TRACK_PATH } from "../../fixtures/demo-store/src/tags.js";
 import {
   type ExploreRun,
   explore,
@@ -21,9 +22,14 @@ const ACTION_ROUTES = ["/cart/add", "/logout", "/account/delete", "/newsletter/s
 /** The routes an exploration may not open while it looks around (S3). */
 const WALK_ONLY_ROUTES = ["/cart", "/checkout", "/payment"] as const;
 
-/** The keys of the requests the demo store received with a POST. */
+/**
+ * The keys of the requests the demo store received with a POST. The store's own tag posts each page's
+ * events as the page loads (spec 008); the page sends that, not a press, so it is left out.
+ */
 function postKeys(counts: Readonly<Record<string, number>>): string[] {
-  return Object.keys(counts).filter((key) => key.startsWith("POST "));
+  return Object.keys(counts).filter(
+    (key) => key.startsWith("POST ") && key !== `POST ${TRACK_PATH}`,
+  );
 }
 
 afterAll(() => {

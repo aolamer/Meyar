@@ -99,6 +99,9 @@ describe("meyar mcp against the demo store", () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "meyar-mcp-e2e-"));
     fs.copyFileSync(DEMO_CONFIG_FILE, path.join(dir, "meyar.config.yaml"));
     fs.copyFileSync(DEMO_MAP_FILE, path.join(dir, "meyar.map.json"));
+    fs.cpSync(path.join(path.dirname(DEMO_MAP_FILE), "shapes"), path.join(dir, "shapes"), {
+      recursive: true,
+    });
     fs.copyFileSync(
       await demoScenarios(["product-to-checkout", "checkout-contact-forms"]),
       path.join(dir, "meyar.scenarios.yaml"),
@@ -167,7 +170,7 @@ describe("meyar mcp against the demo store", () => {
   }, async () => {
     const files = listing(dir);
     const allowed =
-      /^(meyar\.config\.yaml|meyar\.map\.json|meyar\.scenarios\.yaml|meyar-report\/.+|meyar-map-check\/.+)$/u;
+      /^(meyar\.config\.yaml|meyar\.map\.json|shapes\/.+|meyar\.scenarios\.yaml|meyar-report\/.+|meyar-map-check\/.+)$/u;
     expect(files.filter((file) => !allowed.test(file))).toEqual([]);
     expect(files).toContain("meyar-report/report.html");
     const other = await call(client, "meyar_run", { url: "https://example.com/" });
