@@ -116,6 +116,8 @@ export async function runDemo(
       scenarios,
       "--no-sandbox",
       "--json",
+      // A run writes meyar-report to the working folder by default; these tests read the report as data.
+      ...(extra.includes("--report-dir") ? [] : ["--no-report"]),
       ...extra,
     ],
     {
