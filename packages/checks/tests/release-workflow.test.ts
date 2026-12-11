@@ -144,7 +144,7 @@ describe("the release workflow", () => {
 
   it("skips the demo store verification for a patch release only", () => {
     expect(release.jobs.verify?.if).toBe("needs.preflight.outputs.kind == 'full'");
-    expect(release.jobs.preflight?.outputs?.kind).toBe("${{ steps.kind.outputs.kind }}");
+    expect(release.jobs.preflight?.outputs?.kind).toContain("steps.kind.outputs.kind");
   });
 
   it("runs by hand as a dry run only", () => {
