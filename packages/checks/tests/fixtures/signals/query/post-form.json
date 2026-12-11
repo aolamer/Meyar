@@ -1,0 +1,6 @@
+{
+  "url": "https://store.example/track",
+  "method": "POST",
+  "contentType": "application/x-www-form-urlencoded",
+  "body": "ev=add_to_cart&data.value=57.5&data.currency=SAR&data.sku=SKU-101"
+}

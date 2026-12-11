@@ -1,0 +1,6 @@
+{
+  "url": "https://tr.snapchat.com/p",
+  "method": "POST",
+  "contentType": "application/x-www-form-urlencoded",
+  "body": "ev=ADD_CART&e_pr=57.5&e_cur=SAR&e_iids=SKU-101&e_ni=1&e_ic=coffee&e_tid=TX-101&e_desc=Cardamom+Coffee&u_hem=SYNTHETIC-SNAP-HEM&u_hpn=SYNTHETIC-SNAP-HPN&u_scsid=SYNTHETIC-SNAP-SCSID&client_dedup_id=SYNTHETIC-DEDUP-1"
+}

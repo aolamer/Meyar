@@ -1,0 +1,6 @@
+{
+  "url": "https://store.example/_storefront/client-log",
+  "method": "POST",
+  "contentType": "application/json",
+  "body": "{\"events\":[{\"name\":\"add_to_cart\",\"data\":{\"value\":57.5,\"currency\":\"SAR\",\"meta\":{\"source\":\"web\",\"qty\":1},\"items\":[{\"sku\":\"SKU-101\",\"price\":57.5}]}}]}"
+}

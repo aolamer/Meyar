@@ -1,0 +1,6 @@
+{
+  "url": "https://store.example/track?ev=view_item&value=57.5&currency=SAR&sku=SKU-101&uid=SYNTHETIC-QUERY-UID",
+  "method": "GET",
+  "contentType": null,
+  "body": null
+}

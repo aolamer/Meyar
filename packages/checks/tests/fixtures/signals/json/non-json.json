@@ -1,0 +1,6 @@
+{
+  "url": "https://store.example/_storefront/client-log",
+  "method": "POST",
+  "contentType": "text/html",
+  "body": "<html><body>not json</body></html>"
+}

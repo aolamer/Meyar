@@ -1,0 +1,6 @@
+{
+  "url": "https://tr.snapchat.com/p",
+  "method": "POST",
+  "contentType": "application/json",
+  "body": "[{\"ev\":\"PAGE_VIEW\",\"u_scsid\":\"SYNTHETIC-SNAP-SCSID\"},{\"ev\":\"ADD_CART\",\"e_pr\":\"120.25\",\"e_cur\":\"SAR\",\"e_iids\":[\"SKU-101\",\"SKU-202\"],\"e_ni\":2,\"u_hem\":\"SYNTHETIC-SNAP-HEM\"}]"
+}

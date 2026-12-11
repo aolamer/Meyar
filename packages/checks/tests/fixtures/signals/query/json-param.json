@@ -1,0 +1,6 @@
+{
+  "url": "https://store.example/track?ev=search&data=%7B%22query%22%3A%22coffee%22%2C%22results%22%3A4%2C%22filter%22%3A%7B%22in_stock%22%3Atrue%7D%7D",
+  "method": "GET",
+  "contentType": null,
+  "body": null
+}

@@ -1,0 +1,6 @@
+{
+  "url": "https://store.example/api/track",
+  "method": "POST",
+  "contentType": "application/json",
+  "body": "[{\"meta\":{\"event\":\"view_item\"},\"payload\":{\"props\":{\"value\":57.5,\"currency\":\"SAR\",\"discount\":{\"rate\":0.15}}}},{\"meta\":{\"event\":\"add_to_cart\"},\"payload\":{\"props\":{\"value\":57.5,\"currency\":\"SAR\"}}}]"
+}

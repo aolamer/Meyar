@@ -1,0 +1,6 @@
+{
+  "url": "https://analytics.tiktok.com/api/v2/pixel",
+  "method": "POST",
+  "contentType": "application/json",
+  "body": "{\"event\":\"AddToCart\",\"event_id\":\"evt-tt-101\",\"context\":{\"page\":{\"url\":\"https://store.example/p/cardamom-coffee\",\"referrer\":\"https://store.example/search?q=coffee\"},\"user\":{\"email\":\"SYNTHETIC-HASH-EMAIL\",\"phone_number\":\"SYNTHETIC-HASH-PHONE\",\"external_id\":\"SYNTHETIC-EXTERNAL-ID\"}},\"properties\":{\"currency\":\"SAR\",\"value\":57.5,\"content_type\":\"product\",\"contents\":[{\"content_id\":\"SKU-101\",\"content_name\":\"Cardamom Coffee\",\"price\":57.5,\"quantity\":1}]}}"
+}

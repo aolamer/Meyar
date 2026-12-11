@@ -1,0 +1,6 @@
+{
+  "url": "https://analytics.tiktok.com/api/v2/pixel",
+  "method": "POST",
+  "contentType": "application/json",
+  "body": "{\"context\":{\"page\":{\"url\":\"https://store.example/p/dates-box\",\"referrer\":\"https://store.example/\"},\"user\":{\"sha256_email\":\"SYNTHETIC-BATCH-HASH\"}},\"batch\":[{\"event\":\"ViewContent\",\"properties\":{\"currency\":\"SAR\",\"value\":115,\"contents\":[{\"content_id\":\"SKU-202\",\"price\":115,\"quantity\":1}]}},{\"event\":\"AddToCart\",\"properties\":{\"currency\":\"SAR\",\"value\":115,\"quantity\":1}}]}"
+}
