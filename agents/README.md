@@ -59,6 +59,19 @@ For an iOS app on a booted Simulator (a Mac with Xcode), the same four tools tak
 rule: no address, and the app is named by `ios.app` in `meyar.config.yaml`. The developer installs the app in the
 Simulator and declares the test backend there. The outline and the photos of an iOS screen are untrusted app content too.
 
+## Tracking plan
+
+The tracking plan is `meyar.tracking.yaml`: the events your store should send, the step or page each one is sent from, and
+the parameters each must carry. An agent may write or edit it, and it needs no approval; its journeys do. `meyar tracking
+check --json` (or `meyar_tracking_check`) validates it against the pack, the map and the approved journeys, and opens no
+store. It returns ids, states and reason codes only.
+
+Tracking requests are blocked by default and never sent on a live store. Meyar never calls an API: it watches the requests a
+page makes. An event that orders, submits a form, signs in, or comes from a server is listed as out of reach, and is "could
+not test", never a failure. The consent step (`consent: accept`) presses the cookie banner's accept button through the safety
+gate. `meyar tracking propose <report-folder>` writes a proposed plan from a run's report, and never writes over
+`meyar.tracking.yaml`. The full description is in [`docs/tracking.md`](../docs/tracking.md).
+
 ## Paste mode: Claude on the web and ChatGPT
 
 Claude on the web and ChatGPT cannot run a browser against your store, so Meyar cannot run inside them.

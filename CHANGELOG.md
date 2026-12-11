@@ -4,6 +4,19 @@
 
 ### Added
 
+- **Tracking and the store's own calls, on the web** (spec 008). A run records each call a page makes to the store's own
+  server (method, path, names of query parameters, status, time), the console errors of each step, and each tracking request
+  (GA4, Meta, TikTok, Snap, Google Ads, or an address the plan names). Tracking requests are blocked by default and never sent
+  on a live store or in audit mode. `meyar.tracking.yaml` holds the plan; `meyar tracking check` validates it, and
+  `meyar tracking propose <report-folder>` proposes one. A run writes `signals.json` beside `report.json` for the store's own
+  text, which an agent is told not to open. Two rules ship in `sa-commerce`: `signals.failed-calls` and
+  `signals.console-errors`. Named calls live in the `calls` part of the map, with an optional answer shape. See
+  [`docs/tracking.md`](docs/tracking.md).
+- **The consent step, `consent: accept`** presses the cookie banner's accept button through the safety gate, with the pack's
+  Arabic and English consent words. With no banner the journey goes on. Web only; apps refuse it. The `sa-commerce` pack
+  adds the element `consent.accept`.
+- **`meyar tracking check` and `propose`, and the MCP tool `meyar_tracking_check`**, which returns ids, states and reason codes
+  only. `meyar run` takes `--tracking <file>` and `--no-tracking`.
 - **The store explorer, `meyar explore <address>`** (spec 007). It opens the store's own pages one at a time, and presses
   nothing while it looks around. It proposes `meyar.map.proposed.json`, `meyar.scenarios.proposed.yaml` and a report in
   `meyar-explore/` (`explore.html`, `explore.json` and `evidence/`). A second run walks each approved journey once, under

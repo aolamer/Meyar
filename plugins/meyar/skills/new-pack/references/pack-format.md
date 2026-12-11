@@ -120,6 +120,7 @@ steps:
 ```
 
 Verbs: `open: <path>`, `search: <words>` (with `variant: spelling` to write the same words another way),
-`sort: price_asc|price_desc`, `add_to_cart: true`, `checkout` (a bare word), `fill_contact: phone|address`.
+`sort: price_asc|price_desc`, `add_to_cart: true`, `checkout` (a bare word), `fill_contact: phone|address`,
+`consent: accept` (the cookie banner's accept button, web only; with no banner the step goes on).
 Every step after the first names the `page` where its result is read. A rule reads an element on the page a
 scenario step reaches, so a rule and the scenario that reaches its element are written together.

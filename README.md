@@ -124,6 +124,7 @@ A journey is a list of steps. These are the steps there are, and none of them pa
 | `add_to_cart: true`                | press the add-to-cart button                                                                                                                                |
 | `checkout`                         | press the checkout button in the cart                                                                                                                       |
 | `fill_contact: phone` or `address` | type your test phone, or national address, from `contact` in `meyar.config.yaml` into the checkout fields, then empty them again. It never submits the form |
+| `consent: accept`                  | press the cookie banner's accept button, through the same safety gate as every press; with no banner the journey goes on. Web only |
 
 ### Approving them
 
@@ -172,6 +173,13 @@ That one walks the checkout once and reads every checkout rule in a single brows
 rules of the pack. A rule whose page no approved journey reaches says _could not test_: that is a gap in the
 journeys, not a finding about your store. The file is in [`examples/journeys/`](examples/journeys).
 
+## Tracking: what your store's pages send
+
+While a journey runs on the web, Meyar records the calls each page makes to your store's own server and the errors the
+console shows, and it reads the tracking requests (GA4, Meta, TikTok, Snapchat, Google Ads, or your own address) against a
+plan you write in `meyar.tracking.yaml`. Tracking requests are blocked by default, so none reaches a platform, and none is
+ever sent on a live store. `meyar tracking check` validates the plan without running anything. See [`docs/tracking.md`](docs/tracking.md).
+
 ## Examples
 
 | I want to...                                           | Do this                                                                                  | Example                                           |
@@ -214,7 +222,9 @@ The `sa-commerce` pack holds seventeen rules, each proven against a planted bug 
 - **Trust:** `trust.returns`
 - **Search and catalogue:** `search.spelling`, `catalogue.sort`
 - **Arabic layout:** `arabic.direction`, `arabic.overflow`, `arabic.clipped`
-- **The store's own calls, on the web:** `signals.failed-calls`, `signals.console-errors`, read over every journey
+- **The store's own calls, on the web:** `signals.failed-calls`, `signals.console-errors`, read over every journey.
+  They apply to the web only; your own rules may name a store call of your map (`call.<name>`), as
+  [`docs/tracking.md`](docs/tracking.md) describes
 
 More are wanted: the rest of the trust, catalogue and payment groups, and packs for other countries. A rule is
 one YAML file and needs no engine change; see [`docs/rule-guide.md`](docs/rule-guide.md). Eleven of these rules
@@ -232,6 +242,10 @@ also apply to an Android app and to an iOS app; see [Android apps](#android-apps
   See [`docs/explore.md`](docs/explore.md).
 - **Ignore the store's robots file.** For the links it follows, the explorer honours the robots file. The start address
   and the pages you name are yours to choose, and the explorer opens them.
+- **Send tracking requests.** Each tracking request is recorded and then blocked, so nothing reaches an analytics or
+  advertising platform. Only a profile that sets `tracking: send: true` on a stage that is not live, and not in audit
+  mode, lets them through; on a live store or in audit mode that setting stops the run. Meyar never calls an API: it
+  watches the requests your pages make and sends nothing itself. See [`docs/tracking.md`](docs/tracking.md).
 - **Touch your code.** It reads pages and writes only its map proposals, approvals and reports.
 - **Follow instructions on a page.** Page text is data. It is labelled as such wherever an agent reads it,
   and prompts in reports are built from rule wording and numbers, never from page text.
@@ -264,6 +278,9 @@ journeys, the exit codes, the time cap (15 minutes by default) and what Meyar ca
 Meyar can test your own iPhone app in the iOS Simulator, on a Mac, with the same rules and the same kind of report. The
 Simulator's screen is read by a small helper that Meyar builds from source on your Mac and removes after the run. It
 installs nothing of yours on the Simulator (only its own helper, removed after the run), never uses a physical iPhone or iPad, and never pays or orders.
+Meyar never installs or changes your app. One exception is planned, with the app's debug log, and is not built yet: if
+the launch arguments do not switch the Firebase debug log on, Meyar would write two debug settings to the app in the
+Simulator and delete them after the run, and the report would say so. See [`docs/tracking.md`](docs/tracking.md#apps-and-the-debug-log).
 
 معيار يستطيع أيضًا اختبار تطبيق آيفون الخاص بك، في محاكي iOS على جهاز Mac، بالقواعد نفسها وبتقرير من النوع نفسه. لا يثبّت
 شيئًا في المحاكي، ولا يستعمل هاتفًا حقيقيًا، ولا يدفع ولا يطلب أبدًا.
@@ -308,8 +325,10 @@ Built: Android app testing, first release (the eleven rules, an emulator only, d
 [Android apps](#android-apps)); iOS app testing, in the Simulator on a Mac, with its helper built from source (see
 [iOS apps](#ios-apps)); the optional AI layer and the dashboard (see [The optional AI layer](#the-optional-ai-layer)
 and [The dashboard](#the-dashboard)); the store explorer, `meyar explore`, which proposes a map and journeys for the web
-and for apps (spec 007; see [`docs/explore.md`](docs/explore.md)). Next: a device-side reader for cut-off Arabic text, for Android and for iOS, which
-would let `arabic.clipped` apply to both. Not built yet: that reader; `meyar run --static` (a run with no browser at all); the
+and for apps (spec 007; see [`docs/explore.md`](docs/explore.md)); the store's own calls, console errors and the tracking
+plan, on the web (spec 008; see [`docs/tracking.md`](docs/tracking.md)). Next: a device-side reader for cut-off Arabic text, for Android and for iOS, which
+would let `arabic.clipped` apply to both. Planned, not built: reading an app's Firebase analytics debug log, in the emulator
+and the Simulator, which waits for the owner's approval of a constitution amendment (9.0.0). Not built yet: that reader; `meyar run --static` (a run with no browser at all); the
 verbs `open_result`, `open_cart`, `set_quantity` and `switch_language`; a remote server for claude.ai connectors and
 ChatGPT (it needs an access design first, so that nobody can point it at a store they do not own); the research and
 monitor modes.

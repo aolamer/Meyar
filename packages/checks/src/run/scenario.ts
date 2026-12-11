@@ -21,8 +21,8 @@ export const ALL_VERBS = [
 ] as const;
 
 /**
- * The consent step (spec 008, T034): presses the banner's accept element. It is runnable on the web only, so it is not
- * in AVAILABLE_VERBS yet: the verb lists the docs and the pack writer read stay as they are until the docs task names it.
+ * The consent step (spec 008): presses the banner's accept element. The web runs it; an app does not, so it is listed
+ * in APP_VERBS' exclusions below and refused on an app journey.
  */
 export const CONSENT_VERB = "consent" as const;
 
@@ -34,10 +34,16 @@ export const AVAILABLE_VERBS = [
   "add_to_cart",
   "checkout",
   "fill_contact",
+  CONSENT_VERB,
 ] as const;
 
-/** The verbs an app journey (Android or iOS) may use: every verb the engine runs except `search`, which needs a search box the app does not have yet. */
-export const APP_VERBS: readonly Verb[] = AVAILABLE_VERBS.filter((verb) => verb !== "search");
+/**
+ * The verbs an app journey (Android or iOS) may use: every verb the engine runs except `search`, which needs a search box
+ * the app does not have yet, and `consent`, which presses a cookie banner only a web page shows.
+ */
+export const APP_VERBS: readonly Verb[] = AVAILABLE_VERBS.filter(
+  (verb) => verb !== "search" && verb !== CONSENT_VERB,
+);
 /** The same list under its Android name, kept for the Android tests and callers. */
 export const ANDROID_VERBS: readonly Verb[] = APP_VERBS;
 
@@ -58,7 +64,7 @@ const VERBS_WITH_TARGET: ReadonlySet<string> = new Set(["search", "sort", "fill_
 export const SORT_ORDERS = ["price_asc", "price_desc"] as const;
 export const CONTACT_PARTS = ["phone", "address"] as const;
 export const SEARCH_VARIANTS = ["spelling"] as const;
-export type Verb = (typeof AVAILABLE_VERBS)[number] | typeof CONSENT_VERB;
+export type Verb = (typeof AVAILABLE_VERBS)[number];
 
 const PageName = z
   .string()
@@ -229,10 +235,7 @@ export function parseScenarios(file: string, text: string, platform: Platform = 
     seen.add(scenario.id);
     const steps = scenario.steps.map((raw, stepIndex): Step => {
       const step = toStep(raw);
-      if (
-        step.verb !== CONSENT_VERB &&
-        !(AVAILABLE_VERBS as readonly string[]).includes(step.verb)
-      ) {
+      if (!(AVAILABLE_VERBS as readonly string[]).includes(step.verb)) {
         throw new FileError({
           file,
           line: parsed.lineOf(["scenarios", scenarioIndex, "steps", stepIndex]),

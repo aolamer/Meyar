@@ -41,6 +41,7 @@ const DOCS = [
   path.join("docs", "ai.md"),
   path.join("docs", "explore.md"),
   path.join("docs", "dashboard.md"),
+  path.join("docs", "tracking.md"),
   path.join("agents", "README.md"),
   path.join("examples", "README.md"),
 ];
@@ -428,7 +429,7 @@ describe("the Android documents say what the code does", () => {
     );
   });
 
-  it("says the app cannot search, and search is the only verb it lacks", () => {
+  it("says the app cannot search or press a consent banner, and no other verb is missing", () => {
     expect(doc).toContain("It cannot search");
     const steps = AVAILABLE_VERBS.map((verb) => ({
       verb,
@@ -436,7 +437,7 @@ describe("the Android documents say what the code does", () => {
       page: null,
       variant: null,
     }));
-    expect(verbsUnavailableOn("android", steps)).toEqual(["search"]);
+    expect(verbsUnavailableOn("android", steps)).toEqual(["search", "consent"]);
   });
 });
 

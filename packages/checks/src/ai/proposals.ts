@@ -286,6 +286,9 @@ function buildStep(step: ParsedStep, verb: Verb, view: ProjectView): StepOutcome
       if (step.target !== "") return { ok: false, why: "bad_step" };
       return finish(verb, null, pageOr(step.page, "checkout"), null);
     }
+    // The model never proposes the consent step: the developer adds it, or the explorer proposes its element.
+    case "consent":
+      return { ok: false, why: "bad_step" };
   }
 }
 
