@@ -579,7 +579,7 @@ planted bug fails exactly its event. The debug property is restored after every 
     existing switches.
 
   A recorded sample goes in `fixtures/demo-app/recorded/`. Tests in `tests/e2e/demo-app-files.test.ts`.
-- [ ] T046 [P] [US5] The demo iOS app, `fixtures/demo-ios-app/Sources/DemoStore/Analytics.swift`: the same, through
+- [X] T046 [P] [US5] The demo iOS app, `fixtures/demo-ios-app/Sources/DemoStore/Analytics.swift`: the same, through
   `os_log` with the real subsystem, only when launched with the debug argument. A recorded sample goes in
   `fixtures/demo-ios-app/recorded/`.
 - [ ] T047 [US5] The device proofs:

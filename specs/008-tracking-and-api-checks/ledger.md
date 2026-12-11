@@ -76,6 +76,7 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T033 | Haiku subagent; orchestrator fixed `run.ts` (`f9557d3`) and the test's verdict read | `f379da7` | consent and run-tracking e2e 12/12; runner, run, signals and scenario tests 353/353 |
 | T049 | Haiku subagent | `d2d75d4` | 73 rows (287 to 359), five columns each, the owner's column empty; strings added after this commit are added in T050 |
 | T048 | Haiku subagent; orchestrator made the AI proposer refuse the consent step (`ai/proposals.ts`) | `7e85a00` | build OK; docs, agent-surfaces, scenarios, runner, CLI, AI, proposals and explore tests 1550/1550 |
+| T046 | Haiku subagent | `96da505` | `demo-ios-app-files.test.ts` 9/9; the Swift is compiled first by the `ios` workflow at the gate (no Xcode on this server); names checked against `Models.swift` by hand. The sample in `recorded/analytics/` is written from the code, not recorded |
 
 ### Builders
 
