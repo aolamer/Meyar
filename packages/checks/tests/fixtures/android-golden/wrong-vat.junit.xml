@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="meyar.android.dev.meyar.demo.store" tests="15" failures="3" errors="0" skipped="10" time="0">
+<testsuites name="meyar.android.dev.meyar.demo.store" tests="17" failures="3" errors="0" skipped="12" time="0">
   <properties>
       <property name="tool" value="meyar <version>"/>
       <property name="pack" value="sa-commerce 0.2.0"/>
@@ -88,6 +88,18 @@ payments.mada موجود في الصفحة، والمتوقع: موجود في �
     <testcase classname="search" name="search.spelling Searching the same word spelled another way finds the same products" time="0">
       <skipped message="Not applicable: This check does not apply to this platform"/>
       <system-out>البحث بكتابة أخرى للكلمة نفسها (ة بدل ه، أ بدل ا) يجد المنتجات نفسها
+لا ينطبق هذا الفحص على هذه المنصة</system-out>
+    </testcase>
+  </testsuite>
+  <testsuite name="signals" tests="2" failures="0" errors="0" skipped="2" time="0" timestamp="<time>">
+    <testcase classname="signals" name="signals.console-errors The page writes no console error during a journey" time="0">
+      <skipped message="Not applicable: This check does not apply to this platform"/>
+      <system-out>لا تكتب الصفحة أي خطأ في وحدة التحكم أثناء الرحلة
+لا ينطبق هذا الفحص على هذه المنصة</system-out>
+    </testcase>
+    <testcase classname="signals" name="signals.failed-calls No call from the page to the store fails during a journey" time="0">
+      <skipped message="Not applicable: This check does not apply to this platform"/>
+      <system-out>لا يفشل أي طلب من الصفحة إلى خادم المتجر أثناء الرحلة
 لا ينطبق هذا الفحص على هذه المنصة</system-out>
     </testcase>
   </testsuite>

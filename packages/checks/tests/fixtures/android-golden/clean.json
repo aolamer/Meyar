@@ -13,7 +13,7 @@
     "could_not_test": 6,
     "fail": 2,
     "map_stale": 0,
-    "not_applicable": 4,
+    "not_applicable": 6,
     "pass": 3
   },
   "environment": {
@@ -357,6 +357,38 @@
       "title": {
         "ar": "البحث بكتابة أخرى للكلمة نفسها (ة بدل ه، أ بدل ا) يجد المنتجات نفسها",
         "en": "Searching the same word spelled another way finds the same products"
+      }
+    },
+    {
+      "elements": [],
+      "expected": null,
+      "legal": false,
+      "measured": null,
+      "reason": "not_on_platform",
+      "ruleId": "signals.console-errors",
+      "scenario": null,
+      "severity": "advice",
+      "source": null,
+      "status": "not_applicable",
+      "title": {
+        "ar": "لا تكتب الصفحة أي خطأ في وحدة التحكم أثناء الرحلة",
+        "en": "The page writes no console error during a journey"
+      }
+    },
+    {
+      "elements": [],
+      "expected": null,
+      "legal": false,
+      "measured": null,
+      "reason": "not_on_platform",
+      "ruleId": "signals.failed-calls",
+      "scenario": null,
+      "severity": "advice",
+      "source": null,
+      "status": "not_applicable",
+      "title": {
+        "ar": "لا يفشل أي طلب من الصفحة إلى خادم المتجر أثناء الرحلة",
+        "en": "No call from the page to the store fails during a journey"
       }
     },
     {

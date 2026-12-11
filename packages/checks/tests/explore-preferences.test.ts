@@ -15,7 +15,7 @@ const ROOT = path.resolve(import.meta.dirname, "../../..");
 const PACK = loadPack(path.join(ROOT, "packs", "sa-commerce"));
 
 /** The six rule groups of sa-commerce (research 11). */
-const SA_GROUPS = ["arabic", "catalogue", "checkout", "payments", "search", "trust"];
+const SA_GROUPS = ["arabic", "catalogue", "checkout", "payments", "search", "signals", "trust"];
 
 /** Options that give nothing: every list empty, every value null. */
 const NONE: PreferenceOptions = {

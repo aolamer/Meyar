@@ -204,7 +204,7 @@ profile block and the demo store's sink. Every user story needs them.
     - `no_occurrence` when no approved journey has the step;
     - `platform_not_on_surface` for `firebase` on the web;
     - the `consent: after` warning, with and without a later consent step.
-- [ ] T013 `meyar tracking check` and the MCP tool, as contracts/cli.md says (depends on T012):
+- [X] T013 `meyar tracking check` and the MCP tool, as contracts/cli.md says (depends on T012):
   - **The command**: `cli/tracking.ts`; the parsing in `cli/args.ts`, with the help text in `HELP_TEXT`; the wiring
     in `cli/main.ts`. It takes `--tracking`, `--pack`, `--scenarios` and `--json`. Exit 0 when valid, 2 when not.
   - **The MCP tool**: `meyar_tracking_check` in `mcp/tools.ts`. It returns ids, states and reason codes only.
