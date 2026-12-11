@@ -36,7 +36,7 @@
 - The spec names Meyar's own surfaces (the explorer, the optional AI layer, the Claude Code skill and the Desktop tools) and
   web terms (robots file, cookies, public suffix) because they are the domain of this tool, as in specs 007 and 008. It
   names no language, library or file format.
-- **Not ready to build.** The constitution amendment drafted in the spec is not applied; the owner must approve it first. The
+- The constitution amendment was approved and applied on 2026-12-11 (10.0.0). The
   owner's three choices were each the less strict option, and the spec adds a safeguard for each gap (FR-002, FR-009,
   FR-022). The lapse of a remembered confirmation is an addition of this spec, which the owner may strike.
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`.

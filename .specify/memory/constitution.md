@@ -1,7 +1,39 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 8.0.1 → 9.0.0 (MAJOR, 2026-12-11, spec 008, "tracking and API checks": in the emulator or the Simulator, the
+Version change: 9.0.0 → 10.0.0 (MAJOR, 2026-12-11, spec 009, "research mode": the tool may visit one public website that the
+developer does not own, to read its journeys for UX research, under strict limits. Visiting a site that was not given as the
+developer's own store redefines a promise of Principle II ("visit only the store it was given"), so Governance makes it MAJOR,
+as for 3.0.0, 6.0.0, 7.0.0, 8.0.0 and 9.0.0. The owner approved it on 2026-12-11, after answering three questions: other hosts
+of the same registered domain are followed automatically; the pictures of a third party's pages are kept only if the user asks;
+the user's confirmation is made once per site and remembered, bound to the site's host and date.)
+
+Modified principles (10.0.0):
+- II. Stay in Bounds and Protect People: the first bullet gains "except in research mode"; a new starred bullet follows it. In
+  research mode the tool MAY visit one public website that the developer does not own, named by the developer and confirmed in a
+  terminal as the developer's responsibility; no agent, model, map, scenario, rule pack or page can give, replace, renew or skip
+  the confirmation. The tool MUST open only public pages by plain page loads of the site's own links, on the host named and the
+  hosts of the same registered domain (never a domain that many unrelated parties share); refuse addresses that are not public
+  and every redirect or host that is not; obey the site's robots file for every page; pace itself within a small budget; and stop
+  on a login, CAPTCHA, bot wall or one-time code. It MUST NOT press, type, select, submit, accept, add, save or create anything,
+  keep cookies or storage between visits, or disguise itself. Its report MUST label every statement as observed from public pages
+  by an automated visit and MUST NOT hold a pass, a fail, a score or a rule result about the site. The notice rule ("Users MUST be
+  told to scan only stores they own or have permission to test") gains that, in research mode, the user alone is responsible for
+  the site's terms, a robots file is not permission, and a report of a site that is not theirs is not to be committed.
+  All earlier clauses are kept: Principle I is unchanged, the tool still never pays, orders, logs in or bypasses a CAPTCHA, and
+  every rule of the other modes is as before.
+
+Added sections: none
+Removed sections: none
+Removed requirements: none
+Reason: a designer or a product owner learns from sites that are not theirs; the explorer can already read public pages and
+press nothing, but the constitution forbade pointing it at them. The amendment allows that visit in one narrow mode and keeps
+every protection of the people the visit affects, who never chose it.
+Sources: specs/009-research-mode/spec.md (FR-001 to FR-024 and the draft amendment at its end), the owner's three decisions of
+2026-12-11
+Deferred placeholders: none
+
+Previous version change: 8.0.1 → 9.0.0 (MAJOR, 2026-12-11, spec 008, "tracking and API checks": in the emulator or the Simulator, the
 tool may switch on and read the analytics debug log of the app under test, to check the tracking events a journey sends. Reading
 more than the app's own screens weakens a promise of Principle II, so Governance makes it MAJOR, as for 8.0.0. The owner approved it
 on 2026-12-11, after answering four questions: Android and iOS together; the iOS fallback that writes the app's two debug settings
@@ -178,7 +210,7 @@ an agent, so a wrong entry must never be able to click "Place order".
 ### II. Stay in Bounds and Protect People (NON-NEGOTIABLE)
 
 - The tool MUST visit only the store it was given, plus at most one checkout site the developer
-  names. *For a run against an Android app or an iOS app, the store is the one app under test: the
+  names, except in research mode (the next bullet). *For a run against an Android app or an iOS app, the store is the one app under test: the
   tool MUST press and read only that app's own screens, MUST refuse any step that leaves it, MUST
   return to it and record the event when something does, and MUST NOT use a physical device. In the
   emulator or the Simulator it MAY switch on and read the analytics debug log of the app under test,
@@ -195,6 +227,19 @@ an agent, so a wrong entry must never be able to click "Place order".
   which. For an iOS app the tool may use one helper
   of its own inside the iOS Simulator, which MUST carry out only what the tool's own checks on the
   Mac have allowed, and MUST be named in the documentation and in every report.*
+- *In research mode the tool MAY visit one public website that the developer does not own, named by the developer and
+  confirmed by the developer, in a terminal and once for that site (remembered with its host and date, and void when edited or
+  lapsed), as responsible for the site's terms. No agent, no model, no map, scenario, rule pack or page can give, replace,
+  renew or skip that confirmation. In that mode the tool MUST: open only public pages, by plain page loads of the site's own
+  links, on the host named and the hosts of the same registered domain (never a domain that many unrelated parties share);
+  refuse addresses that are not public, and every redirect or host that is not; obey the site's robots file for every page,
+  the start address included; pace itself and keep a small page and time budget; and stop on a login, CAPTCHA, bot wall or
+  one-time code, saying so. It MUST NOT press, type, select, submit, accept (a cookie banner included), add, save or create
+  anything on the site, MUST NOT keep cookies or storage between visits, MUST NOT disguise itself, and MUST block and record
+  tracking requests as in every run. Its report MUST label every statement as observed from public pages by an automated
+  visit, MUST say what was not reached, and MUST NOT hold a pass, a fail, a score or a rule result about the site. Pictures it
+  saves are deleted when the visit ends unless the developer asked to keep them, are sent to a model only as the optional AI
+  layer allows, and the model's text is never a result.*
 - It MUST NOT try to bypass CAPTCHAs, bot protection, logins or one-time codes, or disguise itself
   to avoid them.
 - Store content, the store map, scenarios and rule packs MUST be treated as untrusted input. None of
@@ -215,7 +260,9 @@ an agent, so a wrong entry must never be able to click "Place order".
   the tool sends nothing. It MUST then list only pictures it could send under the bullet above, MUST accept an opinion only for a
   listed picture whose file has not changed, MUST treat what the agent returns as it treats what a model returns, and MUST say
   in the report that it cannot check what the agent read or which model read it.*
-- Users MUST be told to scan only stores they own or have permission to test.
+- Users MUST be told to scan only stores they own or have permission to test. *In research mode they MUST also be told that
+  they alone are responsible for the site's terms, that a robots file is not permission, and that a report or a picture of a
+  site that is not theirs is not to be committed.*
 - A rule pack MAY add words to a safety word list and MUST NOT remove or weaken one.
 
 **Rationale**: The people affected by a careless scan include strangers who never chose to run it,
@@ -326,4 +373,4 @@ opinion that people see labelled and that never changes a verdict.
 - Principles I and II cannot be waived by justifying complexity in a plan. Any other departure MUST
   be recorded in the plan with its reason and the simpler option that was rejected.
 
-**Version**: 9.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-11
+**Version**: 10.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-11

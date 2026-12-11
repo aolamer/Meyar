@@ -4,8 +4,8 @@
 
 **Created**: 2026-12-11
 
-**Status**: Draft. The constitution amendment this feature needs is drafted at the end of this file for the owner's
-review. It is not applied, and nothing in this feature may be built until the owner approves it.
+**Status**: Draft. The constitution amendment this feature needs was approved by the owner and applied on 2026-12-11 as
+constitution 10.0.0; its text is kept at the end of this file as the record.
 
 **Input**: User description: "Spec 009: a research mode for Meyar, so a user can analyze the journeys and user stories of
 websites they do not own, for UX research (competitor and market research)." The owner chose, on 2026-12-11, to write
@@ -299,15 +299,15 @@ and check that the visit stops or skips as described, and that the report names 
 - **Legal advice is out of scope.** The tool tells the user their duty and does not decide whether a visit is lawful.
 - **A site's terms are the user's to read.** Meyar cannot know them.
 
-## Proposed constitution amendment (draft for the owner, not applied)
+## Constitution amendment (applied as 10.0.0 on 2026-12-11)
 
-Today, Principle II says the tool MUST visit only the store it was given, and a rule under it says users MUST be told to scan
-only stores they own or have permission to test. A research visit breaks both on purpose, so it needs an amendment first.
-The owner decides the wording and the version number; this is a draft, kept here so the review is of text and not of an idea.
-The change redefines a clause of Principle II, which in this constitution's practice (9.0.0 for the app log) is a major
-version.
+Before 10.0.0, Principle II said the tool MUST visit only the store it was given, and a rule under it said users MUST be told
+to scan only stores they own or have permission to test. A research visit breaks both on purpose, so it needed an amendment
+first. The owner approved the text below on 2026-12-11 and it was applied as 10.0.0, a major version, because it redefines a
+clause of Principle II, as 9.0.0 did for the app log. The words in `.specify/memory/constitution.md` are the ones that
+count; this section is the draft they came from.
 
-**Proposed addition to Principle II**, as a starred clause like the others:
+**Addition to Principle II**, as a starred clause like the others:
 
 > *In research mode the tool MAY visit one public website that the developer does not own, named by the developer and
 > confirmed by the developer, in a terminal and once for that site (remembered with its host and date, and void when edited or
@@ -324,15 +324,15 @@ version.
 > developer asked to keep them, are sent to a model only as the optional AI layer allows, and the model's text is never a
 > result.*
 
-**Proposed change to the notice rule**: "Users MUST be told to scan only stores they own or have permission to test" gains:
+**Change to the notice rule**: "Users MUST be told to scan only stores they own or have permission to test" gains:
 "*and, in research mode, that the user alone is responsible for the site's terms, that a robots file is not permission, and
 that reports of a site that is not theirs are not to be committed.*"
 
 **Unchanged**: Principle I (never pay or order), Principle III, Principle IV, the rules on untrusted text and secrets, and
 every rule of the audit mode. Research mode does not weaken any of them; it adds a narrower way to visit.
 
-**Governance note**: the amendment needs the owner's approval, a dated entry in the constitution's amendment record, and the
-check that no existing test pinned the old wording. The version number is the owner's to name.
+**Governance note**: the owner approved the amendment on 2026-12-11; the Sync Impact Report holds its dated entry, and no
+existing test pinned the old wording.
 
 ## Decisions taken by the owner (2026-12-11)
 
