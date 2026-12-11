@@ -549,7 +549,7 @@ planted bug fails exactly its event. The debug property is restored after every 
 
   Tests in `packages/checks/tests/signals-app-log.test.ts`, on the documented lines saved in
   `packages/checks/tests/fixtures/signals/firebase/`.
-- [ ] T042 [US5] Android, `android/session.ts` and `android/adb.ts` (depends on T040, T041):
+- [X] T042 [US5] Android, `android/session.ts` and `android/adb.ts` (depends on T040, T041):
   - **Switching on**: read and keep the previous values of `debug.firebase.analytics.app`, `log.tag.FA` and
     `log.tag.FA-SVC`; set them for the app under test; clear the log.
   - **Reading**: stream `logcat` filtered to the app's process id, feeding `appEvent`.
