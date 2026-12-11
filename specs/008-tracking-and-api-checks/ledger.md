@@ -383,6 +383,17 @@ now compare begin_checkout's value with it, as the web quickstart does, and `tra
 With the three fixes, a fourth throwaway run (48790709704) passed the four Android tracking cases: the clean app passes
 every planned event, and each planted bug fails its one event and nothing else.
 
+The gate's second pass, on `2b6862f`: local typecheck, lint and `npm test` exit 0 (301 files passed, 1 skipped; 5609
+tests passed, 19 skipped), but CI (run 48791742749) failed `npm test` on Linux and Windows: the web golden reports
+(`tests/e2e/golden-web.test.ts`) and, on Windows, the report comparison of `run-makes-no-model-request.test.ts`. Neither
+comes from the follow-up's changes: the race came in with T024. Locally the golden failed about one run in five, on this
+commit and, in a quieter moment, not on the one before it; a logged run showed why. The demo store held a page's GA4
+load hits for its 100 ms batch window, which ends after the page's `load`, where a web step ends; a run without a plan
+waits for no event, so the next step sometimes opened first and the hits were counted on it (a step 2 events, the next
+3). The demo store now sends a page's load hits at once, in one request, as gtag does, and batches only later hits;
+`pagehide` still flushes what waits. The web golden then passed 15 runs of 15, and every web e2e file that uses the demo
+store passed (36 files, 301 tests). Meyar itself is unchanged: with a plan, a step already waits for its planned events.
+
 The debug output (`MEYAR_DEBUG=1`) now says whether the Android log stream started and how many lines and events it
 read, with the first lines' heads (time, process, level, tag) and never a value.
 
