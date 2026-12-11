@@ -69,6 +69,7 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T030 | Haiku subagent | `cdd785e` | `report-tracking.test.ts`; report, CLI and docs tests 670/670; run-tracking and report e2e 9/9. "Could not test" in the summary line counts `map_stale` too, so the four numbers add up to the planned count |
 | T036 | Haiku subagent; orchestrator kept the store's own banner when `consent-required` is off (the subagent had removed it, moving three byte-for-byte baselines) | `e11e53e` | demo-store 115/115 twice; `signals-judge.test.ts` 33/33 (two transitions T028 missed); examples, run-tracking, map-tools, explore-traps, golden-web e2e 40/40 |
 | T037 | Haiku subagent | `e86daa9` | report, CLI and docs tests 672/672; tracking-compare, examples, report e2e 17/17 |
+| T031 | Haiku subagent | `55174e7` | dashboard and AI-boundary tests 859/859; dashboard e2e 21/21; no `innerHTML` added; the run detail is read by the dashboard only |
 
 ### Builders
 
@@ -131,6 +132,8 @@ OpenCode gets later tasks after the reset; no other OpenCode provider is used wi
 - The comparison groups an entry as tracking by its `tracking.` rule id prefix (the contract's form). The pack schema
   does not yet refuse a pack rule id that starts with `tracking.`; such a rule would be grouped and could collide with
   a planned event. Named for the gate (T051) to decide: refuse the prefix in the pack and project schemas.
+- The dashboard's store section uses the page's existing notice styles, without the dashed frame `report.html` has:
+  `page.ts` was outside T031's files. For the walk to judge; a style is one line if wanted.
 
 ## Gate
 

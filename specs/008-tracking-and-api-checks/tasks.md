@@ -423,7 +423,7 @@ tracking bug fails exactly its event. The sink count stays 0.
   - **Files and strings**: `report/html.ts`, `report/text.ts` (Arabic and English), `cli/format.ts`.
   - **Tests**: `packages/checks/tests/report-tracking.test.ts`. `report.json`, the terminal summary and `prompt.ts`
     hold no parameter text value (T-S6).
-- [ ] T031 [P] [US2] The dashboard: each step card shows the calls, the console errors and the tracking events of its
+- [X] T031 [P] [US2] The dashboard: each step card shows the calls, the console errors and the tracking events of its
   step (FR-029), in `dashboard/runs.ts` and `dashboard/ui/app.ts`, read from `signals.json`, with text values shown as
   store text. Tests in
   `packages/checks/tests/dashboard-signals.test.ts` and `tests/e2e/dashboard.test.ts`.
