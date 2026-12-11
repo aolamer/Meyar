@@ -3,6 +3,7 @@ import path from "node:path";
 import { ScreenshotSaver } from "../browser/screenshot.js";
 import { createBrowserSession } from "../browser/session.js";
 import type { ConfigFile } from "../config/schema.js";
+import type { OutlineItem } from "../map/inspect.js";
 import { UNTRUSTED_NOTICE } from "../map/inspect.js";
 import { loadMap } from "../map/load.js";
 import type { MeyarMap } from "../map/schema.js";
@@ -18,11 +19,28 @@ import {
 import { writeFileAtomic } from "../report/files.js";
 import { PathRecorder } from "../run/path.js";
 import { loadScenarios } from "../run/scenario.js";
+import type { ElementFacts } from "../safety/gate.js";
+import type { PhaseController } from "../safety/phases.js";
 import { createSiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
-import { WebSurface } from "../surface/web.js";
+import { type TrackingSeenFile, TrackingSeenFileSchema } from "../signals/propose.js";
+import { SignalRecorder, type VisitRecord } from "../signals/recorder.js";
+import { WebSignals } from "../signals/web.js";
+import type {
+  CandidatesOptions,
+  CandidatesResult,
+  Environment,
+  FoundMapElement,
+  Handle,
+  LayoutReading,
+  Point,
+  SafetyReading,
+  Scope,
+  SurfaceSignals,
+} from "../surface/surface.js";
+import { type ExplorePageRead, WebSurface } from "../surface/web.js";
 import { normalise } from "./addresses.js";
-import { elementResults, type Looked, lookAround } from "./look.js";
+import { type ExploreSurface, elementResults, type Looked, lookAround } from "./look.js";
 import { packGroups } from "./preferences.js";
 import {
   compareWithMap,
@@ -34,12 +52,19 @@ import {
 import { writeExploration } from "./report.js";
 import { loadRobots, robotsAllows } from "./robots.js";
 import { proposeSlots } from "./slots.js";
-import { NO_PRESSES, walkApproved } from "./walk.js";
+import { NO_PRESSES, type Walked, walkApproved } from "./walk.js";
 
 /** The proposed map is always written beside the accepted map, under this name. */
 export const PROPOSED_MAP_FILE = "meyar.map.proposed.json";
 /** The pause between two page loads from the command line (FR-004). Tests set zero through MainDeps. */
 export const EXPLORE_PAUSE_MS = 1000;
+/** The scenario name of the look pass, as the path record names it; its visits are named by it too. */
+const LOOK_SCENARIO = "explore";
+/**
+ * The seen file of an exploration (contracts/cli.md): the tracking events of both passes, as names,
+ * beside explore.json. `meyar tracking propose` reads it (spec 008, T038).
+ */
+export const TRACKING_SEEN_FILE = "tracking-seen.json";
 
 export interface ExploreOptions {
   readonly url: string;
@@ -135,6 +160,200 @@ function mapOrNull(file: string): MeyarMap | null {
 }
 
 /**
+ * The explorer's web surface with the look pass's recording visits (research 19): every page the
+ * pass opens opens a visit and lands it on the document the page shows, so the tracking requests of
+ * that page are recorded as its events. It changes nothing else the explorer does: every call is
+ * the web surface's own.
+ */
+class RecordingSurface implements ExploreSurface {
+  readonly platform = "web" as const;
+  readonly phaseController: PhaseController;
+  readonly scope: Scope;
+  readonly signals?: SurfaceSignals;
+  readonly #base: WebSurface;
+  /** The pages opened, by visit step and the path of the address each landed on. */
+  readonly #opened: { readonly step: number; readonly path: string }[] = [];
+  #nextStep = 0;
+
+  constructor(base: WebSurface) {
+    this.#base = base;
+    this.phaseController = base.phaseController;
+    this.scope = base.scope;
+    this.signals = base.signals;
+  }
+
+  get openedPages(): readonly { readonly step: number; readonly path: string }[] {
+    return this.#opened;
+  }
+
+  async open(target: string): Promise<"opened" | "refused" | "failed"> {
+    this.#nextStep += 1;
+    const step = this.#nextStep;
+    this.signals?.openVisit({ scenario: LOOK_SCENARIO, step, page: null });
+    const result = await this.#base.open(target);
+    if (result === "opened") {
+      this.signals?.landVisit(LOOK_SCENARIO, null);
+      this.#opened.push({ step, path: this.#base.currentPath() });
+    }
+    return result;
+  }
+
+  async begin(): Promise<void> {
+    return this.#base.begin();
+  }
+
+  async candidates(
+    mapped: FoundMapElement,
+    _options?: CandidatesOptions,
+  ): Promise<CandidatesResult> {
+    return this.#base.candidates(mapped);
+  }
+
+  async facts(handle: Handle): Promise<ElementFacts | null> {
+    return this.#base.facts(handle);
+  }
+
+  async readLayout(handle: Handle): Promise<LayoutReading | null> {
+    return this.#base.readLayout(handle);
+  }
+
+  async press(handle: Handle): Promise<void> {
+    return this.#base.press(handle);
+  }
+
+  async fill(handle: Handle, text: string): Promise<void> {
+    return this.#base.fill(handle, text);
+  }
+
+  async enter(handle: Handle): Promise<void> {
+    return this.#base.enter(handle);
+  }
+
+  async clear(handle: Handle): Promise<void> {
+    return this.#base.clear(handle);
+  }
+
+  async leaveField(handle: Handle): Promise<void> {
+    return this.#base.leaveField(handle);
+  }
+
+  async rejects(handle: Handle, error: FoundMapElement | undefined): Promise<boolean | null> {
+    return this.#base.rejects(handle, error);
+  }
+
+  async settle(): Promise<"settled" | "not_settled"> {
+    return this.#base.settle();
+  }
+
+  async listIsPartial(handle: Handle, lines?: readonly Handle[]): Promise<boolean | null> {
+    return this.#base.listIsPartial(handle, lines);
+  }
+
+  async checkSafety(): Promise<SafetyReading> {
+    return this.#base.checkSafety();
+  }
+
+  async photo(handle: Handle | null, saver: ScreenshotSaver): Promise<string | null> {
+    return this.#base.photo(handle, saver);
+  }
+
+  async screenPicture(saver: ScreenshotSaver): Promise<string | null> {
+    return this.#base.screenPicture(saver);
+  }
+
+  async pressPoint(handle: Handle): Promise<Point | null> {
+    return this.#base.pressPoint(handle);
+  }
+
+  async outline(): Promise<OutlineItem[]> {
+    return this.#base.outline();
+  }
+
+  async environment(): Promise<Environment | null> {
+    return this.#base.environment();
+  }
+
+  async readForExplore(): Promise<ExplorePageRead> {
+    return this.#base.readForExplore();
+  }
+
+  async close(): Promise<void> {
+    return this.#base.close();
+  }
+}
+
+/** One event of tracking-seen.json: the platform, the endpoint, the name and the parameter names. */
+function seenEventsOf(visit: VisitRecord): TrackingSeenFile["steps"][number]["events"] {
+  return visit.tracking.map((event) => ({
+    platform: event.platform,
+    endpoint: event.endpoint,
+    name: event.name,
+    paramNames: [...Object.keys(event.params), ...event.otherNames],
+    identifying: [...event.identifying],
+  }));
+}
+
+/**
+ * The seen file of an exploration (T038, research 19): one entry per page the look pass opened and
+ * per visit the walks opened, with the tracking events recorded in it. Names only, never a value
+ * (FR-026): with no plan every parameter is kept as a name. The look pass has no page names, so its
+ * page and kind are the page kind the explorer gave the page and a proposal names that page; a walk
+ * visit's page is the step's page, and its kind the step's verb. The look pass's visit is the one
+ * that landed on the page's address; a visit with no step record (an open that never produced a
+ * page) is left out.
+ */
+function trackingSeenOf(
+  recorder: SignalRecorder,
+  opened: readonly { readonly step: number; readonly path: string }[],
+  looked: Looked,
+  walked: Walked | null,
+): TrackingSeenFile {
+  const visits = recorder.visits();
+  const steps: TrackingSeenFile["steps"] = [];
+  const unclaimed = [...opened];
+  for (const [index, page] of looked.pages.entries()) {
+    let path: string;
+    try {
+      path = new URL(page.address).pathname;
+    } catch {
+      path = page.address;
+    }
+    const at = unclaimed.findIndex((entry) => entry.path === path);
+    const logged = at < 0 ? undefined : (unclaimed.splice(at, 1)[0] as (typeof unclaimed)[number]);
+    const visit =
+      logged === undefined
+        ? undefined
+        : visits.find(
+            (candidate) => candidate.scenario === LOOK_SCENARIO && candidate.step === logged.step,
+          );
+    steps.push({
+      scenario: LOOK_SCENARIO,
+      step: index,
+      page: page.kind,
+      kind: page.kind,
+      events: visit === undefined ? [] : seenEventsOf(visit),
+    });
+  }
+  for (const walk of walked?.walks ?? []) {
+    // JourneyWalk keeps each step as the run's StepRecord; its shape is not re-checked here.
+    const records = walk.steps as readonly { readonly index: number; readonly verb: string }[];
+    for (const visit of visits) {
+      if (visit.scenario !== walk.journey) continue;
+      const verb = records.find((record) => record.index === visit.step)?.verb;
+      if (verb === undefined) continue;
+      steps.push({
+        scenario: walk.journey,
+        step: visit.step,
+        page: visit.page,
+        kind: verb,
+        events: seenEventsOf(visit),
+      });
+    }
+  }
+  return { steps };
+}
+
+/**
  * One exploration of a web store (story 1): reads the robots file, looks around with plain page loads, and writes the
  * proposed map, the proposed journeys and the report. It never presses, types or chooses on the store. Exit 2 when
  * nothing could be proposed: the first page failed (nothing is written) or showed a wall (the report alone is written).
@@ -171,6 +390,26 @@ export async function runExplore(options: ExploreOptions): Promise<ExploreOutcom
   const recorder = new PathRecorder("web", started.toISOString());
   const screenSaver = new ScreenshotSaver(options.outDir, "screen");
   const photoSaver = new ScreenshotSaver(options.outDir, "screenshot");
+  // The explorer records the store's tracking requests, always refusing them (research 19): the
+  // pack's endpoints, with the project's own as a run gets them, and `send` off whatever the
+  // profile says. No plan is explored with, so only parameter names are kept.
+  const signalRecorder = new SignalRecorder({
+    identifying: options.pack.tracking?.identifying ?? [],
+    plannedParams: () => [],
+    send: false,
+  });
+  let sessions = 0;
+  const signalsFor = (): WebSignals =>
+    new WebSignals({
+      recorder: signalRecorder,
+      scope,
+      storeHost: url.host,
+      planEndpoints: [],
+      packEndpoints: options.pack.tracking?.endpoints ?? [],
+      send: false,
+      now: () => Date.now() - started.getTime(),
+      documentPrefix: `s${++sessions}-`,
+    });
   const session = await createBrowserSession({
     scope,
     startUrl: start,
@@ -178,8 +417,9 @@ export async function runExplore(options: ExploreOptions): Promise<ExploreOutcom
     productVersion: options.version,
     sandbox: options.sandbox,
     headed: options.headed,
+    signals: signalsFor(),
   });
-  const surface = new WebSurface(session);
+  const surface = new RecordingSurface(new WebSurface(session));
   let looked: Looked;
   try {
     looked = await lookAround({
@@ -229,6 +469,7 @@ export async function runExplore(options: ExploreOptions): Promise<ExploreOutcom
                 productVersion: options.version,
                 sandbox: options.sandbox,
                 headed: options.headed,
+                signals: signalsFor(),
               }),
             ),
           scenarios: journeysOnFile,
@@ -324,6 +565,18 @@ export async function runExplore(options: ExploreOptions): Promise<ExploreOutcom
     photos: new Map(),
     path: recorder.toRecord(),
   });
+  // The events of both passes, as names, for `tracking propose` (T038). Written whenever the
+  // exploration folder is, also when nothing was proposed.
+  await writeFileAtomic(
+    path.join(options.outDir, TRACKING_SEEN_FILE),
+    `${JSON.stringify(
+      TrackingSeenFileSchema.parse(
+        trackingSeenOf(signalRecorder, surface.openedPages, looked, walked),
+      ),
+      null,
+      2,
+    )}\n`,
+  );
   const report = path.join(options.outDir, "explore.html");
   if (!proposing) {
     return {
