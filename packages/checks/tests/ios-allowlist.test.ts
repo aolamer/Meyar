@@ -2,8 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { DEBUG_DEFAULT_KEYS, DEBUG_LAUNCH_ARGUMENTS } from "../src/ios/sim.js";
 import { IOS_OPERATIONS } from "../src/ios/types.js";
-import { matchesAllowedCommand, matchesAllowedLink } from "./support/ios-allowlist.js";
+import {
+  DEBUG_LOG_OPERATIONS,
+  debugLogPredicate,
+  matchesAllowedCommand,
+  matchesAllowedLink,
+} from "./support/ios-allowlist.js";
 
 const IOS_DIR = fileURLToPath(new URL("../src/ios", import.meta.url));
 const SIM_FILE = path.join(IOS_DIR, "sim.ts");
@@ -14,6 +20,46 @@ const HELPER = "dev.meyar.helper";
 const RUNNER = "dev.meyar.helper.xctrunner";
 /** A screenshot's file: in the private folder the sink makes for one picture (`sim.ts`, `screenshot`). */
 const SHOT = "/var/folders/k2/T/meyar-shot-Ab12Cd/shot-1.png";
+/** The debug log's argument lists (research 12): the launch, the stream of one executable, and the two defaults. */
+const LAUNCH_DEBUG = ["simctl", "launch", UDID, APP, ...DEBUG_LAUNCH_ARGUMENTS];
+const DEBUG_PREDICATE = debugLogPredicate("DemoStore");
+const LOG_STREAM = [
+  "simctl",
+  "spawn",
+  UDID,
+  "log",
+  "stream",
+  "--level",
+  "debug",
+  "--style",
+  "ndjson",
+  "--predicate",
+  DEBUG_PREDICATE,
+];
+const logStreamOf = (executable: string): string[] => [
+  ...LOG_STREAM.slice(0, -1),
+  debugLogPredicate(executable),
+];
+const defaultWrite = (key: string): string[] => [
+  "simctl",
+  "spawn",
+  UDID,
+  "defaults",
+  "write",
+  APP,
+  key,
+  "-bool",
+  "YES",
+];
+const defaultDelete = (key: string): string[] => [
+  "simctl",
+  "spawn",
+  UDID,
+  "defaults",
+  "delete",
+  APP,
+  key,
+];
 
 /** Operations the sink must never have, by name (contracts/surface-and-simulator.md, "What is never exposed"). */
 const NEVER_OPERATIONS = [
@@ -60,6 +106,13 @@ const ALLOWED: readonly (readonly [string, readonly string[], string])[] = [
     "languages",
   ],
   ["xcrun", ["simctl", "launch", UDID, APP], "launchApp"],
+  ["xcrun", ["simctl", "appinfo", UDID, APP], "appInfo"],
+  ["xcrun", LAUNCH_DEBUG, "launchWithDebugArguments"],
+  ["xcrun", LOG_STREAM, "logStream"],
+  ...DEBUG_DEFAULT_KEYS.flatMap((key): (readonly [string, readonly string[], string])[] => [
+    ["xcrun", defaultWrite(key), "debugDefaultsWrite"],
+    ["xcrun", defaultDelete(key), "debugDefaultsDelete"],
+  ]),
   ["xcrun", ["simctl", "terminate", UDID, APP], "stopApp"],
   ["xcrun", ["simctl", "io", UDID, "screenshot", "--type=png", SHOT], "screenshot"],
   [
@@ -211,6 +264,99 @@ const REFUSED: readonly (readonly [string, string, readonly string[]])[] = [
     ["simctl", "openurl", UDID, `meyardemo://${"a".repeat(300)}`],
   ],
   ["launch with an argument", "xcrun", ["simctl", "launch", UDID, APP, "--reset"]],
+  ["launch with a fourth debug argument", "xcrun", [...LAUNCH_DEBUG, "-FIRExtra"]],
+  [
+    "launch with the debug arguments in another order",
+    "xcrun",
+    [
+      "simctl",
+      "launch",
+      UDID,
+      APP,
+      "-FIRDebugEnabled",
+      ...DEBUG_LAUNCH_ARGUMENTS.slice(0, 1),
+      DEBUG_LAUNCH_ARGUMENTS[2] ?? "",
+    ],
+  ],
+  ["launch with only two debug arguments", "xcrun", LAUNCH_DEBUG.slice(0, -1)],
+  ["log stream of a quoted executable name", "xcrun", logStreamOf('Demo"Store')],
+  ["log stream of a backslash in the name", "xcrun", logStreamOf("Demo\\Store")],
+  ["log stream of a plus in the name", "xcrun", logStreamOf("Demo+Store")],
+  ["log stream of a 101-character name", "xcrun", logStreamOf("a".repeat(101))],
+  [
+    "log stream at the info level",
+    "xcrun",
+    [...LOG_STREAM.slice(0, 6), "info", ...LOG_STREAM.slice(7)],
+  ],
+  ["log stream with another flag", "xcrun", [...LOG_STREAM, "--color", "none"]],
+  [
+    "log stream with another predicate",
+    "xcrun",
+    [...LOG_STREAM.slice(0, -1), 'subsystem == "com.google.firebase"'],
+  ],
+  [
+    "log collect",
+    "xcrun",
+    ["simctl", "spawn", UDID, "log", "collect", "--output", "/tmp/x.logarchive"],
+  ],
+  ["log show", "xcrun", ["simctl", "spawn", UDID, "log", "show", "--last", "1m"]],
+  [
+    "defaults write with -string",
+    "xcrun",
+    [...defaultWrite(DEBUG_DEFAULT_KEYS[0] ?? "").slice(0, -2), "-string", "YES"],
+  ],
+  [
+    "defaults write with -bool NO",
+    "xcrun",
+    [...defaultWrite(DEBUG_DEFAULT_KEYS[0] ?? "").slice(0, -1), "NO"],
+  ],
+  ["defaults write of another key", "xcrun", defaultWrite("/google/firebase/other_mode")],
+  ["defaults delete of another key", "xcrun", defaultDelete("/google/firebase/other_mode")],
+  [
+    "defaults write of a debug key in NSGlobalDomain",
+    "xcrun",
+    [
+      "simctl",
+      "spawn",
+      UDID,
+      "defaults",
+      "write",
+      "NSGlobalDomain",
+      DEBUG_DEFAULT_KEYS[0] ?? "",
+      "-bool",
+      "YES",
+    ],
+  ],
+  [
+    "defaults delete of a debug key in NSGlobalDomain",
+    "xcrun",
+    ["simctl", "spawn", UDID, "defaults", "delete", "NSGlobalDomain", DEBUG_DEFAULT_KEYS[1] ?? ""],
+  ],
+  [
+    "defaults write in Apple's domain",
+    "xcrun",
+    [
+      "simctl",
+      "spawn",
+      UDID,
+      "defaults",
+      "write",
+      "com.apple.springboard",
+      DEBUG_DEFAULT_KEYS[0] ?? "",
+      "-bool",
+      "YES",
+    ],
+  ],
+  [
+    "defaults delete with an extra argument",
+    "xcrun",
+    [...defaultDelete(DEBUG_DEFAULT_KEYS[0] ?? ""), "-x"],
+  ],
+  [
+    "defaults read of a debug key",
+    "xcrun",
+    ["simctl", "spawn", UDID, "defaults", "read", APP, DEBUG_DEFAULT_KEYS[0] ?? ""],
+  ],
   ["launch with a bad identifier", "xcrun", ["simctl", "launch", UDID, "not an id"]],
   ["terminate with no identifier", "xcrun", ["simctl", "terminate", UDID]],
   ["a bundle identifier with a newline", "xcrun", ["simctl", "launch", UDID, `${APP}\n`]],
@@ -550,7 +696,8 @@ describe("the sink's operations", () => {
   it("names only operations of IOS_OPERATIONS in the argument table", () => {
     const names = new Set(ALLOWED.map(([, , operation]) => operation));
     for (const operation of names) {
-      expect(IOS_OPERATIONS as readonly string[], operation).toContain(operation);
+      const known = [...IOS_OPERATIONS, ...DEBUG_LOG_OPERATIONS] as readonly string[];
+      expect(known, operation).toContain(operation);
     }
   });
 });
@@ -603,6 +750,20 @@ describe("the source files under src/ios", () => {
     expect(
       violations("helper-client.ts", 'import { spawn } from "node:child_process";'),
     ).not.toEqual([]);
+  });
+});
+
+describe("the debug log's constants", () => {
+  it("are the two debug keys and the three launch arguments of research 12, as the list has them", () => {
+    expect(DEBUG_DEFAULT_KEYS).toEqual([
+      "/google/firebase/debug_mode",
+      "/google/measurement/debug_mode",
+    ]);
+    expect(DEBUG_LAUNCH_ARGUMENTS).toEqual([
+      "-FIRAnalyticsDebugEnabled",
+      "-FIRDebugEnabled",
+      "-FIRAnalyticsVerboseLoggingEnabled",
+    ]);
   });
 });
 

@@ -34,6 +34,38 @@ const SHOT_FILE = /^(?:\/|[A-Za-z]:[\\/]).*[\\/]meyar-shot-[^\\/]{1,64}[\\/]shot
 /** The `defaults` keys the language reading may read, both read only. */
 const LANGUAGE_KEYS: readonly string[] = ["AppleLanguages", "AppleLocale"];
 
+/**
+ * The debug log's operations (spec 008, research 12). They are not `Sim` operations: they belong to the debug-log sink
+ * (`createDebugLogSink` in sim.ts), which only a run with a tracking plan makes.
+ */
+export const DEBUG_LOG_OPERATIONS: readonly string[] = [
+  "launchWithDebugArguments",
+  "logStream",
+  "debugDefaultsWrite",
+  "debugDefaultsDelete",
+];
+
+/** The three launch arguments the debug log passes, in this order and no other (research 12). */
+const DEBUG_LAUNCH_ARGUMENTS: readonly string[] = [
+  "-FIRAnalyticsDebugEnabled",
+  "-FIRDebugEnabled",
+  "-FIRAnalyticsVerboseLoggingEnabled",
+];
+
+/** The two debug user defaults the fallback writes and deletes, in the app's domain (research 12). */
+const DEBUG_DEFAULT_KEYS: readonly string[] = [
+  "/google/firebase/debug_mode",
+  "/google/measurement/debug_mode",
+];
+
+/** The executable name a log predicate may name: letters, digits, space, `.`, `-` and `_`, up to 100 characters. */
+const DEBUG_EXECUTABLE = /^[A-Za-z0-9 ._-]{1,100}$/u;
+
+/** The predicate of the debug log for one executable (sim.ts builds the same text). */
+export function debugLogPredicate(executable: string): string {
+  return `subsystem == "com.google.firebase" AND category == "[FirebaseAnalytics]" AND process == "${executable}"`;
+}
+
 /** The URL schemes that are never opened, whatever the configured list says (contracts/surface-and-simulator.md). */
 const REFUSED_SCHEMES: ReadonlySet<string> = new Set([
   "http",
@@ -121,6 +153,54 @@ export function matchesAllowedLink(url: string | undefined): CommandMatch {
   return allow("openLink");
 }
 
+/**
+ * The debug log's three `spawn` forms: `log stream` with the Firebase predicate of one executable, and the write and
+ * the delete of the two debug defaults of one app. Anything else starting with `log` or `defaults` is refused by the
+ * caller. Returns null when the command is none of these.
+ */
+function matchDebugSpawn(command: readonly string[]): CommandMatch | null {
+  const [first, second] = command;
+  if (first === "log") {
+    if (second !== "stream") return refuse("simctl spawn log is allowed only as log stream");
+    const [, , ...flags] = command;
+    if (
+      flags.length !== 6 ||
+      !sameTokens(flags.slice(0, 5), ["--level", "debug", "--style", "ndjson", "--predicate"])
+    ) {
+      return refuse("log stream takes only the debug log's level, style and predicate");
+    }
+    const predicate = flags[5] ?? "";
+    const prefix = debugLogPredicate("");
+    const head = prefix.slice(0, -1);
+    if (!predicate.startsWith(head) || !predicate.endsWith('"')) {
+      return refuse("log stream's predicate is not the Firebase analytics predicate");
+    }
+    const executable = predicate.slice(head.length, -1);
+    if (!DEBUG_EXECUTABLE.test(executable) || predicate !== debugLogPredicate(executable)) {
+      return refuse("log stream's executable name is not a plain name");
+    }
+    return allow("logStream");
+  }
+  if (first !== "defaults") return null;
+  const [, , bundle, key, ...rest] = command;
+  // The sink holds the configured app and passes only its identifier; the list cannot know which app that is, so it
+  // refuses the domains that are never the app's: Apple's own, and the helper's.
+  const domainRefused = bundle?.startsWith("com.apple.") || HELPER_IDS.includes(bundle ?? "");
+  if (!isBundleId(bundle) || domainRefused || !DEBUG_DEFAULT_KEYS.includes(key ?? "")) {
+    return refuse("defaults is allowed only for the two debug keys of one app");
+  }
+  if (second === "write") {
+    if (sameTokens(rest, ["-bool", "YES"])) return allow("debugDefaultsWrite");
+    return refuse("a debug default is written only as -bool YES");
+  }
+  if (second === "delete") {
+    return rest.length === 0
+      ? allow("debugDefaultsDelete")
+      : refuse("a debug default is deleted with no argument after its key");
+  }
+  return refuse(`defaults ${second ?? ""} is not allowed for the debug log`);
+}
+
 function matchSimctl(args: readonly string[]): CommandMatch {
   if (args[0] !== "simctl") return refuse("xcrun is used only for simctl");
   const [, verb, ...rest] = args;
@@ -159,11 +239,25 @@ function matchSimctl(args: readonly string[]): CommandMatch {
     if (isUdid(udid) && read && command.length === 4 && LANGUAGE_KEYS.includes(key ?? "")) {
       return allow("languages");
     }
-    return refuse("simctl spawn is allowed only for the read of NSGlobalDomain's language keys");
+    if (isUdid(udid)) {
+      const debug = matchDebugSpawn(command);
+      if (debug !== null) return debug;
+    }
+    return refuse(
+      "simctl spawn is allowed only for the read of NSGlobalDomain's language keys and the debug log (research 12)",
+    );
   }
 
   if (verb === "launch" || verb === "terminate" || verb === "appinfo") {
     const [udid, app, ...extra] = rest;
+    if (
+      verb === "launch" &&
+      isUdid(udid) &&
+      isBundleId(app) &&
+      sameTokens(extra, DEBUG_LAUNCH_ARGUMENTS)
+    ) {
+      return allow("launchWithDebugArguments");
+    }
     if (!isUdid(udid) || !isBundleId(app) || extra.length > 0) {
       return refuse(`simctl ${verb} takes a Simulator and one bundle identifier, and nothing else`);
     }

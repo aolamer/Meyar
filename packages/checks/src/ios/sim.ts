@@ -85,6 +85,31 @@ const RUNNING_LOOKS = 20;
  */
 const BUSY_POLL_MS = 500;
 const BUSY_LOOKS = 30;
+/**
+ * The debug launch arguments of research 12. They take effect only when the app starts, so a run that finds the app
+ * already running gets the fallback (session.ts).
+ */
+export const DEBUG_LAUNCH_ARGUMENTS: readonly string[] = [
+  "-FIRAnalyticsDebugEnabled",
+  "-FIRDebugEnabled",
+  "-FIRAnalyticsVerboseLoggingEnabled",
+];
+/** The two debug user defaults of the fallback (research 12). Each is written as a boolean `YES` in the app's domain. */
+export const DEBUG_DEFAULT_KEYS: readonly string[] = [
+  "/google/firebase/debug_mode",
+  "/google/measurement/debug_mode",
+];
+/** A debug argument: a dash and a name, nothing else, so no value reaches `simctl` that the sink did not write. */
+const DEBUG_ARGUMENT_PATTERN = /^-[A-Za-z][A-Za-z0-9]{0,99}$/u;
+/**
+ * The executable name the log predicate names. It goes into a predicate between double quotes, so only letters, digits,
+ * space, `.`, `-` and `_` are kept, up to 100 characters (the allowlist, tests/support/ios-allowlist.ts, checks the same).
+ */
+const EXECUTABLE_PATTERN = /^[A-Za-z0-9 ._-]{1,100}$/u;
+/** The longest line of `log stream` the sink keeps. A longer one is dropped whole and the stream goes on. */
+const LOG_LINE_CAP_BYTES = 1024 * 1024;
+const FIREBASE_LOG_PREDICATE =
+  'subsystem == "com.google.firebase" AND category == "[FirebaseAnalytics]"';
 const LOG_CAP_BYTES = 200 * 1024;
 const OUTPUT_CAP_BYTES = 64 * 1024;
 const SWIPE_MS = 300;
@@ -105,6 +130,9 @@ const MESSAGES = {
   expect: "The element a tap names is missing or too long.",
   digits: "The text is not 1 to 20 digits or plus signs.",
   length: "The length is not a whole number from 0 to 200.",
+  debugArguments: "A debug launch argument is not a dash and a name.",
+  executable: "The app's executable name is not a plain name.",
+  defaults: "The app's debug defaults could not be written.",
   stoppedWhileStarting: "The helper was stopped while it started.",
   notRunning: "The helper is not running.",
   alreadyRunning: "The helper is already running.",
@@ -175,6 +203,40 @@ export interface SimOptions {
   readonly now?: () => number;
   /** The timeout of every call after the first `simctl` call. Defaults to `CALL_MS`. */
   readonly callTimeoutMs?: number;
+  /**
+   * Added to every launch of the app. A run with a tracking plan passes `DEBUG_LAUNCH_ARGUMENTS` (research 12); any other
+   * run passes nothing, so the app starts as it always does.
+   */
+  readonly debugArguments?: readonly string[];
+}
+
+/** A long-running `log stream`: its end is asked for once, and its exit is awaited. */
+export interface LogStream {
+  readonly exited: Promise<number | null>;
+  stop(): void;
+}
+
+/** Starts `xcrun` with an argument list and calls `onLine` for each line it prints, until the stream is stopped. */
+export type LogStarter = (
+  file: string,
+  args: readonly string[],
+  onLine: (line: string) => void,
+) => LogStream;
+
+/**
+ * The debug log's calls the sink makes beyond the `Sim` operations: the app's executable name, the log stream, and the
+ * two debug user defaults of the fallback (research 12). The session (session.ts) is their one caller. They are not
+ * operations of `Sim`: the surface's interface is unchanged, and only a run with a tracking plan is given them.
+ */
+export interface DebugLogSink {
+  /** The app's executable name from its install record, or null when none can be read. */
+  executableName(): Promise<string | null>;
+  /** Starts `log stream` for the app's process and the Firebase analytics category. Each line goes to `onLine`. */
+  startLogStream(executable: string, onLine: (line: string) => void): LogStream;
+  /** Writes the two debug user defaults of the app. A failure is thrown; the keys written so far are still deleted. */
+  writeDebugDefaults(): Promise<void>;
+  /** Deletes the debug user defaults written by `writeDebugDefaults`. Best effort, and a no-op when none were written. */
+  deleteDebugDefaults(): Promise<void>;
 }
 
 interface Session {
@@ -271,6 +333,74 @@ const defaultStarter: Starter = (file, args, options) => {
   };
 };
 
+/**
+ * The real log starter: the program with no host shell, its output read line by line as text. A line over the cap is
+ * dropped whole, and the lines after it are read again from the next newline.
+ */
+const defaultLogStarter: LogStarter = (file, args, onLine) => {
+  let child: ChildProcess;
+  try {
+    child = spawn(file, [...args], {
+      shell: false,
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } catch {
+    return { exited: Promise.resolve(null), stop: () => undefined };
+  }
+  let pending = "";
+  let skipping = false;
+  child.stdout?.setEncoding("utf8");
+  child.stdout?.on("data", (chunk: string) => {
+    let rest = chunk;
+    for (;;) {
+      const cut = rest.indexOf("\n");
+      if (cut < 0) {
+        if (!skipping) {
+          pending += rest;
+          if (Buffer.byteLength(pending, "utf8") > LOG_LINE_CAP_BYTES) {
+            pending = "";
+            skipping = true;
+          }
+        }
+        return;
+      }
+      if (!skipping) {
+        const line = pending + rest.slice(0, cut);
+        pending = "";
+        try {
+          onLine(line);
+        } catch {
+          // A line that cannot be read is dropped; the stream goes on.
+        }
+      }
+      skipping = false;
+      pending = "";
+      rest = rest.slice(cut + 1);
+    }
+  });
+  // `log stream` never ends by itself; stderr is not read, and a full pipe would only slow it, so it is drained.
+  child.stderr?.resume();
+  const exited = new Promise<number | null>((resolve) => {
+    child.on("error", () => resolve(null));
+    child.on("close", (code: number | null) => resolve(code));
+  });
+  return {
+    exited,
+    stop: () => {
+      if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+    },
+  };
+};
+
+/** The executable name in an `simctl appinfo` answer (a plist, legacy or XML form), or null. */
+function executableOf(text: string): string | null {
+  const legacy = /"?CFBundleExecutable"?\s*=\s*"([^"]*)"\s*;/u.exec(text);
+  const xml = /<key>CFBundleExecutable<\/key>\s*<string>([^<]*)<\/string>/u.exec(text);
+  const name = (legacy?.[1] ?? xml?.[1] ?? "").trim();
+  return name === "" ? null : name;
+}
+
 /** A loopback port that is free now: listen on port 0, read the port, close. */
 function defaultFreePort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -356,6 +486,10 @@ export function createSim(options: SimOptions): Sim {
   if (!isBundleId(options.app)) throw new Error(MESSAGES.app);
   if (!options.urlSchemes.every((scheme) => SCHEME_PATTERN.test(scheme))) {
     throw new Error(MESSAGES.scheme);
+  }
+  const debugArguments: readonly string[] = options.debugArguments ?? [];
+  if (!debugArguments.every((argument) => DEBUG_ARGUMENT_PATTERN.test(argument))) {
+    throw new Error(MESSAGES.debugArguments);
   }
   const { udid, app, helperVersion } = options;
   const declared: ReadonlySet<string> = new Set(options.urlSchemes);
@@ -580,7 +714,7 @@ export function createSim(options: SimOptions): Sim {
   }
 
   async function launch(): Promise<"ok" | "failed"> {
-    const result = await simctl(["launch", udid, app]);
+    const result = await simctl(["launch", udid, app, ...debugArguments]);
     return result.code === 0 ? "ok" : "failed";
   }
 
@@ -769,6 +903,79 @@ export function createSim(options: SimOptions): Sim {
 
     async activate() {
       return helper().activate();
+    },
+  };
+}
+
+/** What the debug-log sink is built from: the Simulator, the app, and the two programs it starts (tests pass stand-ins). */
+export interface DebugLogSinkOptions {
+  /** A booted Simulator. Refused unless it has the form of a Simulator identifier. */
+  readonly udid: string;
+  /** The configured app's bundle identifier. The debug defaults and the log predicate are for this app only. */
+  readonly app: string;
+  readonly run?: Runner;
+  readonly startLog?: LogStarter;
+}
+
+/**
+ * The debug-log calls of one app in one Simulator (research 12). Kept apart from `createSim`, so the `Sim` the surface
+ * uses keeps exactly its operations. Nothing runs until a call is made.
+ */
+export function createDebugLogSink(options: DebugLogSinkOptions): DebugLogSink {
+  if (!isSimulatorIdentifier(options.udid)) throw new Error(MESSAGES.udid);
+  if (!isBundleId(options.app)) throw new Error(MESSAGES.app);
+  const { udid, app } = options;
+  const run = options.run ?? defaultRunner;
+  const startLog = options.startLog ?? defaultLogStarter;
+  /** True once the fallback began to write the debug defaults: a delete then removes what was written, even part of it. */
+  let defaultsWritten = false;
+
+  /** One `simctl spawn` of `defaults`, with the usual timeout. A program that cannot start gives a missing result. */
+  function defaultsCall(args: readonly string[]): Promise<RunResult> {
+    return run(XCRUN, ["simctl", "spawn", udid, "defaults", ...args], { timeoutMs: CALL_MS });
+  }
+
+  return {
+    async executableName() {
+      const result = await run(XCRUN, ["simctl", "appinfo", udid, app], { timeoutMs: CALL_MS });
+      if (result.missing || result.timedOut || result.code !== 0) return null;
+      const name = executableOf(text(result.stdout));
+      return name !== null && EXECUTABLE_PATTERN.test(name) ? name : null;
+    },
+
+    startLogStream(executable, onLine) {
+      if (!EXECUTABLE_PATTERN.test(executable)) throw new Error(MESSAGES.executable);
+      const predicate = `${FIREBASE_LOG_PREDICATE} AND process == "${executable}"`;
+      const args = [
+        "simctl",
+        "spawn",
+        udid,
+        "log",
+        "stream",
+        "--level",
+        "debug",
+        "--style",
+        "ndjson",
+        "--predicate",
+        predicate,
+      ];
+      return startLog(XCRUN, args, onLine);
+    },
+
+    async writeDebugDefaults() {
+      defaultsWritten = true;
+      for (const key of DEBUG_DEFAULT_KEYS) {
+        succeeded(await defaultsCall(["write", app, key, "-bool", "YES"]), MESSAGES.defaults);
+      }
+    },
+
+    async deleteDebugDefaults() {
+      if (!defaultsWritten) return;
+      defaultsWritten = false;
+      // A key that is already gone makes `defaults delete` exit non-zero; the others are still removed.
+      for (const key of DEBUG_DEFAULT_KEYS) {
+        await defaultsCall(["delete", app, key]);
+      }
     },
   };
 }

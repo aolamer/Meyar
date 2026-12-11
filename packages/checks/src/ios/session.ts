@@ -29,6 +29,9 @@ import type { ElementFacts } from "../safety/gate.js";
 import type { DetectionResult } from "../safety/payment-detect.js";
 import { isAtLeast, PhaseController } from "../safety/phases.js";
 import { refusedWording } from "../safety/wordlists.js";
+import { APP_LOG_PLATFORM, AppLogReader } from "../signals/app-log.js";
+import type { SignalRecorder } from "../signals/recorder.js";
+import type { RawParamValue, TrackingEvent } from "../signals/types.js";
 import {
   type CandidatesOptions,
   type CandidatesResult,
@@ -42,6 +45,7 @@ import {
   type Scope,
   StaleElementError,
   type Surface,
+  type SurfaceSignals,
 } from "../surface/surface.js";
 import { type Freshness, guard } from "./guard.js";
 import {
@@ -57,6 +61,7 @@ import {
   tappableAround,
 } from "./handles.js";
 import { HelperError } from "./helper-client.js";
+import type { DebugLogSink, LogStream } from "./sim.js";
 import {
   IosSnapshotSource,
   isReadError,
@@ -103,6 +108,180 @@ const LEAVE_READ_GAP_MS = 400;
 
 const NO_DETECTION: DetectionResult = { paymentControls: false, checkoutPage: false, findings: [] };
 
+/**
+ * How long the first analytics record is waited for after the app is launched with the debug arguments, before the
+ * fallback writes the debug defaults (research 12). Ten seconds: a debug build logs its first events within a few seconds
+ * of the launch, and a loaded GitHub runner takes longer than that to start the app.
+ */
+export const FIRST_RECORD_WAIT_MS = 10_000;
+/** How often that wait looks for a record. */
+const FIRST_RECORD_POLL_MS = 500;
+
+/**
+ * The iOS side of the signals (spec 008). An app has no document, so its visits are told apart by time: each event of the
+ * app log is kept on the visit open at its time (the recorder's rule for an app). `startMs` is the origin of every time in
+ * the run, the recorder's and the app log reader's.
+ */
+export class IosSignals implements SurfaceSignals {
+  readonly recorder: SignalRecorder;
+  /** Epoch milliseconds at the run's start. */
+  readonly startMs: number;
+
+  constructor(recorder: SignalRecorder, startMs: number = Date.now()) {
+    this.recorder = recorder;
+    this.startMs = startMs;
+  }
+
+  /** Milliseconds since the run's start. */
+  now(): number {
+    return Date.now() - this.startMs;
+  }
+
+  openVisit(visit: { scenario: string; step: number; page: string | null }): void {
+    this.recorder.openVisit({ ...visit, atMs: this.now(), documentId: null });
+  }
+
+  landVisit(scenario: string, page: string | null): void {
+    this.recorder.landVisit(scenario, { documentId: null, page });
+  }
+
+  /**
+   * One event read from the app log. Its values are already split to the plan's (app-log.ts), so the names that were
+   * dropped are handed back with an empty value: the recorder then counts them as identifying or other, as it does for a
+   * web request, and no value is ever passed on.
+   */
+  recordEvent(event: TrackingEvent): void {
+    const params: Record<string, RawParamValue> = { ...event.params };
+    for (const name of [...event.identifying, ...event.otherNames]) params[name] = "";
+    this.recorder.appEvent({
+      atMs: event.atMs,
+      name: event.name,
+      params,
+      platform: APP_LOG_PLATFORM,
+    });
+  }
+}
+
+export interface IosLogSessionOptions {
+  /** The debug-log calls of the sink (sim.ts). */
+  readonly sink: DebugLogSink;
+  /** The sink's launch and terminate, which the fallback uses to start the app again. */
+  readonly sim: Pick<Sim, "launchApp" | "stopApp">;
+  readonly signals: IosSignals;
+  /** The endpoint the app's events are reported under, from the tracking plan. */
+  readonly endpoint: string;
+  /** The parameters the plan names for an event, by platform and name (as the web recorder takes them). */
+  readonly plannedParams: (platform: string, name: string) => readonly string[];
+  /** The pack's identifying names; the built-in ones are always added (identifying.ts). */
+  readonly identifying: readonly string[];
+  /** Waits; the tests pass a stand-in that moves the stream on. */
+  readonly sleep?: (ms: number) => Promise<void>;
+}
+
+/**
+ * The app's Firebase debug log for one run (spec 008, research 12). `start` opens the log stream, then launches the app with
+ * the debug arguments. When no analytics record comes within FIRST_RECORD_WAIT_MS, the fallback writes the two debug
+ * defaults, stops the app and launches it again, and `fallbackUsed` says so for the report. `stop` ends the stream and
+ * deletes the defaults; the surface calls it on close. It is safe to call `stop` twice, and a record that comes after
+ * `stop` is not read.
+ */
+export class IosLogSession {
+  readonly #options: IosLogSessionOptions;
+  #reader: AppLogReader | null = null;
+  #stream: LogStream | null = null;
+  #records = 0;
+  #fallback = false;
+  #state: "not_started" | "started" | "unavailable" = "not_started";
+  #stopped = false;
+
+  constructor(options: IosLogSessionOptions) {
+    this.#options = options;
+  }
+
+  /** The run's signals: the recorder the events go to. */
+  get signals(): IosSignals {
+    return this.#options.signals;
+  }
+
+  /** True when the fallback wrote the app's debug defaults in this run. The report names it (T044). */
+  get fallbackUsed(): boolean {
+    return this.#fallback;
+  }
+
+  /** `started` once the stream runs; `unavailable` when the app's executable is unknown or the app would not launch. */
+  get state(): "not_started" | "started" | "unavailable" {
+    return this.#state;
+  }
+
+  async start(): Promise<"started" | "unavailable"> {
+    const { sink, sim, endpoint, plannedParams, identifying, signals, sleep } = this.#options;
+    try {
+      const executable = await sink.executableName();
+      if (executable === null) return await this.#settle("unavailable");
+      this.#reader = new AppLogReader({
+        endpoint,
+        plannedParams,
+        identifying,
+        startMs: signals.startMs,
+      });
+      this.#stream = sink.startLogStream(executable, (line) => this.#feed(line));
+      if ((await sim.launchApp()) === "failed") return await this.#settle("unavailable");
+      if (await this.#sawRecord(sleep ?? defaultSleep)) return await this.#settle("started");
+      // The arguments gave no record in time: the debug defaults are written, the app is stopped and started again.
+      debugLog("the debug arguments gave no analytics record; the debug defaults are written");
+      this.#fallback = true;
+      await sink.writeDebugDefaults();
+      await sim.stopApp();
+      if ((await sim.launchApp()) === "failed") return await this.#settle("unavailable");
+      return await this.#settle("started");
+    } catch (error) {
+      await this.stop();
+      throw error;
+    }
+  }
+
+  /** Ends the stream and deletes the debug defaults. Idempotent. */
+  async stop(): Promise<void> {
+    if (this.#stopped) return;
+    this.#stopped = true;
+    this.#stream?.stop();
+    try {
+      await this.#options.sink.deleteDebugDefaults();
+    } catch (error) {
+      debugLog("the debug defaults could not be deleted", error);
+    }
+  }
+
+  /** Ends the start with its state; an unavailable session stops at once, so nothing is left running. */
+  async #settle(state: "started" | "unavailable"): Promise<"started" | "unavailable"> {
+    this.#state = state;
+    if (state === "unavailable") await this.stop();
+    return state;
+  }
+
+  /** One line of the stream: read, its events kept, and the line dropped. */
+  #feed(line: string): void {
+    if (this.#stopped || this.#reader === null) return;
+    for (const event of this.#reader.feedIosRecord(line)) {
+      this.#records += 1;
+      this.#options.signals.recordEvent(event);
+    }
+  }
+
+  /** True when an analytics record arrives within the first-record wait. */
+  async #sawRecord(sleep: (ms: number) => Promise<void>): Promise<boolean> {
+    for (let waited = 0; ; waited += FIRST_RECORD_POLL_MS) {
+      if (this.#records > 0) return true;
+      if (waited >= FIRST_RECORD_WAIT_MS) return false;
+      await sleep(FIRST_RECORD_POLL_MS);
+    }
+  }
+}
+
+function defaultSleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export interface IosSurfaceOptions {
   /** The one sink to the Simulator and the helper; `FakeSim` in the tests. */
   readonly sim: Sim;
@@ -113,6 +292,8 @@ export interface IosSurfaceOptions {
   readonly phaseController?: PhaseController;
   readonly environment?: Readonly<Record<string, string>>;
   readonly scrollLimit?: number;
+  /** The app's debug log, when the run has a tracking plan. Absent otherwise: nothing is switched on or read. */
+  readonly logSession?: IosLogSession;
 }
 
 /** Where a press was aimed and which element it named, for the debug line of a refusal (no text of the screen is kept). */
@@ -138,6 +319,10 @@ export class IosSurface implements Surface {
   readonly platform = "ios" as const;
   readonly phaseController: PhaseController;
   readonly scope: Scope = { allows: () => false };
+  /** The run's signals: undefined when the run has no tracking plan, as the Surface interface allows. */
+  readonly signals: IosSignals | undefined;
+  /** The app's debug log, or undefined when the run has no tracking plan. T044 reads its `fallbackUsed` and `state`. */
+  readonly logSession: IosLogSession | undefined;
 
   readonly #sim: Sim;
   readonly #app: string;
@@ -183,6 +368,8 @@ export class IosSurface implements Surface {
     this.phaseController = options.phaseController ?? new PhaseController();
     this.#environment = options.environment ?? null;
     this.#scrollLimit = options.scrollLimit ?? DEFAULT_SCROLL_LIMIT;
+    this.logSession = options.logSession;
+    this.signals = options.logSession?.signals;
     this.#source = new IosSnapshotSource(this.#sim, this.#app, this.#clock);
     this.#freshness = { lastInput: () => this.#lastInputAt, now: () => ++this.#tick };
   }
@@ -192,9 +379,13 @@ export class IosSurface implements Surface {
     return this.#departures;
   }
 
-  /** Runs the guard once so the first read starts from a known state. Presses nothing. */
+  /**
+   * Runs the guard once so the first read starts from a known state. Presses nothing. With a tracking plan, the app's debug
+   * log starts here, before the first step, so the app's first events are read.
+   */
   async begin(): Promise<void> {
     await guard(this.#sim, this.#freshness);
+    await this.logSession?.start();
   }
 
   async open(target: string): Promise<"opened" | "refused" | "failed"> {
@@ -621,9 +812,13 @@ export class IosSurface implements Surface {
     return this.#environment;
   }
 
-  /** Releases nothing: the app and the helper are left running (the run owns the helper). Safe to call again (S6). */
+  /**
+   * Releases nothing but the debug log: the app and the helper are left running (the run owns the helper). The log stops
+   * and its debug defaults are deleted, so a run that ends by close leaves the app as it was. Safe to call again (S6).
+   */
   async close(): Promise<void> {
     this.#closed = true;
+    await this.logSession?.stop();
   }
 
   #assertOpen(): void {
