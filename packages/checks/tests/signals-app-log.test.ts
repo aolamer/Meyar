@@ -46,6 +46,16 @@ function iosEvents(): TrackingEvent[] {
 }
 
 describe("AppLogReader, Android", () => {
+  it("reads a line as a real emulator writes it, with the time padded by spaces (T051, run 48787560634)", () => {
+    // The head of the line is copied from the emulator; the bundle is the demo app's own.
+    const line =
+      "         1796947200.150  2948  2948 I FA      : Logging event (FE): add_to_cart(_add), Bundle[{ga_event_origin(_o)=app, currency=SAR, value=57.5, items=[Bundle[{item_id=sample-1, item_name=Sample product, price=57.5, quantity=1}]]}]";
+    const [event] = reader().feedAndroidLine(line);
+    expect(event?.name).toBe("add_to_cart");
+    expect(event?.atMs).toBe(150);
+    expect(event?.params.currency).toBe("SAR");
+  });
+
   it("drops a line logged before the run started: the device's log is never cleared (9.0.0)", () => {
     const [first] = lines("android-logcat.txt").filter((line) =>
       line.includes("Logging event (FE)"),

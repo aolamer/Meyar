@@ -27,7 +27,7 @@ const UNSAFE_KEYS: ReadonlySet<string> = new Set(["__proto__", "constructor", "p
  * the message. The epoch is required: the duplicate window needs it, and a line without one is
  * not read.
  */
-const ANDROID_LINE = /^(\d+\.\d+)\s+(?:\d+\s+\d+\s+)?[VDIWEF]\s+(FA|FA-SVC)\s*:\s*(.*)$/;
+const ANDROID_LINE = /^\s*(\d+\.\d+)\s+(?:\d+\s+\d+\s+)?[VDIWEF]\s+(FA|FA-SVC)\s*:\s*(.*)$/;
 const ANDROID_FE = /^Logging event \(FE\): (.*)$/;
 const ANDROID_SVC = /^Logging event: origin=[^,]*,name=([^,]*),params=(Bundle\[.*)$/;
 
