@@ -113,8 +113,8 @@ five results of a run are still decided by code and `meyar run` never reaches a 
 ### Changed
 
 - **Meyar describes itself as QA for Arabic-first web and app projects**, a complement to AI coding tools, with Saudi
-  e-commerce as the first rule pack. The README, the package, the plugin, the Claude Desktop extension, the help text and the
-  `check` skill say which rules apply to any project (Arabic layout, the page's own calls, tracking, consent) and which are the
+  e-commerce as the first rule pack. The README, the package, the plugin, the Claude Desktop extension, the help text, the
+  `check` skill and the paste-mode instructions for Claude on the web and ChatGPT say which rules apply to any project (Arabic layout, the page's own calls, tracking, consent) and which are the
   store part. No rule changed, and no pack for another kind of project exists yet.
 - **A patch release needs no proof beyond the owner's approval.** The release workflow asks for the full iOS proof on leg A
   and the demo store verification on Windows and Linux for every version except `x.y.z` with `z` above 0 (spec 005, FR-064,

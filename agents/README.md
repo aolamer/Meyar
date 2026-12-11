@@ -74,9 +74,9 @@ gate. `meyar tracking propose <report-folder>` writes a proposed plan from a run
 
 ## Paste mode: Claude on the web and ChatGPT
 
-Claude on the web and ChatGPT cannot run a browser against your store, so Meyar cannot run inside them.
+Claude on the web and ChatGPT cannot run a browser against your site, so Meyar cannot run inside them.
 Paste mode splits the work: **you run `meyar` on your own machine and paste its output into the chat**; the
-chat helps you build the store map, explains the report and never decides a result.
+chat helps you build the map, explains the report and never decides a result.
 
 | Where                             | What to do                                                                                                                                                                                                 |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
