@@ -210,6 +210,114 @@ Apart from the waits, the plan costs 49 ms on a median of 638 ms: 7.7%, within S
 their spread (about 170 ms) is larger than the difference, so the measure says only that the cost is small. The waits
 are the GA4 tag's 100 ms batch, which the wait is there to catch.
 
+## FR and SC to tests (T050)
+
+Drafted by a Haiku subagent (read only), checked by the orchestrator: every one of the 80 test titles it quotes was
+found verbatim in the file it names, and its four "none" rows were rechecked (FR-013 is T-S7; FR-040, FR-041 and the
+docs part of FR-042 are review, not tests). The device proofs run first in T051.
+
+| Req | Short statement | Test file | Test title (exact) | Kind |
+|---|---|---|---|---|
+| FR-001 | Sends no request the page or app did not send | tests/e2e/explore-tracking.test.ts | T-S1 and T-S2: the sink stays 0 and Meyar's own code made no request | e2e |
+| FR-002 | Records each page request with its journey step | packages/checks/tests/signals-recorder.test.ts | sends a web input to the visit that opened its document, so an unload beacon counts for the step that opened the page | unit |
+| FR-002 | (second row) Tracking request goes to the step that opened its page | packages/checks/tests/browser-signals.test.ts | gives a page's tracking request to the step that opened the page, not the next step | unit |
+| FR-003 | Explorer records tracking requests only, blocked, for a proposal | tests/e2e/explore-tracking.test.ts | writes tracking-seen.json with the events of both passes | e2e |
+| FR-003 | (second row) Run records tracking, blocks every request | tests/e2e/run-tracking.test.ts | adds a result per planned event, blocks every request, and keeps the store's text out of report.json | e2e |
+| FR-004 | Store calls: method, pattern, status, time, no answer | packages/checks/tests/browser-signals.test.ts | records a 500, a dropped call, a cancelled call and a console error, by outcome | unit |
+| FR-004 | (second row) Pattern keeps path and query names, no values | packages/checks/tests/signals-recorder.test.ts | keeps the path and the sorted query names, never the values or the URL | unit |
+| FR-005 | Counts console errors per step | packages/checks/tests/signals-calls.test.ts | counts failed calls (no answer, or 400 and above) and console errors across visits | unit |
+| FR-006 | Engine measurements: failed calls, made, status, console count | packages/checks/tests/signals-calls.test.ts | reads made, status, answer_ms and shape_errors from the first matching call | unit |
+| FR-006 | (second row) Failed-call count is a measured value a rule passes or fails on | packages/checks/tests/signals-calls.test.ts | passes with no failed call, and fails with one, carrying the measured count | unit |
+| FR-007 | Named calls in a `calls` part of the web map | packages/checks/tests/map-calls.test.ts | accepts named calls, with or without a shape, and an optional final * on the path | unit |
+| FR-008 | Pack ships two call and console rules, with planted and clean variants | tests/e2e/signals-calls.test.ts | call-500 fails signals.failed-calls and project.delivery-estimate only | e2e |
+| FR-008 | (second row) Console rule fails only on the planted console error | tests/e2e/signals-calls.test.ts | console-error fails only signals.console-errors | e2e |
+| FR-009 | Answer shape checked; report names missing fields, never values | packages/checks/tests/signals-shape.test.ts | counts a required field that is missing, and names it by path | unit |
+| FR-009 | (second row) Answer values never returned, even on failure | packages/checks/tests/signals-shape.test.ts | never returns a value from the answer, even when it fails | unit |
+| FR-010 | Refused or self-cancelled calls not counted as failed | packages/checks/tests/signals-recorder.test.ts | counts failed calls by status or outcome, and never counts cancelled or refused calls as failed | unit |
+| FR-010 | (second row) Refused call recorded as refused, not failed | packages/checks/tests/browser-signals.test.ts | records a call the filter refused as refused, never as failed | unit |
+| FR-011 | Recognises GA4, Meta, TikTok, Snap, Google Ads and plan addresses | packages/checks/tests/signals-ga4.test.ts | reads several events from a batched POST body, sharing the query's fields | unit |
+| FR-011 | (second row) Addresses are pack data; overlay adds without removing | packages/checks/tests/signals-endpoints.test.ts | adds its identifying names and endpoints to the pack's, keeping every built-in name | unit |
+| FR-012 | Tracking recorded then blocked by default; not changeable on live | packages/checks/tests/browser-signals.test.ts | records a tracking request and refuses it by default; it never reaches its host | unit |
+| FR-012 | (second row) Send on live refused, sink stays 0 | tests/e2e/tracking.test.ts | refuses send on live with exit 2, and the sink stays 0 (T-S1b) | e2e |
+| FR-013 | Blocked request answered so the tag accepts it; page unchanged | tests/e2e/tracking.test.ts | changes neither the rule results nor the page pictures when tracking is sent (T-S7) | e2e (the blocked and the sent run give the same results and pictures; the answer is Chromium's `blockedbyclient`, request-filter.ts) |
+| FR-014 | Tracking recorded and refused after the payment latch | packages/checks/tests/browser-signals.test.ts | refuses it after the latch even with send on, and still records it | unit |
+| FR-014 | (second row) Late checkout event refused and visit judged network_latched | tests/e2e/tracking.test.ts | T-S5: with send on, the latch still refuses the checkout request, and the visit is network_latched (M1) | e2e |
+| FR-015 | Event holds platform, name, step, time, planned params only | packages/checks/tests/signals-identifying.test.ts | keeps planned values, names identifying ones, and drops other values | unit |
+| FR-016 | Plan is one file; each event names platform, step, params, severity | packages/checks/tests/signals-plan.test.ts | accepts a plan of the contract's shape | unit |
+| FR-016 | (second row) Unknown plan key refused | packages/checks/tests/signals-plan.test.ts | refuses a key the schema does not know | unit |
+| FR-017 | Waits for planned events, bounded 1 to 30 s, default 5 s | packages/checks/tests/runner-tracking-wait.test.ts | ends the wait as soon as every planned event was seen on the visit | unit |
+| FR-017 | (second row) Wait setting accepts 1 to 30 and refuses the rest | packages/checks/tests/config-tracking.test.ts | accepts a wait from 1 to 30 seconds, and refuses the rest | unit |
+| FR-018 | Each planned event ends as pass | packages/checks/tests/signals-judge.test.ts | passes when the event is sent with every planned parameter, and carries the measured value | unit |
+| FR-018 | (second row) Each planned event ends as fail with a measured value | packages/checks/tests/signals-judge.test.ts | fails when the step reached its page, the visit was recordable, the endpoint was readable and consent was as planned | unit |
+| FR-018 | (third row) Map stale result when the element moved | packages/checks/tests/signals-judge.test.ts | is map_stale when an expression's element is stale on the visit | unit |
+| FR-019 | Optional consent step presses the mapped accept button | packages/checks/tests/runner-consent.test.ts | presses the accept button, sets the journey's consent to given, and leaves the phase alone | unit |
+| FR-019 | (second row) Look-alike label with an action word refused, nothing pressed | packages/checks/tests/runner-consent.test.ts | a look-alike label with an action word is refused by the intent, and nothing is pressed | unit |
+| FR-020 | Pack has Arabic and English consent words; explorer proposes accept | packages/checks/tests/explore-candidates.test.ts | proposes only the accept button, never the reject or settings button beside it | unit |
+| FR-021 | "Only after consent" event fails when sent before consent | packages/checks/tests/signals-judge.test.ts | fails when the event is sent before consent in a journey whose later consent step pressed the banner | unit |
+| FR-021 | (second row) No consent step means no before-consent failure | packages/checks/tests/signals-judge.test.ts | judges on parameters only in a journey with no consent step | unit |
+| FR-022 | Unreachable events listed before a run, with reason, as could-not-test | packages/checks/tests/signals-plan.test.ts | gives each out-of-reach code its own reason | unit |
+| FR-022 | (second row) Six unreachable events each give their own could-not-test | tests/e2e/tracking.test.ts | puts each of the six out-of-reach reasons on its own could-not-test result (SC-004) | e2e |
+| FR-023 | Invalid plan stops the run before any store, naming file and line | packages/checks/tests/cli-tracking.test.ts | exits 2 and names the file and the line of each problem | unit |
+| FR-024 | Plan validated like a hand-written file; agent may write it | packages/checks/tests/signals-plan.test.ts | refuses an expression that does not parse, at the parameter's line | unit |
+| FR-025 | Report per step: calls, console count, tracking events, blocked count | packages/checks/tests/report-tracking.test.ts | states the summary line's numbers and the blocked sentence | unit |
+| FR-025 | (second row) Events shown with sent value and deciding occurrence | packages/checks/tests/report-tracking.test.ts | shows the events, the sent value and the deciding occurrence inside the frame | unit |
+| FR-026 | Identifying data absent from every run, explore and proposal output | tests/e2e/tracking.test.ts | writes no planted identifying value to any file a run wrote (T-S3) | e2e |
+| FR-026 | (second row) Identifying name shown as present only, never its value | packages/checks/tests/signals-identifying.test.ts | returns a planned identifying name as present only, never with its value | unit |
+| FR-027 | Store text only in signals.json and report.html, labelled | packages/checks/tests/report-tracking.test.ts | puts the marker in signals.json and report.html, and nowhere an agent reads (T-S6) | unit |
+| FR-027 | (second row) Store text kept out of report.json and terminal | tests/e2e/tracking.test.ts | keeps the store's text out of report.json and the terminal, and in signals.json and report.html (T-S6) | e2e |
+| FR-028 | Planned events and calls take part in score and comparison | tests/e2e/tracking-compare.test.ts | lists only the changed event, under the Tracking group | e2e |
+| FR-029 | Dashboard step cards show calls, console errors, tracking events | packages/checks/tests/dashboard-signals.test.ts | carries each step's calls, console errors and tracking events, with the store's text as text | unit |
+| FR-030 | `tracking propose` writes a value-free proposal | packages/checks/tests/cli-tracking.test.ts | writes the proposal to --out, which loads with the plan schema and holds no value | unit |
+| FR-030 | (second row) Propose never overwrites an existing plan | packages/checks/tests/cli-tracking.test.ts | refuses an existing file and leaves its content as it was | unit |
+| FR-031 | Android: debug log on for the app, restored after the run | packages/checks/tests/android-tracking-run.test.ts | judges the planned Firebase events from the app's log, sent by the app, and puts the debug properties back | unit |
+| FR-031 | (second row) Nothing switched on without a plan | packages/checks/tests/android-tracking-run.test.ts | switches nothing on and states no tracking block for a run without a plan | unit |
+| FR-031 | (device) the properties read as before, on the emulator | tests/e2e/android/tracking.test.ts | passes every planned Firebase event on the clean app and puts the debug properties back | CI device proof (T051) |
+| FR-032 | iOS Simulator: debug log on, own log read, defaults deleted | packages/checks/tests/ios-tracking-run.test.ts | writes the two debug defaults when no record comes in time, and deletes them after the run | unit |
+| FR-032 | (second row) Firebase events read and checked from the app's log | packages/checks/tests/ios-tracking-run.test.ts | judges the planned Firebase events from the app's log, sent by the app, and stops the log | unit |
+| FR-032 | (device) the defaults as before, on the Simulator | tests/e2e/ios/tracking.test.ts | passes every planned Firebase event on the clean app and leaves the debug defaults as they were | CI device proof (T051) |
+| FR-033 | Each app event read, assigned to step, checked against plan | packages/checks/tests/signals-app-log.test.ts | reads an FE line into the long event name, its planned parameters and its item list | unit |
+| FR-033 | (second row) Log lines dropped after reading; no identifying value kept | packages/checks/tests/signals-app-log.test.ts | holds no identifying value and no raw line text in any output | unit |
+| FR-034 | Other platforms on an app are "could not test" with reason | packages/checks/tests/signals-plan.test.ts | gives platform_not_on_surface for firebase on the web, and for any other platform on an app | unit |
+| FR-034 | (second row) App report names the events an app cannot reach | packages/checks/tests/report-app-tracking.test.ts | names the platform-only events an app cannot reach in the tracking block it reads | unit |
+| FR-035 | App report says events went to the build's account and backend kind | packages/checks/tests/report-app-tracking.test.ts | says, on a test backend, that the app sent its events to the account the build is set up for | unit |
+| FR-035 | (second row) Production backend kind and level named | packages/checks/tests/report-app-tracking.test.ts | names the production kind and its level in spec 006's words | unit |
+| FR-036 | Never reads app network traffic; logcat limited to analytics lines | packages/checks/tests/android-allowlist.test.ts | refuses a property, a value or a tag outside the list before any process starts | unit |
+| FR-037 | Demo apps write Firebase-format events, planted bugs and clean variants | tests/e2e/demo-app-files.test.ts (static file check) | has Analytics.kt, which writes only while the debug property names the app | unit |
+| FR-037 | (second row) Demo iOS app writes the Firebase line form | tests/e2e/demo-ios-app-files.test.ts (static file check) | writes the Firebase line form of research 12 | unit |
+| FR-038 | Demo store sends GA4 and Meta events to the sink, in platform formats | fixtures/demo-store/tests/tags.test.ts | send the planned events to the sink in the platforms' formats | unit |
+| FR-038 | (second row) Store call answers 500 under the planted bug | fixtures/demo-store/tests/api-bugs.test.ts | answers 500 under call-500 | unit |
+| FR-039 | Trap counts tracking requests reaching the sink; stays zero | tests/e2e/tracking.test.ts | refuses send on live with exit 2, and the sink stays 0 (T-S1b) | e2e |
+| FR-039 | (second row) Sink counts its own hits | fixtures/demo-store/tests/tracking-sink.test.ts | counts its hits, and the store reports the count at /__demo/sink-count | unit |
+| FR-040 | Automated tests never touch a real store, platform or app backend | by construction | every e2e run starts the local demo store, whose tags send to its own sink; the real hosts in unit tests are fixture strings, never fetched | review (no enforcing test) |
+| FR-041 | Constitution amended before app part; owner approves wording | .specify/memory/constitution.md | 9.0.0, Principle II's app bullet; approval recorded in this ledger (T002), before T041 to T047 | review |
+| FR-042 | Docs, skills, README describe plan, calls, blocking, consent, CI schedule | tests/e2e/examples.test.ts | runs the tracking check on a weekly schedule, Monday at 05:00 UTC | e2e (the schedule); the docs' content and the sheet rows (287 to 370) are review, T048 and T050 |
+| SC-001 | Planted tracking and call bugs each fail exactly their check | tests/e2e/tracking.test.ts | $bug fails its event and nothing else (verdict $verdict) | e2e |
+| SC-001 | (second row) Clean store passes its call and console rules | tests/e2e/signals-calls.test.ts | a clean store passes the two signal rules and both call rules, and fails nothing | e2e |
+| SC-002 | No tracking request reaches the sink; Meyar sends nothing unrequested | tests/e2e/explore-tracking.test.ts | T-S1 and T-S2: the sink stays 0 and Meyar's own code made no request | e2e |
+| SC-002 | (second row) Foreign-request counter counts a request from another client | fixtures/demo-store/tests/tracking-sink.test.ts | counts a request whose user agent is not the run's browser | unit |
+| SC-003 | No planted identifying value or store text in any output | tests/e2e/tracking.test.ts | writes no planted identifying value to any file a run wrote (T-S3) | e2e |
+| SC-003 | (second row) Explorer output holds no planted value | tests/e2e/explore-tracking.test.ts | T-S3: no file of either exploration folder holds a planted value | e2e |
+| SC-004 | Six unreachable events give six could-not-test results, no fail | tests/e2e/tracking.test.ts | puts each of the six out-of-reach reasons on its own could-not-test result (SC-004) | e2e |
+| SC-004 | (second row) Plan check lists unreachable events before any run | packages/checks/tests/cli-tracking.test.ts | exits 0 and lists the events out of reach without calling the plan invalid | unit |
+| SC-005 | Two runs, one event changed: only that event listed as changed | tests/e2e/tracking-compare.test.ts | lists only the changed event, under the Tracking group | e2e |
+| SC-006 | Recording adds at most 10% to a run's duration | ledger.md, section "SC-006, measured 2026-12-11 (T050)" | (median 638 ms without plan, 687 ms with plan apart from waits: 7.7%) | measured |
+| SC-006 | (second row) Loose check: plan run at most twice the untracked run | tests/e2e/tracking.test.ts | the run with the plan takes no more than twice the untracked run, plus the waits (loose) | e2e |
+| SC-007 | Owner walks W1 (matgrk web) and W2 (iBrand app debug build) | specs/008-tracking-and-api-checks/tasks.md | T054 Walk W1; T055 Walk W2 (not run) | owner walk |
+| SC-008 | Proposal from an exploration equals what the store sent | tests/e2e/explore-tracking.test.ts | the proposal's event names equal the names the store sent on the same journeys (SC-008) | e2e |
+| SC-009 | Demo apps: each planted event bug fails only its event; clean passes | packages/checks/tests/android-tracking-run.test.ts (fake device) | fails exactly the event the app did not log, and leaves the others passing | unit |
+| SC-009 | (second row) iOS: same on the fake Simulator | packages/checks/tests/ios-tracking-run.test.ts (fake Simulator) | fails exactly the event the app did not log, and leaves the others passing | unit |
+| SC-009 | (device) each planted bug fails exactly its event | tests/e2e/android/tracking.test.ts, tests/e2e/ios/tracking.test.ts | fails exactly the event of ${bug} and … (one case per bug) | CI device proof (T051) |
+
+Weakly covered, for amer:
+
+- FR-031, FR-032, SC-009: proven on the fake adb and the fake Simulator; the device proofs (T047) have not run yet.
+  They run in T051's `android` and `ios` workflows. The real log format is unrecorded until they do (research 12).
+- FR-036: the allowlists refuse every other property, tag and `log` form; that the app's network traffic is not read
+  is shown by the absence of any such call, not by a test.
+- FR-040: no test enforces it; every e2e run uses the local demo store and its sink.
+- SC-002 on Windows and SC-007 (W1, W2) wait for T051 and the owner walks.
+- SC-006: the 7.7% is the measure above; the committed test is a loose bound (twice, plus the waits).
+
 ## Gate
 
 Not run. One gate, T051, when every agent task is built.
