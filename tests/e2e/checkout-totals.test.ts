@@ -58,6 +58,7 @@ async function run(address: string, scenarios = DEMO_SCENARIOS) {
       "--scenarios",
       scenarios,
       "--no-sandbox",
+      "--no-report",
       "--json",
     ],
     {

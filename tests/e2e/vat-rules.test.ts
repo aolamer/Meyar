@@ -44,6 +44,7 @@ async function run(address: string, map = DEMO_MAP, extra: string[] = []) {
       "--scenarios",
       DEMO_SCENARIOS,
       "--no-sandbox",
+      "--no-report",
       "--json",
       ...extra,
     ],

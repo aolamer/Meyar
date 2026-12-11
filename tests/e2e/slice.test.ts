@@ -73,6 +73,7 @@ async function meyar(
       "--scenarios",
       options.scenarios ?? DEMO_SCENARIOS,
       "--no-sandbox",
+      ...((options.extra ?? []).includes("--report-dir") ? [] : ["--no-report"]),
       ...(json ? ["--json"] : []),
       ...(options.extra ?? []),
     ],
