@@ -45,8 +45,8 @@ import {
   verifyIosPersona,
 } from "./ios.js";
 import { PathRecorder, pictureSize, writePath } from "./path.js";
-import { runScenario } from "./runner.js";
-import { readOnlyRefusal, readOnlyViolations, type Scenario } from "./scenario.js";
+import { NO_BANNER_NOTE, runScenario } from "./runner.js";
+import { CONSENT_VERB, readOnlyRefusal, readOnlyViolations, type Scenario } from "./scenario.js";
 import {
   type BlockedNavigationRecord,
   countResults,
@@ -508,7 +508,12 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
               kind: step.verb,
             })),
           ),
-          pressed: [],
+          // A journey pressed the banner when its consent step was done and found one (not "no banner").
+          pressed: steps.flatMap((step) =>
+            step.verb === CONSENT_VERB && step.outcome === "done" && step.note !== NO_BANNER_NOTE
+              ? [{ scenario: step.scenario, step: step.index }]
+              : [],
+          ),
           measured: measuredElements(journeyObservations, visits),
           constants: options.pack.constants,
         });

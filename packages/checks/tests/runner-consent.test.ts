@@ -19,6 +19,12 @@ const ROOT = path.resolve(import.meta.dirname, "../../..");
 const realPack: LoadedPack = loadPack(path.join(ROOT, "packs", "sa-commerce"));
 
 /** The real pack has no consent.accept yet (T035); this copy adds it with the consent words of research 9a. */
+/** A pack without the banner's element, as an older or another country's pack may be. */
+const packWithoutBanner: LoadedPack = {
+  ...realPack,
+  elements: new Map([...realPack.elements].filter(([id]) => id !== "consent.accept")),
+};
+
 const packWithBanner: LoadedPack = {
   ...realPack,
   elements: new Map([
@@ -161,7 +167,7 @@ describe("the consent step presses the banner's accept button", () => {
     expect(mapped.pressed).toEqual([]);
 
     const unpacked = pageWith(["Accept all"]);
-    const outcome = await runScenario(inputFor(unpacked.surface, MAP, realPack));
+    const outcome = await runScenario(inputFor(unpacked.surface, MAP, packWithoutBanner));
     expect(outcome.steps[0]).toMatchObject({ outcome: "done", note: "no banner" });
     expect(unpacked.pressed).toEqual([]);
     expect(outcome.steps[1]?.outcome).toBe("done");

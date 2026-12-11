@@ -506,6 +506,9 @@ async function sortStep(
   return clicked.ok ? { ok: true, page: step.page } : clicked;
 }
 
+/** The note a consent step carries when the page shows no banner: the journey goes on, and nothing was pressed. */
+export const NO_BANNER_NOTE = "no banner";
+
 /**
  * Presses the banner's accept element. A banner that is not on the page (no element mapped or in the pack, or none on the
  * screen) is done with the note `no banner`, and the journey goes on. Either way the journey's consent state is set, and
@@ -520,7 +523,7 @@ async function consentStep(
   const id = VERB_ELEMENT[CONSENT_VERB] ?? "consent.accept";
   const noBanner = (): StepResult => {
     surface.signals?.recorder.setConsent(input.scenario.id, "no_banner");
-    return { ok: true, page: step.page, note: "no banner" };
+    return { ok: true, page: step.page, note: NO_BANNER_NOTE };
   };
   const mapped = input.map.elements[id];
   if (mapped === undefined || input.pack.elements.get(id) === undefined || isAbsent(mapped)) {
