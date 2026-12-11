@@ -13,7 +13,7 @@ The record fields are the subset Meyar reads (`timestamp`, `messageType`, `event
 
 Not verified on a device, and to check against the real recording:
 
-- the parameter short names (`firebase_screen`, `firebase_screen_class`) and whether the SDK writes `(short)` forms for
+- the parameter names (`screen_name`, `screen_class`, as the Android demo app logs them) and whether the SDK writes `(short)` forms for
   the other events; only `screen_view (_vs)` is taken from research 12;
 - how items appear in the real line (here a nested `[{ ... }]` list on one line);
 - the value of `value` on a real line: `42.50` here, the SDK may write `42.5`.

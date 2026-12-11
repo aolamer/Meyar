@@ -23,9 +23,10 @@ enum Analytics {
 
     // A screen opened.
     static func screenView(_ screen: String) {
+        // The parameter names the app gives a logged screen_view, as the Android demo app does.
         write("screen_view (_vs)", [
-            ("firebase_screen", screen),
-            ("firebase_screen_class", screen),
+            ("screen_name", screen),
+            ("screen_class", screen),
         ])
     }
 
