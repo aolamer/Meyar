@@ -11,4 +11,5 @@ expect:
   at_most: 0
 severity: advice
 applies_to:
+  countries: [SA]
   platforms: [web]

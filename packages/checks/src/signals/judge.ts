@@ -17,7 +17,7 @@ import type {
   TrackingVerdict,
 } from "../run/types.js";
 import type { Expectation, PlannedEvent, Reachability, TrackingPlan } from "./plan.js";
-import type { VisitRecord } from "./recorder.js";
+import { eventsDuringStep, type VisitRecord } from "./recorder.js";
 import type { TrackingEndpoint, TrackingEvent } from "./types.js";
 
 /** A plan number is compared within this much (contracts/tracking-plan.md). */
@@ -512,10 +512,13 @@ export function judgeTracking(input: JudgeInput): JudgeOutput {
           ? visit.page === event.on.page
           : stepKinds.get(`${visit.scenario}\u0000${visit.step}`) === event.on.step;
       if (!matches) continue;
+      // A step's occurrence holds what the step's press sent, from whichever page sent it.
+      const judgedVisit =
+        "page" in event.on ? visit : { ...visit, tracking: eventsDuringStep(input.visits, visit) };
       occurrences.push({
         scenario: visit.scenario,
         step: visit.step,
-        outcome: judgeOccurrence(event, visit, env, consentCheck),
+        outcome: judgeOccurrence(event, judgedVisit, env, consentCheck),
       });
     }
 

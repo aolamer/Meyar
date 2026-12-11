@@ -1,4 +1,5 @@
 import type { Frame, Page, Request } from "playwright";
+import type { LeavingRequest } from "../safety/request-filter.js";
 import type { SiteScope } from "../safety/scope.js";
 import type { SurfaceSignals } from "../surface/surface.js";
 import { matchesCall } from "./calls.js";
@@ -60,6 +61,8 @@ export class WebSignals implements SurfaceSignals {
   readonly #started = new WeakMap<Request, { at: number; document: string }>();
   readonly #refused = new WeakSet<Request>();
   #document = 0;
+  /** The document the main frame showed when its latest navigation started: the one being left. */
+  #leaving: string | null = null;
   #page: Page | null = null;
 
   constructor(options: WebSignalsOptions) {
@@ -126,6 +129,21 @@ export class WebSignals implements SurfaceSignals {
     });
   }
 
+  /**
+   * A tracking request the browser sent while the page was being left. It belongs to the document
+   * being left (research 10), which is the one shown when the leaving navigation started.
+   */
+  recordLeaving(request: LeavingRequest, endpoint: TrackingEndpoint, delivered: boolean): void {
+    const events = parseTrackingRequest(request, endpoint);
+    this.recorder.trackingRequest({
+      documentId: this.#leaving ?? this.documentId(),
+      atMs: this.#now(),
+      endpoint,
+      events,
+      delivered,
+    });
+  }
+
   /** The request filter refused this request: it is never a failed call of the store. */
   refused(request: Request): void {
     this.#refused.add(request);
@@ -138,6 +156,9 @@ export class WebSignals implements SurfaceSignals {
       if (frame === page.mainFrame()) this.#document += 1;
     });
     page.on("request", (request) => {
+      if (request.isNavigationRequest() && this.#isMainFrame(request, page)) {
+        this.#leaving = this.documentId();
+      }
       if (!this.#isStoreCall(request)) return;
       this.#started.set(request, { at: this.#now(), document: this.#documentOf(request) });
     });
@@ -252,6 +273,15 @@ export class WebSignals implements SurfaceSignals {
    * The document a request came from. The counter is read when the request is first seen, which is
    * before the next document commits, so an unload beacon keeps the page that sent it.
    */
+  #isMainFrame(request: Request, page: Page): boolean {
+    try {
+      return request.frame() === page.mainFrame();
+    } catch {
+      // A navigation issued before its frame exists is a popup's, not the page's.
+      return false;
+    }
+  }
+
   #documentOf(request: Request): string {
     const known = this.#started.get(request);
     return known === undefined ? this.documentId() : known.document;

@@ -5,7 +5,7 @@
     "fail": 1,
     "map_stale": 0,
     "not_applicable": 1,
-    "pass": 13
+    "pass": 16
   },
   "evidence": [
     {
@@ -465,6 +465,58 @@
     },
     {
       "elements": [
+        "signals.console_errors"
+      ],
+      "expected": {
+        "comparison": "at_most",
+        "tolerance": 0,
+        "value": 0
+      },
+      "legal": false,
+      "measured": {
+        "as": "console_errors",
+        "element": "signals.console_errors",
+        "value": 0
+      },
+      "reason": null,
+      "ruleId": "signals.console-errors",
+      "scenario": null,
+      "severity": "advice",
+      "source": null,
+      "status": "pass",
+      "title": {
+        "ar": "لا تكتب الصفحة أي خطأ في وحدة التحكم أثناء الرحلة",
+        "en": "The page writes no console error during a journey"
+      }
+    },
+    {
+      "elements": [
+        "signals.failed_calls"
+      ],
+      "expected": {
+        "comparison": "at_most",
+        "tolerance": 0,
+        "value": 0
+      },
+      "legal": false,
+      "measured": {
+        "as": "failed_calls",
+        "element": "signals.failed_calls",
+        "value": 0
+      },
+      "reason": null,
+      "ruleId": "signals.failed-calls",
+      "scenario": null,
+      "severity": "advice",
+      "source": null,
+      "status": "pass",
+      "title": {
+        "ar": "لا يفشل أي طلب من الصفحة إلى خادم المتجر أثناء الرحلة",
+        "en": "No call from the page to the store fails during a journey"
+      }
+    },
+    {
+      "elements": [
         "trust.returns"
       ],
       "expected": {
@@ -488,6 +540,32 @@
         "ar": "سياسة الاسترجاع والاستبدال لها رابط في الصفحة",
         "en": "The returns and exchange policy has a link on the page"
       }
+    },
+    {
+      "elements": [
+        "call.delivery_estimate"
+      ],
+      "expected": {
+        "comparison": "at_most",
+        "tolerance": 0,
+        "value": 299
+      },
+      "legal": false,
+      "measured": {
+        "as": "status",
+        "element": "call.delivery_estimate",
+        "value": 200
+      },
+      "reason": null,
+      "ruleId": "project.delivery-estimate",
+      "scenario": null,
+      "severity": "advice",
+      "source": null,
+      "status": "pass",
+      "title": {
+        "ar": "تقدير التوصيل يجيب",
+        "en": "The delivery estimate answers"
+      }
     }
   ],
   "score": 91,
@@ -498,6 +576,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "arabic-pages",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 0
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 2,
+          "unreadable": 0
+        }
+      },
       "verb": "open"
     },
     {
@@ -506,6 +602,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "checkout-contact-forms",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 1
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 8,
+          "unreadable": 0
+        }
+      },
       "verb": "open"
     },
     {
@@ -514,6 +628,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "checkout-contact-forms",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 0
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 2,
+          "unreadable": 0
+        }
+      },
       "verb": "add_to_cart"
     },
     {
@@ -522,6 +654,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "checkout-contact-forms",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 0
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 4,
+          "unreadable": 0
+        }
+      },
       "verb": "checkout"
     },
     {
@@ -530,6 +680,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "checkout-contact-forms",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 0
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 0,
+          "unreadable": 0
+        }
+      },
       "verb": "fill_contact"
     },
     {
@@ -538,6 +706,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "checkout-contact-forms",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 0
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 0,
+          "unreadable": 0
+        }
+      },
       "verb": "fill_contact"
     },
     {
@@ -546,6 +732,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "product-to-checkout",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 1
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 8,
+          "unreadable": 0
+        }
+      },
       "verb": "open"
     },
     {
@@ -554,6 +758,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "product-to-checkout",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 0
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 2,
+          "unreadable": 0
+        }
+      },
       "verb": "add_to_cart"
     },
     {
@@ -562,6 +784,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "product-to-checkout",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 0
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 4,
+          "unreadable": 0
+        }
+      },
       "verb": "checkout"
     },
     {
@@ -570,6 +810,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "search-arabic-spelling",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 0
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 6,
+          "unreadable": 0
+        }
+      },
       "verb": "open"
     },
     {
@@ -578,6 +836,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "search-arabic-spelling",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 0
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 6,
+          "unreadable": 0
+        }
+      },
       "verb": "search"
     },
     {
@@ -586,6 +862,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "search-arabic-spelling",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 0
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 6,
+          "unreadable": 0
+        }
+      },
       "verb": "open"
     },
     {
@@ -594,6 +888,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "search-arabic-spelling",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 0
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 6,
+          "unreadable": 0
+        }
+      },
       "verb": "search"
     },
     {
@@ -602,6 +914,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "sort-by-price",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 0
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 3,
+          "unreadable": 0
+        }
+      },
       "verb": "open"
     },
     {
@@ -610,6 +940,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "sort-by-price",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 0
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 3,
+          "unreadable": 0
+        }
+      },
       "verb": "sort"
     },
     {
@@ -618,6 +966,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "two-products-to-checkout",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 1
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 8,
+          "unreadable": 0
+        }
+      },
       "verb": "open"
     },
     {
@@ -626,6 +992,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "two-products-to-checkout",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 0
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 2,
+          "unreadable": 0
+        }
+      },
       "verb": "add_to_cart"
     },
     {
@@ -634,6 +1018,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "two-products-to-checkout",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 1
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 8,
+          "unreadable": 0
+        }
+      },
       "verb": "open"
     },
     {
@@ -642,6 +1044,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "two-products-to-checkout",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 0
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 2,
+          "unreadable": 0
+        }
+      },
       "verb": "add_to_cart"
     },
     {
@@ -650,6 +1070,24 @@
       "outcome": "done",
       "reason": null,
       "scenario": "two-products-to-checkout",
+      "signals": {
+        "calls": {
+          "failed": 0,
+          "slowestMs": "<ms>",
+          "total": 0
+        },
+        "consent": "not_asked",
+        "consoleErrors": 0,
+        "dropped": {
+          "calls": 0,
+          "tracking": 0
+        },
+        "tracking": {
+          "delivered": 0,
+          "events": 4,
+          "unreadable": 0
+        }
+      },
       "verb": "checkout"
     }
   ],
@@ -658,5 +1096,12 @@
   "tool": {
     "name": "meyar",
     "version": "<version>"
+  },
+  "tracking": {
+    "blocked": 84,
+    "delivery": "blocked",
+    "outOfReach": [],
+    "plan": null,
+    "recorded": 84
   }
 }

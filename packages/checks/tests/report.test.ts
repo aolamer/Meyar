@@ -404,6 +404,44 @@ describe("the difference from the previous run", () => {
     );
   });
 
+  it("compares a tracking result like any rule, and reads a previous report with a tracking block", () => {
+    const tracked = (status: "pass" | "fail", sent: number): RuleResult =>
+      result({
+        ruleId: "tracking.ga4-add-to-cart",
+        status,
+        measured: { element: "tracking.ga4-add-to-cart", value: sent, as: "times" },
+        expected: { comparison: "equals", value: 1, tolerance: 0 },
+        tracking: {
+          platform: "ga4",
+          name: "add_to_cart",
+          verdict: status === "pass" ? "pass" : "fail_times",
+          param: null,
+          occurrences: { judged: 1, passed: status === "pass" ? 1 : 0 },
+          decidedBy: { scenario: "product-to-checkout", step: 1 },
+        },
+      });
+    const block = {
+      plan: "meyar.tracking.yaml",
+      delivery: "blocked",
+      recorded: 12,
+      blocked: 12,
+      outOfReach: [],
+    };
+    const earlier = JSON.stringify({ ...report([tracked("pass", 1)]), tracking: block });
+    const regressed = diffReports(
+      parsePreviousReport("report.json", earlier),
+      report([tracked("fail", 2)], { tracking: block } as Partial<RunReport>),
+    );
+    expect(regressed.entries.map((entry) => [entry.ruleId, entry.change])).toEqual([
+      ["tracking.ga4-add-to-cart", "regressed"],
+    ]);
+    const changed = diffReports(
+      parsePreviousReport("report.json", JSON.stringify(report([tracked("fail", 2)]))),
+      report([tracked("fail", 3)]),
+    );
+    expect(changed.entries.map((entry) => entry.change)).toEqual(["changed"]);
+  });
+
   it("calls a pass that became a failure, or lost its map, worse", () => {
     const worse = diffReports(
       parsePreviousReport(

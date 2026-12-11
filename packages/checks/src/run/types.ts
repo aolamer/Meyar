@@ -1,8 +1,8 @@
-import type { StepSignals } from "../signals/recorder.js";
 import type { PersonaRecord } from "../browser/persona.js";
 import type { ProductionScope, RunBackend } from "../cli/backend.js";
 import type { Measure } from "../measure.js";
 import type { Profile, Severity } from "../profile.js";
+import type { StepSignals } from "../signals/recorder.js";
 
 export const RESULT_STATUSES = [
   "pass",

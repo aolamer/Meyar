@@ -171,6 +171,8 @@ describe("meyar inspect and meyar map check", () => {
         "checkout.postal_code",
         "checkout.additional_number",
       ].map((element) => [element, "not_reached"]),
+      // A named call is checked when a run makes it, not by looking at a page (spec 008).
+      ["call.delivery_estimate", "when_reached"],
     ]);
     expect(checks.find((check) => check.element === "checkout.vat")?.value).toBe(10.83);
     // The items element matches every price line and reads as their sum.

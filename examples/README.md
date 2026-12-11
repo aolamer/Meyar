@@ -1,13 +1,14 @@
 # Examples
 
-Four things to copy from. Each one is run by a test, so it keeps working as Meyar changes.
+Five things to copy from. Each one is run by a test, so it keeps working as Meyar changes.
 
-| Example                                             | What it is                                                                                                  | Use it to                                                              |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| [`journeys/`](journeys)                             | A journey of your own: `full-checkout.yaml` reads every checkout rule in one browser session                | write your own scenario instead of using the proposed ones             |
-| [`starter-pack/`](starter-pack)                     | A rule pack of your own: one rule, one constant, one journey                                                | add a check the store sets for itself, with no change to the engine    |
-| [`ci/`](ci)                                         | Three GitHub Actions workflows: a store's address, an Android app on an emulator, an iOS app on a Simulator | fail a pull request when a rule fails                                  |
-| [`../fixtures/demo-store/`](../fixtures/demo-store) | A small Arabic store with bugs you can switch on, and a working profile, map and approved journeys          | see a whole project (the three files Meyar needs) and try Meyar safely |
+| Example                                             | What it is                                                                                                  | Use it to                                                                          |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [`journeys/`](journeys)                             | A journey of your own: `full-checkout.yaml` reads every checkout rule in one browser session                | write your own scenario instead of using the proposed ones                         |
+| [`starter-pack/`](starter-pack)                     | A rule pack of your own: one rule, one constant, one journey                                                | add a check the store sets for itself, with no change to the engine                |
+| [`tracking/`](tracking)                             | A tracking plan for the demo store: the events its tags send, with one that no journey reaches              | check that a store's tracking sends what its plan says, with every request blocked |
+| [`ci/`](ci)                                         | Three GitHub Actions workflows: a store's address, an Android app on an emulator, an iOS app on a Simulator | fail a pull request when a rule fails                                              |
+| [`../fixtures/demo-store/`](../fixtures/demo-store) | A small Arabic store with bugs you can switch on, and a working profile, map and approved journeys          | see a whole project (the three files Meyar needs) and try Meyar safely             |
 
 The README's [Scenarios](../README.md#scenarios-the-journeys-a-run-walks) section explains the steps a journey
 can use; [`docs/rule-guide.md`](../docs/rule-guide.md) explains rules.

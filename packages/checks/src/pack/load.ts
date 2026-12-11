@@ -167,10 +167,7 @@ function readingsOf(
 }
 
 /** An element that is not defined is reported where the rule is checked; until then it counts as a browser one. */
-function layerOf(
-  elements: ReadonlyMap<string, ElementDefinition>,
-  id: string,
-): NeedLayer {
+function layerOf(elements: ReadonlyMap<string, ElementDefinition>, id: string): NeedLayer {
   if (isCallId(id)) return "call";
   const definition = elements.get(id);
   if (definition?.type === "signal") return "signal";

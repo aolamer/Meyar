@@ -170,7 +170,7 @@ describe("your own journey: the checkout rules in one browser session", () => {
         (result) => result.status !== "pass" && result.status !== "not_applicable",
       );
       expect(unmeasured.map((result) => result.ruleId)).toEqual([]);
-      expect(report.counts.pass).toBe(14);
+      expect(report.counts.pass).toBe(16);
     } finally {
       await store.close();
     }

@@ -461,3 +461,23 @@ export function patternOf(url: string): string {
   const pattern = names.length === 0 ? path : `${path}?${names.join("&")}`;
   return pattern.length > MAX_PATTERN_LENGTH ? pattern.slice(0, MAX_PATTERN_LENGTH) : pattern;
 }
+
+/**
+ * The tracking events of a step, for a plan event that names the step (`on: { step }`). A press's own
+ * request is sent by the page the press leaves, so research 10 gives it to that page's visit. The step
+ * still caused it: its events are the visit's own, plus those any page of the journey sent between the
+ * step's start and the next step's.
+ */
+export function eventsDuringStep(
+  visits: readonly VisitRecord[],
+  visit: VisitRecord,
+): readonly TrackingEvent[] {
+  const journey = visits.filter((candidate) => candidate.scenario === visit.scenario);
+  const next = journey.find((candidate) => candidate.openedAtMs > visit.openedAtMs);
+  const until = next?.openedAtMs ?? Number.POSITIVE_INFINITY;
+  const borrowed = journey
+    .filter((candidate) => candidate !== visit)
+    .flatMap((candidate) => candidate.tracking)
+    .filter((event) => event.atMs >= visit.openedAtMs && event.atMs < until);
+  return [...visit.tracking, ...borrowed];
+}

@@ -254,6 +254,61 @@ describe("tracking requests in the request filter (T026)", () => {
   });
 });
 
+describe("requests a page sends while it is being left", () => {
+  // The browser sends these for a page that is going away, so no page route sees them. Measured on
+  // 2026-12-11: without the browser layer, every one reached its host.
+  const LEAVING_PAGE = (tracker: Site) => `<p>المتجر</p><script>
+    window.addEventListener("pagehide", () => {
+      navigator.sendBeacon("${tracker.origin}/g/collect?v=2&tid=G-TEST&en=user_engagement", "");
+      fetch("${tracker.origin}/g/collect?v=2&tid=G-TEST&en=scroll", {
+        method: "POST", mode: "no-cors", keepalive: true,
+      }).catch(() => undefined);
+      fetch("/api/ok", { method: "POST", body: "{}", keepalive: true }).catch(() => undefined);
+    });
+    window.done = true;
+  </script>`;
+
+  async function leave(rig: Rig): Promise<void> {
+    rig.signals.openVisit({ scenario: "buy", step: 1, page: null });
+    await rig.page.goto(`${rig.site.origin}/next`);
+    rig.signals.landVisit("buy", "cart");
+    await rig.page.waitForTimeout(500);
+  }
+
+  it("records a tracking beacon for the page being left, and refuses it", {
+    timeout: TEST_TIMEOUT,
+  }, async () => {
+    await withRig({ send: false, page: LEAVING_PAGE }, async (rig) => {
+      await step(rig, 0, `${rig.site.origin}/`);
+      await leave(rig);
+      const [first, second] = rig.signals.recorder.visits();
+      expect(first?.tracking.map((event) => [event.name, event.delivered]).sort()).toEqual([
+        ["scroll", false],
+        ["user_engagement", false],
+      ]);
+      expect(second?.tracking).toEqual([]);
+      expect(rig.tracker.hits).toEqual([]);
+      // Before the latch, the page's own call to the store goes, as it would from a live page.
+      expect(rig.site.hits.filter((hit) => hit.method === "POST").map((hit) => hit.path)).toEqual([
+        "/api/ok",
+      ]);
+    });
+  });
+
+  it("sends nothing once the network is closed", { timeout: TEST_TIMEOUT }, async () => {
+    await withRig({ send: true, page: LEAVING_PAGE }, async (rig) => {
+      await step(rig, 0, `${rig.site.origin}/`);
+      rig.phases.advanceTo("payment-latched");
+      await rig.filter.latch();
+      // The page is left by the browser closing it: the latch refuses every navigation.
+      await rig.page.close({ runBeforeUnload: false });
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(rig.tracker.hits).toEqual([]);
+      expect(rig.site.hits.filter((hit) => hit.method === "POST")).toEqual([]);
+    });
+  });
+});
+
 describe("a named call's answer against its shape (T020, T021)", () => {
   it("counts the fields the answer lacks, and keeps their paths, never a value", {
     timeout: TEST_TIMEOUT,

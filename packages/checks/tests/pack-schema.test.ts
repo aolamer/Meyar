@@ -83,7 +83,7 @@ ${extra}`;
   it("loads with no elements.yaml entry, measured as its status", () => {
     const loaded = load(rule("{ element: call.delivery_estimate, as: status }"));
     expect(loaded.measure).toEqual({ element: "call.delivery_estimate", as: "status" });
-    expect(loaded.needs[0]?.layer).toBe("browser");
+    expect(loaded.needs[0]?.layer).toBe("call");
   });
 
   it("uses made as its bare reading when it is measured by id", () => {

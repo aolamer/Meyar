@@ -1,4 +1,12 @@
-import type { BrowserContext, Frame, Page, Request, Route, WebSocketRoute } from "playwright";
+import type {
+  BrowserContext,
+  CDPSession,
+  Frame,
+  Page,
+  Request,
+  Route,
+  WebSocketRoute,
+} from "playwright";
 import { RunError } from "../scan/errors.js";
 import { isAtLeast, type SafetyPhaseName } from "./phases.js";
 import type { SiteScope } from "./scope.js";
@@ -32,8 +40,30 @@ export interface FilterSignals<Match extends object = object> {
   /** The tracking endpoint the address belongs to, or null. Reads the address only. */
   matchTracking(url: string): Match | null;
   recordTracking(request: Request, match: Match, delivered: boolean): void;
+  /** A tracking request sent while the page was being left, which only the browser layer sees. */
+  recordLeaving(request: LeavingRequest, match: Match, delivered: boolean): void;
   /** The filter refused this request; a refused call is never a failed call of the store. */
   refused(request: Request): void;
+}
+
+/** A request the browser sent for a page while it was being left: what the browser layer reads of it. */
+export interface LeavingRequest {
+  readonly url: string;
+  readonly method: string;
+  readonly body: string | null;
+  readonly contentType: string | null;
+}
+
+/** The part of CDP's `Fetch.requestPaused` the browser layer reads. */
+interface PausedRequest {
+  readonly requestId: string;
+  readonly resourceType: string;
+  readonly request: {
+    readonly url: string;
+    readonly method: string;
+    readonly postData?: string;
+    readonly headers: Readonly<Record<string, string>>;
+  };
 }
 
 export interface RequestFilterOptions {
@@ -87,6 +117,8 @@ export async function createRequestFilter(
   const blocked: BlockedRequest[] = [];
   const sockets = new Set<SocketPair>();
   let latching: Promise<void> | null = null;
+  /** Tracking requests the page route let go, by method and address, not yet seen by the browser layer. */
+  const sentByPage = new Map<string, number>();
   let networkClosed = false;
 
   if (context.serviceWorkers().length > 0) {
@@ -177,6 +209,9 @@ export async function createRequestFilter(
       const deliver = signals.send && !latched && !networkClosed;
       signals.recordTracking(request, tracking, deliver);
       if (deliver) {
+        // The browser layer pauses it again on its way out: it is told this one is decided.
+        const key = `${method} ${url}`;
+        sentByPage.set(key, (sentByPage.get(key) ?? 0) + 1);
         allow(route);
       } else {
         void route.abort("blockedbyclient").catch(() => undefined);
@@ -249,6 +284,67 @@ export async function createRequestFilter(
     });
   }
 
+  /**
+   * A request sent while a page is being left (a `pagehide` beacon, a keepalive fetch) outlives its
+   * page: the browser sends it, and no page route sees it. The browser layer pauses what the browser
+   * itself sends, so these meet the same rules: a tracking request is recorded and refused unless
+   * it may go, and nothing is sent once the network is closed. A navigation is the page route's.
+   */
+  async function handleLeaving(browserSession: CDPSession, paused: PausedRequest): Promise<void> {
+    const { url, method } = paused.request;
+    const pass = (): Promise<unknown> =>
+      browserSession.send("Fetch.continueRequest", { requestId: paused.requestId });
+    const fail = (): Promise<unknown> =>
+      browserSession.send("Fetch.failRequest", {
+        requestId: paused.requestId,
+        errorReason: "BlockedByClient",
+      });
+    if (paused.resourceType === "Document") {
+      await pass();
+      return;
+    }
+    const latched = phaseLatched();
+    const key = `${method} ${url}`;
+    const sent = sentByPage.get(key) ?? 0;
+    if (sent > 0) {
+      // The page route recorded and let this one go; it was not sent while a page was left.
+      if (sent === 1) sentByPage.delete(key);
+      else sentByPage.set(key, sent - 1);
+      await (latched || networkClosed ? fail() : pass());
+      return;
+    }
+    const signals = options.signals;
+    const tracking = signals === undefined ? null : signals.matchTracking(url);
+    if (signals !== undefined && tracking !== null) {
+      const deliver = signals.send && !latched && !networkClosed;
+      const headers = paused.request.headers;
+      const contentType =
+        Object.entries(headers).find(([name]) => name.toLowerCase() === "content-type")?.[1] ??
+        null;
+      signals.recordLeaving(
+        { url, method, body: paused.request.postData ?? null, contentType },
+        tracking,
+        deliver,
+      );
+      await (deliver ? pass() : fail());
+      return;
+    }
+    if ((latched || networkClosed) && method !== "GET") {
+      record("latched-request", url, method);
+      await fail();
+      return;
+    }
+    await pass();
+  }
+
+  const browser = context.browser();
+  if (browser !== null) {
+    const browserSession = await browser.newBrowserCDPSession();
+    browserSession.on("Fetch.requestPaused", (paused: PausedRequest) => {
+      void handleLeaving(browserSession, paused).catch(() => undefined);
+    });
+    await browserSession.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
+  }
   await context.route("**/*", handleRoute);
   await context.routeWebSocket(() => true, handleSocket);
 
