@@ -346,7 +346,7 @@ tracking bug fails exactly its event. The sink count stays 0.
 
 ### Tests for User Story 2
 
-- [ ] T025 [P] [US2] `tests/e2e/tracking.test.ts`, written first:
+- [X] T025 [P] [US2] `tests/e2e/tracking.test.ts`, written first:
   - **The clean store** passes every planned event but `ga4-purchase`, which is "could not test" with
     `not_reachable_order` (SC-004 holds for all six out-of-reach codes in a second plan).
   - **Each bug** fails exactly its event: `track-missing-add-to-cart`, `track-value-without-vat`,

@@ -72,6 +72,7 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T031 | Haiku subagent | `55174e7` | dashboard and AI-boundary tests 859/859; dashboard e2e 21/21; no `innerHTML` added; the run detail is read by the dashboard only |
 | T039 (unit part) | Haiku subagent | `15b1cba` | signals, CLI and docs tests 711/711; agent-surfaces 36/36. The e2e part (SC-008) waits for T038; T039 stays open |
 | T035 | OpenCode, GLM 5.3 Flash (`zai-coding-plan/glm-5.3-flash`) | `77d95ab` | explore, pack and docs tests 365/365; explore, explore-traps, explore-walk, map-tools e2e 48/48. `explore/candidates.ts` needed no change: the element goes through the generic action path |
+| T025 | Haiku subagent, three rounds; orchestrator fixed the plan's endpoint check and the example (`bf42341`) | `aa6a51c` | tracking e2e 17/17; demo-store and plan tests 145/145; tracking, safety-traps, run-tracking, examples, tracking-compare e2e 58/58 |
 
 ### Builders
 
@@ -136,6 +137,13 @@ OpenCode gets later tasks after the reset; no other OpenCode provider is used wi
   a planned event. Named for the gate (T051) to decide: refuse the prefix in the pack and project schemas.
 - The dashboard's store section uses the page's existing notice styles, without the dashed frame `report.html` has:
   `page.ts` was outside T031's files. For the walk to judge; a style is one line if wanted.
+- T-S5 as written could not run: no journey reaches the payment page (it takes a form submission), and the
+  `post-after-latch` trap the row names was never built in the demo store. The `track-after-latch` trap now also puts a
+  payment choice (two radios, no button) on the checkout page, so Meyar latches there, and the page sends GA4
+  `add_payment_info` 300 ms later. Seen: blocked, the request is recorded with `delivered: false`, a planned event never
+  sent on that page is `fail_not_sent` (M1); with `send: true`, the request is still refused and the same planned event
+  is `could_not_test` `network_latched`. The existing latch traps stay covered by `request-filter.test.ts`.
+- `add_payment_info` stays out of reach in the pack (`not_reachable_form`): Meyar never fills a payment form.
 
 ## Gate
 
