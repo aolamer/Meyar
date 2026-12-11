@@ -1,13 +1,13 @@
 # Meyar · معيار
 
-**Deterministic QA checks for web projects built with AI coding tools, starting with Saudi e-commerce.**
+**Deterministic QA checks for Arabic-first web and app projects, a complement to your AI coding tools. The first rule pack covers Saudi e-commerce.**
 
-معيار أداة مفتوحة المصدر تفحص متجرك الإلكتروني بقواعد ثابتة، لا بحكم نموذج لغوي: ضريبة القيمة المضافة، والمجاميع،
-ومدى، وتخطيط الصفحة العربية، والبحث، ونماذج إتمام الشراء. تقرأ الصفحات كما يفعل المتسوّق، ولا تدفع ولا تُنشئ طلبًا أبدًا.
+معيار أداة مفتوحة المصدر تفحص مشاريع الويب والتطبيقات العربية بقواعد ثابتة، لا بحكم نموذج لغوي، وتعمل بجانب أدوات البرمجة بالذكاء الاصطناعي: تخطيط الصفحة العربية، واستدعاءات الصفحة وأخطاء وحدة التحكم، والتتبّع والموافقة على الكوكيز. وتضيف حزمة المتاجر السعودية ضريبة القيمة المضافة، والمجاميع، ومدى، والبحث، ونماذج إتمام الشراء. تقرأ الصفحات كما يقرأها المستخدم، ولا تدفع ولا تُنشئ طلبًا ولا ترسل نموذجًا أبدًا.
 
-An AI coding tool can build a store in an afternoon and get the VAT wrong. Meyar opens the store the way a
-shopper does, measures what it shows, and applies fixed, open rules to the measurements. **No model decides
-a result**: the same store gives the same answers every time, and you can read the rule that failed.
+An AI coding tool can build a store, a dashboard or an app in an afternoon and get the details wrong: a right-to-left
+layout that breaks, a call that fails, a tracking event that never fires, a VAT line that is off. Meyar opens the
+project the way a user does, measures what it shows, and applies fixed, open rules to the measurements. **No model decides
+a result**: the same project gives the same answers every time, and you can read the rule that failed.
 Meyar never fixes your code; it tells you what it measured and what it expected, and your coding agent does the
 fixing.
 
@@ -215,7 +215,12 @@ results that are not findings about your store are shown beside it as coverage, 
 
 ## The rules so far
 
-The `sa-commerce` pack holds seventeen rules, each proven against a planted bug in the demo store:
+The `sa-commerce` pack holds seventeen rules, each proven against a planted bug in the demo store. Three groups do not
+depend on selling anything and apply to any Arabic-first web page or app: **Arabic layout**, **the page's own calls and
+console errors**, and **tracking and consent** (see [Tracking](#tracking-what-your-stores-pages-send)). The VAT, checkout,
+payment, trust, search and catalogue rules are the commerce part. Today this is the only pack, so a project that is not a
+store gets the generic groups and the journey steps `open`, `search`, `sort` and `consent`; the checkout steps are
+store steps. A pack for another kind of project is wanted and needs no engine change:
 
 - **VAT and totals:** `checkout.vat`, `checkout.vat-shown`, `checkout.prices-include-vat`, `checkout.totals`
 - **Checkout forms:** `checkout.phone`, `checkout.building-number`, `checkout.postal-code`,
@@ -228,7 +233,8 @@ The `sa-commerce` pack holds seventeen rules, each proven against a planted bug 
   They apply to the web only; your own rules may name a store call of your map (`call.<name>`), as
   [`docs/tracking.md`](docs/tracking.md) describes
 
-More are wanted: the rest of the trust, catalogue and payment groups, and packs for other countries. A rule is
+More are wanted: the rest of the trust, catalogue and payment groups, packs for other countries and a pack for projects that
+are not stores. A rule is
 one YAML file and needs no engine change; see [`docs/rule-guide.md`](docs/rule-guide.md). Eleven of these rules
 also apply to an Android app and to an iOS app; see [Android apps](#android-apps) and [iOS apps](#ios-apps).
 

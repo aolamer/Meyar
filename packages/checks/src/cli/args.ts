@@ -1504,7 +1504,7 @@ function parseInit(values: ParsedValues, operands: readonly string[]): ParsedCom
   };
 }
 
-export const HELP_TEXT = `meyar - deterministic QA checks for web projects, starting with Saudi e-commerce
+export const HELP_TEXT = `meyar - deterministic QA checks for Arabic-first web and app projects; the first rule pack covers Saudi e-commerce
 
 Usage:
   meyar init [options]                                write meyar.config.yaml after a few questions

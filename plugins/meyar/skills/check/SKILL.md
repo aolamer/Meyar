@@ -1,16 +1,18 @@
 ---
 name: check
-description: "Check a Saudi e-commerce store with Meyar's fixed rules (VAT, totals, mada, Arabic layout, search, sort, checkout forms): explore, build its map, approve journeys, run, explain the report."
+description: "Check a web project or app with Meyar's fixed rules: Arabic layout, the page's calls, tracking, consent and, with the sa-commerce pack, VAT and checkout. Explore, map, approve journeys, run, explain."
 license: MIT
 compatibility: Needs Node 22.12 or later, a local Chromium (npx playwright install chromium) and network access to the store address. Windows and Linux.
 metadata:
   meyar-version: "0.2.0"
 ---
 
-# Check a store with Meyar
+# Check a web project or app with Meyar
 
 Meyar is a command-line tool. It reads pages, applies fixed rules and reports; no model decides a result.
-Your part is the **store map** (which element on which page is the VAT line, the total, the add-to-cart
+The rules that apply to any Arabic-first project are the layout, the page's own calls and console errors, tracking and
+consent. The `sa-commerce` pack adds the store rules (VAT, totals, mada, search, sort, checkout forms) and is the only
+pack today. Your part is the **map** (for a store: which element on which page is the VAT line, the total, the add-to-cart
 button) and explaining the report to the developer. Exploring the store builds most of the map; you go
 through it with the developer and fill in what it could not find. Everything else is the tool.
 

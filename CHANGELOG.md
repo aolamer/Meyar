@@ -112,6 +112,10 @@ five results of a run are still decided by code and `meyar run` never reaches a 
 
 ### Changed
 
+- **Meyar describes itself as QA for Arabic-first web and app projects**, a complement to AI coding tools, with Saudi
+  e-commerce as the first rule pack. The README, the package, the plugin, the Claude Desktop extension, the help text and the
+  `check` skill say which rules apply to any project (Arabic layout, the page's own calls, tracking, consent) and which are the
+  store part. No rule changed, and no pack for another kind of project exists yet.
 - **`--from` is refused on commands that never read it.** It was silently ignored. Now the command says
   `--from goes with scenarios approve and map accept.`
 - **`meyar inspect`'s outline names a search input `searchbox`**, a range `slider` and an image input `button`, as the

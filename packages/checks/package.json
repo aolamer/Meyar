@@ -7,7 +7,7 @@
     "directory": "packages/checks"
   },
   "license": "MIT",
-  "description": "Deterministic QA checks for web projects built with AI coding tools, starting with Saudi e-commerce",
+  "description": "Deterministic QA checks for Arabic-first web and app projects, a complement to your AI coding tools. The first rule pack covers Saudi e-commerce",
   "type": "module",
   "exports": {
     ".": {
