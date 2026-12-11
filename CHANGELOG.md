@@ -46,7 +46,7 @@ five results of a run are still decided by code and `meyar run` never reaches a 
 - **`meyar map accept [<element-id>...] [--all] [--slots]`** writes the proposed map into `meyar.map.json`. It adds new
   elements, replaces a different one only when its id is named, never writes an absent entry, and keeps the previous map
   as `meyar.map.previous.json`.
-- **Two tools of the Claude Desktop server**, `meyar_explore` and `meyar_map_accept`. The server has thirteen tools now.
+- **Two tools of the Claude Desktop server**, `meyar_explore` and `meyar_map_accept`. The server has thirteen tools with them, and fourteen with `meyar_tracking_check` below.
   Neither approves a journey.
 - **`meyar ai choose`**: the optional AI layer's `yes`, `no` or `unsure` for each candidate photo of an element. It
   writes a `map-element` proposal, which only `meyar proposals accept`, on the command line, writes into the map.
