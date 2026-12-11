@@ -279,7 +279,7 @@ function getProduct(exchange: Exchange, slug: string): void {
     200,
     applyTraps(
       "product",
-      renderProduct(product, category, exchange.switches.variants),
+      renderProduct(product, category, exchange.switches.variants, exchange.switches.bugs),
       exchange.switches,
       exchange.state,
       product.slug,

@@ -151,5 +151,13 @@
         "css": "input[name=additionalNumber]"
       }
     }
+  },
+  "calls": {
+    "call.delivery_estimate": {
+      "page": "product",
+      "method": "GET",
+      "path": "/api/delivery-estimate",
+      "shape": "shapes/delivery-estimate.json"
+    }
   }
 }

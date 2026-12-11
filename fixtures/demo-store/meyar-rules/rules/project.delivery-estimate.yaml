@@ -1,0 +1,7 @@
+id: project.delivery-estimate
+title: { ar: تقدير التوصيل يجيب, en: The delivery estimate answers }
+needs: [call.delivery_estimate]
+measure: { element: call.delivery_estimate, as: status }
+expect: { at_most: 299 }
+severity: advice
+applies_to: { platforms: [web] }
