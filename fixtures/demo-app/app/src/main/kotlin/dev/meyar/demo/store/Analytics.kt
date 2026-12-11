@@ -49,9 +49,9 @@ fun screenView(screenName: String) {
 }
 
 fun viewItem(switches: Switches, slug: String, name: String, priceHalalas: Long) {
-    // The bug leaves items out: view_item then carries an empty list (tags.ts).
-    val items = if (switches.bug("track-missing-param")) "[]" else "[${item(slug, name, priceHalalas, 1)}]"
-    logEvent("view_item", "_vi", "currency=$CURRENCY, value=${valueOf(priceHalalas, switches)}, items=$items")
+    // The bug leaves items out: view_item is sent with no items parameter at all, as the web tag's request has none.
+    val items = if (switches.bug("track-missing-param")) "" else ", items=[${item(slug, name, priceHalalas, 1)}]"
+    logEvent("view_item", "_vi", "currency=$CURRENCY, value=${valueOf(priceHalalas, switches)}$items")
 }
 
 fun addToCart(switches: Switches, slug: String, name: String, priceHalalas: Long, quantity: Int) {
