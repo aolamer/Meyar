@@ -7,7 +7,8 @@ tracking requests against a plan you write, and it blocks every one of them, so 
 معيار يراقب ما ترسله صفحات متجرك أثناء الرحلة: الطلبات التي تصنعها الصفحة إلى خادم المتجر، وأخطاء وحدة التحكم، وطلبات
 التتبع المرسلة إلى منصات التحليل والإعلان. يقارن طلبات التتبع بخطة تكتبها، ويحجبها كلها افتراضيًا فلا تصل إلى أي منصة.
 
-This page covers the web. Apps are not read yet (see [Apps and the debug log](#apps-and-the-debug-log)).
+This page covers the web first. Android and iOS apps are read through the app's own analytics debug log (see
+[Apps and the debug log](#apps-and-the-debug-log)).
 
 ## What is checked
 
@@ -204,14 +205,25 @@ requests.
 
 ## Apps and the debug log
 
-Not available yet. Reading an app's analytics debug log is planned as a later part of spec 008: on Android in the emulator
-and on iOS in the Simulator, with the app's own log lines only, and no network traffic. It waits for an amendment of the
-constitution (version 9.0.0), which the owner has not yet approved. Until then an app run records no tracking events, and
-`meyar tracking check` lists an app's events that are not `firebase` as out of reach (`platform_not_on_surface`).
+On an app, Meyar reads the tracking events your app sends through Firebase Analytics, from the app's own debug log, in
+the Android emulator or the iOS Simulator only. It reads no network traffic. Plan events for an app with
+`platform: firebase`; every other platform is "could not test" `platform_not_on_surface`, and `meyar run` lists those
+before the run starts.
 
-The planned iOS path has one exception to Meyar's rule that it never installs or changes an app. If the launch arguments
-do not switch the debug log on, Meyar would write two debug settings to the app in the Simulator and delete them after the
-run, and the report would say so. This is not built.
+- **Android, in the emulator.** Before the first step Meyar reads three properties (`debug.firebase.analytics.app`,
+  `log.tag.FA`, `log.tag.FA-SVC`), sets them for your app, and reads logcat for your app's process only. On every way
+  the run ends (done, time cap, a wall, a crash, Ctrl+C) it puts each property back as it was. On a device that is not an
+  emulator, or when a property cannot be read, it switches nothing on and the report says why.
+- **iOS, in the Simulator.** Meyar launches your app with Firebase's three debug arguments and reads the Simulator's log
+  for your app's process only. If no analytics line comes within 10 seconds, it writes two Firebase debug settings in
+  your app's own settings (`/google/firebase/debug_mode`, `/google/measurement/debug_mode`), relaunches the app, and
+  deletes both settings on every way the run ends. The report says when it did this. This is the one case where Meyar
+  changes your app.
+
+Meyar cannot hold back what your app sends: the events go to the Firebase project your build is set up for, and the
+report says so (`delivery` is `app_sent`), with the backend kind and level. Point a debug build at a test project. Each
+log line is read once and dropped: only the parameters the plan names are kept, and identifying parameters keep their
+name only, as on the web.
 
 ## Privacy: what is never kept
 

@@ -12,6 +12,11 @@
   text, which an agent is told not to open. Two rules ship in `sa-commerce`: `signals.failed-calls` and
   `signals.console-errors`. Named calls live in the `calls` part of the map, with an optional answer shape. See
   [`docs/tracking.md`](docs/tracking.md).
+- **Tracking on apps** (spec 008, constitution 9.0.0). With a tracking plan, an Android run in the emulator and an iOS run
+  in the Simulator read the app's Firebase Analytics debug log and judge `firebase` events as the web judges its own. On
+  Android three debug properties are set and put back; on iOS the app is launched with the debug arguments and, only if
+  they do not take effect, two debug settings are written to the app and deleted after the run. The app sends its own
+  events (`delivery: app_sent`); the report says so. See [`docs/tracking.md`](docs/tracking.md#apps-and-the-debug-log).
 - **The consent step, `consent: accept`** presses the cookie banner's accept button through the safety gate, with the pack's
   Arabic and English consent words. With no banner the journey goes on. Web only; apps refuse it. The `sa-commerce` pack
   adds the element `consent.accept`.

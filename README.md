@@ -278,9 +278,9 @@ journeys, the exit codes, the time cap (15 minutes by default) and what Meyar ca
 Meyar can test your own iPhone app in the iOS Simulator, on a Mac, with the same rules and the same kind of report. The
 Simulator's screen is read by a small helper that Meyar builds from source on your Mac and removes after the run. It
 installs nothing of yours on the Simulator (only its own helper, removed after the run), never uses a physical iPhone or iPad, and never pays or orders.
-Meyar never installs or changes your app. One exception is planned, with the app's debug log, and is not built yet: if
-the launch arguments do not switch the Firebase debug log on, Meyar would write two debug settings to the app in the
-Simulator and delete them after the run, and the report would say so. See [`docs/tracking.md`](docs/tracking.md#apps-and-the-debug-log).
+Meyar never installs or changes your app, with one exception for a tracking plan: if the launch arguments do not switch
+the Firebase debug log on, Meyar writes two debug settings to the app in the Simulator and deletes them after the run,
+and the report says so. See [`docs/tracking.md`](docs/tracking.md#apps-and-the-debug-log).
 
 معيار يستطيع أيضًا اختبار تطبيق آيفون الخاص بك، في محاكي iOS على جهاز Mac، بالقواعد نفسها وبتقرير من النوع نفسه. لا يثبّت
 شيئًا في المحاكي، ولا يستعمل هاتفًا حقيقيًا، ولا يدفع ولا يطلب أبدًا.

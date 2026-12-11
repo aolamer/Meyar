@@ -356,8 +356,9 @@ a common one that is missing, makes the explorer miss a page or an element. Send
 
 ## J. Tracking and API checks (spec 008)
 
-Rows 287 to 359 are the strings spec 008 added: the tracking reasons and the signals' texts in `report/text.ts`, the
-signal labels in `measure.ts` and `dashboard/ui/app.ts`, and the two signal rules. Rows 287 to 296 are the demo store's
+Rows 287 to 370 are the strings spec 008 added: the tracking reasons and the signals' texts in `report/text.ts`, the
+signal labels in `measure.ts` and `dashboard/ui/app.ts`, and the two signal rules; rows 360 to 370 are the app
+report's tracking sentences (`APP_TRACKING_TEXT`), added after the first list. Rows 287 to 296 are the demo store's
 own strings (its consent banner, its delivery line, its payment choice); they are listed as in section E, and they
 are fixture text. The consent words of `consent.accept` are not rows: they are read in place, below.
 
@@ -409,33 +410,44 @@ are fixture text. The consent words of `consent.accept` are not rows: they are r
 | 330 | `packages/checks/src/report/text.ts:489` | أُلغي | Cancelled (`SIGNALS_TEXT.outcome`, `cancelled`) |  |
 | 331 | `packages/checks/src/report/text.ts:490` | رُفض | Refused (`SIGNALS_TEXT.outcome`, `refused`) |  |
 | 332 | `packages/checks/src/report/text.ts:499` | استدعاءات المتجر: ${calls} أُرسلت، ${failed} فشلت؛ أخطاء وحدة التحكم: ${consoleErrors}. | Store calls: ${calls} made, ${failed} failed; console errors: ${consoleErrors}. (the terminal's line, `SIGNALS_TEXT.summary`) |  |
-| 333 | `packages/checks/src/report/text.ts:508` | أحداث التتبع | Tracking events (`TRACKING_TEXT.block`) |  |
-| 334 | `packages/checks/src/report/text.ts:510` | التتبع | Tracking (`TRACKING_TEXT.changed`, the heading of the comparison with the previous run) |  |
-| 335 | `packages/checks/src/report/text.ts:511` | موجود | Present (`TRACKING_TEXT.present`) |  |
-| 336 | `packages/checks/src/report/text.ts:512` | أسماء التعريف (القيم لا تُعرض) | Identifying names (values not shown) (`TRACKING_TEXT.identifying`) |  |
-| 337 | `packages/checks/src/report/text.ts:513` | أسماء أخرى | Other names (`TRACKING_TEXT.otherNames`) |  |
-| 338 | `packages/checks/src/report/text.ts:514` | المعاملات | Parameters (`TRACKING_TEXT.params`) |  |
-| 339 | `packages/checks/src/report/text.ts:515` | لا شيء | None (`TRACKING_TEXT.none`) |  |
-| 340 | `packages/checks/src/report/text.ts:516` | الموافقة | Consent (`TRACKING_TEXT.consent`) |  |
-| 341 | `packages/checks/src/report/text.ts:519` | ممنوحة | Granted (`TRACKING_TEXT.consentValue`, `granted`) |  |
-| 342 | `packages/checks/src/report/text.ts:520` | مرفوضة | Denied (`TRACKING_TEXT.consentValue`, `denied`) |  |
-| 343 | `packages/checks/src/report/text.ts:521` | غير معروفة | Unknown (`TRACKING_TEXT.consentValue`, `unknown`) |  |
-| 344 | `packages/checks/src/report/text.ts:522` | غير مذكورة | Not stated (`TRACKING_TEXT.consentValue`, `not_stated`) |  |
-| 345 | `packages/checks/src/report/text.ts:524` | أُرسل إلى المنصة | Delivered to the platform (`TRACKING_TEXT.delivered`) |  |
-| 346 | `packages/checks/src/report/text.ts:525` | محجوب | Blocked (`TRACKING_TEXT.blocked`) |  |
-| 347 | `packages/checks/src/report/text.ts:526` | القيم التي أرسلها المتجر | Values the store sent (`TRACKING_TEXT.valuesTitle`) |  |
-| 348 | `packages/checks/src/report/text.ts:527` | المعامل | Parameter (`TRACKING_TEXT.parameter`) |  |
-| 349 | `packages/checks/src/report/text.ts:528` | المُرسل | Sent (`TRACKING_TEXT.sent`) |  |
-| 350 | `packages/checks/src/report/text.ts:529` | المتوقع | Expected (`TRACKING_TEXT.expected`) |  |
-| 351 | `packages/checks/src/report/text.ts:530` | حكم عليه | Decided by (`TRACKING_TEXT.decidedBy`) |  |
-| 352 | `packages/checks/src/report/text.ts:531` | المعامل | Parameter (`TRACKING_TEXT.paramOf`, the heading of one parameter) |  |
-| 353 | `packages/checks/src/report/text.ts:535` | محجوبة | Blocked (`TRACKING_TEXT.delivery.blocked`, the word in the summary) |  |
-| 354 | `packages/checks/src/report/text.ts:537` | حُجبت طلبات التتبع، ولم يصل أي منها إلى المنصات. | The tracking requests were blocked, and none reached the platforms. (`TRACKING_TEXT.delivery.blocked`, the sentence) |  |
-| 355 | `packages/checks/src/report/text.ts:542` | أُرسلت | Sent (`TRACKING_TEXT.delivery.sent`, the word in the summary) |  |
-| 356 | `packages/checks/src/report/text.ts:544` | أُرسلت طلبات التتبع إلى المنصات. | The tracking requests were sent to the platforms. (`TRACKING_TEXT.delivery.sent`, the sentence) |  |
-| 357 | `packages/checks/src/report/text.ts:549` | أرسلها التطبيق | Sent by the app (`TRACKING_TEXT.delivery.app_sent`, the word in the summary) |  |
-| 358 | `packages/checks/src/report/text.ts:551` | أرسل التطبيق أحداث التتبع بنفسه. | The app sent its tracking events itself. (`TRACKING_TEXT.delivery.app_sent`, the sentence) |  |
-| 359 | `packages/checks/src/report/text.ts:568` | التتبع: ${planned} حدثًا مخططًا، ${pass} ناجحًا، ${fail} فاشلًا، ${notTested} تعذّر اختبارها؛ ${recorded} طلبًا مسجّلًا و${word}. | Tracking: ${planned} events planned, ${pass} pass, ${fail} fail, ${notTested} could not test; ${recorded} requests recorded and ${word}. (the terminal's tracking line, `TRACKING_TEXT.summary`) |  |
+| 333 | `packages/checks/src/report/text.ts:524` | أحداث التتبع | Tracking events (`TRACKING_TEXT.block`) |  |
+| 334 | `packages/checks/src/report/text.ts:524` | التتبع | Tracking (`TRACKING_TEXT.changed`, the heading of the comparison with the previous run) |  |
+| 335 | `packages/checks/src/report/text.ts:572` | موجود | Present (`TRACKING_TEXT.present`) |  |
+| 336 | `packages/checks/src/report/text.ts:573` | أسماء التعريف (القيم لا تُعرض) | Identifying names (values not shown) (`TRACKING_TEXT.identifying`) |  |
+| 337 | `packages/checks/src/report/text.ts:574` | أسماء أخرى | Other names (`TRACKING_TEXT.otherNames`) |  |
+| 338 | `packages/checks/src/report/text.ts:575` | المعاملات | Parameters (`TRACKING_TEXT.params`) |  |
+| 339 | `packages/checks/src/report/text.ts:576` | لا شيء | None (`TRACKING_TEXT.none`) |  |
+| 340 | `packages/checks/src/report/text.ts:577` | الموافقة | Consent (`TRACKING_TEXT.consent`) |  |
+| 341 | `packages/checks/src/report/text.ts:580` | ممنوحة | Granted (`TRACKING_TEXT.consentValue`, `granted`) |  |
+| 342 | `packages/checks/src/report/text.ts:581` | مرفوضة | Denied (`TRACKING_TEXT.consentValue`, `denied`) |  |
+| 343 | `packages/checks/src/report/text.ts:582` | غير معروفة | Unknown (`TRACKING_TEXT.consentValue`, `unknown`) |  |
+| 344 | `packages/checks/src/report/text.ts:583` | غير مذكورة | Not stated (`TRACKING_TEXT.consentValue`, `not_stated`) |  |
+| 345 | `packages/checks/src/report/text.ts:585` | أُرسل إلى المنصة | Delivered to the platform (`TRACKING_TEXT.delivered`) |  |
+| 346 | `packages/checks/src/report/text.ts:586` | محجوب | Blocked (`TRACKING_TEXT.blocked`) |  |
+| 347 | `packages/checks/src/report/text.ts:587` | القيم التي أرسلها المتجر | Values the store sent (`TRACKING_TEXT.valuesTitle`) |  |
+| 348 | `packages/checks/src/report/text.ts:575` | المعامل | Parameter (`TRACKING_TEXT.parameter`) |  |
+| 349 | `packages/checks/src/report/text.ts:589` | المُرسل | Sent (`TRACKING_TEXT.sent`) |  |
+| 350 | `packages/checks/src/report/text.ts:482` | المتوقع | Expected (`TRACKING_TEXT.expected`) |  |
+| 351 | `packages/checks/src/report/text.ts:591` | حكم عليه | Decided by (`TRACKING_TEXT.decidedBy`) |  |
+| 352 | `packages/checks/src/report/text.ts:575` | المعامل | Parameter (`TRACKING_TEXT.paramOf`, the heading of one parameter) |  |
+| 353 | `packages/checks/src/report/text.ts:596` | محجوبة | Blocked (`TRACKING_TEXT.delivery.blocked`, the word in the summary) |  |
+| 354 | `packages/checks/src/report/text.ts:598` | حُجبت طلبات التتبع، ولم يصل أي منها إلى المنصات. | The tracking requests were blocked, and none reached the platforms. (`TRACKING_TEXT.delivery.blocked`, the sentence) |  |
+| 355 | `packages/checks/src/report/text.ts:499` | أُرسلت | Sent (`TRACKING_TEXT.delivery.sent`, the word in the summary) |  |
+| 356 | `packages/checks/src/report/text.ts:605` | أُرسلت طلبات التتبع إلى المنصات. | The tracking requests were sent to the platforms. (`TRACKING_TEXT.delivery.sent`, the sentence) |  |
+| 357 | `packages/checks/src/report/text.ts:610` | أرسلها التطبيق | Sent by the app (`TRACKING_TEXT.delivery.app_sent`, the word in the summary) |  |
+| 358 | `packages/checks/src/report/text.ts:612` | أرسل التطبيق أحداث التتبع بنفسه. | The app sent its tracking events itself. (`TRACKING_TEXT.delivery.app_sent`, the sentence) |  |
+| 359 | `packages/checks/src/report/text.ts:629` | التتبع: ${planned} حدثًا مخططًا، ${pass} ناجحًا، ${fail} فاشلًا، ${notTested} تعذّر اختبارها؛ ${recorded} طلبًا مسجّلًا و${word}. | Tracking: ${planned} events planned, ${pass} pass, ${fail} fail, ${notTested} could not test; ${recorded} requests recorded and ${word}. (the terminal's tracking line, `TRACKING_TEXT.summary`) |  |
+| 360 | `packages/checks/src/report/text.ts:518` | الخادم التجريبي | Test backend (`APP_TRACKING_TEXT.sent`, the backend label) |  |
+| 361 | `packages/checks/src/report/text.ts:520` | إنتاج، للقراءة فقط | Production, read-only (`APP_TRACKING_TEXT.sent`, the backend label) |  |
+| 362 | `packages/checks/src/report/text.ts:521` | إنتاج، كامل | Production, full (`APP_TRACKING_TEXT.sent`, the backend label) |  |
+| 363 | `packages/checks/src/report/text.ts:524` | أرسل التطبيق أحداث التتبع بنفسه، إلى الحساب الذي أُعدّ له هذا الإصدار (${label}). | The app sent its tracking events itself, to the account this build is set up for (${label}). (`APP_TRACKING_TEXT.sent`) |  |
+| 364 | `packages/checks/src/report/text.ts:530` | احتاج سجلّ التتبع في التطبيق إلى إعدادين تصحيحيين، كتبهما Meyar في التطبيق لهذا التشغيل وحذفهما بعده. | The app's debug log needed two debug settings, which Meyar wrote to the app for this run and deleted after it. (`APP_TRACKING_TEXT.fallback`, iOS) |  |
+| 365 | `packages/checks/src/report/text.ts:554` | لم يُشغَّل سجلّ التتبع في التطبيق، فلم تُقرأ أحداثه: ${reason}. | The app's debug log was not switched on, so the app's events were not read: ${reason}. (`APP_TRACKING_TEXT.refused`) |  |
+| 366 | `packages/checks/src/report/text.ts:537` | الجهاز ليس محاكيًا | This device is not an emulator (`APP_TRACKING_TEXT.refused`, a reason) |  |
+| 367 | `packages/checks/src/report/text.ts:541` | تعذّرت قراءة إعداد تصحيح في التطبيق | A debug setting of the app could not be read (`APP_TRACKING_TEXT.refused`, a reason) |  |
+| 368 | `packages/checks/src/report/text.ts:545` | تعذّر ضبط إعداد تصحيح في التطبيق | A debug setting of the app could not be set (`APP_TRACKING_TEXT.refused`, a reason) |  |
+| 369 | `packages/checks/src/report/text.ts:549` | تعذّر تشغيل سجلّ التطبيق على المحاكي | The app's log could not be started on the Simulator (`APP_TRACKING_TEXT.refused`, a reason) |  |
+| 370 | `packages/checks/src/report/text.ts:560` | تعذّرت إعادة إعدادات التصحيح في التطبيق كما كانت: ${names}. | The app's debug settings could not be put back as they were: ${names}. (`APP_TRACKING_TEXT.restoreFailed`) |  |
 
 Read in place: **`packs/sa-commerce/elements.yaml`**, the words of `consent.accept`: the accept words that the consent step
 presses (lines 120 to 124: قبول، قبول الكل، موافق، أوافق، السماح بالكل) and the reject and settings words it must never

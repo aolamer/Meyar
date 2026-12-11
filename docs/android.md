@@ -341,7 +341,10 @@ The same limits as on the web, enforced by code between the journey runner and t
   screen is refused. Meyar returns to your app and records the event under "Left the app" in the report.
 - **It never answers a wall.** A sign-in, a one-time-code screen, a permission request or an update prompt is recorded,
   not answered.
-- **It never changes the app or your project.**
+- **It never changes the app or your project.** One exception, with a tracking plan on the emulator only: Meyar sets
+  three Firebase debug properties for your app (`debug.firebase.analytics.app`, `log.tag.FA`, `log.tag.FA-SVC`) to read
+  its analytics log, and puts each back as it was on every way the run ends. The report says so if one could not be put
+  back. See [Tracking](tracking.md).
 
 ## Results
 

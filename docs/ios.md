@@ -431,6 +431,9 @@ The same limits as on the web and Android, enforced by code between the journey 
   a card number, a password or a one-time code, and it never sends Return. The fields the first-release rules read are
   the phone number and the national address; the report says which parts of the contact details were not typed.
 - **It never changes the app, your project or the Simulator's settings** (appearance, language, text size, location).
+  One exception, with a tracking plan only: to read your app's analytics log, Meyar launches it with Firebase's three
+  debug arguments; if those do not take effect, it writes two Firebase debug settings in your app's own settings and
+  deletes them on every way the run ends, and the report says it did. See [Tracking](tracking.md).
 
 Meyar leaves a field the way a shopper does, by tapping text on the page, and never with a key: a phone number pad has
 no Return key and a tap on empty space does not close it. So the form must put the keyboard away when the page outside
