@@ -13,7 +13,8 @@ name: release
 # Before the approval is asked for, the run checks, in this order:
 #   1. the tag names the package's version;
 #   2. the commit is on main;
-#   3. the commit has a green `ios-full-*` run on leg A of the ios workflow (a release that contains iOS support, FR-064);
+#   3. the commit has a green `ios-full-*` run on leg A of the ios workflow (a release that contains iOS support, FR-064),
+#      for every version except a patch release (x.y.z with z above 0), which needs the demo store verification only;
 #   4. the demo store verification on Linux and Windows (ci.yml, called on the tagged commit).
 #
 # Running it by hand (workflow_dispatch) is a dry run: the same checks, as far as they apply, then
@@ -60,6 +61,19 @@ jobs:
             exit 1
           fi
           echo "Publishing meyar $version from $GITHUB_SHA."
+      - name: The kind of release
+        id: kind
+        run: |
+          # A patch release (x.y.z with z above 0) is a fix to a release that had the full proof, and needs the demo store
+          # verification only. Every other version (x.y.0, a major, a pre-release, anything unreadable) needs the full iOS proof.
+          version=$(node -p "require('./packages/checks/package.json').version")
+          if echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[1-9][0-9]*$'; then
+            echo "kind=patch" >> "$GITHUB_OUTPUT"
+            echo "Version $version is a patch release: the full iOS proof is not required."
+          else
+            echo "kind=full" >> "$GITHUB_OUTPUT"
+            echo "Version $version needs the full iOS proof."
+          fi
       - name: The commit is on main
         # A dry run reports, and does not stop.
         continue-on-error: ${{ github.event_name != 'push' }}
@@ -70,6 +84,7 @@ jobs:
             exit 1
           fi
       - name: The commit has a green full iOS proof on leg A
+        if: steps.kind.outputs.kind == 'full'
         continue-on-error: ${{ github.event_name != 'push' }}
         env:
           GH_TOKEN: ${{ github.token }}

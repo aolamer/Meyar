@@ -112,6 +112,8 @@ five results of a run are still decided by code and `meyar run` never reaches a 
 
 ### Changed
 
+- **A patch release needs less proof.** The release workflow asks for the full iOS proof on leg A for every version except
+  `x.y.z` with `z` above 0, which needs the demo store verification on Windows and Linux only (spec 005, FR-064, amended).
 - **`--from` is refused on commands that never read it.** It was silently ignored. Now the command says
   `--from goes with scenarios approve and map accept.`
 - **`meyar inspect`'s outline names a search input `searchbox`**, a range `slider` and an image input `button`, as the

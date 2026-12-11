@@ -18,6 +18,7 @@ interface Step {
   readonly run?: string;
   readonly if?: string;
   readonly uses?: string;
+  readonly if?: string;
   readonly with?: Record<string, unknown>;
 }
 
@@ -95,12 +96,41 @@ describe("the release workflow", () => {
     expect(preflight).toEqual([
       undefined,
       "The tag names the package's version",
+      "The kind of release",
       "The commit is on main",
       "The commit has a green full iOS proof on leg A",
     ]);
     expect(release.jobs.verify?.uses).toBe("./.github/workflows/ci.yml");
+    const proof = (release.jobs.preflight?.steps ?? []).find((step) =>
+      step.name?.includes("full iOS proof"),
+    );
+    expect(proof?.if).toBe("steps.kind.outputs.kind == 'full'");
     const ci = parse(fs.readFileSync(path.join(WORKFLOWS, "ci.yml"), "utf8")) as Workflow;
     expect(Object.keys(ci.on)).toContain("workflow_call");
+  });
+
+  it("asks for the full iOS proof for every version except a patch release", () => {
+    const step = (release.jobs.preflight?.steps ?? []).find(
+      (s) => s.name === "The kind of release",
+    );
+    const pattern = /grep -Eq '([^']+)'/u.exec(step?.run ?? "")?.[1];
+    expect(pattern).toBeDefined();
+    const patch = new RegExp(pattern ?? "", "u");
+    for (const version of ["0.2.1", "0.2.10", "1.4.2"])
+      expect(patch.test(version), version).toBe(true);
+    // x.y.0, a pre-release, a leading zero and anything unreadable all keep the strict path.
+    for (const version of [
+      "0.2.0",
+      "0.3.0",
+      "1.0.0",
+      "0.3.0-rc.1",
+      "0.2.01",
+      "0.2.1-rc.1",
+      "latest",
+      "",
+    ]) {
+      expect(patch.test(version), version).toBe(false);
+    }
   });
 
   it("runs by hand as a dry run only", () => {
