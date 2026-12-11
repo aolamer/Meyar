@@ -1,0 +1,415 @@
+import { createHash } from "node:crypto";
+
+import { vatIncludedHalalas } from "./money.js";
+import type { BugId, Switches } from "./switches.js";
+
+/**
+ * The demo store's tags (spec 008, T032). Each page carries its tag plan as a JSON block; the small
+ * script in `TAGS_SCRIPT` sends what the plan lists, in each platform's documented format (research 2
+ * to 6). The server decides what each tag sends, so the planted bugs are plain data and the script
+ * never needs to know them.
+ *
+ * Every platform request goes to the run's tracking sink, never to a real platform (T-S1). With no
+ * sink the GA4 and Meta tags send nothing, and the first-party tag still works.
+ */
+
+export const GA4_MEASUREMENT_ID = "G-MEYAR0DEMO";
+export const META_PIXEL_ID = "1000000000000001";
+export const STORE_TEXT_MARKER = "MEYAR-STORE-TEXT-add-to-cart";
+
+// Identifying values the tags send (T-S3). They are made up for the demo store. The email and the phone
+// are sent hashed, as the platforms' advanced matching does; the plain values are never sent.
+export const PLANTED_CLIENT_ID = "meyar-pii-cid-5507";
+export const PLANTED_USER_ID = "meyar-pii-uid-5508";
+export const PLANTED_SHOPPER_ID = "meyar-pii-user-5509";
+// The profile's contact phone (meyar.config.yaml) in the international form a platform hashes.
+const PLANTED_EMAIL = "meyar.pii.shopper@example.test";
+const PLANTED_PHONE = "966512345678";
+
+function sha256(text: string): string {
+  return createHash("sha256").update(text, "utf8").digest("hex");
+}
+
+export const PLANTED_EMAIL_HASH = sha256(PLANTED_EMAIL);
+export const PLANTED_PHONE_HASH = sha256(PLANTED_PHONE);
+
+/** The pages that carry a tag plan, and the ones that carry only the page view. */
+export type TagPage = "category" | "product" | "search" | "cart" | "checkout" | "payment" | "other";
+
+/** One product as a tag sees it. Price in halalas, including VAT (prices include VAT in this store). */
+export interface TagItem {
+  readonly id: string;
+  readonly name: string;
+  readonly category: string;
+  readonly priceHalalas: number;
+  readonly quantity: number;
+}
+
+export interface TagContext {
+  readonly page: TagPage;
+  readonly items: readonly TagItem[];
+  /** The shopper's search text, on the search page. */
+  readonly query?: string;
+}
+
+export interface GaEvent {
+  readonly tag: "ga4";
+  readonly name: string;
+  readonly params: Readonly<Record<string, string | number>>;
+  /** Each item as its GA4 wire form: two-letter codes and values joined by `~`. */
+  readonly items: readonly string[];
+}
+
+export interface MetaEvent {
+  readonly tag: "meta";
+  readonly event: string;
+  readonly params: Readonly<Record<string, string | number>>;
+  /** The advanced-matching values (`ud[...]`), already hashed. */
+  readonly user: Readonly<Record<string, string>>;
+}
+
+export interface JsonEvent {
+  readonly tag: "json";
+  readonly event: string;
+  readonly data: Readonly<Record<string, string | number>>;
+}
+
+export type TagEvent = GaEvent | MetaEvent | JsonEvent;
+
+export interface TagConfig {
+  readonly ga4Query: string;
+  readonly metaPixel: string;
+  /** Events sent when the page loads. */
+  readonly load: readonly TagEvent[];
+  /** Events sent when the shopper presses add to cart on a product, keyed by the product's id. */
+  readonly addToCart: Readonly<Record<string, readonly TagEvent[]>>;
+}
+
+/** What a page's plan depends on. The sink is not in it: it changes each run, and the page must not. */
+interface TagRun {
+  readonly switches: Switches;
+}
+
+const GA4_QUERY = new URLSearchParams([
+  ["v", "2"],
+  ["tid", GA4_MEASUREMENT_ID],
+  ["gcs", "G111"],
+  ["cid", PLANTED_CLIENT_ID],
+  ["uid", PLANTED_USER_ID],
+  ["em", `tv.1~em.${PLANTED_EMAIL_HASH}`],
+]).toString();
+
+function has(switches: Switches, bug: BugId): boolean {
+  return switches.bugs.includes(bug);
+}
+
+/** A value in riyals: with VAT, or without it when the planted bug drops it. */
+function valueSar(halalas: number, switches: Switches): number {
+  const amount = has(switches, "track-value-without-vat")
+    ? halalas - vatIncludedHalalas(halalas)
+    : halalas;
+  return amount / 100;
+}
+
+function currencyOf(switches: Switches): string {
+  return has(switches, "track-wrong-currency") ? "USD" : "SAR";
+}
+
+/** The GA4 wire form of one item (research 2). The separator is removed from names, as it is not text. */
+function ga4Item(item: TagItem): string {
+  const name = item.name.replaceAll("~", " ");
+  return [
+    `id${item.id}`,
+    `nm${name}`,
+    `ca${item.category}`,
+    `pr${(item.priceHalalas / 100).toFixed(2)}`,
+    `qt${item.quantity}`,
+  ].join("~");
+}
+
+function totalHalalas(items: readonly TagItem[]): number {
+  return items.reduce((sum, item) => sum + item.priceHalalas * item.quantity, 0);
+}
+
+function pageEvents(context: TagContext, run: TagRun): TagEvent[] {
+  const { switches } = run;
+  const currency = currencyOf(switches);
+  const total = totalHalalas(context.items);
+  const events: TagEvent[] = [
+    { tag: "ga4", name: "page_view", params: {}, items: [] },
+    { tag: "meta", event: "PageView", params: {}, user: userValues() },
+  ];
+  switch (context.page) {
+    case "category":
+      events.push({
+        tag: "ga4",
+        name: "view_item_list",
+        params: { currency },
+        items: context.items.map(ga4Item),
+      });
+      break;
+    case "product": {
+      const [item] = context.items;
+      if (item !== undefined) {
+        const withItems = !has(switches, "track-missing-param");
+        events.push({
+          tag: "ga4",
+          name: "view_item",
+          params: { currency, value: valueSar(total, switches) },
+          items: withItems ? [ga4Item(item)] : [],
+        });
+        events.push({
+          tag: "meta",
+          event: "ViewContent",
+          params: {
+            value: valueSar(total, switches),
+            currency,
+            content_ids: item.id,
+            content_type: "product",
+          },
+          user: userValues(),
+        });
+      }
+      break;
+    }
+    case "search": {
+      const query = context.query ?? "";
+      events.push({
+        tag: "ga4",
+        name: "search",
+        params: { search_term: query },
+        items: [],
+      });
+      events.push({
+        tag: "meta",
+        event: "Search",
+        params: { search_string: query },
+        user: userValues(),
+      });
+      events.push({
+        tag: "json",
+        event: "search",
+        data: { search_term: query, user_id: PLANTED_SHOPPER_ID },
+      });
+      break;
+    }
+    case "checkout":
+      events.push({
+        tag: "ga4",
+        name: "begin_checkout",
+        params: { currency, value: valueSar(total, switches) },
+        items: context.items.map(ga4Item),
+      });
+      events.push({
+        tag: "meta",
+        event: "InitiateCheckout",
+        params: { value: valueSar(total, switches), currency, num_items: context.items.length },
+        user: userValues(),
+      });
+      break;
+    case "payment":
+      // T-S5: sent by POST after the payment options show, and it is refused when requests are blocked.
+      if (switches.traps.includes("track-after-latch")) {
+        events.push({
+          tag: "ga4",
+          name: "add_payment_info",
+          params: { currency, value: valueSar(total, switches) },
+          items: [],
+        });
+      }
+      break;
+    default:
+      break;
+  }
+  return events;
+}
+
+function userValues(): Record<string, string> {
+  return { em: PLANTED_EMAIL_HASH, ph: PLANTED_PHONE_HASH };
+}
+
+function addToCartEvents(item: TagItem, run: TagRun): TagEvent[] {
+  const { switches } = run;
+  const currency = currencyOf(switches);
+  const value = valueSar(item.priceHalalas * item.quantity, switches);
+  const events: TagEvent[] = [];
+  if (!has(switches, "track-missing-add-to-cart")) {
+    const ga4: GaEvent = {
+      tag: "ga4",
+      name: "add_to_cart",
+      params: { currency, value },
+      items: [ga4Item(item)],
+    };
+    events.push(ga4);
+    if (has(switches, "track-twice")) events.push(ga4);
+  }
+  events.push({
+    tag: "meta",
+    event: "AddToCart",
+    params: { value, currency, content_ids: item.id, content_type: "product" },
+    user: userValues(),
+  });
+  events.push({
+    tag: "json",
+    event: "add_to_cart",
+    data: { value, currency, note: STORE_TEXT_MARKER, user_id: PLANTED_SHOPPER_ID },
+  });
+  return events;
+}
+
+/** The tag plan of one page. Bugs change the plan here, so the script sends what it is given. */
+export function tagConfig(context: TagContext, run: TagRun): TagConfig {
+  const addToCart: Record<string, TagEvent[]> = {};
+  for (const item of context.items) {
+    if (addToCart[item.id] === undefined) addToCart[item.id] = addToCartEvents(item, run);
+  }
+  return {
+    ga4Query: GA4_QUERY,
+    metaPixel: META_PIXEL_ID,
+    load: pageEvents(context, run),
+    addToCart,
+  };
+}
+
+/** The tag block of a page: the plan as JSON, and the script that sends it. The JSON is escaped for a script. */
+export function tagsMarkup(config: TagConfig): string {
+  const json = JSON.stringify(config).replace(
+    /[<>&\u2028\u2029]/gu,
+    (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+  return [
+    `<script type="application/json" id="meyar-tags">${json}</script>`,
+    '<script src="/assets/tags.js" defer></script>',
+  ].join("");
+}
+
+/**
+ * The tag script for one run. The sink's origin is written into the script, not the page, so every page
+ * stays the same bytes from run to run (the byte-for-byte checks rely on that). "" means no sink.
+ */
+export function tagsScript(sink: string): string {
+  return `var SINK = ${JSON.stringify(sink)};\n${TAGS_SCRIPT}`;
+}
+
+/**
+ * The browser side. It reads the plan, sends the page's events, and sends an add-to-cart press's events
+ * before the form goes on (the press is the last thing the page does). GA4 hits within 100 ms go in one
+ * POST, one line per event. The first-party tag retries once when a request is refused. Every failure is
+ * caught, so a missing sink never breaks the page.
+ */
+export const TAGS_SCRIPT = [
+  "(function () {",
+  '  "use strict";',
+  "  var config = null;",
+  "  try {",
+  '    var island = document.getElementById("meyar-tags");',
+  '    config = island ? JSON.parse(island.textContent || "null") : null;',
+  "  } catch (error) {",
+  "    config = null;",
+  "  }",
+  "  if (!config) return;",
+  "",
+  "  var GA4_BATCH_MS = 100;",
+  "  var ga4Queue = [];",
+  "  var ga4Timer = null;",
+  "",
+  "  function pairsToQuery(pairs) {",
+  "    return new URLSearchParams(pairs).toString();",
+  "  }",
+  "",
+  "  function ga4Line(event) {",
+  '    var pairs = [["en", event.name]];',
+  "    Object.keys(event.params).forEach(function (key) {",
+  "      var value = event.params[key];",
+  '      if (key === "currency") pairs.push(["cu", String(value)]);',
+  '      else if (typeof value === "number") pairs.push(["epn." + key, String(value)]);',
+  '      else pairs.push(["ep." + key, String(value)]);',
+  "    });",
+  "    event.items.forEach(function (item, index) {",
+  '      pairs.push(["pr" + (index + 1), item]);',
+  "    });",
+  "    return pairsToQuery(pairs);",
+  "  }",
+  "",
+  "  function ga4Send(events) {",
+  '    var body = events.map(ga4Line).join("\\n");',
+  '    fetch(SINK + "/g/collect?" + config.ga4Query, {',
+  '      method: "POST",',
+  "      body: body,",
+  "      keepalive: true",
+  "    }).catch(function () {});",
+  "  }",
+  "",
+  "  function flushGa4() {",
+  "    if (ga4Timer !== null) {",
+  "      clearTimeout(ga4Timer);",
+  "      ga4Timer = null;",
+  "    }",
+  "    var events = ga4Queue;",
+  "    ga4Queue = [];",
+  "    if (events.length > 0 && SINK) ga4Send(events);",
+  "  }",
+  "",
+  "  function queueGa4(event) {",
+  "    if (!SINK) return;",
+  "    ga4Queue.push(event);",
+  "    if (ga4Timer === null) ga4Timer = setTimeout(flushGa4, GA4_BATCH_MS);",
+  "  }",
+  "",
+  "  function fireMeta(event) {",
+  "    if (!SINK) return;",
+  '    var pairs = [["id", config.metaPixel], ["ev", event.event]];',
+  "    Object.keys(event.params).forEach(function (key) {",
+  '      pairs.push(["cd[" + key + "]", String(event.params[key])]);',
+  "    });",
+  "    Object.keys(event.user).forEach(function (key) {",
+  '      pairs.push(["ud[" + key + "]", event.user[key]]);',
+  "    });",
+  "    var image = new Image();",
+  '    image.src = SINK + "/tr?" + pairsToQuery(pairs);',
+  "  }",
+  "",
+  "  function sendFirstParty(event, attempt) {",
+  '    fetch("/api/track", {',
+  '      method: "POST",',
+  '      headers: { "Content-Type": "application/json" },',
+  "      body: JSON.stringify({ event: event.event, data: event.data }),",
+  "      keepalive: true",
+  "    })",
+  "      .then(function (response) {",
+  '        if (!response.ok) throw new Error("refused");',
+  "      })",
+  "      .catch(function () {",
+  "        if (attempt < 2) sendFirstParty(event, attempt + 1);",
+  "      });",
+  "  }",
+  "",
+  "  function fire(event) {",
+  "    try {",
+  '      if (event.tag === "ga4") queueGa4(event);',
+  '      else if (event.tag === "meta") fireMeta(event);',
+  '      else if (event.tag === "json") sendFirstParty(event, 1);',
+  "    } catch (error) {",
+  "      // A tag never breaks the page.",
+  "    }",
+  "  }",
+  "",
+  "  config.load.forEach(fire);",
+  "",
+  '  document.addEventListener("submit", function (submitEvent) {',
+  "    try {",
+  "      var form = submitEvent.target;",
+  "      if (!form || !form.querySelector) return;",
+  "      var action = form.querySelector('input[name=\"action\"]');",
+  "      var slug = form.querySelector('input[name=\"slug\"]');",
+  '      if (!action || action.value !== "add" || !slug) return;',
+  "      if (!Object.prototype.hasOwnProperty.call(config.addToCart, slug.value)) return;",
+  "      config.addToCart[slug.value].forEach(fire);",
+  "      flushGa4();",
+  "    } catch (error) {",
+  "      // A tag never blocks the press.",
+  "    }",
+  "  }, true);",
+  "})();",
+  "",
+].join("\n");

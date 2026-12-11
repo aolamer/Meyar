@@ -1,0 +1,22 @@
+# The demo store's tracking sink and its first-party endpoint. The sink answers on a port that changes each
+# run, so the host alone is matched; the paths and formats are the platforms' own (research 2 and 3).
+version: 1
+
+endpoints:
+  - id: ga4
+    platform: ga4
+    hosts: [127.0.0.1]
+    paths: [/g/collect]
+    format: ga4
+  - id: meta
+    platform: meta
+    hosts: [127.0.0.1]
+    paths: [/tr]
+    format: meta
+  - id: store
+    platform: store
+    hosts: [self]
+    paths: [/api/track]
+    format: json
+    event_field: event
+    params_field: data

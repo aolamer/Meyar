@@ -1,0 +1,10 @@
+# No call from the page to the store fails during a journey (contracts/pack-tracking.md).
+id: signals.failed-calls
+title:
+  ar: لا يفشل أي طلب من الصفحة إلى خادم المتجر أثناء الرحلة
+  en: No call from the page to the store fails during a journey
+needs: [signals.failed_calls]
+measure: { element: signals.failed_calls, as: failed_calls }
+expect: { at_most: 0 }
+severity: advice
+applies_to: { platforms: [web] }

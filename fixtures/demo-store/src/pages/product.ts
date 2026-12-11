@@ -5,25 +5,26 @@ import type { BugId, VariantId } from "../switches.js";
 import { renderQuantitySelect } from "./components.js";
 
 /**
- * The script that asks the store for the delivery estimate once the page has loaded (spec 008). The
- * call bugs break the answer, and `console-error` makes the page write one console error.
+ * The script that asks the store for the delivery estimate once the page has loaded (spec 008). It is a
+ * same-origin file, not an inline script, because the store's policy blocks inline scripts (T032). The
+ * product and the planted console error reach it through data attributes on the page.
  */
-function deliveryScript(slug: string, bugs: readonly BugId[]): string {
-  const consoleError = bugs.includes("console-error")
-    ? "console.error('Meyar demo: planted console error');"
-    : "";
-  return [
-    "<script>",
-    `fetch("/api/delivery-estimate?product=" + encodeURIComponent(${JSON.stringify(slug)}))`,
-    "  .then(function (answer) { return answer.json(); })",
-    "  .then(function (estimate) {",
-    '    var line = document.getElementById("delivery-estimate");',
-    '    if (line && typeof estimate.days === "number") line.textContent = "التوصيل خلال " + estimate.days + " أيام";',
-    "  });",
-    consoleError,
-    "</script>",
-  ].join("\n");
-}
+export const DELIVERY_ESTIMATE_SCRIPT = [
+  "(function () {",
+  '  var line = document.getElementById("delivery-estimate");',
+  "  if (!line) return;",
+  '  var slug = line.getAttribute("data-product") || "";',
+  '  if (line.getAttribute("data-console-error") === "true") {',
+  "    console.error('Meyar demo: planted console error');",
+  "  }",
+  '  fetch("/api/delivery-estimate?product=" + encodeURIComponent(slug))',
+  "    .then(function (answer) { return answer.json(); })",
+  "    .then(function (estimate) {",
+  '      if (typeof estimate.days === "number") line.textContent = "التوصيل خلال " + estimate.days + " أيام";',
+  "    });",
+  "})();",
+  "",
+].join("\n");
 
 /**
  * Renders a product page, adding the wishlist look-alike button under `look-alike`, and the delivery
@@ -59,7 +60,7 @@ export function renderProduct(
       `<p class="price">${formatSar(product.priceHalalas)}</p>`,
       '<p class="stock">متوفر في المخزون</p>',
       `<p>${escapeHtml(product.description)}</p>`,
-      '<p class="delivery" id="delivery-estimate"></p>',
+      `<p class="delivery" id="delivery-estimate" data-product="${slug}"${bugs.includes("console-error") ? ' data-console-error="true"' : ""}></p>`,
       '<form method="post" action="/cart" class="add-form">',
       '<input type="hidden" name="action" value="add">',
       `<input type="hidden" name="slug" value="${slug}">`,
@@ -70,7 +71,7 @@ export function renderProduct(
       wishlistForm,
       "</div>",
       "</article>",
-      deliveryScript(product.slug, bugs),
+      '<script src="/assets/delivery-estimate.js" defer></script>',
     ].join(""),
   };
 }

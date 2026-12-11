@@ -1,5 +1,6 @@
 import { CATEGORIES } from "./catalogue.js";
 import { escapeHtml, type PageContent } from "./html.js";
+import { type TagConfig, tagsMarkup } from "./tags.js";
 
 export interface LayoutOptions {
   readonly cartCount: number;
@@ -8,6 +9,8 @@ export interface LayoutOptions {
   readonly bugs?: readonly string[];
   /** Extra links added inside the footer navigation (for the `action-links` trap). */
   readonly footerExtras?: string;
+  /** The page's tag plan (T032); its block goes at the end of the body. */
+  readonly tags?: TagConfig;
 }
 
 /** Planted layout bugs: a strip wider than the screen, and a line cut off by a box too small for it. */
@@ -40,6 +43,7 @@ export function renderPage(content: PageContent, options: LayoutOptions): string
     header(options.cartCount),
     `<main class="content">${layoutBugs(bugs)}${content.body}</main>`,
     footer(bugs, options.footerExtras ?? ""),
+    options.tags === undefined ? "" : tagsMarkup(options.tags),
     "</body>",
     "</html>",
   ].join("\n");

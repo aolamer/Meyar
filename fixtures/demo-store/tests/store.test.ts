@@ -191,7 +191,7 @@ describe("request handling", () => {
       const html = await response.text();
       expect(html).not.toContain("<script>alert");
       expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
-      expect(response.headers.get("content-security-policy")).toContain("script-src 'none'");
+      expect(response.headers.get("content-security-policy")).toContain("script-src 'self'");
       expect(state.fields).toContainEqual({ path: "/search", field: "q", value: payload });
     });
   });

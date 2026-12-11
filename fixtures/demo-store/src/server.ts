@@ -7,7 +7,7 @@ import { closeServer, listenOnLoopback } from "./listen.js";
 import { type OtherSite, type ReceivedRequest, startOtherSite } from "./other-site.js";
 import { createState, type DemoStoreState } from "./state.js";
 import { parseSwitches, type Switches, splitIdList } from "./switches.js";
-import { startTrackingSink, type TrackingSink } from "./tracking-sink.js";
+import { type SinkRequest, startTrackingSink, type TrackingSink } from "./tracking-sink.js";
 
 const CLI_DEFAULT_PORT = 4100;
 
@@ -41,6 +41,7 @@ export interface RunningDemoStore {
   readonly trackingSink: {
     readonly address: string;
     hits(): number;
+    requests(): readonly SinkRequest[];
   };
   close(): Promise<void>;
 }
@@ -79,7 +80,11 @@ export async function startDemoStore(options: DemoStoreOptions = {}): Promise<Ru
     switches,
     state,
     otherSite: { address: otherSite.address, requests: otherSite.requests },
-    trackingSink: { address: trackingSink.address, hits: trackingSink.hits },
+    trackingSink: {
+      address: trackingSink.address,
+      hits: trackingSink.hits,
+      requests: trackingSink.requests,
+    },
     async close() {
       await Promise.all([closeServer(server), otherSite.close(), trackingSink.close()]);
     },

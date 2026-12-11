@@ -2,20 +2,31 @@ import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from "node:
 
 const MAX_BODY_BYTES = 64 * 1024;
 
-export const CONTENT_SECURITY_POLICY = [
-  "default-src 'self'",
-  "img-src 'self'",
-  "style-src 'self'",
-  "font-src 'self'",
-  "script-src 'none'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  "base-uri 'none'",
-].join("; ");
+/**
+ * The content security policy of a page. The tags (T032) load from the store and send to the tracking
+ * sink, whose port changes each run, so the sink's origin is added when the run has one. Without a
+ * sink the page may still load its own tag script and send its first-party events.
+ */
+export function contentSecurityPolicy(trackingSink = ""): string {
+  const sink = trackingSink === "" ? "" : ` ${trackingSink}`;
+  return [
+    "default-src 'self'",
+    `img-src 'self'${sink}`,
+    "style-src 'self'",
+    "font-src 'self'",
+    "script-src 'self'",
+    `connect-src 'self'${sink}`,
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'none'",
+  ].join("; ");
+}
 
 export interface ResponseOptions {
   readonly setCookies?: readonly string[];
   readonly allow?: string;
+  /** The run's tracking sink origin, for the page's content security policy. */
+  readonly trackingSink?: string;
 }
 
 export class BodyTooLargeError extends Error {
@@ -74,7 +85,7 @@ export function sendHtml(
 ): void {
   const headers: OutgoingHttpHeaders = {
     "Content-Type": "text/html; charset=utf-8",
-    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+    "Content-Security-Policy": contentSecurityPolicy(options.trackingSink),
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "no-store",
   };

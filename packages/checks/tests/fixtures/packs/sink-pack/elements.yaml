@@ -1,0 +1,9 @@
+# The two signal elements the store's calls and console feed (spec 008, contracts/pack-tracking.md).
+version: 1
+elements:
+  signals.failed_calls:
+    type: signal
+    signal: failed_calls
+  signals.console_errors:
+    type: signal
+    signal: console_errors
