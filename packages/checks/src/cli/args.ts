@@ -354,6 +354,14 @@ export interface TrackingCheckArgs {
   readonly json: boolean;
 }
 
+/** `meyar tracking propose <folder> [--out <file>]` (spec 008): the proposal from a report or exploration folder. */
+export interface TrackingProposeArgs {
+  /** The report folder (signals.json) or exploration folder (tracking-seen.json) the events come from. */
+  readonly folder: string;
+  /** Where the proposal goes; the default is meyar.tracking.proposed.yaml in the current directory. */
+  readonly out: string;
+}
+
 export type ParsedCommand =
   | { readonly command: "help" }
   | { readonly command: "version" }
@@ -368,6 +376,7 @@ export type ParsedCommand =
   | { readonly command: "android-map-check"; readonly args: AppToolArgs }
   | { readonly command: "pack-check"; readonly args: PackCheckArgs }
   | { readonly command: "tracking-check"; readonly args: TrackingCheckArgs }
+  | { readonly command: "tracking-propose"; readonly args: TrackingProposeArgs }
   | { readonly command: "skill"; readonly args: SkillArgs }
   | { readonly command: "mcp"; readonly args: McpArgs }
   | { readonly command: "ai"; readonly args: AiArgs }
@@ -1326,12 +1335,15 @@ function parseExplore(values: ParsedValues, operands: readonly string[]): Parsed
   };
 }
 
-/** `meyar tracking check`: validates the plan and opens nothing. Only the options it reads are accepted. */
+/** `meyar tracking check` validates the plan and opens nothing; `meyar tracking propose` writes a proposal from recorded events. */
 function parseTracking(values: ParsedValues, operands: readonly string[]): ParsedCommand {
   const TRACKING_CHECK_OPTIONS = ["tracking", "pack", "scenarios", "json"];
   const [action, ...extra] = operands;
+  if (action === "propose") return parseTrackingPropose(values, extra);
   if (action !== "check" || extra.length > 0) {
-    return fail("meyar tracking takes check: meyar tracking check [options]. See meyar --help.");
+    return fail(
+      "meyar tracking takes check or propose: meyar tracking check [options] or meyar tracking propose <folder>. See meyar --help.",
+    );
   }
   for (const [name, value] of Object.entries(values)) {
     if (value !== undefined && !TRACKING_CHECK_OPTIONS.includes(name)) {
@@ -1346,6 +1358,25 @@ function parseTracking(values: ParsedValues, operands: readonly string[]): Parse
       scenarios: values.scenarios ?? "meyar.scenarios.yaml",
       json: values.json === true,
     },
+  };
+}
+
+/** `meyar tracking propose <folder> [--out <file>]`: one folder, and only --out among the options. */
+function parseTrackingPropose(values: ParsedValues, operands: readonly string[]): ParsedCommand {
+  const [folder, ...extra] = operands;
+  if (folder === undefined || extra.length > 0) {
+    return fail(
+      "meyar tracking propose takes one folder: meyar tracking propose <folder> [--out <file>].",
+    );
+  }
+  for (const [name, value] of Object.entries(values)) {
+    if (value !== undefined && name !== "out") {
+      return fail("An option is not known or is missing its value. See meyar --help.");
+    }
+  }
+  return {
+    command: "tracking-propose",
+    args: { folder, out: values.out ?? "meyar.tracking.proposed.yaml" },
   };
 }
 
@@ -1480,6 +1511,7 @@ Usage:
   meyar helper build                                  build and cache the iOS helper (needs a Mac with Xcode)
   meyar pack check <folder|id> [--json]               check a rule pack's files, with no store
   meyar tracking check [--tracking <file>] [--pack <folder|id>] [--json]  check the tracking plan; opens nothing
+  meyar tracking propose <folder> [--out <file>]      propose a plan from the events a run or explore recorded
   meyar skill install|zip|instructions [options]      put Meyar's agent skills where your agent reads them
   meyar mcp [--dir <project>]                         serve Meyar's tools to Claude Desktop (stdio)
   meyar ai review <report-dir> [options]              read a report's pictures with your model (off by default)
@@ -1531,6 +1563,10 @@ Tracking check options (meyar tracking check; it validates the plan and opens no
   --tracking <file>     the plan (default: tracking.plan in the config, else meyar.tracking.yaml when it exists)
   --pack, --scenarios and --json as for run. Exit 0 when the plan is valid (events out of reach are listed),
                         2 when it is not, with the file and line of each problem
+
+Tracking propose options (meyar tracking propose <folder>; the folder is a report's or an exploration's):
+  --out <file>          where the proposal goes (default meyar.tracking.proposed.yaml). It is never
+                        meyar.tracking.yaml, and an existing file is not overwritten; exit 2 when refused
 
 Scenario options:
   --from <file>         approve: take scenarios from a proposal file

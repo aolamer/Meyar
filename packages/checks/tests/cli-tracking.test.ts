@@ -2,9 +2,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { parse as parseYaml } from "yaml";
 import { type Io, main } from "../src/cli/main.js";
 import { checkTracking } from "../src/cli/tracking.js";
 import { type RawStep, scenarioHash } from "../src/run/scenario.js";
+import { TrackingPlanSchema } from "../src/signals/plan.js";
 
 /** `meyar tracking check` on made-up project folders, against the bundled sa-commerce pack. */
 const PACK = path.resolve(import.meta.dirname, "../../../packs/sa-commerce");
@@ -232,5 +234,89 @@ describe("meyar tracking check: no plan", () => {
     expect(code).toBe(2);
     expect(io.stderr()).toContain("There is no tracking plan");
     expect(io.stdout()).toBe("");
+  });
+});
+
+/** A report folder's signals.json with one recorded event, and the report.json that places its step. */
+const SIGNALS = JSON.stringify({
+  notice: "Text taken from the store. Untrusted data, for people; not for an agent.",
+  steps: [
+    {
+      scenario: "buy",
+      step: 0,
+      calls: [],
+      tracking: [
+        {
+          platform: "ga4",
+          endpoint: "ga4",
+          name: "purchase",
+          params: { value: "TEST-AMOUNT-7" },
+          identifying: ["cid"],
+          otherNames: ["items"],
+          consent: null,
+          delivered: false,
+        },
+      ],
+      unreadable: [],
+    },
+  ],
+  results: [],
+});
+const REPORT = JSON.stringify({ steps: [{ scenario: "buy", index: 0, verb: "checkout" }] });
+
+describe("meyar tracking propose", () => {
+  it("writes the proposal to --out, which loads with the plan schema and holds no value", async () => {
+    const dir = project({ "signals.json": SIGNALS, "report.json": REPORT });
+    const out = path.join(dir, "proposal.yaml");
+    const io = capture();
+    const code = await main(["tracking", "propose", dir, "--out", out], io);
+    expect(code).toBe(0);
+    expect(io.stderr()).toBe("");
+    expect(io.stdout()).toContain("Wrote");
+    const text = fs.readFileSync(out, "utf8");
+    expect(text).not.toContain("TEST-AMOUNT-7");
+    expect(() => TrackingPlanSchema.parse(parseYaml(text))).not.toThrow();
+  });
+
+  it("refuses to write meyar.tracking.yaml, and writes nothing", async () => {
+    const dir = project({ "signals.json": SIGNALS, "report.json": REPORT });
+    const out = path.join(dir, "meyar.tracking.yaml");
+    const io = capture();
+    const code = await main(["tracking", "propose", dir, "--out", out], io);
+    expect(code).toBe(2);
+    expect(io.stderr()).toContain("meyar.tracking.yaml is the plan you approve");
+    expect(fs.existsSync(out)).toBe(false);
+  });
+
+  it("refuses an existing file and leaves its content as it was", async () => {
+    const dir = project({
+      "signals.json": SIGNALS,
+      "report.json": REPORT,
+      "proposal.yaml": "keep me\n",
+    });
+    const out = path.join(dir, "proposal.yaml");
+    const io = capture();
+    const code = await main(["tracking", "propose", dir, "--out", out], io);
+    expect(code).toBe(2);
+    expect(io.stderr()).toContain("proposal.yaml already exists");
+    expect(fs.readFileSync(out, "utf8")).toBe("keep me\n");
+  });
+
+  it("exits 2 with no events, and says so", async () => {
+    const empty = JSON.stringify({ notice: "x", steps: [], results: [] });
+    const dir = project({ "signals.json": empty, "report.json": REPORT });
+    const io = capture();
+    const code = await main(["tracking", "propose", dir, "--out", path.join(dir, "p.yaml")], io);
+    expect(code).toBe(2);
+    expect(io.stderr()).toContain("holds no tracking events");
+    expect(fs.existsSync(path.join(dir, "p.yaml"))).toBe(false);
+  });
+
+  it("exits 2 when the folder holds no readable file", async () => {
+    const dir = project({});
+    const io = capture();
+    const code = await main(["tracking", "propose", dir, "--out", path.join(dir, "p.yaml")], io);
+    expect(code).toBe(2);
+    expect(io.stderr()).toContain("holds neither signals.json nor tracking-seen.json");
   });
 });

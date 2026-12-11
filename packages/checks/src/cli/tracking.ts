@@ -12,9 +12,23 @@ import {
   reachability,
   validatePlan,
 } from "../signals/plan.js";
-import type { TrackingCheckArgs } from "./args.js";
+import {
+  proposalYaml,
+  proposePlan,
+  seenFromSignals,
+  type TrackingSeenFile,
+  TrackingSeenFileSchema,
+} from "../signals/propose.js";
+import type { TrackingCheckArgs, TrackingProposeArgs } from "./args.js";
 import type { Io } from "./io.js";
 import { resolveProject } from "./resolve.js";
+
+/** The plan the developer approves. `propose` never writes over it. */
+const PLAN_FILE = "meyar.tracking.yaml";
+/** The files `propose` reads from a folder: a report's signals and its report, or an exploration's seen events. */
+const SIGNALS_FILE = "signals.json";
+const REPORT_FILE = "report.json";
+const SEEN_FILE = "tracking-seen.json";
 
 /**
  * `meyar tracking check` (spec 008, contracts/cli.md): the plan against the pack, the map and the approved journeys.
@@ -187,4 +201,127 @@ export function trackingCheck(args: TrackingCheckArgs, io: Io): number {
   }
   io.out(args.json ? `${JSON.stringify(jsonOf(result), null, 2)}\n` : textOf(result));
   return result.valid ? 0 : 2;
+}
+
+/** A folder or file the proposal cannot be built from; the message names it, and no value from the store. */
+class ProposeInputError extends Error {}
+
+function readJson(file: string, shown: string): unknown {
+  let text: string;
+  try {
+    text = fs.readFileSync(file, "utf8");
+  } catch {
+    throw new ProposeInputError(`${shown} cannot be read.`);
+  }
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new ProposeInputError(`${shown} is not JSON.`);
+  }
+}
+
+/**
+ * The seen steps of a folder: a report folder's signals.json (placed by its report.json), an
+ * exploration folder's tracking-seen.json, or both when both are there.
+ */
+function readSeenFolder(folder: string, shown: string): TrackingSeenFile {
+  const signals = path.join(folder, SIGNALS_FILE);
+  const seen = path.join(folder, SEEN_FILE);
+  const hasSignals = fs.existsSync(signals);
+  const hasSeen = fs.existsSync(seen);
+  if (!hasSignals && !hasSeen) {
+    throw new ProposeInputError(
+      `${shown} holds neither ${SIGNALS_FILE} nor ${SEEN_FILE}; give a report folder or an exploration folder.`,
+    );
+  }
+  const steps: TrackingSeenFile["steps"][number][] = [];
+  if (hasSignals) {
+    const report = path.join(folder, REPORT_FILE);
+    const shownSignals = path.join(shown, SIGNALS_FILE);
+    const shownReport = path.join(shown, REPORT_FILE);
+    if (!fs.existsSync(report)) {
+      throw new ProposeInputError(
+        `${shownReport} is missing, so the steps of ${shownSignals} cannot be named.`,
+      );
+    }
+    const signalsData = readJson(signals, shownSignals);
+    const reportData = readJson(report, shownReport);
+    try {
+      steps.push(...seenFromSignals(signalsData, reportData).steps);
+    } catch {
+      throw new ProposeInputError(`${shownSignals} does not match the signals file format.`);
+    }
+  }
+  if (hasSeen) {
+    const shownSeen = path.join(shown, SEEN_FILE);
+    const parsed = TrackingSeenFileSchema.safeParse(readJson(seen, shownSeen));
+    if (!parsed.success) {
+      throw new ProposeInputError(`${shownSeen} does not match the tracking file format.`);
+    }
+    steps.push(...parsed.data.steps);
+  }
+  return { steps };
+}
+
+/**
+ * `meyar tracking propose <folder> [--out <file>]` (spec 008, contracts/cli.md): writes the proposal
+ * from the events a run or an exploration recorded. It never writes meyar.tracking.yaml and never
+ * overwrites a file. Exit 0 when written, 2 when refused, with the reason on stderr.
+ */
+export function trackingPropose(
+  args: TrackingProposeArgs,
+  io: Io,
+  cwd: string = process.cwd(),
+): number {
+  const out = path.resolve(cwd, args.out);
+  if (path.basename(out).toLowerCase() === PLAN_FILE) {
+    io.err(
+      `${args.out} is the plan you approve, and the proposal is never written over it. Give --out another file name.\n`,
+    );
+    return 2;
+  }
+  if (fs.existsSync(out)) {
+    io.err(
+      `${args.out} already exists. Give --out another file name, or move that file away first.\n`,
+    );
+    return 2;
+  }
+  let seen: TrackingSeenFile;
+  try {
+    seen = readSeenFolder(path.resolve(cwd, args.folder), args.folder);
+  } catch (error) {
+    if (error instanceof ProposeInputError) {
+      io.err(`${error.message}\n`);
+      return 2;
+    }
+    throw error;
+  }
+  const recorded = seen.steps.reduce((count, step) => count + step.events.length, 0);
+  if (recorded === 0) {
+    io.err(`${args.folder} holds no tracking events, so there is nothing to propose.\n`);
+    return 2;
+  }
+  const plan = proposePlan(seen);
+  if (plan.events.length === 0) {
+    io.err(
+      `None of the events in ${args.folder} is on a page or at a step the plan can name, so there is nothing to propose.\n`,
+    );
+    return 2;
+  }
+  try {
+    fs.writeFileSync(out, proposalYaml(plan), { flag: "wx" });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+      io.err(
+        `${args.out} already exists. Give --out another file name, or move that file away first.\n`,
+      );
+      return 2;
+    }
+    throw error;
+  }
+  const count = plan.events.length;
+  io.out(
+    `Wrote ${args.out}: ${count} proposed event${count === 1 ? "" : "s"}. Edit it, then save the approved plan as ${PLAN_FILE}.\n`,
+  );
+  return 0;
 }
