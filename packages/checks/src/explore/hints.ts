@@ -3,7 +3,7 @@ import path from "node:path";
 import { z } from "zod";
 import { FileError, type ParsedFile, parseStructured } from "../files.js";
 import { ElementIdSchema } from "../map/schema.js";
-import { STATIC_TYPES } from "../measure.js";
+import { PAGELESS_TYPES } from "../measure.js";
 import type { ElementDefinition } from "../pack/schema.js";
 import type { ScenarioTemplate } from "../scenarios/template.js";
 
@@ -195,8 +195,8 @@ export function loadExploreHints(
     fail(line, `${id} is not defined in elements.yaml`);
   }
   for (const [id, definition] of elements) {
-    if (STATIC_TYPES.has(definition.type) || entries.has(id)) continue;
-    const message = `${id} has no entry; every element of elements.yaml needs one, except links`;
+    if (PAGELESS_TYPES.has(definition.type) || entries.has(id)) continue;
+    const message = `${id} has no entry; every element of elements.yaml needs one, except links and signals`;
     fail(lineOfKey(text, "elements", 1), message);
   }
   const allowed = [...PAGE_KINDS, ...stepPages].join(", ");

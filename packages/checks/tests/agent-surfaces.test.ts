@@ -394,8 +394,10 @@ describe("the iOS part of the agent surfaces", () => {
     const onIos = pack.rules
       .filter((rule) => rule.appliesTo.platforms.includes("ios"))
       .map((rule) => rule.id);
+    // The two signal rules (spec 008) read the page's calls and console, which only a browser has.
     const offIos = pack.rules
       .filter((rule) => !rule.appliesTo.platforms.includes("ios"))
+      .filter((rule) => !rule.id.startsWith("signals."))
       .map((rule) => rule.id);
     const start = iosReference.indexOf("In this release eleven rules do:");
     const split = iosReference.indexOf("Four do not:");

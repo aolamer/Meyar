@@ -20,6 +20,12 @@ export type ElementType = (typeof ELEMENT_TYPES)[number];
  */
 export const STATIC_TYPES: ReadonlySet<ElementType> = new Set<ElementType>(["link"]);
 
+/**
+ * Element types that no map or explore hint places on a page: a link is read from the served HTML,
+ * and a signal is a count over the whole run (spec 008).
+ */
+export const PAGELESS_TYPES: ReadonlySet<ElementType> = new Set<ElementType>(["link", "signal"]);
+
 /** The readings a rule may ask for. */
 export const RULE_MEASURES = [
   "value",

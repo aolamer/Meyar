@@ -159,7 +159,7 @@ profile block and the demo store's sink. Every user story needs them.
   Values of anything not planned are dropped here and never returned. Bracketed names (`ud[em]`, `cd[value]`) match
   as written and by their prefix. Tests in `packages/checks/tests/signals-identifying.test.ts`, including a planned
   name that is also identifying: it is returned as present only, never with its value.
-- [ ] T007 [P] The GA4 parser, `signals/parsers/ga4.ts`, from research 2:
+- [X] T007 [P] The GA4 parser, `signals/parsers/ga4.ts`, from research 2:
   - query and body;
   - several events in one body;
   - `en`, the `ep.` and `epn.` parameters (`epn.` as numbers), `cu`, and the items `pr1` to `prN` read into a list of
@@ -170,15 +170,15 @@ profile block and the demo store's sink. Every user story needs them.
   Each event goes through `splitParams`. Tests in `packages/checks/tests/signals-ga4.test.ts`, on the documented
   sample requests saved in `packages/checks/tests/fixtures/signals/ga4/`, including a batched body and a request
   with no event (unreadable).
-- [ ] T008 [P] The Meta pixel parser, `signals/parsers/meta.ts`, from research 3: the GET image and POST forms, `ev`,
+- [X] T008 [P] The Meta pixel parser, `signals/parsers/meta.ts`, from research 3: the GET image and POST forms, `ev`,
   `cd[...]` as parameters, `ud[...]` always identifying. Tests in `packages/checks/tests/signals-meta.test.ts`, on
   saved samples.
-- [ ] T009 [P] The TikTok and Snap parsers, `signals/parsers/tiktok.ts` and `signals/parsers/snap.ts`, from research
+- [X] T009 [P] The TikTok and Snap parsers, `signals/parsers/tiktok.ts` and `signals/parsers/snap.ts`, from research
   4. Tests in `packages/checks/tests/signals-tiktok-snap.test.ts`, on saved samples.
-- [ ] T010 [P] The Google Ads parser, `signals/parsers/google-ads.ts`, from research 5: the conversion label as the
+- [X] T010 [P] The Google Ads parser, `signals/parsers/google-ads.ts`, from research 5: the conversion label as the
   event name, `value` and `currency_code` as parameters, and the enhanced-conversion fields identifying. Tests in
   `packages/checks/tests/signals-google-ads.test.ts`.
-- [ ] T011 [P] The `json` and `query` parsers, `signals/parsers/json.ts` and `signals/parsers/query.ts`:
+- [X] T011 [P] The `json` and `query` parsers, `signals/parsers/json.ts` and `signals/parsers/query.ts`:
   - `event_field` and `params_field` as dot paths;
   - a body that is a list of events;
   - non-JSON is unreadable;
@@ -186,7 +186,7 @@ profile block and the demo store's sink. Every user story needs them.
 
   Tests in `packages/checks/tests/signals-json-query.test.ts`, including a body shaped like matgrk's
   `/_storefront/client-log`, made up for the test, not copied from the store.
-- [ ] T012 The tracking plan, `signals/plan.ts`, as contracts/tracking-plan.md says (depends on T004, T006):
+- [X] T012 The tracking plan, `signals/plan.ts`, as contracts/tracking-plan.md says (depends on T004, T006):
   - **The schema**: `TrackingPlanSchema`.
   - **The loader**: line numbers for every event.
   - **Validation against the pack**:
@@ -215,7 +215,7 @@ profile block and the demo store's sink. Every user story needs them.
     message and exit 2, before any page.
   - **`--tracking <file>` and `--no-tracking`** on `meyar run`, in `cli/args.ts`.
   - **Tests**: `packages/checks/tests/config-tracking.test.ts`.
-- [ ] T015 The recorder, `signals/recorder.ts` (depends on T003, T006):
+- [X] T015 The recorder, `signals/recorder.ts` (depends on T003, T006):
   - **Visits**: opened by the runner, ended by the next. Each holds its consent state and whether the network latched
     during it.
   - **Input methods**:
@@ -281,13 +281,13 @@ the status. The clean store passes. Meyar made no request of its own (T-S2 count
     - a failing fetch, a 500, a cancelled fetch and a console error;
     - query values never recorded;
     - a request refused by the filter recorded as `refused`.
-- [ ] T019 [P] [US1] Named calls in the map, as contracts/map-calls.md says:
+- [X] T019 [P] [US1] Named calls in the map, as contracts/map-calls.md says:
   - **`map/schema.ts`**: a `calls` part. Keys start with `call.`; it holds `page`, `method`, `path` and `shape?`.
   - **`map/load.ts`**: a `shape` path must stay inside the project folder.
   - **`map/check.ts`**: lists named calls as "checked when a run reaches the page". `map/accept.ts` and the explorer
     never write `calls`.
   - **Tests**: `packages/checks/tests/map-calls.test.ts`.
-- [ ] T020 [P] [US1] The answer-shape checker, `signals/shape.ts`, as research 8 says:
+- [X] T020 [P] [US1] The answer-shape checker, `signals/shape.ts`, as research 8 says:
   - the JSON Schema subset, depth 6;
   - other keywords refused at load, with the file and the keyword;
   - only JSON answers under 1 MB checked, through the `response` listener of T018 for named calls that have a shape;
@@ -301,14 +301,14 @@ the status. The clean store passes. Meyar made no request of its own (T-S2 count
   - **Wiring**: `run/run.ts` merges these into the observations `run/evaluate.ts` reads, so rules need no new code
     path. Evidence: the first 20 failed calls (step, method, pattern, status).
   - **Tests**: `packages/checks/tests/signals-calls.test.ts`.
-- [ ] T022 [P] [US1] The pack's two rules:
+- [X] T022 [P] [US1] The pack's two rules:
   - **`packs/sa-commerce/elements.yaml`**: `signals.failed_calls` and `signals.console_errors`, both
     `type: signal`.
   - **The rules**: `packs/sa-commerce/rules/signals.failed-calls.yaml` and
     `packs/sa-commerce/rules/signals.console-errors.yaml`, each expecting `at_most: 0`, severity `advice`,
     `applies_to: { platforms: [web] }`, with titles in Arabic and English.
   - **Tests**: `meyar pack check` passes, and `packages/checks/tests/pack-bundled.test.ts` counts 17 rules.
-- [ ] T023 [US1] The demo store's calls, as contracts/demo-store.md says:
+- [X] T023 [US1] The demo store's calls, as contracts/demo-store.md says:
   - **The call**: the product page calls `GET /api/delivery-estimate?product=<slug>` from a script.
   - **The bugs**: `call-500`, `call-bad-shape` (the answer lacks `days`) and `console-error`, added to
     `fixtures/demo-store/src/switches.ts`.

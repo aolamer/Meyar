@@ -132,7 +132,7 @@ describe("the README", () => {
       .map((m) => m[1] as string)
       .sort();
     expect(mentioned).toEqual(rules);
-    expect(section).toContain(`holds ${rules.length === 15 ? "fifteen" : "NUMBER"} rules`);
+    expect(section).toContain(`holds ${rules.length === 17 ? "seventeen" : "NUMBER"} rules`);
   });
 
   it("says what the demo run prints, as it is printed", () => {
@@ -226,8 +226,9 @@ describe("the animation in the README", () => {
     const shown = [...new Set(ledger)].filter((id) =>
       /^(?:arabic|catalogue|checkout|payments|search|trust)\./u.test(id),
     );
-    // checkout.vat is named again in the finding and in the second run; the ledger names each once.
-    expect(shown.sort()).toEqual(rules);
+    // checkout.vat is named again in the finding and in the second run; the ledger names each once. The
+    // recording predates the two signal rules of spec 008, which count over every journey.
+    expect(shown.sort()).toEqual(rules.filter((id) => !id.startsWith("signals.")));
   });
 });
 
@@ -253,8 +254,9 @@ describe("scenarios and examples in the README", () => {
     const rules = fs
       .readdirSync(path.join(ROOT, "packs", "sa-commerce", "rules"))
       .map((file) => file.replace(/\.yaml$/u, ""))
-      // trust.returns is read from the served HTML; no journey is needed for it.
-      .filter((id) => id !== "trust.returns")
+      // trust.returns is read from the served HTML; no journey is needed for it. The signal rules count
+      // over every journey, so no one journey feeds them.
+      .filter((id) => id !== "trust.returns" && !id.startsWith("signals."))
       .sort();
     const table = scenarios.slice(0, scenarios.indexOf("A journey is a list of steps"));
     const fed = [...table.matchAll(/`([a-z]+\.[a-z-]+)`/gu)].map((m) => m[1] as string);
@@ -356,8 +358,10 @@ describe("the Android documents say what the code does", () => {
     .filter((rule) => rule.appliesTo.platforms.includes("android"))
     .map((rule) => rule.id)
     .sort();
+  // The two signal rules (spec 008) read the page's calls and console, which only a browser has.
   const others = pack.rules
     .filter((rule) => !rule.appliesTo.platforms.includes("android"))
+    .filter((rule) => !rule.id.startsWith("signals."))
     .map((rule) => rule.id)
     .sort();
   const COUNT_WORDS: Record<number, string> = { 4: "four", 11: "eleven" };
@@ -443,8 +447,10 @@ describe("the iOS documents say what the code does", () => {
     .filter((rule) => rule.appliesTo.platforms.includes("ios"))
     .map((rule) => rule.id)
     .sort();
+  // The two signal rules (spec 008) read the page's calls and console, which only a browser has.
   const others = pack.rules
     .filter((rule) => !rule.appliesTo.platforms.includes("ios"))
+    .filter((rule) => !rule.id.startsWith("signals."))
     .map((rule) => rule.id)
     .sort();
   const COUNT_WORDS: Record<number, string> = { 4: "four", 11: "eleven" };

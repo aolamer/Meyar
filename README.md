@@ -204,7 +204,7 @@ results that are not findings about your store are shown beside it as coverage, 
 
 ## The rules so far
 
-The `sa-commerce` pack holds fifteen rules, each proven against a planted bug in the demo store:
+The `sa-commerce` pack holds seventeen rules, each proven against a planted bug in the demo store:
 
 - **VAT and totals:** `checkout.vat`, `checkout.vat-shown`, `checkout.prices-include-vat`, `checkout.totals`
 - **Checkout forms:** `checkout.phone`, `checkout.building-number`, `checkout.postal-code`,
@@ -213,6 +213,7 @@ The `sa-commerce` pack holds fifteen rules, each proven against a planted bug in
 - **Trust:** `trust.returns`
 - **Search and catalogue:** `search.spelling`, `catalogue.sort`
 - **Arabic layout:** `arabic.direction`, `arabic.overflow`, `arabic.clipped`
+- **The store's own calls, on the web:** `signals.failed-calls`, `signals.console-errors`, read over every journey
 
 More are wanted: the rest of the trust, catalogue and payment groups, and packs for other countries. A rule is
 one YAML file and needs no engine change; see [`docs/rule-guide.md`](docs/rule-guide.md). Eleven of these rules

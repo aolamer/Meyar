@@ -111,3 +111,10 @@ elements:
   trust.returns:
     type: link
     label_any: [الاسترجاع, الإرجاع, الارجاع, الاستبدال, returns, return policy, refund, exchange]
+  # Counts over the whole run (spec 008): read from the page's calls to the store and its console, never mapped.
+  signals.failed_calls:
+    type: signal
+    signal: failed_calls
+  signals.console_errors:
+    type: signal
+    signal: console_errors

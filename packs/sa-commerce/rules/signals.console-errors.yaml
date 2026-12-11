@@ -1,0 +1,14 @@
+id: signals.console-errors
+title:
+  ar: لا تكتب الصفحة أي خطأ في وحدة التحكم أثناء الرحلة
+  en: The page writes no console error during a journey
+needs:
+  - signals.console_errors
+measure:
+  element: signals.console_errors
+  as: console_errors
+expect:
+  at_most: 0
+severity: advice
+applies_to:
+  platforms: [web]

@@ -44,3 +44,16 @@ describe("the bundled sa-commerce pack's tracking.yaml", () => {
     expect(result.out).toMatch(/ {2}tracking: 5 endpoints, \d+ identifying names\n/u);
   });
 });
+
+describe("the bundled sa-commerce pack's rules", () => {
+  it("holds seventeen rules, the two signal rules among them, web only", () => {
+    const pack = loadPack(REAL_PACK);
+    expect(pack.rules).toHaveLength(17);
+    for (const id of ["signals.failed-calls", "signals.console-errors"]) {
+      const rule = pack.rules.find((candidate) => candidate.id === id);
+      expect(rule, id).toBeDefined();
+      expect(rule?.severity).toBe("advice");
+      expect(rule?.appliesTo.platforms).toEqual(["web"]);
+    }
+  });
+});
