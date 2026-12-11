@@ -13,8 +13,10 @@ name: release
 # Before the approval is asked for, the run checks, in this order:
 #   1. the tag names the package's version;
 #   2. the commit is on main;
-#   3. the commit has a green `ios-full-*` run on leg A of the ios workflow (a release that contains iOS support, FR-064);
-#   4. the demo store verification on Linux and Windows (ci.yml, called on the tagged commit).
+#   3. the commit has a green `ios-full-*` run on leg A of the ios workflow (a release that contains iOS support, FR-064),
+#      for every version except a patch release (x.y.z with z above 0), which needs neither this nor the next check;
+#   4. the demo store verification on Linux and Windows (ci.yml, called on the tagged commit), again except for a patch
+#      release. A patch release still waits for the owner's approval of the `npm` environment, as every release does.
 #
 # Running it by hand (workflow_dispatch) is a dry run: the same checks, as far as they apply, then
 # `npm publish --dry-run`. It never publishes and never asks for the environment.
@@ -41,6 +43,8 @@ jobs:
   preflight:
     name: The tag, main and the iOS proof
     runs-on: ubuntu-latest
+    outputs:
+      kind: ${{ steps.kind.outputs.kind }}
     permissions:
       contents: read
       # Reads the ios workflow's runs and jobs for this commit.
@@ -60,6 +64,19 @@ jobs:
             exit 1
           fi
           echo "Publishing meyar $version from $GITHUB_SHA."
+      - name: The kind of release
+        id: kind
+        run: |
+          # A patch release (x.y.z with z above 0) is a fix to a release that had the full proof, and needs the demo store
+          # verification only. Every other version (x.y.0, a major, a pre-release, anything unreadable) needs the full iOS proof.
+          version=$(node -p "require('./packages/checks/package.json').version")
+          if echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[1-9][0-9]*$'; then
+            echo "kind=patch" >> "$GITHUB_OUTPUT"
+            echo "Version $version is a patch release: the full iOS proof is not required."
+          else
+            echo "kind=full" >> "$GITHUB_OUTPUT"
+            echo "Version $version needs the full iOS proof."
+          fi
       - name: The commit is on main
         # A dry run reports, and does not stop.
         continue-on-error: ${{ github.event_name != 'push' }}
@@ -70,6 +87,7 @@ jobs:
             exit 1
           fi
       - name: The commit has a green full iOS proof on leg A
+        if: steps.kind.outputs.kind == 'full'
         continue-on-error: ${{ github.event_name != 'push' }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -87,15 +105,20 @@ jobs:
           echo "::error::$GITHUB_SHA has no green ios-full-* run on leg A. Push a tag ios-full-<n> on it, wait for leg A, then tag the release again."
           exit 1
 
+  # Skipped for a patch release (see "The kind of release"): a skipped job does not stop the jobs that need it, because
+  # they ask for its result to be success or skipped, and a failure or a failed preflight still stops them.
   verify:
     name: The demo store verification
     needs: preflight
+    if: needs.preflight.outputs.kind == 'full'
     uses: ./.github/workflows/ci.yml
 
   publish:
     name: Publish to npm
     needs: [preflight, verify]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      always() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') &&
+      needs.preflight.result == 'success' && (needs.verify.result == 'success' || needs.verify.result == 'skipped')
     runs-on: ubuntu-latest
     # The owner approves here. npm's trusted publisher names this environment.
     environment:
@@ -135,7 +158,9 @@ jobs:
   dry-run:
     name: Publish, dry run
     needs: [preflight, verify]
-    if: github.event_name == 'workflow_dispatch'
+    if: >-
+      always() && github.event_name == 'workflow_dispatch' &&
+      needs.preflight.result == 'success' && (needs.verify.result == 'success' || needs.verify.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

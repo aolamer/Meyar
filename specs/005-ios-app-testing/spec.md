@@ -483,6 +483,9 @@ developer, refused again if changed after approval, and stated in the report)
 - **FR-064**: A release that contains iOS support is made only after the full iOS demo verification has passed on
   macOS: every planted bug caught, no fail on the clean app, no order recorded and every safety trap holding. It is
   required beside, and not in place of, the demo store verification on Windows and Linux.
+  *Amended 2026-12-11 by the owner:* a patch release (version x.y.z with z above 0) needs neither the full iOS proof nor
+  the demo store verification on Windows and Linux, only the owner's approval; both are required for every other version
+  (x.y.0, a major, a pre-release). The release workflow reads the version and says which kind it is.
 
 **Running**
 
