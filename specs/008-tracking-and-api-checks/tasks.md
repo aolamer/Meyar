@@ -380,7 +380,7 @@ tracking bug fails exactly its event. The sink count stays 0.
     - let through with `send`;
     - refused after the latch even with `send`, but recorded;
     - a non-matching request unchanged.
-- [ ] T027 [US2] The runner's wait and consent state, `run/runner.ts` (depends on T015):
+- [X] T027 [US2] The runner's wait and consent state, `run/runner.ts` (depends on T015):
   - **The wait**: after `observe`, when the plan has events whose `on` matches this visit or step, poll the recorder
     until all of them were seen or `wait_seconds` passed, inside the step clock.
   - **Consent state**: the journey's consent state goes to the visit.
@@ -388,7 +388,7 @@ tracking bug fails exactly its event. The sink count stays 0.
   - **Tests**: `packages/checks/tests/runner-tracking-wait.test.ts`, with a fake surface:
     - the wait ends early when everything was seen;
     - a time cap during the wait.
-- [ ] T028 [US2] The judge, `signals/judge.ts`, as data-model.md "Occurrence" and "Planned-event check" say (depends
+- [X] T028 [US2] The judge, `signals/judge.ts`, as data-model.md "Occurrence" and "Planned-event check" say (depends
   on T012, T015):
   - **Occurrences**: from `on`.
   - **Verdicts**: `pass`, `fail_not_sent` (only when the visit reached its page, was `recordable` for the whole wait,
