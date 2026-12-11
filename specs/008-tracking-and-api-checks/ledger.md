@@ -462,9 +462,12 @@ What the walk showed, and what it did not:
 - **The plan's event `store-log-search` fails (sent 0 times, expected at least 1).** This is the plan's guess, not a
   store defect: the endpoint is declared as `json` with `event_field: event` and `params_field: data`, taken from the
   contract's example, and the store posts nothing on a plain load, a category, a product or a search.
-- **The consent step reports `no_banner`.** The Arabic home page outlines to 204 elements and none carries a consent,
-  cookie or accept word, so on a first visit there is no banner to press. The step pressed nothing. The spec's "if there
-  is one" is answered: there is none.
+- **The consent step reported `no_banner`, on the home page only. This was first written as "the store has no banner",
+  which was wrong (corrected the same day).** The Arabic home page outlines to 204 elements and none carries a consent
+  word, so the step on the home page pressed nothing. But the map-check photo of the product page shows a cookie banner
+  at the bottom: three buttons (allow all, save my choices, reject all) and two checkboxes (analytics, advertising). So
+  the banner is on the product page, and the "consent step on the real banner" has not been walked yet. No tag request
+  was recorded on the product page without consent, as the story says.
 - **Tracking from the browser: none.** No request to GA4, Meta, TikTok, Snap or Google Ads was recorded on the home,
   category, product, search or consent journeys, which agrees with the story's claim that the store sends no tag when
   no consent was given. Nothing reached a platform.
