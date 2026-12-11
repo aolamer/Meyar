@@ -49,6 +49,15 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T004, T005 | Haiku subagent; orchestrator fixed the matcher to compare host with port | cherry-picked | endpoints, pack-bundled, pack-load, pack-overlay, cli-pack 67/67 |
 | T003 | Haiku subagent; orchestrator moved the AI proposer and the reference test to `RULE_MEASURES` and documented the new reasons and the `signal` type | cherry-picked, then follow-up | agent-surfaces, ai-*, measure, pack-schema 714/714; unit suite 4884, 1 expectation updated (cli-android run args) |
 | T002 | OWNER | | waiting: approve, change or refuse amendment 9.0.0 (research 14) |
+| T020 | Haiku subagent | `d7bda66` | `signals-shape.test.ts` 27/27 |
+| T015 | Haiku subagent; orchestrator later made visit assignment happen when the recorder is read (see T018) | `c5c4788` | `signals-recorder.test.ts` 16/16 |
+| T007, T008 | Haiku subagent (given to OpenCode first; see Builders) | `4901954` | ga4, meta 14/14 |
+| T009, T010, T011 | Antigravity (agy) | `1549ace` | tiktok, snap, google-ads, json, query 21/21 |
+| T012 | Haiku subagent | `700426a` | `signals-plan.test.ts` 28/28 |
+| T019 | Haiku subagent | `19dec61` | map-calls 22/22; map tests 93/93 |
+| T023 | Haiku subagent | `fe8c69b` | demo-store 96/96; the clean product page's visual baseline re-taken (the page now calls the estimate) |
+| T022 | orchestrator (the Haiku subagent stopped on a conflict: signal elements needed an explore hint) | `f9a425b`, `641ad80` | pack-bundled, docs, agent-surfaces, explore-preferences, Android goldens (two more not applicable rules) |
+| T013 | Haiku subagent; orchestrator renamed the MCP tool | `546acaa` | cli-tracking, mcp, docs, agent-surfaces, agent-tools, mcp-explore 197/197 |
 
 ### Builders
 
@@ -56,6 +65,26 @@ amer asked (2026-12-11) for OpenCode with Z.AI GLM 5.3 Flash, Antigravity and Cl
 on this server (it needs `bwrap` and `socat`), so Haiku runs as Agent-tool subagents. Antigravity runs headless with
 `--dangerously-skip-permissions`, approved by amer on 2026-12-11, in its own worktree. Every builder works in its own
 git worktree; the orchestrator reviews, re-runs the targeted checks and commits.
+
+OpenCode's first run (T007, T008) produced nothing: the Z.AI Coding Plan answered HTTP 429, its 5-hour limit reached
+(it named a reset at 2026-12-11 18:13 in its own time zone, about 10:13 UTC). The two tasks went to a Haiku subagent.
+OpenCode gets later tasks after the reset; no other OpenCode provider is used without asking, since some are metered.
+
+### Decisions made while building
+
+- The MCP tool is `meyar_tracking_check`, not `tracking_check` as the plan and contract first said: every other Meyar
+  tool carries the `meyar_` prefix. The plan, the contract and tasks.md were changed with it.
+- A signal element needs no explore hint (`PAGELESS_TYPES` in `measure.ts`), as the pack-tracking contract says "no map
+  entry is needed".
+- The example project rule for the delivery estimate lives in `examples/starter-pack/project-rules/`, not in the starter
+  pack's `rules/`: a pack rule for a call only one project has would make every user of the starter pack fail it.
+- `signals` is a pack group for the explorer's interests, like the others. Its two rules need no journey.
+- Chromium's own console line for a resource that failed to load ("Failed to load resource") is not counted as a console
+  error: the page did not write it, and the call is already counted once as a failed call.
+- A visit opens when its step starts and lands (takes its document) when the step reached its page; an input goes to the
+  latest visit that landed on its document and had opened by its time. So the event a press sends counts for the press,
+  the `page_view` of a new page for the step that opened it, and an unload beacon for the last step on the page it
+  leaves (research 10).
 
 ## Gate
 
