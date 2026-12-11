@@ -557,7 +557,7 @@ planted bug fails exactly its event. The debug property is restored after every 
     (research 13).
   - **The surface**: `AndroidSurface` exposes `signals`.
   - **Tests**: `packages/checks/tests/android-signals.test.ts`, with the fake adb, covering each way a run ends.
-- [ ] T043 [US5] iOS, `ios/sim.ts` and `ios/session.ts` (depends on T040, T041):
+- [X] T043 [US5] iOS, `ios/sim.ts` and `ios/session.ts` (depends on T040, T041):
   - **The launch**: `simctl launch` with the debug launch arguments of research 12. When the fallback writes the
     app's debug settings, the report says so, and the settings are deleted on every way a run ends (M4).
   - **Reading**: `log stream` filtered to the app's process and the analytics subsystem, feeding `appEvent`. The

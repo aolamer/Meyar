@@ -80,6 +80,7 @@ UNVERIFIED, to be settled by walks W1 and W2:
 | T045 | Haiku subagent; orchestrator made begin_checkout carry the items' total and the lines, as the web store and the iOS app do | `81711d8` | `demo-app-files.test.ts` 8/8; the Kotlin is compiled first by the `android` workflow at the gate. The short names `_vi` and `_bc` are guesses for T047 and W2 to confirm |
 | T041 | Haiku subagent, two rounds | `3c412f7` | signals tests 207/207, including both demo apps' samples end to end. Unverified until W2: the FE-before-FA-SVC order, items on iOS, a message split across records |
 | T038 (and T039's e2e part) | OpenCode, GLM 5.3 Flash | `da93242` | explore-tracking e2e 12/12; explore, explore-walk, explore-traps, explore-audit, golden-web, mcp, run-tracking, dashboard, slice e2e 118/118; explore, report, CLI, signals and dashboard tests 1222/1222 (after `e5ccb1c`) |
+| T043 | Haiku subagent, two rounds | `96b127a` | iOS, signals and AI-boundary tests 1181/1181 (12 skipped, the macOS-only ones as before); the run's wiring is T044's |
 
 ### Builders
 
@@ -170,6 +171,10 @@ OpenCode gets later tasks after the reset; no other OpenCode provider is used wi
   separately (its decoded counts equal the delivered GA4 and Meta events): the demo store's first-party events go to
   its own `/api/track`, which the sink never sees. The two name sets are equal (13 names).
 - `docs/tracking.md`'s line that the explorer does not record tracking is fixed in T050.
+- The iOS allowlist (spec 005's test-side list of every `xcrun` call) gains four forms under 9.0.0: the launch with
+  exactly the three debug arguments, `log stream` with exactly the Firebase predicate of one executable, and the write
+  (`-bool YES`) and the delete of exactly the two debug defaults in the app's own domain. `NSGlobalDomain`, `com.apple.*`
+  and the helper are refused as domains; every other key, type, `log` verb or argument stays refused.
 
 ## SC-006, measured 2026-12-11 (T050)
 
