@@ -242,7 +242,7 @@ export class AppLogReader {
       const event = eventOf(rest.slice(0, at), rest.slice(at + 2), epochMs);
       if (!event) return [];
       this.lastFeMs.set(event.name, epochMs);
-      return [this.toTrackingEvent(event)];
+      return this.emit(event);
     }
 
     const svc = ANDROID_SVC.exec(message);
@@ -251,7 +251,7 @@ export class AppLogReader {
     if (!event) return [];
     const seen = this.lastFeMs.get(event.name);
     if (seen !== undefined && Math.abs(epochMs - seen) <= DUPLICATE_WINDOW_MS) return [];
-    return [this.toTrackingEvent(event)];
+    return this.emit(event);
   }
 
   /**
@@ -271,7 +271,16 @@ export class AppLogReader {
     if (typeof eventMessage !== "string") return [];
     const epochMs = iosEpochMs(timestamp);
     const event = iosEventOf(eventMessage, epochMs);
-    return event ? [this.toTrackingEvent(event)] : [];
+    return event ? this.emit(event) : [];
+  }
+
+  /**
+   * The event as the recorder takes it, or nothing when it was logged before the run started: a log can hold lines from
+   * an earlier launch, and Meyar does not clear the device's log to be rid of them (constitution 9.0.0).
+   */
+  private emit(event: ReadEvent): TrackingEvent[] {
+    if (Number.isFinite(event.epochMs) && event.epochMs < this.startMs) return [];
+    return [this.toTrackingEvent(event)];
   }
 
   private toTrackingEvent(event: ReadEvent): TrackingEvent {

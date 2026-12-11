@@ -67,7 +67,6 @@ export const DIGITS_PATTERN = /^[0-9+]{1,20}$/u;
 export const ADB_OPERATIONS: readonly string[] = [
   "back",
   "clearField",
-  "clearLog",
   "debugProperty",
   "devices",
   "displaySize",
@@ -485,10 +484,6 @@ export function createAdb(options: AdbOptions): Adb {
       if (!valid) refuse("that value is not allowed for this debug property");
       // `adb shell` joins its arguments, so an empty value would vanish: it is sent as the two quote marks.
       await succeed(emulatorArgs(["shell", "setprop", name, value === "" ? "''" : value]));
-    },
-
-    async clearLog() {
-      await succeed(emulatorArgs(["logcat", "-c"]));
     },
 
     async logStream(pkg: string, onLine: (line: string) => void) {

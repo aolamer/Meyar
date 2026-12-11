@@ -103,18 +103,15 @@ export interface AppLogDevice {
   readProperty(name: AppLogProperty): Promise<string | null>;
   /** Sets the property. `""` sets it empty, which is how an empty previous value is put back (research 13). */
   setProperty(name: AppLogProperty, value: string): Promise<void>;
-  /** `logcat -c`: empties the log buffer before the run reads it. */
-  clearLog(): Promise<void>;
   /** Starts the app's `logcat` stream, one call per line; null when the app has no process. */
   streamLog(app: string, onLine: (line: string) => void): Promise<LogStream | null>;
 }
 
-/** The real device of a log session: the sink's four debug calls, as the session names them. */
+/** The real device of a log session: the sink's three debug calls, as the session names them. */
 export function appLogDeviceOf(adb: Adb): AppLogDevice {
   return {
     readProperty: (name) => adb.debugProperty(name),
     setProperty: (name, value) => adb.setDebugProperty(name, value),
-    clearLog: () => adb.clearLog(),
     streamLog: (app, onLine) => adb.logStream(app, onLine),
   };
 }
@@ -234,8 +231,8 @@ export class AppLogSession {
     this.#timer.unref?.();
 
     this.#setUp = (async () => {
+      // The device's log is not cleared: the reader drops every line logged before the run started (9.0.0).
       for (const name of APP_LOG_PROPERTIES) await device.setProperty(name, valueOn(name, app));
-      await device.clearLog();
     })();
     try {
       await this.#setUp;

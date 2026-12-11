@@ -137,6 +137,26 @@ log reader. None loosens a principle on the web. The app reader needs MAJOR 9.0.
 first table**. The items for the owner: approve the wording of 9.0.0 before the app tasks (T-gate), and walks W1 and
 W2.
 
+### Third check, against 9.0.0 and what was built (T050, 2026-12-11)
+
+Principle II's app bullet, clause by clause, against the shipped code:
+
+| 9.0.0 says | Built |
+|---|---|
+| in the emulator or the Simulator only | Android switches on only for an `emulator-<digits>` serial, else `not_emulator`; iOS runs only in the Simulator |
+| by launch arguments or a debug property | Android: the three Firebase debug properties; iOS: the three launch arguments |
+| the Simulator fallback writes the app's own debug settings, which the report names | the two `/google/...debug_mode` defaults in the app's own domain, only after 10 s with no record; the report's fallback sentence |
+| only that app's analytics lines | Android `logcat --pid <app> -s FA FA-SVC`; iOS the Firebase predicate AND the app's process |
+| each line dropped once read | the reader keeps no line; the recorder gets the event only |
+| only the parameters the plan names; no identifying data | `splitParams` keeps planned values; identifying names keep their name only |
+| restore every setting changed, on every way a run ends | properties put back and defaults deleted on close, time cap, wall, crash and signals; a failed restore is reported |
+| it cannot hold back what the app sends; the report says the events were sent | `delivery: app_sent` and the sentence naming the backend |
+| no network traffic observed | no proxy, no packet capture; the allowlists hold no such call |
+
+Found and fixed in this check: the Android session cleared the emulator's whole log (`logcat -c`) before reading,
+which 9.0.0 does not allow. The clear is gone from the session, the sink and the allowlist (where it is now a refused
+case), and the reader drops every line logged before the run started instead. Result: **pass**.
+
 ## Spec changes this plan needs
 
 These are applied to `spec.md` in the same commit as this plan.

@@ -180,7 +180,8 @@ OpenCode gets later tasks after the reset; no other OpenCode provider is used wi
   and the helper are refused as domains; every other key, type, `log` verb or argument stays refused.
 - The adb allowlist gains, under 9.0.0: `getprop` and `setprop` of exactly the three Firebase debug properties (the
   analytics property only to the app's package, `.none.` or empty; the two tags only to letters or empty), `logcat -c`,
-  and `logcat -v epoch --pid <pid> -s FA FA-SVC`. The persona guard ("no setter on the device") now names its one
+  and `logcat -v epoch --pid <pid> -s FA FA-SVC`. (T050 removed `logcat -c`: clearing the device's log is not in
+  9.0.0; the reader now drops lines logged before the run started.) The persona guard ("no setter on the device") now names its one
   exception, `setDebugProperty`. A previous tag value that is not letters cannot be restored and is reported.
 - T044 found that `meyar run --platform android|ios` never passed a tracking plan to the run, so an app plan was
   ignored; both now read the project's tracking settings and list what the plan cannot reach before the run. It also

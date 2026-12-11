@@ -51,9 +51,6 @@ function fakeDevice(initial: Partial<Record<AppLogProperty, string | null>> = {}
       if (failSet === name) throw new Error("setprop refused");
       values.set(name, value);
     },
-    async clearLog() {
-      calls.push("clear");
-    },
     async streamLog(app, onLine): Promise<LogStream | null> {
       // The sink finds the app's pid itself: no process, no stream.
       if (app !== APP) return null;
@@ -157,7 +154,7 @@ afterEach(() => {
 });
 
 describe("switching on", () => {
-  it("keeps the previous values, sets the three properties for the app, and clears the log", async () => {
+  it("keeps the previous values, sets the three properties for the app, and leaves the device's log as it is", async () => {
     const fake = fakeDevice({ "debug.firebase.analytics.app": "", "log.tag.FA": "INFO" });
     const { surface } = surfaceWith(fake.device);
     await surface.begin();
@@ -169,7 +166,7 @@ describe("switching on", () => {
       "read log.tag.FA",
       "read log.tag.FA-SVC",
     ]);
-    expect(fake.calls).toContain("clear");
+    expect(fake.calls.some((call) => call.startsWith("clear"))).toBe(false);
     await surface.close();
   });
 
@@ -179,7 +176,6 @@ describe("switching on", () => {
     await surface.begin();
     expect(surface.appLogRefusal).toMatch(/emulator/u);
     expect(fake.calls.filter((call) => call.startsWith("set"))).toEqual([]);
-    expect(fake.calls).not.toContain("clear");
   });
 
   it("is refused, and sets nothing, when a previous value cannot be read", async () => {

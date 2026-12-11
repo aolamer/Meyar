@@ -117,8 +117,6 @@ export interface Adb {
    * only (at most 16), which covers `VERBOSE` and any earlier value. `""` is sent as `''` so the device sets it empty.
    */
   setDebugProperty(name: DebugProperty, value: string): Promise<void>;
-  /** `logcat -c`: empties the log buffer. */
-  clearLog(): Promise<void>;
   /**
    * `logcat -v epoch --pid <pid> -s FA FA-SVC` for the app's process, where the pid is read with `pidof`. Each line is
    * passed to `onLine`. Null when the app has no process. The stream ends when the process does, or on `stop()`.

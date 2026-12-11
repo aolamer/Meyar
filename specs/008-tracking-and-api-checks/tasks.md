@@ -616,7 +616,7 @@ planted bug fails exactly its event. The debug property is restored after every 
   `specs/004-ai-layer-dashboard/arabic-review.md`. Rows start at 287, one per new Arabic string, in the sheet's row
   format. The "ok / correction" column is left empty for the owner. Add "Read in place" lines for the consent words
   in `packs/sa-commerce/elements.yaml`.
-- [ ] T050 (orchestrator) The coherence pass:
+- [X] T050 (orchestrator) The coherence pass:
   - **Spec**: every FR and SC is met by a named test, or is an owner walk. The table goes in `ledger.md`.
   - **The constitution check**: re-checked against 9.0.0, or 8.0.1 if the app part waits.
   - **The quickstart**: steps 1 to 6 run by hand on the demo store, with the outputs recorded.

@@ -46,6 +46,22 @@ function iosEvents(): TrackingEvent[] {
 }
 
 describe("AppLogReader, Android", () => {
+  it("drops a line logged before the run started: the device's log is never cleared (9.0.0)", () => {
+    const [first] = lines("android-logcat.txt").filter((line) =>
+      line.includes("Logging event (FE)"),
+    );
+    const epoch = Number.parseFloat(first ?? "");
+    expect(Number.isFinite(epoch)).toBe(true);
+    const late = new AppLogReader({
+      endpoint: "firebase",
+      plannedParams: () => [],
+      identifying: [],
+      startMs: epoch * 1000 + 1,
+    });
+    expect(late.feedAndroidLine(first ?? "")).toEqual([]);
+    expect(reader().feedAndroidLine(first ?? "")).toHaveLength(1);
+  });
+
   it("reads an FE line into the long event name, its planned parameters and its item list", () => {
     const [addToCart] = androidEvents();
     expect(addToCart?.name).toBe("add_to_cart");
@@ -181,13 +197,7 @@ describe("the demo apps' recorded journeys, end to end", () => {
     "screen_view",
     "begin_checkout",
   ];
-  const planAll = () => [
-    "currency",
-    "value",
-    "items",
-    "screen_name",
-    "screen_class",
-  ];
+  const planAll = () => ["currency", "value", "items", "screen_name", "screen_class"];
 
   function journeyReader(): AppLogReader {
     return new AppLogReader({

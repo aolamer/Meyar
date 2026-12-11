@@ -79,7 +79,6 @@ export const ALLOWED_PATTERNS: readonly { name: string; pattern: RegExp }[] = [
       "u",
     ),
   },
-  { name: "logcat -c (clear the log)", pattern: new RegExp(`^${SERIAL} logcat -c$`, "u") },
   {
     name: "logcat stream for one process",
     pattern: new RegExp(`^${SERIAL} logcat -v epoch --pid \\d+ -s FA FA-SVC$`, "u"),

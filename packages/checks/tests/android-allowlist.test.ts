@@ -11,7 +11,6 @@ const PKG = "dev.meyar.demo.store";
 const EXPECTED_OPERATIONS = [
   "back",
   "clearField",
-  "clearLog",
   "debugProperty",
   "devices",
   "displaySize",
@@ -96,7 +95,6 @@ describe("the sink's operations", () => {
     await adb.setDebugProperty("debug.firebase.analytics.app", "");
     await adb.setDebugProperty("log.tag.FA", "VERBOSE");
     await adb.setDebugProperty("log.tag.FA-SVC", "");
-    await adb.clearLog();
     expect(calls.length).toBeGreaterThanOrEqual(ADB_OPERATIONS.length);
     for (const args of calls) {
       expect(isAllowed(args), args.join(" ")).toBe(true);
@@ -115,7 +113,6 @@ describe("the debug property and logcat calls", () => {
     ["-s", SERIAL, "shell", "setprop", "log.tag.FA", "VERBOSE"],
     ["-s", SERIAL, "shell", "setprop", "log.tag.FA-SVC", "INFO"],
     ["-s", SERIAL, "shell", "setprop", "log.tag.FA", "''"],
-    ["-s", SERIAL, "logcat", "-c"],
     ["-s", SERIAL, "logcat", "-v", "epoch", "--pid", "4242", "-s", "FA", "FA-SVC"],
   ];
 
@@ -141,6 +138,7 @@ describe("the debug property and logcat calls", () => {
     ["-s", SERIAL, "logcat", "-v", "epoch", "-s", "FA", "FA-SVC"],
     ["-s", SERIAL, "logcat", "-v", "epoch", "--pid", "4242", "-s", "FA"],
     ["-s", SERIAL, "logcat", "-v", "epoch", "--pid", "4242", "-s", "FA", "FA-SVC", "*:V"],
+    ["-s", SERIAL, "logcat", "-c"],
     ["-s", SERIAL, "logcat", "-b", "all", "-c"],
     ["-s", SERIAL, "logcat", "-c", "-d"],
   ];

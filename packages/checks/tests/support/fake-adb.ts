@@ -74,7 +74,6 @@ export type Operation =
   | "pidof"
   | "getprop"
   | "setprop"
-  | "logcat-clear"
   | "settings"
   | "uimode"
   | "wm-size"
@@ -196,7 +195,6 @@ function unquote(arg: string): string {
 function operationOf(argv: readonly string[]): Operation {
   if (argv[0] === "devices") return "devices";
   if (argv[2] === "exec-out") return argv[3] === "screencap" ? "screenshot" : "dump";
-  if (argv[2] === "logcat") return "logcat-clear";
   const cmd = argv.slice(3).map(unquote);
   switch (cmd[0]) {
     case "input":
@@ -524,8 +522,6 @@ export function createFakeDevice(graph: Graph, options: FakeOptions = {}): FakeD
         return ok(`${propertyValue(cmd[1] ?? "")}\n`);
       case "setprop":
         if (debugValues.has(cmd[1] ?? "")) debugValues.set(cmd[1] ?? "", cmd[2] ?? "");
-        return ok("");
-      case "logcat-clear":
         return ok("");
       case "settings":
         return ok(`${settingValue(cmd[2] ?? "", cmd[3] ?? "")}\n`);
