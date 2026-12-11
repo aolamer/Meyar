@@ -45,9 +45,11 @@ const profile = profileOf(config);
 const contact = config.contact ?? null;
 
 /**
- * The plan a developer writes for the demo app's Firebase events. The add_to_cart value is compared with the checkout's
- * items total (VAT included): the value that the planted `track-value-without-vat` bug takes the VAT out of.
- * begin_checkout and view_item only check that the value is a number, so that bug fails add_to_cart alone (quickstart 7).
+ * The plan a developer writes for the demo app's Firebase events. The begin_checkout value is compared with the
+ * checkout's items total (VAT included): the value that the planted `track-value-without-vat` bug takes the VAT out of.
+ * The items total is read on the checkout page, so it can judge begin_checkout and not add_to_cart, which is sent on the
+ * cart step, before that page is reached (T051: it was could not test, page not reached). view_item and add_to_cart only
+ * check that the value is a number, so that bug fails begin_checkout alone, as on the web (quickstart 3).
  */
 const PLAN: TrackingPlan = parseTrackingPlan(
   "meyar.tracking.yaml",
@@ -71,14 +73,14 @@ events:
     on: { step: add_to_cart }
     params:
       currency: SAR
-      value: { equals: checkout.items, within: 0.01 }
+      value: { type: number }
   - id: fb-begin-checkout
     platform: firebase
     name: begin_checkout
     on: { page: checkout }
     params:
       currency: SAR
-      value: { type: number }
+      value: { equals: checkout.items, within: 0.01 }
 `,
 );
 
@@ -92,7 +94,7 @@ const PLANNED_RULES = [
 /** Each planted tracking bug, and the one planned event it must fail. Every other event still passes. */
 const BUGS: ReadonlyArray<{ readonly bug: string; readonly failed: string }> = [
   { bug: "track-missing-add-to-cart", failed: "tracking.fb-add-to-cart" },
-  { bug: "track-value-without-vat", failed: "tracking.fb-add-to-cart" },
+  { bug: "track-value-without-vat", failed: "tracking.fb-begin-checkout" },
   { bug: "track-missing-param", failed: "tracking.fb-view-item" },
 ];
 

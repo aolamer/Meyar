@@ -302,14 +302,15 @@ describe("reading", () => {
     surface.signals?.openVisit({ scenario: "buy", step: 1, page: "/product" });
     surface.signals?.landVisit("buy", "/product");
     await surface.open("dev.meyar.demo://product");
+    const stream = fake.streams[0];
+    expect(stream?.app).toBe(APP);
+    // The first event arrives during step 1, the second during step 2.
+    vi.setSystemTime(START_MS + 1_000);
+    stream?.onLine(feLine(START_MS / 1000 + 1, "add_to_cart", "currency=SAR, value=57.5"));
     vi.setSystemTime(START_MS + 2_000);
     surface.signals?.openVisit({ scenario: "buy", step: 2, page: "/cart" });
     surface.signals?.landVisit("buy", "/cart");
-
-    const stream = fake.streams[0];
-    expect(stream?.app).toBe(APP);
-    // The first event falls in step 1, the second in step 2.
-    stream?.onLine(feLine(START_MS / 1000 + 1, "add_to_cart", "currency=SAR, value=57.5"));
+    vi.setSystemTime(START_MS + 3_000);
     stream?.onLine(feLine(START_MS / 1000 + 3, "add_to_cart", "currency=SAR, value=12"));
 
     const visits = recorder.visits();
@@ -318,6 +319,25 @@ describe("reading", () => {
     expect(visits[0]?.tracking[0]?.platform).toBe("firebase");
     expect(visits[0]?.tracking[0]?.params).toEqual({ currency: "SAR", value: 57.5 });
     expect(visits[1]?.tracking[0]?.params).toEqual({ currency: "SAR", value: 12 });
+    await surface.close();
+  });
+
+  it("places an event by when its line arrived, so an emulator clock behind the host's cannot put it on the step before (T051)", async () => {
+    const fake = fakeDevice();
+    const { surface, recorder } = surfaceWith(fake.device);
+    await surface.begin();
+    surface.signals?.openVisit({ scenario: "buy", step: 0, page: "/product" });
+    await surface.open("dev.meyar.demo://product");
+    vi.setSystemTime(START_MS + 2_000);
+    surface.signals?.openVisit({ scenario: "buy", step: 1, page: "/cart" });
+    // The tap of step 1 is logged at the emulator's 1.7 s, which is the host's 2.2 s: the emulator's clock lags.
+    vi.setSystemTime(START_MS + 2_200);
+    fake.streams[0]?.onLine(
+      feLine(START_MS / 1000 + 1.7, "add_to_cart", "currency=SAR, value=57.5"),
+    );
+    const visits = recorder.visits();
+    expect(visits[0]?.tracking).toEqual([]);
+    expect(visits[1]?.tracking.map((event) => event.name)).toEqual(["add_to_cart"]);
     await surface.close();
   });
 

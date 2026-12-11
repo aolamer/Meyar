@@ -301,9 +301,14 @@ export class AppLogSession {
       const head = line.slice(0, Math.max(0, line.indexOf(": ")) || 40);
       debugLog(`app log: line ${this.#linesRead} [${head}] gave ${events.length} event(s)`);
     }
+    // An event is placed by when its line reached Meyar, on the clock of the visits, and not by the emulator's own time
+    // on the line: the emulator's clock may lag the host's by a fraction of a second, which put an event logged just
+    // after a tap before the step's visit had opened (T051, run 48788436421). A line is read as it is written, so it
+    // never arrives before the step that caused it; the device time still drops a line logged before the run began.
+    const atMs = Date.now() - this.#setup.startMs;
     for (const event of events) {
       this.#setup.recorder.appEvent({
-        atMs: event.atMs,
+        atMs,
         name: event.name,
         params: event.params,
         platform: APP_LOG_PLATFORM,
