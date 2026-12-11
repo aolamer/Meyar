@@ -15,6 +15,7 @@ import {
   serializeCart,
   setQuantity,
 } from "./cart.js";
+import type { Product } from "./catalogue.js";
 import {
   findCategory,
   findProduct,
@@ -42,13 +43,14 @@ import { renderHelpDocument } from "./pages/help.js";
 import { renderHome } from "./pages/home.js";
 import { renderConfirmation, renderPayment } from "./pages/payment.js";
 import { renderReturnsPolicy } from "./pages/policies.js";
-import { renderProduct } from "./pages/product.js";
+import { DELIVERY_ESTIMATE_SCRIPT, renderProduct } from "./pages/product.js";
 import { renderSearch } from "./pages/search.js";
 import { findPaymentMethod } from "./payment-methods.js";
 import { type DemoStoreState, recordField, recordOrder, recordRequest } from "./state.js";
 import { findStaticFile } from "./static-files.js";
 import { SITE_CSS } from "./style.js";
 import type { Switches } from "./switches.js";
+import { type TagContext, type TagItem, tagConfig, tagsScript } from "./tags.js";
 import {
   actionFooterLinks,
   applyGlobalTraps,
@@ -88,6 +90,8 @@ interface Exchange {
 
 interface PageOptions extends ResponseOptions {
   readonly cart?: readonly CartLine[];
+  /** The page's tag plan (T032). Pages without one carry the page view only. */
+  readonly tags?: TagContext;
 }
 
 export function createRequestListener(state: DemoStoreState, switches: Switches): RequestListener {
@@ -158,6 +162,9 @@ async function route(exchange: Exchange): Promise<void> {
   }
   if (path.startsWith("/assets/")) {
     return serveAsset(exchange);
+  }
+  if (path === "/api/track") {
+    return trackRoute(exchange);
   }
   if (path.startsWith("/api/")) {
     return handleApi(exchange);
@@ -232,6 +239,19 @@ async function serveAsset(exchange: Exchange): Promise<void> {
     sendBytes(exchange.response, 200, "text/css; charset=utf-8", SITE_CSS);
     return;
   }
+  if (exchange.path === "/assets/delivery-estimate.js") {
+    sendBytes(exchange.response, 200, "text/javascript; charset=utf-8", DELIVERY_ESTIMATE_SCRIPT);
+    return;
+  }
+  if (exchange.path === "/assets/tags.js") {
+    sendBytes(
+      exchange.response,
+      200,
+      "text/javascript; charset=utf-8",
+      tagsScript(exchange.state.external.trackingSink),
+    );
+    return;
+  }
   const file = findStaticFile(exchange.path);
   if (file === undefined) {
     notFound(exchange);
@@ -261,7 +281,9 @@ function getCategory(exchange: Exchange, slug: string): void {
     exchange.switches.bugs,
   );
   const page = parsePageNumber(exchange.url.searchParams.get("page"));
-  sendPage(exchange, 200, renderCategory(category, ordered, exchange.switches.variants, page));
+  sendPage(exchange, 200, renderCategory(category, ordered, exchange.switches.variants, page), {
+    tags: { page: "category", items: ordered.map((product) => tagItem(product)) },
+  });
 }
 
 function getProduct(exchange: Exchange, slug: string): void {
@@ -284,6 +306,7 @@ function getProduct(exchange: Exchange, slug: string): void {
       exchange.state,
       product.slug,
     ),
+    { tags: { page: "product", items: [tagItem(product)] } },
   );
 }
 
@@ -293,7 +316,10 @@ function getSearch(exchange: Exchange): void {
   }
   recordFields(exchange, exchange.url.searchParams);
   const query = exchange.url.searchParams.get("q") ?? "";
-  sendPage(exchange, 200, renderSearch(query, searchProducts(query, exchange.switches.bugs)));
+  const results = searchProducts(query, exchange.switches.bugs);
+  sendPage(exchange, 200, renderSearch(query, results), {
+    tags: { page: "search", items: results.map((product) => tagItem(product)), query },
+  });
 }
 
 async function cartRoute(exchange: Exchange): Promise<void> {
@@ -455,6 +481,12 @@ function getCheckout(exchange: Exchange): void {
       exchange.switches,
       exchange.state,
     ),
+    {
+      tags: {
+        page: "checkout",
+        items: view.priced.lines.map((line) => tagItem(line.product, line.quantity)),
+      },
+    },
   );
 }
 
@@ -514,6 +546,7 @@ async function paymentRoute(exchange: Exchange): Promise<void> {
       exchange.switches.variants,
       exchange.switches.bugs,
     ),
+    { tags: { page: "payment", items: [] } },
   );
 }
 
@@ -643,16 +676,46 @@ function sendPage(
   options: PageOptions = {},
 ): void {
   const cart = options.cart ?? exchange.cart;
+  const trackingSink = exchange.state.external.trackingSink;
+  const tags = tagConfig(options.tags ?? { page: "other", items: [] }, {
+    switches: exchange.switches,
+  });
   const html = renderPage(applyGlobalTraps(content, exchange.switches), {
     cartCount: cartItemCount(cart),
     showConsent: exchange.showConsent,
     bugs: exchange.switches.bugs,
     footerExtras: actionFooterLinks(exchange.switches),
+    tags,
   });
   sendHtml(exchange.response, status, html, {
     setCookies: options.setCookies,
     allow: options.allow,
+    trackingSink,
   });
+}
+
+/** A product as a tag sees it: its id, name, category and price, for one unit unless told otherwise. */
+function tagItem(product: Product, quantity = 1): TagItem {
+  return {
+    id: product.slug,
+    name: product.name,
+    category: product.categorySlug,
+    priceHalalas: product.priceHalalas,
+    quantity,
+  };
+}
+
+/**
+ * The first-party tag's endpoint (T032). It takes the event and answers 204; the tags read nothing back.
+ * The body is read in full, as every request body is, so a large one is refused like any other.
+ */
+async function trackRoute(exchange: Exchange): Promise<void> {
+  if (!allowOnly(exchange, ["POST"])) {
+    return;
+  }
+  await readFormBody(exchange.request);
+  exchange.response.writeHead(204, { "Cache-Control": "no-store" });
+  exchange.response.end();
 }
 
 function recordFields(exchange: Exchange, params: URLSearchParams): void {

@@ -1,0 +1,53 @@
+# An example tracking plan for the demo store (spec 008, T032). It names the events the demo tags send, and
+# one the store does not send, so the run shows how an out-of-reach event is reported. Read by
+# `meyar tracking check` and by `meyar run` when the project's tracking plan points here.
+version: 1
+
+events:
+  - id: ga4-page-view
+    platform: ga4
+    name: page_view
+    on: { page: product }
+    params:
+      currency: SAR
+
+  - id: ga4-view-item
+    platform: ga4
+    name: view_item
+    on: { page: product }
+    params:
+      currency: SAR
+      value: { equals: product.price, within: 0.01 }
+      items: present
+
+  - id: ga4-add-to-cart
+    platform: ga4
+    name: add_to_cart
+    on: { step: add_to_cart }
+    times: once
+    consent: after
+    severity: blocker
+    params:
+      currency: SAR
+      value: { equals: product.price, within: 0.01 }
+
+  - id: meta-add-to-cart
+    platform: meta
+    name: AddToCart
+    on: { step: add_to_cart }
+    params:
+      currency: SAR
+      value: { type: number }
+      ud[em]: present
+
+  - id: store-search
+    endpoint: store
+    name: search
+    on: { step: search }
+    params:
+      search_term: { pattern: "\\S" }
+
+  - id: ga4-purchase
+    platform: ga4
+    name: purchase
+    on: { page: checkout }
