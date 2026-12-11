@@ -1,12 +1,18 @@
 import type { ElementFacts } from "./gate.js";
-import { isAddToCart, isProceedToCheckout, isSortControl, refusedWording } from "./wordlists.js";
+import {
+  isActionLink,
+  isAddToCart,
+  isProceedToCheckout,
+  isSortControl,
+  refusedWording,
+} from "./wordlists.js";
 
 /**
  * What a scenario verb means to do with the element it clicks. The action gate decides by phase and
  * wording; the intent says the element must also be the kind of control the verb is about. The word
  * lists are in code: a pack or a map can narrow them (a guard) and never widen them.
  */
-export type ClickIntent = "add_to_cart" | "go_to_checkout" | "sort";
+export type ClickIntent = "add_to_cart" | "go_to_checkout" | "sort" | "consent";
 
 const ORDER_PATH = /(?:^|[/_-])(?:order|orders|purchase|buy|instant|express|place)(?:$|[/_.-])/iu;
 
@@ -34,6 +40,11 @@ export function intentAllows(intent: ClickIntent, facts: ElementFacts): boolean 
   if (targetsOrdering(facts)) return false;
   const labels = labelsOf(facts);
   if (labels.length === 0 || labels.some((label) => refusedWording(label).length > 0)) return false;
+  // A banner's button may say what it does, but never something a shopper pays for or signs in to: any action word in
+  // the label refuses it, the same list the other intents read (buy, order, pay, subscribe, sign in, delete).
+  if (intent === "consent") {
+    return !labels.some((label) => isActionLink({ pathSegments: [], paramNames: [], name: label }));
+  }
   const matches =
     intent === "add_to_cart"
       ? isAddToCart

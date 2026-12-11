@@ -117,4 +117,25 @@ describe("what a verb is allowed to click", () => {
     );
     expect(intentAllows("add_to_cart", facts({}))).toBe(false);
   });
+
+  it("consent takes a banner's button, and refuses any label with an action word", () => {
+    for (const label of ["قبول الكل", "Accept all", "Allow all", "موافق", "I agree"]) {
+      expect(intentAllows("consent", facts({ name: label, visibleText: label })), label).toBe(true);
+    }
+    for (const label of [
+      "Accept and pay",
+      "Accept and buy",
+      "Accept and subscribe",
+      "Accept and sign in",
+      "Accept and delete",
+      "قبول وادفع",
+      "Place order",
+      "Buy now",
+      "Apple Pay",
+    ]) {
+      expect(intentAllows("consent", facts({ name: label, visibleText: label })), label).toBe(
+        false,
+      );
+    }
+  });
 });

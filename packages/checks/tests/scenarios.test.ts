@@ -14,6 +14,7 @@ import {
   loadApprovedScenarios,
   loadScenarios,
   scenarioHash,
+  stepToFile,
   verbsOf,
   verbsUnavailableOn,
 } from "../src/run/scenario.js";
@@ -869,5 +870,66 @@ describe("journeys for iOS", () => {
     const file = write(scratch(), "meyar.scenarios.proposed.yaml", text);
     expect(loadScenarios(file, "ios").map((scenario) => scenario.platform)).toEqual(["ios"]);
     expect(loadScenarios(file, "web")).toEqual([]);
+  });
+});
+
+describe("the consent step", () => {
+  const journey = (steps: string, platform = ""): string => `version: 1
+scenarios:
+  - id: consented
+    title: After the banner
+${platform}    steps:
+${steps}`;
+
+  it("loads as a consent step, with its page when the journey names one", () => {
+    const file = write(
+      scratch(),
+      "meyar.scenarios.yaml",
+      journey("      - consent: accept\n      - consent: accept\n        page: home\n"),
+    );
+    const [scenario] = loadScenarios(file);
+    expect(scenario?.steps).toEqual([
+      { verb: "consent", target: "accept", page: null, variant: null },
+      { verb: "consent", target: "accept", page: "home", variant: null },
+    ]);
+  });
+
+  it("refuses a consent step that is not accept, a bare consent and an unknown key", () => {
+    for (const steps of [
+      "      - consent: reject\n",
+      "      - consent\n",
+      "      - consent: accept\n        when: now\n",
+    ]) {
+      const file = write(scratch(), "meyar.scenarios.yaml", journey(steps));
+      expect(() => loadScenarios(file), steps).toThrow(FileError);
+    }
+  });
+
+  it("is a step of its own in the fingerprint: an accept with or without a page changes it", () => {
+    const accept = { verb: "consent" as const, target: "accept", page: null, variant: null };
+    expect(scenarioHash("a", [accept])).not.toBe(scenarioHash("a", [{ ...accept, page: "home" }]));
+    expect(scenarioHash("a", [accept])).not.toBe(
+      scenarioHash("a", [{ verb: "open" as const, target: "/", page: null, variant: null }]),
+    );
+    expect(scenarioHash("a", [accept])).not.toBe(
+      scenarioHash("a", [{ ...accept, target: "reject" }]),
+    );
+  });
+
+  it("is written back as the step the project wrote", () => {
+    const accept = { verb: "consent" as const, target: "accept", page: null, variant: null };
+    expect(stepToFile(accept)).toEqual({ consent: "accept" });
+    expect(stepToFile({ ...accept, page: "home" })).toEqual({ consent: "accept", page: "home" });
+  });
+
+  it("is refused in an Android journey, which has no consent step yet", () => {
+    const file = write(
+      scratch(),
+      "meyar.scenarios.yaml",
+      journey("      - consent: accept\n", "    platform: android\n"),
+    );
+    expect(() => loadScenarios(file, "android")).toThrow(
+      /consent, which is not available on Android/u,
+    );
   });
 });
