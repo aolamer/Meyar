@@ -5,6 +5,8 @@ import type { LoadedPack } from "../pack/load.js";
 import { ActionGate } from "../safety/gate.js";
 import { type ClickIntent, intentAllows } from "../safety/intent.js";
 import { isAtLeast } from "../safety/phases.js";
+import type { PlannedEvent } from "../signals/plan.js";
+import type { TrackingEvent } from "../signals/types.js";
 import {
   type Departure,
   type FoundMapElement,
@@ -52,6 +54,14 @@ export interface RunnerInput {
   readonly stepLimitMs?: number;
   /** Where the run keeps its path: each press with its position, and when a contact value is typed. Reads only. */
   readonly path?: PathRecorder;
+  /** The tracking plan's events and the wait for them (spec 008). Absent: no step waits for tracking. */
+  readonly tracking?: TrackingWait;
+}
+
+/** What a step waits for: the planned events, and the most time (`wait_seconds`) it may spend on them. */
+export interface TrackingWait {
+  readonly events: readonly PlannedEvent[];
+  readonly waitMs: number;
 }
 
 const TIME_CAP = Symbol("time cap");
@@ -239,6 +249,55 @@ async function observe(
     clock.renew();
   }
   observations.set(page, seen);
+}
+
+/** How often the wait looks at the recorder again. */
+const WAIT_POLL_MS = 100;
+/** The wait ends this much before the step's limit, so the step finishes inside it and is not cut off by it. */
+const WAIT_RESERVE_MS = 50;
+
+/** True when a recorded event is the planned one: its name, and its platform and endpoint where the plan names them. */
+function isPlannedEvent(planned: PlannedEvent, event: TrackingEvent): boolean {
+  return (
+    event.name === planned.name &&
+    (planned.platform === null || event.platform === planned.platform) &&
+    (planned.endpoint === null || event.endpoint === planned.endpoint)
+  );
+}
+
+/**
+ * After the step's page was read, waits for the planned events whose `on` names this visit (its page, or its step kind)
+ * to reach the recorder: polls until each was seen on the visit, or the wait's cap passed. The cap is `wait_seconds`,
+ * the step's limit and the run's deadline, whichever comes first. Running out of time ends the wait only: the step
+ * is not failed for it.
+ */
+async function waitForTracking(
+  input: RunnerInput,
+  surface: Surface,
+  index: number,
+  step: Step,
+  page: string | null,
+  clock: StepClock,
+): Promise<void> {
+  const recorder = surface.signals?.recorder;
+  if (input.tracking === undefined || recorder === undefined) return;
+  const expected = input.tracking.events.filter((event) =>
+    "page" in event.on ? event.on.page === page : event.on.step === step.verb,
+  );
+  if (expected.length === 0) return;
+  const cap =
+    Math.min(Date.now() + input.tracking.waitMs, clock.deadline, input.deadline) - WAIT_RESERVE_MS;
+  for (;;) {
+    const visit = recorder
+      .visits()
+      .filter((candidate) => candidate.scenario === input.scenario.id && candidate.step === index)
+      .at(-1);
+    const seen = visit?.tracking ?? [];
+    if (expected.every((planned) => seen.some((event) => isPlannedEvent(planned, event)))) return;
+    const remaining = cap - Date.now();
+    if (remaining <= 0) return;
+    await new Promise((resolve) => setTimeout(resolve, Math.min(WAIT_POLL_MS, remaining)));
+  }
 }
 
 type Failure = Extract<StepResult, { ok: false }>;
@@ -615,6 +674,8 @@ async function runStep(
 export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> {
   const { scenario, surface } = input;
   await surface.begin();
+  // A journey starts with no consent asked (data-model.md "State: consent per journey"); its consent step moves it.
+  surface.signals?.recorder.setConsent(scenario.id, "not_asked");
   const gate = new ActionGate();
   const steps: StepRecord[] = [];
   const observations = new Map<string, Map<string, Observation>>();
@@ -678,6 +739,7 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
           }
           await observe(input, surface, result.page, observations, clock);
         }
+        await waitForTracking(input, surface, index, step, result.page, clock);
       }
       return result;
     })();
