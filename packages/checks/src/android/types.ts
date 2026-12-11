@@ -110,7 +110,35 @@ export interface Adb {
   packageInfo(pkg: string): Promise<string>;
   /** `pm list packages`, matched on the whole `package:<pkg>` line. */
   installed(pkg: string): Promise<boolean>;
+  /** `getprop` of one debug property (research 12): `""` when it is not set, null when it cannot be read. */
+  debugProperty(name: DebugProperty): Promise<string | null>;
+  /**
+   * `setprop` of one debug property. The analytics property takes the package, `.none.` or `""`; a tag takes letters
+   * only (at most 16), which covers `VERBOSE` and any earlier value. `""` is sent as `''` so the device sets it empty.
+   */
+  setDebugProperty(name: DebugProperty, value: string): Promise<void>;
+  /** `logcat -c`: empties the log buffer. */
+  clearLog(): Promise<void>;
+  /**
+   * `logcat -v epoch --pid <pid> -s FA FA-SVC` for the app's process, where the pid is read with `pidof`. Each line is
+   * passed to `onLine`. Null when the app has no process. The stream ends when the process does, or on `stop()`.
+   */
+  logStream(pkg: string, onLine: (line: string) => void): Promise<LogStream | null>;
 }
+
+/** A running `logcat` stream: `ended` resolves when it closes; `stop()` kills it and waits for that. */
+export interface LogStream {
+  readonly ended: Promise<void>;
+  stop(): Promise<void>;
+}
+
+/** The three debug properties of the app's analytics log (research 12). Meyar reads them and sets them, and no other. */
+export const DEBUG_PROPERTIES = [
+  "debug.firebase.analytics.app",
+  "log.tag.FA",
+  "log.tag.FA-SVC",
+] as const;
+export type DebugProperty = (typeof DEBUG_PROPERTIES)[number];
 
 /** A rectangle in screen pixels, as the dump's `bounds="[l,t][r,b]"`. */
 export interface Bounds {

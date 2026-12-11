@@ -1,4 +1,4 @@
-import { ALLOWED_PROPERTIES, ALLOWED_SETTINGS } from "../../src/android/types.js";
+import { ALLOWED_PROPERTIES, ALLOWED_SETTINGS, DEBUG_PROPERTIES } from "../../src/android/types.js";
 
 /**
  * The allowlist of `adb` argument lists, written from `specs/003-android-app-testing/research.md` section 6. A test
@@ -58,6 +58,31 @@ export const ALLOWED_PATTERNS: readonly { name: string; pattern: RegExp }[] = [
   {
     name: "getprop (allowed names)",
     pattern: new RegExp(`^${SERIAL} shell getprop (?:${alternation(ALLOWED_PROPERTIES)})$`, "u"),
+  },
+  {
+    name: "getprop (debug names, read only)",
+    pattern: new RegExp(`^${SERIAL} shell getprop (?:${alternation(DEBUG_PROPERTIES)})$`, "u"),
+  },
+  {
+    // The analytics property takes the package, `.none.` or an empty value (`''`, the restore of an empty value).
+    name: "setprop debug.firebase.analytics.app (package, .none., or empty)",
+    pattern: new RegExp(
+      `^${SERIAL} shell setprop ${escapeText("debug.firebase.analytics.app")} (?:''|\\.none\\.|${PACKAGE})$`,
+      "u",
+    ),
+  },
+  {
+    // The two tags take letters only, at most 16, or an empty value (`''`).
+    name: "setprop log tags (letters, at most 16, or empty)",
+    pattern: new RegExp(
+      `^${SERIAL} shell setprop (?:${escapeText("log.tag.FA")}|${escapeText("log.tag.FA-SVC")}) (?:''|[A-Za-z]{1,16})$`,
+      "u",
+    ),
+  },
+  { name: "logcat -c (clear the log)", pattern: new RegExp(`^${SERIAL} logcat -c$`, "u") },
+  {
+    name: "logcat stream for one process",
+    pattern: new RegExp(`^${SERIAL} logcat -v epoch --pid \\d+ -s FA FA-SVC$`, "u"),
   },
   { name: "wm size", pattern: new RegExp(`^${SERIAL} shell wm size$`, "u") },
   {

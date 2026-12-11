@@ -2,7 +2,13 @@ import { PNG } from "pngjs";
 import { expect } from "vitest";
 import { createAdb, type RunResult } from "../../src/android/adb.js";
 import { descendants, hasArea, nodeText, parseDump } from "../../src/android/dump.js";
-import { type Adb, AdbError, type ScreenNode } from "../../src/android/types.js";
+import {
+  type Adb,
+  AdbError,
+  DEBUG_PROPERTIES,
+  type LogStream,
+  type ScreenNode,
+} from "../../src/android/types.js";
 import { isAllowed } from "./adb-allowlist.js";
 import { readRecorded } from "./recorded.js";
 import type { Condition, Graph, ScreenSpec, Transition, Trigger } from "./screens.js";
@@ -67,6 +73,8 @@ export type Operation =
   | "force-stop"
   | "pidof"
   | "getprop"
+  | "setprop"
+  | "logcat-clear"
   | "settings"
   | "uimode"
   | "wm-size"
@@ -89,6 +97,8 @@ export interface FakeOptions {
   readonly properties?: Readonly<Record<string, string>>;
   /** Values of `settings get`, keyed `"<namespace> <name>"`, e.g. `"global window_animation_scale"`. */
   readonly settings?: Readonly<Record<string, string>>;
+  /** Values of the three debug properties at the start (`""` when not given). */
+  readonly debugProperties?: Readonly<Record<string, string>>;
   /** The answer of `cmd uimode night`: yes, no or auto, or `unreadable` for an answer the sink cannot parse. No by default. */
   readonly nightMode?: "yes" | "no" | "auto" | "unreadable";
   /** The answer of `wm size`; the graph's display by default. */
@@ -117,6 +127,17 @@ export interface FakeDevice {
   failNext(kind: FaultKind): void;
   /** Back to the start state: the start screen, typed values and focus cleared, both lists emptied. */
   reset(): void;
+  /** The value of a debug property as the device holds it now. */
+  debugProperty(name: string): string;
+  /** Every `logcat` stream the sink started, refused ones excluded. */
+  readonly streams: readonly FakeStream[];
+}
+
+/** One `logcat` stream of the fake: its argument list, the line callback, and whether the sink stopped it. */
+export interface FakeStream {
+  readonly args: readonly string[];
+  readonly onLine: (line: string) => void;
+  stopped: boolean;
 }
 
 interface State {
@@ -175,6 +196,7 @@ function unquote(arg: string): string {
 function operationOf(argv: readonly string[]): Operation {
   if (argv[0] === "devices") return "devices";
   if (argv[2] === "exec-out") return argv[3] === "screencap" ? "screenshot" : "dump";
+  if (argv[2] === "logcat") return "logcat-clear";
   const cmd = argv.slice(3).map(unquote);
   switch (cmd[0]) {
     case "input":
@@ -188,6 +210,8 @@ function operationOf(argv: readonly string[]): Operation {
       return "pidof";
     case "getprop":
       return "getprop";
+    case "setprop":
+      return "setprop";
     case "settings":
       return "settings";
     case "cmd":
@@ -254,6 +278,10 @@ export function createFakeDevice(graph: Graph, options: FakeOptions = {}): FakeD
   const disallowed: string[][] = [];
   const counts = new Map<Operation, number>();
   const pending: FaultKind[] = [];
+  const streams: FakeStream[] = [];
+  const debugInitial = (): Map<string, string> =>
+    new Map(DEBUG_PROPERTIES.map((name) => [name, options.debugProperties?.[name] ?? ""]));
+  let debugValues = debugInitial();
   const installed = options.packages ?? [graph.app];
   let pngBytes: Uint8Array | undefined;
 
@@ -453,6 +481,8 @@ export function createFakeDevice(graph: Graph, options: FakeOptions = {}): FakeD
   }
 
   function propertyValue(name: string): string {
+    const debug = debugValues.get(name);
+    if (debug !== undefined) return debug;
     return options.properties?.[name] ?? DEFAULT_PROPERTIES[name] ?? "";
   }
 
@@ -492,6 +522,11 @@ export function createFakeDevice(graph: Graph, options: FakeOptions = {}): FakeD
         return state.running && (cmd[1] ?? "") === graph.app ? ok(`${APP_PID}\n`) : failed(1);
       case "getprop":
         return ok(`${propertyValue(cmd[1] ?? "")}\n`);
+      case "setprop":
+        if (debugValues.has(cmd[1] ?? "")) debugValues.set(cmd[1] ?? "", cmd[2] ?? "");
+        return ok("");
+      case "logcat-clear":
+        return ok("");
       case "settings":
         return ok(`${settingValue(cmd[2] ?? "", cmd[3] ?? "")}\n`);
       case "uimode":
@@ -535,7 +570,34 @@ export function createFakeDevice(graph: Graph, options: FakeOptions = {}): FakeD
     return answer(operation, call);
   }
 
-  const adb = createAdb({ serial: SERIAL, run: (_file, args) => run(args) });
+  /** The fake of the `logcat` stream: refused unless the allowlist accepts it, as every other call. */
+  function stream(
+    _file: string,
+    args: readonly string[],
+    onLine: (line: string) => void,
+  ): LogStream {
+    const call = [...args];
+    calls.push(call);
+    if (!isAllowed(call)) {
+      disallowed.push(call);
+      throw new AdbError("refused", `the fake device refuses this call: ${call.join(" ")}`);
+    }
+    const entry: FakeStream = { args: call, onLine, stopped: false };
+    streams.push(entry);
+    let finish: () => void = () => undefined;
+    const ended = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    return {
+      ended,
+      async stop() {
+        entry.stopped = true;
+        finish();
+      },
+    };
+  }
+
+  const adb = createAdb({ serial: SERIAL, run: (_file, args) => run(args), stream });
 
   return {
     adb,
@@ -552,9 +614,13 @@ export function createFakeDevice(graph: Graph, options: FakeOptions = {}): FakeD
       state = startState();
       calls.length = 0;
       disallowed.length = 0;
+      streams.length = 0;
       counts.clear();
       pending.length = 0;
+      debugValues = debugInitial();
     },
+    debugProperty: (name) => debugValues.get(name) ?? "",
+    streams,
   };
 }
 

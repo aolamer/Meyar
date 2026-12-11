@@ -6,6 +6,9 @@ import {
   ALLOWED_PROPERTIES,
   ALLOWED_SETTINGS,
   type AllowedProperty,
+  DEBUG_PROPERTIES,
+  type DebugProperty,
+  type LogStream,
   type NightMode,
   REFUSED_SCHEMES,
   type StartResult,
@@ -34,12 +37,24 @@ export type Runner = (
   options: { timeoutMs: number },
 ) => Promise<RunResult>;
 
+/**
+ * Starts one long-running program and passes each line of its standard output to `onLine`. Only the `logcat` stream
+ * uses it. The tests pass a stand-in; nothing else replaces it.
+ */
+export type Streamer = (
+  file: string,
+  args: readonly string[],
+  onLine: (line: string) => void,
+) => LogStream;
+
 export interface AdbOptions {
   /** The program. Defaults to `adb`; a Windows path is passed unchanged. */
   readonly adbPath?: string;
   /** The emulator serial. Every call except `devices()` needs one that matches `emulator-<digits>`. */
   readonly serial?: string;
   readonly run?: Runner;
+  /** The stream starter; the real one when absent. */
+  readonly stream?: Streamer;
   readonly timeoutMs?: number;
 }
 
@@ -52,16 +67,20 @@ export const DIGITS_PATTERN = /^[0-9+]{1,20}$/u;
 export const ADB_OPERATIONS: readonly string[] = [
   "back",
   "clearField",
+  "clearLog",
+  "debugProperty",
   "devices",
   "displaySize",
   "dump",
   "installed",
+  "logStream",
   "nightMode",
   "openDeepLink",
   "packageInfo",
   "processRunning",
   "property",
   "screenshot",
+  "setDebugProperty",
   "setting",
   "stopApp",
   "swipe",
@@ -209,6 +228,47 @@ export const defaultRunner: Runner = (file, args, options) =>
     );
   });
 
+/** The real stream starter: an argument list, no host shell, each stdout line passed on, and a kill when stopped. */
+export const defaultStreamer: Streamer = (file, args, onLine) => {
+  let child: ChildProcess;
+  try {
+    child = spawn(file, [...args], {
+      shell: false,
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } catch {
+    return { ended: Promise.resolve(), stop: () => Promise.resolve() };
+  }
+  let pending = "";
+  child.stdout?.on("data", (chunk: Buffer) => {
+    pending += chunk.toString("utf8");
+    let end = pending.indexOf("\n");
+    while (end >= 0) {
+      onLine(pending.slice(0, end).replace(/\r$/u, ""));
+      pending = pending.slice(end + 1);
+      end = pending.indexOf("\n");
+    }
+  });
+  // stderr is drained and dropped: it can name the device, and nothing here reads it.
+  child.stderr?.resume();
+  const ended = new Promise<void>((resolve) => {
+    child.on("close", () => resolve());
+    child.on("error", () => resolve());
+  });
+  return {
+    ended,
+    async stop() {
+      if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+      await ended;
+    },
+  };
+};
+
+/** The debug property value a setting may take: the package, `.none.` or empty for the analytics property; letters for a tag. */
+const DEBUG_APP_VALUE = /^(?:\.none\.|)$/u;
+const DEBUG_TAG_VALUE = /^[A-Za-z]{0,16}$/u;
+
 /** What `cmd uimode night` (no argument) printed, as the dark theme it names: `custom...` schedules count as auto; null when it names none. */
 export function parseNightMode(text: string): NightMode | null {
   const match = /Night mode:\s*(yes|no|auto|custom\w*)/iu.exec(text);
@@ -221,6 +281,7 @@ export function parseNightMode(text: string): NightMode | null {
 export function createAdb(options: AdbOptions): Adb {
   const adbPath = options.adbPath ?? "adb";
   const run = options.run ?? defaultRunner;
+  const stream = options.stream ?? defaultStreamer;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const slowTimeoutMs = Math.max(timeoutMs, SLOW_TIMEOUT_MS);
 
@@ -402,6 +463,45 @@ export function createAdb(options: AdbOptions): Adb {
       return decode(result.stdout)
         .split(/\r?\n/u)
         .some((line) => line.trim() === wanted);
+    },
+
+    async debugProperty(name: DebugProperty) {
+      if (!(DEBUG_PROPERTIES as readonly string[]).includes(name)) {
+        refuse("that debug property is not on the list");
+      }
+      const result = await execute(shellArgs(["getprop", name]), timeoutMs);
+      if (result.code !== 0) return null;
+      return decode(result.stdout).trim();
+    },
+
+    async setDebugProperty(name: DebugProperty, value: string) {
+      if (!(DEBUG_PROPERTIES as readonly string[]).includes(name)) {
+        refuse("that debug property is not on the list");
+      }
+      const valid =
+        name === "debug.firebase.analytics.app"
+          ? DEBUG_APP_VALUE.test(value) || PACKAGE_PATTERN.test(value)
+          : DEBUG_TAG_VALUE.test(value);
+      if (!valid) refuse("that value is not allowed for this debug property");
+      // `adb shell` joins its arguments, so an empty value would vanish: it is sent as the two quote marks.
+      await succeed(emulatorArgs(["shell", "setprop", name, value === "" ? "''" : value]));
+    },
+
+    async clearLog() {
+      await succeed(emulatorArgs(["logcat", "-c"]));
+    },
+
+    async logStream(pkg: string, onLine: (line: string) => void) {
+      checkPackage(pkg);
+      const found = await run(adbPath, shellArgs(["pidof", pkg]), { timeoutMs });
+      if (found.missing || found.timedOut || found.code !== 0) return null;
+      const pid = decode(found.stdout).trim().split(/\s+/u)[0] ?? "";
+      if (!/^\d+$/u.test(pid)) return null;
+      return stream(
+        adbPath,
+        emulatorArgs(["logcat", "-v", "epoch", "--pid", pid, "-s", "FA", "FA-SVC"]),
+        onLine,
+      );
     },
   };
 

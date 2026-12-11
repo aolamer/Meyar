@@ -1,10 +1,13 @@
 import type { ScreenshotSaver } from "../browser/screenshot.js";
 import { debugLog } from "../debug.js";
+import { type SignalSource, stopOnInterrupt } from "../interrupt.js";
 import type { OutlineItem } from "../map/inspect.js";
 import type { AndroidFind } from "../map/schema.js";
 import type { ElementFacts } from "../safety/gate.js";
 import type { DetectionResult } from "../safety/payment-detect.js";
 import { isAtLeast, PhaseController } from "../safety/phases.js";
+import { APP_LOG_PLATFORM, AppLogReader } from "../signals/app-log.js";
+import type { SignalRecorder } from "../signals/recorder.js";
 import type {
   CandidatesOptions,
   CandidatesResult,
@@ -17,6 +20,7 @@ import type {
   SafetyReading,
   Scope,
   Surface,
+  SurfaceSignals,
 } from "../surface/surface.js";
 import { apartFromMoving, scrollLimitOn, swipeMovedNothing } from "./apart.js";
 import { readDirection } from "./direction.js";
@@ -43,7 +47,16 @@ import {
   swipeRegion,
 } from "./screen.js";
 import { capture } from "./shot.js";
-import { type Adb, AdbError, type Bounds, type ScreenNode, type Snapshot } from "./types.js";
+import {
+  type Adb,
+  AdbError,
+  type Bounds,
+  DEBUG_PROPERTIES,
+  type DebugProperty,
+  type LogStream,
+  type ScreenNode,
+  type Snapshot,
+} from "./types.js";
 import { detectWall, systemWindowWall } from "./walls.js";
 
 /** The swipes one lookup may make to find a node that is off the screen. */
@@ -73,6 +86,230 @@ export interface AndroidSurfaceOptions {
   readonly wait?: (ms: number) => Promise<void>;
   readonly environment?: Readonly<Record<string, string>> | null;
   readonly scrollLimit?: number;
+  /** The app's debug log session (spec 008, research 12 and 13). Null or absent: no plan, nothing is switched on. */
+  readonly appLog?: AppLogSetup | null;
+}
+
+/** The three debug properties a log session sets, and nothing else (research 12). */
+export const APP_LOG_PROPERTIES = DEBUG_PROPERTIES;
+export type AppLogProperty = DebugProperty;
+
+/**
+ * The device calls a log session makes. `appLogDeviceOf` builds the real one on the sink; the tests give a stand-in.
+ */
+export interface AppLogDevice {
+  /** The property's value, `""` when it is not set; null when it cannot be read. */
+  readProperty(name: AppLogProperty): Promise<string | null>;
+  /** Sets the property. `""` sets it empty, which is how an empty previous value is put back (research 13). */
+  setProperty(name: AppLogProperty, value: string): Promise<void>;
+  /** `logcat -c`: empties the log buffer before the run reads it. */
+  clearLog(): Promise<void>;
+  /** Starts the app's `logcat` stream, one call per line; null when the app has no process. */
+  streamLog(app: string, onLine: (line: string) => void): Promise<LogStream | null>;
+}
+
+/** The real device of a log session: the sink's four debug calls, as the session names them. */
+export function appLogDeviceOf(adb: Adb): AppLogDevice {
+  return {
+    readProperty: (name) => adb.debugProperty(name),
+    setProperty: (name, value) => adb.setDebugProperty(name, value),
+    clearLog: () => adb.clearLog(),
+    streamLog: (app, onLine) => adb.logStream(app, onLine),
+  };
+}
+
+export interface AppLogSetup {
+  readonly device: AppLogDevice;
+  /** The emulator serial the run uses. The session switches on only for `emulator-<digits>`. */
+  readonly serial: string | undefined;
+  /** The package of the app under test. */
+  readonly app: string;
+  /** The run's recorder: each event is recorded into it, on the visit open at its time. */
+  readonly recorder: SignalRecorder;
+  /** The planned parameter names of an event, by platform and name (the same function the recorder uses). */
+  readonly plannedParams: (platform: string, name: string) => readonly string[];
+  /** The pack's identifying names; the built-in ones are always added (identifying.ts). */
+  readonly identifying: readonly string[];
+  /** The run's start, in epoch milliseconds: the clock of every visit and event. */
+  readonly startMs: number;
+  /** The time cap in milliseconds: when it is reached the session restores the properties and stops. */
+  readonly capMs: number;
+  /** Ctrl+C and terminate listeners; the process default when absent. Tests give an emitter of their own. */
+  readonly signalSource?: SignalSource;
+  /** Exit code after an interrupt; the process default when absent. */
+  readonly exit?: (code: number) => void;
+}
+
+export type AppLogStart = { readonly ok: true } | { readonly ok: false; readonly reason: string };
+
+const EMULATOR_SERIAL = /^emulator-\d+$/u;
+/** Log everything the app's analytics writes, as research 12 names. */
+const LOG_ON = "VERBOSE";
+
+/**
+ * The app debug log session (T042, spec 008). It switches the three properties on for the app under test, reads the
+ * app's analytics lines from `logcat` for the app's process, and puts every property back on every way the run
+ * ends: `stop()` (called by the surface's `close()`), the time cap, a Ctrl+C or terminate signal. Each line is fed to
+ * the reader and dropped; what it keeps is the events, which go into the run's recorder.
+ */
+export class AppLogSession {
+  readonly #setup: AppLogSetup;
+  readonly #reader: AppLogReader;
+  #phase: "off" | "starting" | "on" | "done" = "off";
+  #previous: Readonly<Record<AppLogProperty, string>> | null = null;
+  #setUp: Promise<void> | null = null;
+  #stopping: Promise<void> | null = null;
+  #stream: LogStream | null = null;
+  #timer: ReturnType<typeof setTimeout> | null = null;
+  #detach: (() => void) | null = null;
+  #refusal: string | null = null;
+  #restoreFailures: AppLogProperty[] = [];
+
+  constructor(setup: AppLogSetup) {
+    this.#setup = setup;
+    this.#reader = new AppLogReader({
+      endpoint: APP_LOG_PLATFORM,
+      plannedParams: setup.plannedParams,
+      identifying: setup.identifying,
+      startMs: setup.startMs,
+    });
+  }
+
+  /** Why the session did not switch on, or null when it did (or has not tried). */
+  get refusal(): string | null {
+    return this.#refusal;
+  }
+
+  /** The properties whose previous value could not be put back. Empty when every restore worked. */
+  get restoreFailures(): readonly AppLogProperty[] {
+    return this.#restoreFailures;
+  }
+
+  /**
+   * Switches the session on: refuses unless the device is an emulator and every previous value can be read. Nothing
+   * is set on a refusal. The properties are restored by `stop()`, which the interrupt and the time cap also reach.
+   */
+  async start(): Promise<AppLogStart> {
+    if (this.#phase !== "off") return this.#refuse("the log session has already started");
+    const { device, serial, app } = this.#setup;
+    if (serial === undefined || !EMULATOR_SERIAL.test(serial)) {
+      return this.#refuse("the app debug log is read only on an emulator; this device is not one");
+    }
+    const previous: Partial<Record<AppLogProperty, string>> = {};
+    for (const name of APP_LOG_PROPERTIES) {
+      const value = await device.readProperty(name).catch(() => null);
+      if (value === null) return this.#refuse(`the previous value of ${name} could not be read`);
+      previous[name] = value;
+    }
+    // A stop that came while the reads were running ends the start: nothing has been set yet.
+    if (this.#stopping !== null)
+      return this.#refuse("the log session was stopped before it started");
+
+    this.#previous = previous as Readonly<Record<AppLogProperty, string>>;
+    this.#phase = "starting";
+    // The listeners and the cap are in place before anything is set, so every way out below restores.
+    this.#detach = stopOnInterrupt(() => this.stop(), this.#setup.exit, this.#setup.signalSource);
+    this.#timer = setTimeout(() => {
+      void this.stop();
+    }, this.#setup.capMs);
+    this.#timer.unref?.();
+
+    this.#setUp = (async () => {
+      for (const name of APP_LOG_PROPERTIES) await device.setProperty(name, valueOn(name, app));
+      await device.clearLog();
+    })();
+    try {
+      await this.#setUp;
+    } catch {
+      await this.stop();
+      return this.#refuse(
+        "the debug properties could not be set; the previous values were put back",
+      );
+    }
+    if (this.#phase !== "starting") {
+      return this.#refuse("the log session was stopped while it started");
+    }
+    this.#phase = "on";
+    return { ok: true };
+  }
+
+  /**
+   * Starts the `logcat` stream for the app's process, when the app has one and no stream is running. Called after the
+   * app is started; a restart of the app after its process ended is followed on the next call.
+   */
+  async follow(): Promise<void> {
+    if (this.#phase !== "on" || this.#stream !== null) return;
+    let stream: LogStream | null;
+    try {
+      stream = await this.#setup.device.streamLog(this.#setup.app, (line) => this.#feed(line));
+    } catch {
+      return;
+    }
+    // The app may have stopped, or the run ended, while the stream was being started.
+    if (stream === null) return;
+    if (this.#phase !== "on" || this.#stream !== null) {
+      await stream.stop().catch(() => undefined);
+      return;
+    }
+    this.#stream = stream;
+    void stream.ended.then(() => {
+      if (this.#stream === stream) this.#stream = null;
+    });
+  }
+
+  /**
+   * Puts every property back and stops the stream. Safe to call again, and from any way the run ends. The restore
+   * runs once; a second call waits for the first.
+   */
+  stop(): Promise<void> {
+    if (this.#stopping === null) this.#stopping = this.#finish();
+    return this.#stopping;
+  }
+
+  /** One line of `logcat`: read for its events, which are recorded; the line is not kept. */
+  #feed(line: string): void {
+    if (this.#phase !== "on") return;
+    for (const event of this.#reader.feedAndroidLine(line)) {
+      this.#setup.recorder.appEvent({
+        atMs: event.atMs,
+        name: event.name,
+        params: event.params,
+        platform: APP_LOG_PLATFORM,
+      });
+    }
+  }
+
+  async #finish(): Promise<void> {
+    // A start still setting the properties finishes first, so the restore is the last write.
+    await this.#setUp?.catch(() => undefined);
+    this.#phase = "done";
+    if (this.#timer !== null) clearTimeout(this.#timer);
+    this.#timer = null;
+    this.#detach?.();
+    this.#detach = null;
+    const stream = this.#stream;
+    this.#stream = null;
+    if (stream !== null) await stream.stop().catch(() => undefined);
+    const previous = this.#previous;
+    if (previous === null) return;
+    for (const name of APP_LOG_PROPERTIES) {
+      try {
+        await this.#setup.device.setProperty(name, previous[name]);
+      } catch {
+        this.#restoreFailures.push(name);
+      }
+    }
+  }
+
+  #refuse(reason: string): AppLogStart {
+    this.#refusal = reason;
+    return { ok: false, reason };
+  }
+}
+
+/** The value a property is set to for the run: the app under test, and verbose logs for the two tags. */
+function valueOn(name: AppLogProperty, app: string): string {
+  return name === "debug.firebase.analytics.app" ? app : LOG_ON;
 }
 
 /**
@@ -179,7 +416,10 @@ export class AndroidSurface implements Surface {
   readonly platform = "android" as const;
   readonly phaseController: PhaseController;
   readonly scope: Scope = { allows: () => false };
+  /** The run's signals, when the run has a tracking plan (spec 008). Absent otherwise, as on the web. */
+  readonly signals?: SurfaceSignals;
 
+  readonly #appLog: AppLogSession | null;
   readonly #adb: Adb;
   readonly #app: string;
   readonly #restartLink: string | null;
@@ -212,6 +452,28 @@ export class AndroidSurface implements Surface {
     this.#environment = options.environment ?? null;
     this.#scrollLimit = options.scrollLimit ?? DEFAULT_SCROLL_LIMIT;
     this.#source = new SnapshotSource(this.#adb, this.#clock);
+    const appLog = options.appLog ?? null;
+    this.#appLog = appLog === null ? null : new AppLogSession(appLog);
+    if (appLog !== null) {
+      // The same clock as the reader's: a visit and an event are placed on one timeline.
+      const now = (): number => Date.now() - appLog.startMs;
+      const { recorder } = appLog;
+      this.signals = {
+        recorder,
+        openVisit: (visit) => recorder.openVisit({ ...visit, atMs: now(), documentId: null }),
+        landVisit: (scenario, page) => recorder.landVisit(scenario, { documentId: null, page }),
+      };
+    }
+  }
+
+  /** Why the app's debug log did not switch on, or null when it did or no plan asked for it. */
+  get appLogRefusal(): string | null {
+    return this.#appLog?.refusal ?? null;
+  }
+
+  /** The properties the log session could not put back, if any. Empty when every restore worked. */
+  get appLogRestoreFailures(): readonly AppLogProperty[] {
+    return this.#appLog?.restoreFailures ?? [];
   }
 
   /** Every departure `checkSafety` reported, in order. */
@@ -225,7 +487,9 @@ export class AndroidSurface implements Surface {
   }
 
   async begin(): Promise<void> {
-    // Every wait of the Android surface is bounded where it is made (settle and the dumps), so nothing is set here.
+    // Every wait of the Android surface is bounded where it is made (settle and the dumps). The one switch made here
+    // is the app's debug log, when the run has a plan: it is put back by `close()`, the time cap or an interrupt.
+    await this.#appLog?.start();
   }
 
   async open(target: string): Promise<"opened" | "refused" | "failed"> {
@@ -238,6 +502,7 @@ export class AndroidSurface implements Surface {
       if (error instanceof AdbError) return error.kind === "refused" ? "refused" : "failed";
       throw error;
     }
+    await this.#appLog?.follow();
     await this.#settledQuietly();
     return "opened";
   }
@@ -649,10 +914,14 @@ export class AndroidSurface implements Surface {
     return this.#environment;
   }
 
-  /** Releases nothing: the app is left running. Safe to call again. */
+  /**
+   * The app is left running. The debug log session, if one was switched on, is stopped and its properties put back.
+   * Safe to call again.
+   */
   async close(): Promise<void> {
-    // Nothing is held and the app is left as it is; what ends here is any input a given-up step has not yet sent.
+    // What ends here is any input a given-up step has not yet sent.
     this.#closed = true;
+    await this.#appLog?.stop();
   }
 
   #assertOpen(): void {

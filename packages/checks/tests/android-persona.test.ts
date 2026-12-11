@@ -331,10 +331,13 @@ describe("a persona on an Android run, through runChecks, over the fake emulator
     },
   );
 
-  it("exposes no setter on the device: the sink is the read-only list of operations", () => {
+  it("exposes no setter on the device but the debug log's, which the constitution names (9.0.0)", () => {
     const device = createFakeDevice(graph, { displaySize: EMULATOR_SIZE });
     expect(Object.keys(device.adb).sort()).toEqual([...ADB_OPERATIONS].sort());
-    expect(Object.keys(device.adb).filter((name) => /^(set|put)[A-Z]/u.test(name))).toEqual([]);
+    // The one setter: the three Firebase debug properties, set for the run and restored after it (spec 008, T042).
+    expect(Object.keys(device.adb).filter((name) => /^(set|put)[A-Z]/u.test(name))).toEqual([
+      "setDebugProperty",
+    ]);
   });
 
   it("leaves a run with no persona with no persona key in its report", async () => {
