@@ -218,10 +218,12 @@ async function trackedRun(bug: string | null) {
   return output;
 }
 
+// Two `defaults read` calls, each allowed 60 s: the first `simctl spawn` on a Simulator that has not run one yet takes
+// longer than the 10 s a hook gets by default (T051: the file run on its own timed out here).
 beforeAll(() => {
   if (!GATED) return;
   before = readDefaults();
-});
+}, 150_000);
 
 afterAll(async () => {
   if (!GATED) return;
