@@ -1,0 +1,6 @@
+Command line invocation:
+    /Applications/Xcode_27.2.app/Contents/Developer/usr/bin/xcodebuild test-without-building -xctestrun /Users/runner/Library/Caches/meyar/ios-helper/0.1.5-27.2/derived/Build/Products/MeyarHelper_MeyarHelper_iphonesimulator27.2-arm64-x86_64.xctestrun -destination id=79C39062-C95E-4A7E-AACE-1D4AE134039F -resultBundlePath /var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/meyar-helper-ZrnGG5/helper.xcresult
+
+Writing result bundle at path:
+	/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/meyar-helper-ZrnGG5/helper.xcresult
+
