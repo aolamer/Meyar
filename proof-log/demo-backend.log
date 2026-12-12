@@ -1,0 +1,7 @@
+
+> demo
+> tsx fixtures/demo-store/src/server.ts --port 4100
+
+Demo store: http://127.0.0.1:4100
+Other site: http://127.0.0.1:40333
+Bugs: none. Traps: none. Variants: none. Stop with Ctrl+C.
