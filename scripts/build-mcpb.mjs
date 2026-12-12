@@ -1,5 +1,5 @@
 // Builds the Claude Desktop extension: meyar.mcpb, a zip with manifest.json at its root and the
-// published package, with its production dependencies, under node_modules/meyar.
+// published package, with its production dependencies, under node_modules/@aolamer/meyar.
 //
 //   npm run build            (once, so the package is compiled)
 //   node scripts/build-mcpb.mjs [--out meyar.mcpb]

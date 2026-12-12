@@ -4,7 +4,7 @@ description: "Add a rule, a scenario or a whole country pack to Meyar as YAML fi
 license: MIT
 compatibility: Needs Node 22.12 or later. Writing a pack needs no browser; proving a rule against a store does.
 metadata:
-  meyar-version: "0.3.0"
+  meyar-version: "0.3.1"
 ---
 
 # Add a rule, a scenario or a pack to Meyar
@@ -31,7 +31,7 @@ YAML cannot say (a new kind of element or reading is engine work, and the mainta
 
 ## Running Meyar
 
-Use `meyar` on the PATH or `npx --yes @aolamer/meyar@0.3.0`; from a checkout, `node packages/checks/dist/cli/main.js`
+Use `meyar` on the PATH or `npx --yes @aolamer/meyar@0.3.1`; from a checkout, `node packages/checks/dist/cli/main.js`
 after `npm run build`. `meyar pack check <folder|id>` checks a pack's files with no store and no browser.
 
 ## Steps

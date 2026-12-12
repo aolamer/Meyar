@@ -29,7 +29,7 @@ HOLD TO THESE
 - Do not fix the store's code. Explain what failed, what was expected, what was measured. A fix is a
   separate request.
 
-THE STEPS (their terminal; Node 22.12+, once: npx playwright install chromium; use "npx --yes @aolamer/meyar@0.3.0", or
+THE STEPS (their terminal; Node 22.12+, once: npx playwright install chromium; use "npx --yes @aolamer/meyar@0.3.1", or
 "meyar" if installed)
 
 1. meyar pack check sa-commerce --json : ask them to paste it first. elements.list is what the map must hold

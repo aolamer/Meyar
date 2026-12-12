@@ -4,7 +4,13 @@
 
 Nothing yet.
 
-## 0.3.0 (prepared, not published)
+## 0.3.1 (prepared, not published)
+
+This is the version that carries research mode to npm. 0.3.0 was tagged but never published: its release run failed in the
+demo store verification, before the publish step. The Claude Desktop extension could not start, because its manifest still
+pointed at `node_modules/meyar/` after the package became `@aolamer/meyar`; and two tests of `meyar research` expected
+paths with forward slashes, which Windows prints with backslashes. Both are fixed here, in the extension manifest and in
+the test; nothing else differs from 0.3.0.
 
 Spec 009 adds research mode: a read-only visit to a public site the user does not own, for UX and market research.
 Nothing else in the rules, the rule pack `sa-commerce` (still 0.2.0) or iOS and Android support changed in this version.

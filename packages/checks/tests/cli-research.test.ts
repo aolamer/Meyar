@@ -104,10 +104,19 @@ function recordOf(endedBecause: ResearchFile["ended_because"]): ResearchFile {
   };
 }
 
+// Built with path.join, as the command builds the report path: a Windows run prints backslashes.
+const VISIT_FOLDER = path.join(
+  "/tmp",
+  "never-written",
+  "meyar-research",
+  "shop.example.test-2026-12-12",
+);
+const VISIT_REPORT = path.join(VISIT_FOLDER, "research.html");
+
 const visited = (endedBecause: ResearchFile["ended_because"] = "done"): ResearchOutcome => ({
   kind: "visited",
   record: recordOf(endedBecause),
-  folder: "/tmp/never-written/meyar-research/shop.example.test-2026-12-12",
+  folder: VISIT_FOLDER,
 });
 
 interface Result {
@@ -355,9 +364,7 @@ describe("meyar research: exit codes and messages", () => {
     expect(result().out).toContain(
       "Every line above was observed from public pages by an automated visit.",
     );
-    expect(result().out).toContain(
-      "Report: /tmp/never-written/meyar-research/shop.example.test-2026-12-12/research.html",
-    );
+    expect(result().out).toContain(`Report: ${VISIT_REPORT}`);
     expect(result().err).toBe("");
   });
 
@@ -450,7 +457,7 @@ describe("meyar research: exit codes and messages", () => {
       ended_because: "done",
       refused_requests: { not_get: 0, not_public: 0, off_scope: 0 },
       pictures: "deleted",
-      report: "/tmp/never-written/meyar-research/shop.example.test-2026-12-12/research.html",
+      report: VISIT_REPORT,
     });
     expect(Array.isArray(summary.reach)).toBe(true);
     expect(Array.isArray(summary.walls)).toBe(true);
