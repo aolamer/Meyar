@@ -178,7 +178,7 @@ The exit codes:
 ## Agent surfaces
 
 In Claude Desktop the server exposes `meyar_research` and `meyar_research_report`; the coding agents get the
-`research` skill (`npx meyar skill install`).
+`research` skill (`npx @aolamer/meyar skill install`).
 
 - **An agent can never confirm.** The tools have no input that confirms, skips robots or presses, and they accept no
   extra fields. A call for a site with no valid confirmation opens nothing and answers with the command you type
