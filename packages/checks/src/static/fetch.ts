@@ -101,6 +101,12 @@ export interface TextFetchOptions {
   readonly deadline: number;
   readonly maxBytes?: number;
   readonly timeoutMs?: number;
+  /**
+   * Asked before every request of the chain, the first and each redirect, with the address about to be
+   * asked for; false ends the fetch as `blocked_by_safety` and nothing is sent. Absent, only the scope
+   * decides, as before. A research visit passes its public-address policy here (spec 009).
+   */
+  readonly admit?: (url: URL) => Promise<boolean>;
 }
 
 /**
@@ -127,6 +133,9 @@ export async function fetchText(start: URL, options: TextFetchOptions): Promise<
   let url = start;
   for (let hop = 0; hop <= DEFAULT_MAX_REDIRECTS; hop += 1) {
     if (!options.scope.allows(url)) return { ok: false, why: "blocked_by_safety" };
+    if (options.admit !== undefined && !(await options.admit(url))) {
+      return { ok: false, why: "blocked_by_safety" };
+    }
     const remaining = options.deadline - Date.now();
     if (remaining <= 0) return { ok: false, why: "page_not_reached" };
     let response: Response;

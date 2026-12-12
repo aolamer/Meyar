@@ -91,6 +91,18 @@ typed...". In Principle IV's AI-layer bullet: "...MUST work only on files a run 
     `c6876ff` too; they pass with `--testTimeout 60000`. CI runs them green. A `meyar-report/` folder appears in the repo root after the cli tests (the
     old finding, still open) and breaks `biome check .` until removed.
 
+- T018 (the harness), T019 (the journey map end to end): built by opencode (`zai-coding-plan/glm-5.3-flash`); reviewed and re-run by the orchestrator
+  (e2e 16, research/static/explore/cli 457, demo store 142 + the 26 foreign; lint and typecheck clean). First real visit of the fixture in Chromium passes.
+  - Fixture change by the orchestrator: the foreign home links `/traps` (one page deeper) instead of the walls and `/slow-down` directly, because a
+    429 closes the host for the rest of the visit and, with the walls on the first level, no budget ever reached a product. The journey test uses `--max-pages 14`.
+  - Harness: the visit's robots reader is a Node `fetch`, outside Chromium's resolver rule, so the harness patches Node's TCP connect for the six fixture
+    names only (restored on close); the sandbox flag `--no-sandbox` is passed in the harness because this machine cannot start the sandbox.
+  - **Hole found and closed (R4)**: the robots fetch followed redirects inside the site's scope but never asked the public-address policy, so a same-site
+    subdomain pointing at a private address could have been requested. `fetchText`/`RobotsOptions` gained an optional `admit` hook asked before every request of
+    the chain; the research visit passes its policy (`tests/research-robots-admit.test.ts`). **Residual risk R4b**: Node resolves the name again at fetch time
+    (a DNS rebind between the policy's lookup and the fetch); the browser side is covered by the response-address check, the robots GET is not. A custom
+    dispatcher that pins the resolved address would close it; it needs `undici` as a dependency, so it is left for the owner to decide (T058).
+
 ## Gate
 
 (Counts and run ids at T053 and T054.)

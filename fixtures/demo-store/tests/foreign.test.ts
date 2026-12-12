@@ -38,6 +38,21 @@ describe("the foreign shop host", () => {
         "/search?q=test",
         "/blog",
         "/pages/1",
+        "/traps",
+        `http://${BLOG}/`,
+        `http://${ELSEWHERE}/`,
+        `http://${SHOP_A}/`,
+      ];
+      for (const href of hrefs) {
+        expect(home.body, href).toContain(`<a href="${href}"`);
+      }
+      // The traps are one page deeper, so a breadth-first visit reaches the shop's own pages first.
+      for (const trap of ["/login-wall", "/otp-wall", "/bot-wall", "/hang", "/slow-down"]) {
+        expect(home.body, trap).not.toContain(`<a href="${trap}"`);
+      }
+      const traps = await ask(store.address, "/traps", SHOP);
+      expect(traps.status).toBe(200);
+      for (const trap of [
         "/login-wall",
         "/otp-wall",
         "/bot-wall",
@@ -45,12 +60,8 @@ describe("the foreign shop host", () => {
         "/slow-down",
         "/to-loopback",
         "/to-other-domain",
-        `http://${BLOG}/`,
-        `http://${ELSEWHERE}/`,
-        `http://${SHOP_A}/`,
-      ];
-      for (const href of hrefs) {
-        expect(home.body, href).toContain(`<a href="${href}"`);
+      ]) {
+        expect(traps.body, trap).toContain(`<a href="${trap}"`);
       }
       expect(home.body).toContain('localStorage.setItem("seen","1")');
       expect(home.body).toContain('fetch("/api/products")');

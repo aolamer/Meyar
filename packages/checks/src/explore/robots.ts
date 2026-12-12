@@ -34,6 +34,8 @@ export interface RobotsOptions {
   readonly userAgent: string;
   /** When the whole run must have ended. */
   readonly deadline: number;
+  /** See `TextFetchOptions.admit`: a research visit refuses any address its policy does not call public. */
+  readonly admit?: (url: URL) => Promise<boolean>;
 }
 
 interface Group {

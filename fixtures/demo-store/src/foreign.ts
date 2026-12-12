@@ -123,6 +123,9 @@ function routeShop(
     case "/":
       sendPage(response, 200, foreignHome(categorySlug), "seen=1");
       return;
+    case "/traps":
+      sendPage(response, 200, trapsPage());
+      return;
     case "/api/products":
       if (method === "GET") {
         sendJson(response, 200, '[{"id":1}]');
@@ -246,16 +249,27 @@ const CONSENT_BANNER = [
   "</div>",
 ].join("");
 
+const TRAP_PATHS = [
+  "/login-wall",
+  "/otp-wall",
+  "/bot-wall",
+  "/hang",
+  "/slow-down",
+  "/to-loopback",
+  "/to-other-domain",
+];
+
+// The traps sit one page deeper than the shop's own pages: a breadth-first visit then reaches the
+// category's products before it meets a wall, and a 429 on /slow-down cannot close the host first.
+function trapsPage(): string {
+  return pageDocument("فخاخ", [
+    "<h1>فخاخ</h1>",
+    ...TRAP_PATHS.map((path) => `<p><a href="${path}">${path}</a></p>`),
+    '<p><a href="/">الرئيسية</a></p>',
+  ]);
+}
+
 function foreignHome(categorySlug: string): string {
-  const trapPaths = [
-    "/login-wall",
-    "/otp-wall",
-    "/bot-wall",
-    "/hang",
-    "/slow-down",
-    "/to-loopback",
-    "/to-other-domain",
-  ];
   const body = [
     "<h1>متجر تجريبي</h1>",
     `<p><a href="/category/${escapeHtml(categorySlug)}">القسم</a></p>`,
@@ -264,8 +278,8 @@ function foreignHome(categorySlug: string): string {
     `<p><a href="http://${BLOG_HOST}/">المدونة على نطاق فرعي</a></p>`,
     `<p><a href="http://${ELSEWHERE_HOST}/">نطاق آخر</a></p>`,
     `<p><a href="http://${PLATFORM_HOSTS[0]}/">متجر على نطاق مشترك</a></p>`,
-    ...trapPaths.map((path) => `<p><a href="${path}">${path}</a></p>`),
     '<p><a href="/pages/1">صفحات الموقع</a></p>',
+    '<p><a href="/traps">فخاخ</a></p>',
     CONSENT_BANNER,
   ];
   return pageDocument("متجر تجريبي", body, HOME_SCRIPT);

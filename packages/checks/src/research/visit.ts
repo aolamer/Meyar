@@ -476,7 +476,12 @@ export async function runResearch(
   const load: typeof loadRobots = (origin, fileOptions) => {
     const cached = pendingFiles.get(origin);
     if (cached !== undefined) return cached;
-    const pending = (deps.load ?? loadRobots)(origin, fileOptions);
+    // Every address of the robots chain, redirects included, must pass the public-address policy: the
+    // scope alone would let a same-site subdomain that points at a private address be asked for.
+    const pending = (deps.load ?? loadRobots)(origin, {
+      ...fileOptions,
+      admit: async (address) => (await deps.policy.checkAddress(address)).ok,
+    });
     pendingFiles.set(origin, pending);
     void pending.then(
       (file) => filesDone.set(origin, file),

@@ -185,7 +185,7 @@ phase opens a real site. T005 to T018 are mostly independent files and can run i
   and calls its own `/api/...` with a GET and a `POST`; and a request log the tests can read (method and
   path of every request received). The default demo store is unchanged. **Test** in `fixtures/demo-store/tests/`: each
   trap is served as described, the request log records the method, path and user agent, and the default store does not serve them.
-- [ ] T018 The test harness for a visit (depends on T017, T006, T008): in `tests/e2e/helpers.ts` add `startForeignSite(options)`
+- [X] T018 The test harness for a visit (depends on T017, T006, T008): in `tests/e2e/helpers.ts` add `startForeignSite(options)`
   which returns `{host, address, requests, close}`. The fixture host names (`shop.example.test`, `blog.shop.example.test`,
   `elsewhere.test`, `a.myshopify.com`, `b.myshopify.com`) reach the loopback server through the browser, not through the policy:
   the visit's Chromium is launched with `--host-resolver-rules="MAP * 127.0.0.1:<port>"` (every name maps to the
@@ -212,7 +212,7 @@ walls, tracking and consent names, no verdict.
 
 ### Tests for User Story 1
 
-- [ ] T019 [P] [US1] `tests/e2e/research-journey-map.test.ts` (quickstart 1; SC-001, SC-005, SC-009): confirm the fixture host,
+- [X] T019 [P] [US1] `tests/e2e/research-journey-map.test.ts` (quickstart 1; SC-001, SC-005, SC-009): confirm the fixture host,
   run `meyar research`, expect exit `0`, a folder with `research.json` and `research.html`, pages with kinds, `reach` with
   steps for home, category, product and search, `cart` and `checkout` as "not reached by following links", the label in
   both languages in the JSON and above the fold in the HTML, and no forbidden key. Also: the first screen of the HTML names
