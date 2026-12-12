@@ -8,6 +8,7 @@
       "!packages/checks/packs",
       "!packages/checks/skills",
       "!packages/checks/agents",
+      "!packages/checks/README.md",
       "!**/SKILL.md",
       "!plugins/meyar/agents",
       "!docs/media/*.svg",

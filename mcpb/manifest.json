@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "meyar",
   "display_name": "Meyar (معيار)",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Deterministic QA checks for Arabic-first web and app projects, a complement to your AI coding tools. The first rule pack covers Saudi e-commerce. Every result is decided by code, not by a model.",
   "long_description": "Meyar applies fixed rules to the pages of a web project or an app: Arabic layout, the page's own calls and console errors, tracking and consent and, with the Saudi e-commerce pack, VAT and totals, mada and other payments, search, sort and checkout forms. The rules are open YAML; no model decides a result. Claude helps you build the map, proposes journeys and explains the report.\n\nMeyar reads pages like a user and never pays or places an order. It visits only localhost, or the address you name as target.url in meyar.config.yaml (run `meyar init` in a terminal once; for an audit of a site that is not on your computer it asks you to confirm that you own it or may test it). You approve the journeys it walks yourself, in a terminal. Apart from a read-only research visit of a public site, which runs only after you confirmed that site yourself in a terminal (`meyar research confirm`), it never goes anywhere else. It never changes your project's code.\n\nBefore first use, install the browser once: `npx playwright install chromium`.",
   "author": {

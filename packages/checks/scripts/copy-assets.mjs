@@ -1,11 +1,12 @@
 // Copies what a published `meyar` carries from the repository into this package: the rule packs, the
 // agent skills (which live in the Claude Code plugin folder), the paste-mode instruction files and the iOS helper's
-// source (which `meyar` builds on the developer's Mac).
+// source (which `meyar` builds on the developer's Mac), and the README and the license npm shows on the package's page.
 // Run before the build and before packing; the copies are not committed.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { carriedFromHelper, neverCopied } from "./helper-files.mjs";
+import { writePackageDocs } from "./package-docs.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repository = path.resolve(here, "..", "..", "..");
@@ -45,3 +46,6 @@ for (const [from, to] of copies) {
     },
   });
 }
+
+// The README and the license, written as their own target (`docs`), with the README's links made absolute.
+if (only.size === 0 || only.has("docs")) writePackageDocs(repository, pack);

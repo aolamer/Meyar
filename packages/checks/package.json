@@ -1,6 +1,6 @@
 {
   "name": "@aolamer/meyar",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/aolamer/Meyar.git",
@@ -8,6 +8,29 @@
   },
   "license": "MIT",
   "description": "Deterministic QA checks for Arabic-first web and app projects, a complement to your AI coding tools. The first rule pack covers Saudi e-commerce",
+  "keywords": [
+    "qa",
+    "testing",
+    "e2e",
+    "arabic",
+    "rtl",
+    "saudi-arabia",
+    "e-commerce",
+    "vat",
+    "playwright",
+    "mcp",
+    "claude",
+    "ai-coding",
+    "android",
+    "ios",
+    "tracking",
+    "ga4"
+  ],
+  "homepage": "https://github.com/aolamer/Meyar#readme",
+  "bugs": {
+    "url": "https://github.com/aolamer/Meyar/issues"
+  },
+  "author": "Meyar contributors",
   "type": "module",
   "exports": {
     ".": {

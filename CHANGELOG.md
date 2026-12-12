@@ -2,7 +2,23 @@
 
 ## Unreleased
 
-Nothing in the tool yet. In the project:
+Nothing yet.
+
+## 0.3.2 (prepared, not published)
+
+The tool is the same as in 0.3.1. This version gives the package its page on npm.
+
+### Fixed
+
+- **The package's page on npm had no README, no license file and no keywords.** npm publishes the folder
+  `packages/checks`, and the README and the license live at the repository's root, so 0.2.1 and 0.3.1 carried neither.
+  The package now carries both: the README is the repository's own, with its links and pictures made absolute (to GitHub,
+  at the version's tag), because npm reads a relative link from the package's folder. `package.json` gained `keywords`,
+  `homepage`, `bugs` and `author`. A test packs the folder and fails without them.
+- The README now ships inside the package, so its status line is written for the reader of that version's page: it
+  names the version and says it is published. In this repository that line is ahead until the owner approves the release.
+
+### In the project
 
 - **A release needs a green `ci` run on its commit**, a patch release included: the release workflow reads the runs of the
   tagged commit and stops unless every one is finished and green. 0.2.1 was tagged on a commit whose Claude Desktop

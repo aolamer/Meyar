@@ -18,11 +18,11 @@ fixing.
   </picture>
 </p>
 
-> **Status: 0.3.1, published on npm as [`@aolamer/meyar`](https://www.npmjs.com/package/@aolamer/meyar)**, with signed
-> provenance. It adds research mode (`meyar research`). In your own project: `npm install --save-dev @aolamer/meyar`,
-> then `npx meyar`, or run it once with `npx @aolamer/meyar@0.3.1`. Type the scoped name: the unscoped name `meyar` is not
-> this package. The commands below say `meyar` and run from a checkout of this repository, or from a project that has
-> installed it.
+> **Status: 0.3.2, published on npm as [`@aolamer/meyar`](https://www.npmjs.com/package/@aolamer/meyar)**, with signed
+> provenance; [`CHANGELOG.md`](CHANGELOG.md) says what each version holds. In your own project:
+> `npm install --save-dev @aolamer/meyar`, then `npx meyar`, or run it once with `npx @aolamer/meyar@0.3.2`. Type the
+> scoped name: the unscoped name `meyar` is not this package. The commands below say `meyar` and run from a checkout of
+> this repository, or from a project that has installed it.
 
 ## Try it on the demo store
 

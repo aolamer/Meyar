@@ -6,7 +6,7 @@ argument-hint: "<report or exploration folder>"
 license: MIT
 compatibility: Claude Code only. Needs the meyar-picture-reader agent that ships in this plugin, and a report or exploration folder whose worklist the developer has already prepared.
 metadata:
-  meyar-version: "0.3.1"
+  meyar-version: "0.3.2"
 ---
 
 # Read a report's or an exploration's pictures for Meyar (the agent route)

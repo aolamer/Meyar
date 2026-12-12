@@ -19,6 +19,9 @@ packages/checks/packs/
 packages/checks/skills/
 packages/checks/agents/
 packages/checks/helper-ios/
+# Written from the repository's README.md and LICENSE before packing (scripts/package-docs.mjs)
+packages/checks/README.md
+packages/checks/LICENSE
 
 # The Claude Desktop extension is built by scripts/build-mcpb.mjs
 *.mcpb

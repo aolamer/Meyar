@@ -32,7 +32,7 @@ store map), read the output and explain it.
 ## The steps, in the developer's terminal
 
 Meyar needs Node 22.12 or later and, once, `npx playwright install chromium`. Commands use
-`npx --yes @aolamer/meyar@0.3.1` (or `meyar` if installed). They are the same on Windows and Linux.
+`npx --yes @aolamer/meyar@0.3.2` (or `meyar` if installed). They are the same on Windows and Linux.
 
 1. `meyar pack check sa-commerce --json`: ask them to paste this first. Its `elements.list` is what the map
    must hold (id, type, the words an element must carry). A `link` element is read from the page's HTML and
