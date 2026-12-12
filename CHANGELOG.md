@@ -38,10 +38,10 @@ Spec 009 adds research mode: a read-only visit to a public site the user does no
   a site can recognise the visit by name and refuse it. Sites that block unknown automated visitors will refuse it,
   and the report shows what was served. There is no option to change the name.
 
-## 0.2.1 (prepared, not published)
+## 0.2.1 (2026-12-12)
 
-This is the first version to be published on npm, as **`@aolamer/meyar`**. 0.1.0 was only the number in the repository
-while it was built. 0.2.0 was tagged but never published: npm refused the name `meyar` as too similar to an existing
+This is the first version published on npm, as **`@aolamer/meyar`** (2026-12-12, with signed provenance from the release
+workflow at the tag `v0.2.1`). 0.1.0 was only the number in the repository while it was built. 0.2.0 was tagged but never published: npm refused the name `meyar` as too similar to an existing
 package (`keytar`), so the package is scoped and 0.2.1 carries nothing else but the new name. The command it installs is
 still `meyar`; to run it without installing, type `npx @aolamer/meyar`.
 
@@ -225,7 +225,7 @@ five results of a run are still decided by code and `meyar run` never reaches a 
   more element of that page.
   The step limit of an Android run is 60 s, not 30 s: on a slow emulator one dump takes about 5 s, a screen with a moving
   part needs four, and a step that opens a link ran out of 30 s although nothing was stuck (iOS had made the same change).
-- The tool version is 0.2.0 in `packages/checks`, the Claude Desktop extension, the plugin and the skills that quote it.
+- The tool version is 0.2.1 in `packages/checks`, the Claude Desktop extension, the plugin and the skills that quote it.
   The rule pack `sa-commerce` is 0.2.0: it adds `explore.yaml`, the element `consent.accept` and the two signal rules; no
   rule that was there before changed.
 
@@ -234,9 +234,9 @@ five results of a run are still decided by code and `meyar run` never reaches a 
 - A device-side reader for cut-off Arabic text on Android, and iOS.
 - A model's real score on the demo cases: `meyar ai measure` has run only against stand-in models in this repository.
 
-### Before you publish
+### How it was published
 
-`meyar@0.2.0` is not on npm. The steps are in CONTRIBUTING.md, "Releasing": the tag `ios-full-<n>` on the release commit
-and a green leg A, then the tag `v0.2.0`, then the owner's approval of the `npm` environment in the release run
-(`.github/workflows/release.yml`). `npm run mcpb` builds `meyar.mcpb` to attach to the release. This file and the version
-numbers are prepared; nothing has been published.
+The tag `ios-full-<n>` on the release commit and a green leg A, then the tag `v<version>`, then the owner's approval of the
+`npm` environment in the release run (`.github/workflows/release.yml`); steps in CONTRIBUTING.md, "Releasing". The tag
+`v0.2.0` failed at the publish step because npm refused the name `meyar`; `v0.2.1` published `@aolamer/meyar`, after the
+owner approved the staged version on npmjs.com. `npm run mcpb` builds `meyar.mcpb` to attach to the release.

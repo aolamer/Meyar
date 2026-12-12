@@ -9,7 +9,7 @@
 # Meyar never installs or changes your app: this workflow installs it, before Meyar starts. It reads the screen
 # through adb only and types digits only; it needs an emulator, not a phone.
 #
-# Not run on a real runner yet, and @aolamer/meyar 0.2.1 is not on npm yet: until it is, read this as the shape.
+# Not run on a real runner yet: read this as the shape.
 name: Meyar (Android)
 
 on:

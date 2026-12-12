@@ -9,7 +9,7 @@
 # Meyar never installs or changes your app: this workflow installs it, before Meyar starts. It reads the screen
 # through the Simulator only, and it types digits only. It needs a Simulator, not a device, and it needs a Mac runner.
 #
-# Not run on a real runner yet, and meyar 0.1.0 is not on npm yet: until it is, read this as the shape.
+# Not run on a real runner yet: read this as the shape.
 name: Meyar (iOS)
 
 on:

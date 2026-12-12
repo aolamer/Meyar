@@ -5,7 +5,7 @@
 # and commit meyar.config.yaml, meyar.map.json and meyar.scenarios.yaml. The scenarios file carries your
 # approval: a journey changed after you approved it is refused, so CI never walks a step you have not read.
 #
-# Not run on a real runner yet, and @aolamer/meyar 0.2.1 is not on npm yet: until it is, read this as the shape.
+# Not run on a real runner yet: read this as the shape.
 name: Meyar
 
 on:
