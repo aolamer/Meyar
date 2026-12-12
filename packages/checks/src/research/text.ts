@@ -196,7 +196,7 @@ export const REFUSAL: Record<RefusalCode, Bilingual> = {
     en: "The saved confirmation is for another site.",
   },
   over_ceiling: {
-    ar: "القيمة أعلى من الحد الأقصى المسموح، وهي ترفض ولا تُخفَّض تلقائيًا.",
+    ar: "القيمة أعلى من الحد الأقصى المسموح، فتُرفض ولا تُخفَّض تلقائيًا.",
     en: "The value is above the ceiling; it is refused, not lowered for you.",
   },
   not_a_terminal: {

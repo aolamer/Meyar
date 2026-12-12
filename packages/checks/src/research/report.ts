@@ -568,7 +568,7 @@ export function researchSummaryLines(record: ResearchFile, lang: Lang): string[]
     notFollowed.total === 0
       ? lang === "en"
         ? "no links not followed"
-        : "ولم تُتبَّع أي رابط"
+        : "ولم يُترك أي رابط دون تتبّع"
       : lang === "en"
         ? `${notFollowed.total} ${notFollowed.total === 1 ? "link" : "links"} not followed (${notFollowed.parts.join(", ")})`
         : `ولم تُتبَّع ${notFollowed.total} ${notFollowed.total === 1 ? "رابط" : "روابط"} (${notFollowed.parts.join("، ")})`;

@@ -42,6 +42,7 @@ const DOCS = [
   path.join("docs", "explore.md"),
   path.join("docs", "dashboard.md"),
   path.join("docs", "tracking.md"),
+  path.join("docs", "research.md"),
   path.join("agents", "README.md"),
   path.join("examples", "README.md"),
 ];
@@ -887,5 +888,22 @@ describe("docs/dashboard.md and the README say what the dashboard does", () => {
     const text = flat(dashboard);
     expect(text).toContain("`127.0.0.1`");
     expect(text).toContain("It accepts only `GET` and `HEAD`");
+  });
+});
+
+describe("docs/research.md says what research mode does", () => {
+  const research = read("docs", "research.md");
+
+  it("names only options the command has", () => {
+    // The command reader does not match the research verb, so its flags are checked directly,
+    // the way the ai page's flags are.
+    const options = new Set(HELP_TEXT.match(/--[a-z][a-z-]*/gu));
+    const named = [...research.matchAll(/(?<![\w-])--[a-z][a-z-]*/gu)].map((m) => m[0]);
+    expect(named.length).toBeGreaterThan(3);
+    for (const flag of new Set(named)) expect(options.has(flag), flag).toBe(true);
+  });
+
+  it("is linked from the README", () => {
+    expect(read("README.md")).toContain("](docs/research.md)");
   });
 });

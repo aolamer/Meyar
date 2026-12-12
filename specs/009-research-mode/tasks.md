@@ -412,7 +412,7 @@ shown apart as plain text, and removable without changing the journey map.
 
 ## Phase 7: Polish, the one gate, the landing, the walks
 
-- [ ] T050 [P] The documents:
+- [X] T050 [P] The documents:
   - **`docs/research.md`** (new): what a visit does and never does, the budgets, the stops, robots (not permission), the
     confirmation and what it does and does not prove (R2; that a file mode cannot be enforced on Windows; that it covers a
     site's registrable domain), the folder and its ignore file, pictures, the report and why it has
@@ -423,7 +423,7 @@ shown apart as plain text, and removable without changing the journey map.
     visitors will refuse it.
   - **`CONTRIBUTING.md`**: how to add a trap for a new stop.
   - **Tests**: `tests/docs.test.ts` stays green and every flag in the docs exists in `HELP_TEXT`.
-- [ ] T051 [P] The Arabic review sheet: section K, "Research mode (spec 009)", in
+- [X] T051 [P] The Arabic review sheet: section K, "Research mode (spec 009)", in
   `specs/004-ai-layer-dashboard/arabic-review.md`, one row per new Arabic string of `research/text.ts`, in the sheet's row
   format and numbered after the last row of section J. The "ok / correction" column stays empty for the owner.
 - [ ] T052 (orchestrator) The coherence pass:

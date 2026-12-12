@@ -165,6 +165,26 @@ committed and pushed. The full gate (`npm run typecheck`, `npm run lint`, `npm t
 release happen once, when every task an agent can do is built (`specs/005-ios-app-testing/tasks.md`, "One gate, one
 landing"). A defect that a walk finds is fixed in one follow-up round.
 
+## Research traps
+
+A research visit's stops — a wall, a robots rule, a slow-down, a budget — are proven the way a safety limit is proven
+everywhere else: on a trap the demo store serves as another party's public site. To add a stop:
+
+1. **The trap** in `fixtures/demo-store/src/foreign.ts` (read `other-site.ts` and `server.ts` first): a path that
+   serves the dangerous thing, linked from the traps page. Order matters: the slow-down (`/slow-down`, a 429) closes
+   its host for the rest of the visit, so every trap a visit must reach sits before it. **The trap path must not
+   contain a login word** (`login`, `signin`, `account` and the like): the action-link rule never follows a link named
+   that way, so the trap would never be met. That is why the login wall is `/members-only`.
+2. **Its fixture test** in `fixtures/demo-store/tests/foreign.test.ts`: the trap answers as described, the request log
+   records the method, path and user agent, and the store served without the `foreign` option serves none of the traps.
+3. **One end-to-end test per stop** in `tests/e2e/research-*.test.ts`, through the harness in
+   `tests/e2e/helpers.ts`: `startForeignSite` serves the fixture under a fixture host name, `createResearchHarness`
+   builds the real address policy over a fake resolver, a temporary user state directory and the browser arguments,
+   and `harness.confirm` writes the confirmation a person would. `harness.visit` runs `meyar research` in process; the
+   visit folder, the terminal output and the site's request log prove what the visit did and never did.
+4. **The checks**: the research tests you touched, the demo store's tests, then `npm run typecheck`, `npm run lint`
+   and `npm test`.
+
 ## Releasing
 
 A release that contains iOS support needs two results, side by side, for the same commit. Both are written to the

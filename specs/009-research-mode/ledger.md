@@ -139,6 +139,12 @@ typed...". In Principle IV's AI-layer bullet: "...MUST work only on files a run 
   site text untrusted and says nothing of stories. `tests/skills.test.ts` moved with the third skill (three mechanical pins; the delegate flagged it). Skills are
   carried by directory listing, so no packaging code changed. T032's list line of `agents/README.md` was done with T033.
 
+- T050 (the documents), T051 (section K of the Arabic sheet: 124 rows, 371 to 494, the "ok / correction" column empty for the owner; gate G2 is the owner's): built by opencode
+  (`zai-coding-plan/glm-5.3-flash`); reviewed by the orchestrator and re-run (docs, agent, research and CLI tests: 316; lint). The sheet delegate proved with a script that each Arabic cell
+  is an exact substring of its cited source line and that all 125 Arabic lines of `research/text.ts` and `research/report.ts` are listed. It flagged two Arabic strings, which the orchestrator
+  corrected in the code and the sheet: the summary's "no link went unfollowed" (it said the opposite) and the ceiling refusal's grammar. It also flagged that "do not commit" is worded three ways
+  (rows 378, 392, 399 and 400): left for the owner's pass. `docs/research.md` says plainly the known limits (the robots GET's DNS window, the login-word rule).
+
 ## Gate
 
 (Counts and run ids at T053 and T054.)

@@ -2,7 +2,34 @@
 
 ## Unreleased
 
-Nothing yet.
+Spec 009 adds research mode: a read-only visit to a public site the user does not own, for UX and market research.
+
+### Added
+
+- **`meyar research <address>`** (spec 009). It maps a public site that is not the user's: the pages reached by
+  following the site's own links, the kind of each page, the steps from the start page to each kind, the walls met,
+  and the tracking and consent notices by name. It presses nothing, types nothing, and holds no pass, fail or score:
+  every statement sits under "Observed from public pages by an automated visit". The visit obeys the site's robots file
+  for every page, the start address included; refuses addresses that are not public before any request; stops at a
+  login, a one-time code, a bot wall and a slow-down answer (429 or 503, believed, never retried); and keeps a small
+  budget (25 pages, 6 minutes, one page every 2 seconds; ceilings 60 and 15, above them refused). It exits 0 when a
+  folder was written and 2 when a refusal or nothing read left none; it never exits 1.
+- **The confirmation, `meyar research confirm <address>`**. A person, in a terminal, types the site's domain to say
+  they alone are responsible for the site's terms. It is remembered once per site (the registrable domain, its
+  subdomains included) for 30 days, in the user's own configuration folder, outside every project, signed with a key
+  kept beside the record. A hand-edited, lapsed or foreign record is refused, and no agent, tool, map or file can give,
+  renew or skip it.
+- **The report** in `meyar-research/<host>-<date>/`: `research.html` (offline, Arabic and English, no verdict, what
+  was and was not reached), `research.json` (the record, validated by a strict schema before it is written) and
+  `path.json`. The base folder carries a `.gitignore` of `*`, so git ignores what a visit writes: never commit or
+  publish it. Pictures of the pages are deleted when the visit ends, by any exit, unless `--keep-pictures` was given.
+- **Two tools of the Claude Desktop server**, `meyar_research` and `meyar_research_report`, and a `research` skill for
+  the coding agents; the server lists sixteen tools now. Neither tool can confirm, approve or press: a call without the
+  user's own confirmation opens nothing and returns the command the user types in their terminal. The report tool
+  returns ids, kinds, counts, steps, walls and a trimmed outline whose page titles are labelled untrusted.
+- **The visit announces itself.** The browser's own user agent gains ` Meyar/<version>` (the robots token matches), so
+  a site can recognise the visit by name and refuse it. Sites that block unknown automated visitors will refuse it,
+  and the report shows what was served. There is no option to change the name.
 
 ## 0.2.0 (prepared, not published)
 
