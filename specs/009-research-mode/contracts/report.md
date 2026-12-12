@@ -21,7 +21,9 @@ reports have). Both are written to the visit folder (`data-model.md`).
 6. **Pictures** appear only when kept. When deleted the report says "no pictures were kept".
 7. **The profile and the law.** The report states the project's profile if the visit ran inside a project that has one (`profile`
    in the record, otherwise `null`), and says that it is not legal advice and that the user alone answers for the site's terms
-   (Principle III).
+   (Principle III). When `own_site_hint` is true the report adds that an ordinary audit (`meyar run`) gives the full rules for a
+   site the user owns. The report also says that it holds no pass, fail or score because the site is not the user's, and that
+   no rule of a pack was run against it.
 
 ## `research.json`
 
@@ -31,23 +33,25 @@ reports have). Both are written to the visit folder (`data-model.md`).
   "tool_version": "<semver>",
   "label": { "en": "...", "ar": "..." },
   "profile": null,
+  "own_site_hint": false,
+  "user_agent": "<browser agent> Meyar/<version>",
   "address": "<normalised start address>",
   "host": "<host>",
   "scope": { "domain": "<registrable domain>", "shared_platform": false },
   "confirmation": { "date": "YYYY-MM-DD", "valid_until": "YYYY-MM-DD" },
   "started": "<ISO>", "ended": "<ISO>",
   "ended_because": "done | budget_pages | budget_time | wall | robots_unreadable | nothing_opened | interrupted | site_refused",
-  "budgets": { "pages": 25, "minutes": 6, "pause_ms": 2000, "ceilings": { "pages": 60, "minutes": 15 } },
+  "budgets": { "pages": 25, "minutes": 6, "pause_ms": 2000, "page_timeout_ms": 20000, "ceilings": { "pages": 60, "minutes": 15 } },
   "pictures": "kept | deleted",
   "hosts": [ { "host": "", "robots": "found | missing | unreadable", "pages": 0 } ],
   "subresource_hosts": [ "" ],
   "pages": [ { "id": "p1", "address": "", "host": "", "kind": "", "kind_basis": "", "steps_from_start": 0,
                "links_to": [ "p2" ], "links_out": { "off_site": 0, "robots": 0, "variant": 0, "action": 0, "file": 0, "never": 0, "budget": 0 },
                "wall": null, "refused_requests": { "not_get": 0, "not_public": 0, "off_scope": 0 },
-               "tracking": [ "" ], "consent": { "seen": false, "buttons": [ "" ] }, "picture": null, "title": "" } ],
+               "tracking": [ "" ], "own_calls": [ { "host": "", "path": "" } ], "consent": { "seen": false, "buttons": [ "" ] }, "picture": null, "title": "" } ],
   "reach": [ { "kind": "home | category | product | search | cart | checkout | content", "reached": true, "first_page": "p1", "steps": 0 } ],
-  "walls": [ { "kind": "login | otp | bot | system | private_address | robots_unreadable", "page": "p4", "host": "" } ],
-  "skipped": { "kept": [ { "from": "p1", "address": "", "reason": "robots" } ], "total": 0 },
+  "walls": [ { "kind": "login | otp | bot | system | timeout | site_refused | private_address | robots_unreadable", "page": "p4", "host": "" } ],
+  "skipped": { "kept": [ { "from": "p1", "address": "", "reason": "robots", "via": "link" } ], "total": 0 },
   "refused_requests": { "not_get": 0, "not_public": 0, "off_scope": 0 },
   "stories": null
 }

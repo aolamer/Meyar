@@ -40,7 +40,7 @@ has none, a pseudo-terminal or the injected prompt seam is used.
 **Project Type**: A library with a CLI, an MCP server, skills and a plugin, in one package (`packages/checks`), as the
 other features.
 
-**Performance Goals**: A visit of 25 pages in under 5 minutes on a normal connection (SC-001), with the 2-second pause
+**Performance Goals**: A visit of 25 pages whose pages answer in under 2 seconds, in under 5 minutes (SC-001), with the 2-second pause
 accounting for under a minute of it.
 
 **Constraints**: 25 pages and 6 minutes by default, 60 and 15 at most; a pause of at least 1 second, 2 by default; one page at a
@@ -56,7 +56,7 @@ time; no concurrency; the visit refuses, and does not clamp, a value above a cei
 |---|---|---|
 | **I. Never Buy by Accident** | A visit never presses, types or submits (research.md 4) and refuses every non-read request (3). It has no journey verbs and loads no journeys. When unclear whether a request could change the site it is refused, which is the principle's own rule. | Pass |
 | **II. Stay in Bounds and Protect People** | This is the clause 10.0.0 added. Public pages only; every address and host checked public, on every request and redirect (2); the confirmation only a person can give, outside the project (7); robots with no exception, the start included (6); walls stop a page (5); pace and budgets (14); no disguise, no stored cookies (3); tracking blocked as always; the label on every statement (report contract). Reports of a third party are not committed: the folder ignores itself (9). Page text is untrusted: a title and a few labels, escaped (report contract), and only a trimmed outline reaches an agent. | Pass |
-| **III. Report Only What Was Observed** | There are no checks, so no five results; the schema forbids a verdict. Everything is something the visit opened; a kind not reached says "not reached by following links" and never "absent" (10). The AI stories are advisory text shown apart, labelled as an opinion, and change nothing else (11). | Pass |
+| **III. Report Only What Was Observed** | The report states the profile (or `null`) and that it is not legal advice. There are no checks, so no five results; the schema forbids a verdict. Everything is something the visit opened; a kind not reached says "not reached by following links" and never "absent" (10). The AI stories are advisory text shown apart, labelled as an opinion, and change nothing else (11). | Pass |
 | **IV. Code Decides; an Agent Only Maps** | The engine makes no AI request. An agent can drive the tools and cannot confirm, approve or press (13). The stories step is the optional AI layer: off by default, started by the developer's own command, pictures only, a model the developer named. **One gap**: the layer's rules say it works on files "a run or an exploration" wrote, and a research visit is neither. See gate G1. | Pass, with G1 |
 | **V. One Engine, Rules as Data** | The visit lives in the library (`research/`); the CLI, the MCP server and the skill call it (13). Page kinds come from the pack's `explore.yaml` words. An invalid pack stops a visit before any request. | Pass |
 | **VI. Bounded Time** | A time cap and a page cap with defaults and ceilings (14); a visit that reaches either still writes its report and says it ended on the budget. | Pass |
@@ -146,23 +146,23 @@ without a branch inside the explorer's own run.
 | D4 | The visit calls open, read, outline and photograph only | 4 |
 | D5 | A wall ends the page, not the visit; a wall on the start page ends it | 5 |
 | D6 | Robots for every host and for the start address, no exceptions; unreadable closes | 6 |
-| D7 | Confirmation by terminal prompt, kept outside the project with an HMAC key, 30 days, one host | 7 |
+| D7 | Confirmation by terminal prompt, kept outside the project with an HMAC key, 30 days, one site (registrable domain) | 7 |
 | D8 | Pictures deleted on every way out unless asked to be kept | 8 |
 | D9 | A self-ignoring `meyar-research/.gitignore` | 9 |
 | D10 | Steps are a breadth-first count over opened pages; unreached is "not reached" | 10 |
 | D11 | Stories follow the pattern of `ai/choose.ts`, in their own file | 11 |
 | D12 | `meyar research` and `meyar research confirm`; exit 0 or 2 | 12 |
 | D13 | Two MCP tools, one skill, paste-mode text | 13 |
-| D14 | 25 pages, 6 minutes, 2 s default; 60, 15 ceilings | 14 |
+| D14 | 25 pages, 6 minutes, 2 s default; 60, 15 ceilings; a page load cut off at 20 s; the user agent ends in `Meyar/<version>` | 14 |
 
 ## Risks
 
 | # | Risk | Mitigation | Left over |
 |---|---|---|---|
 | R1 | DNS rebinding between the check and the connection | Check every host, check `serverAddr` after each response, refuse every non-GET | Blind GETs to a private host are possible in a narrow window; an egress proxy would close it, as a later hardening task |
-| R2 | An agent with shell access reads the confirmation key and forges a record | The key is outside the project; the MCP tools cannot confirm; the skill forbids it; the docs say what it does and does not prove | A determined agent with the user's shell can; no code check can stop it |
+| R2 | An agent with shell access reads the confirmation key and forges a record | The key is outside the project; the MCP tools cannot confirm; the skill forbids it; the docs say what it does and does not prove | A determined agent with the user's shell can; no code check can stop it. On Windows the 0600 mode cannot be enforced; the docs say so |
 | R3 | Refusing every non-GET breaks sites that read their catalogue by POST | Count and report refused requests so the user sees it; the first owner walk measures how common it is | Such sites show partial maps; a narrower allowance is the owner's decision |
-| R4 | A site blocks or throttles an automated visitor, or treats the visit as abusive | The 2-second pace, 25-page budget, robots, one page at a time, no retry loop (a refused page is reported once) | A site may still block; the report says what was served |
+| R4 | A site blocks or throttles an automated visitor, or treats the visit as abusive | The 2-second pace, 25-page budget, robots, one page at a time, no retry loop (a refused page is reported once) | A site may still block, and it can recognise the visit by its user agent (`Meyar/<version>`, announced on purpose); the report says what was served |
 | R5 | The user's duty is not read | The duty is in the first message, in the report, in the confirmation statement and in the docs; nothing in code can make a person read it | Responsibility stays the user's, as the constitution says |
 | R6 | The label or the refusals are read as a verdict or as legal comfort | The schema has no verdict; the text says "not legal advice" and "robots is not permission"; a native reader reviews the Arabic (G2) | Wording quality depends on that review |
 | R7 | A hostile page tries to instruct the agent or the model | Page text is a title and short labels, escaped and labelled; the stories step sends pictures only and its answer is plain text | A picture may carry text that tries to instruct the model; its answer cannot reach a command, as the layer already guarantees |

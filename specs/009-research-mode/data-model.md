@@ -17,7 +17,10 @@ One dated run against one public site. Never merged with another visit.
 | `confirmation` | `{date, valid_until}` of the user's confirmation; never the key or the HMAC |
 | `started`, `ended` | ISO times |
 | `ended_because` | one of `done`, `budget_pages`, `budget_time`, `wall`, `robots_unreadable`, `nothing_opened`, `interrupted`, `site_refused` |
-| `budgets` | `{pages, minutes, pause_ms}` as used, and the ceilings |
+| `budgets` | `{pages, minutes, pause_ms, page_timeout_ms}` as used, and the ceilings |
+| `user_agent` | the user agent sent, always ending in ` Meyar/<version>` |
+| `profile` | the project's profile name when the visit ran inside a project that has one, else `null` (Principle III) |
+| `own_site_hint` | `true` when the project's own target is on the same registrable domain, so the report suggests an ordinary audit |
 | `pictures` | `kept` or `deleted` |
 | `label` | the sentence that every statement sits under: "observed from public pages by an automated visit" (ar and en) |
 | `verdict` | absent. The schema has no field named `pass`, `fail`, `score`, `grade`, `rank` or `results`, and a test checks it |
@@ -42,6 +45,7 @@ A page the visit opened, within the budget.
 | `wall` | a Wall, or absent |
 | `refused_requests` | count of requests the filter refused on this page, by reason |
 | `tracking` | names of tracking services seen (as the pack names them), and the events' names the explorer records; never parameters' values |
+| `own_calls` | the site's own first-party GET calls the page made (fetch or XHR), as `{host, path}` with the query dropped and numeric or identifier segments shown as `:id`; at most 50 per page, with a count of the rest |
 | `consent` | whether a banner was seen, and the label of its buttons as the pack's words match them (a short, escaped label) |
 | `picture` | a file name under `evidence/` when pictures were kept, else absent |
 | `title` | the page's title, at most 120 characters, escaped; shown as untrusted text |
@@ -52,11 +56,11 @@ One per page kind: `{kind, reached: boolean, first_page, steps}`; `reached: fals
 
 ## Wall
 
-`{kind: login | otp | bot | system | private_address | robots_unreadable, page, host}`.
+`{kind: login | otp | bot | system | timeout | site_refused | private_address | robots_unreadable, page, host}`. Each kind has a sentence saying that pages behind it were not read and that the rest of the site may not be public.
 
 ## Skipped link
 
-`{from, address, reason}`; the list is capped (as the explorer's is) and the rest counted.
+`{from, address, reason, via}`, where `via` is `link` or `redirect` (a redirect to another domain is recorded with the address it went to); the list is capped (as the explorer's is) and the rest counted.
 
 ## Host opened
 
@@ -69,12 +73,12 @@ Held in `<user config dir>/meyar/research-confirmations.json`; the key is in `re
 
 | Field | Meaning |
 |---|---|
-| `host` | the confirmed host |
+| `site` | the confirmed site: its registrable domain |
 | `date` | when it was confirmed, `YYYY-MM-DD` |
 | `tool_version` | the version that wrote it |
-| `mac` | HMAC-SHA-256 of `host|date` |
+| `mac` | HMAC-SHA-256 of `site|date` |
 
-Rules: valid only if `mac` verifies under the key, `host` equals the visit's host, and the date is within 30 days. A record
+Rules: valid only if `mac` verifies under the key, `site` equals the visit's site, and the date is within 30 days. A record
 that fails any of them is ignored, as if absent. A confirmation is made only by the interactive prompt of `meyar research
 confirm`. Nothing else in the tool writes this file.
 

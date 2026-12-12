@@ -61,7 +61,7 @@ release**. Each task:
 The full `npm test`, CI on Linux and Windows run once, in T054. The orchestrator reviews every delegated diff, re-runs its
 targeted tests and commits it.
 
-**If the owner has not approved 10.0.1 when every other task is built**, the stories phase (T042 to T049) waits. The
+**If the owner has not approved 10.0.1 when every other task is built**, the whole stories phase (T040 to T049, its tests included, so that no test is committed without its code) waits. The
 ledger names this as the exception: the journey map, the agent surfaces and the stops take the one gate and the one
 landing alone, and the stories are a follow-up round with its own gate.
 
@@ -81,11 +81,13 @@ land now, which the ledger records as the exception).
   - the constitution amendment 10.0.0 (applied 2026-12-11, commit `b33ed06`);
   - gate G1 (10.0.1) and gate G2 (the Arabic wording read by a native reader);
   - the plan's risks R1 (DNS rebinding), R2 (an agent with shell access can forge a record), R3 (non-GET requests refused);
-  - the fact that `main` was `c6876ff` when this branch was planned.
+  - the fact that `main` was `c6876ff` when this branch was planned;
+  - the two decisions taken at the analysis on 2026-12-12, which the owner may change: the visit announces itself as
+    `Meyar/<version>` (I1), and the confirmation binds the registrable domain (A1).
 - [ ] T002 OWNER TASK Decide, and write the answer with its date in `ledger.md`:
   - **G1**: approve, change or refuse the PATCH clarification 10.0.1 (in the AI-layer bullets of Principles II and IV,
-    "a run or an exploration" becomes "a run, an exploration or a research visit"). Until it is approved, T042 to T049 do not
-    start. T003 prepares the text for the owner to approve.
+    "a run or an exploration" becomes "a run, an exploration or a research visit"). Until it is approved, T040 to T049 are neither
+    started nor committed. T003 prepares the text for the owner to approve.
   - **The lapse**: keep 30 days, change the number, or strike it (no lapse).
 - [ ] T003 (orchestrator) Prepare the amendment text of 10.0.1 and put it in `ledger.md` under Decisions. Do **not** edit
   `.specify/memory/constitution.md`; the constitution changes only after T002 approves it, in T042.
@@ -121,31 +123,32 @@ phase opens a real site. T005 to T018 are mostly independent files and can run i
   refuses; a resolver error refuses with `dns_private`'s sibling `dns_failed`; the cache asks once per host.
 - [ ] T008 [P] `research/confirmation.ts` (research.md 7): `stateDir()` (`$XDG_CONFIG_HOME` or `~/.config` on Linux and
   macOS, `%APPDATA%` on Windows, overridable by an injected path for tests), `ensureKey()` (32 random bytes in
-  `research.key`, mode 0600, created on first use), `writeConfirmation(host, now)`, `checkConfirmation(host, now)` returning
-  `{valid: true, date, validUntil}` or `{valid: false, reason}` with the reasons `none`, `lapsed`, `other_host`, `bad_mac`,
-  `no_key`. HMAC-SHA-256 over `host|date`; compare with `timingSafeEqual`; lapse after the ledger's number of days (30
+  `research.key`, mode 0600, created on first use), `siteOf(host)` (the registrable domain by `tldts`, a shared platform domain as a suffix, reusing `safety/scope.ts`), `writeConfirmation(site, now)`, `checkConfirmation(host, now)` returning
+  `{valid: true, date, validUntil}` or `{valid: false, reason}` with the reasons `none`, `lapsed`, `other_site`, `bad_mac`,
+  `no_key`. HMAC-SHA-256 over `site|date`; compare with `timingSafeEqual`; lapse after the ledger's number of days (30
   unless T002 changed it). The module exports `writeConfirmation` only to `confirmInTerminal` (T009), and no other module
   imports it (a test checks the import graph by grepping the source).
-  **Test** `tests/research-confirmation.test.ts`: round trip; a changed date, a changed host, one byte of the MAC, a
+  **Test** `tests/research-confirmation.test.ts`: round trip; `www.shop.example.test`, `shop.example.test` and `blog.shop.example.test` are one site and `other.example.test` is another; two platform-domain hosts are two sites; a changed date, a changed site, one byte of the MAC, a
   missing key and a date 31 days back each refuse with the right reason; the key file and the state file are mode 0600
   (skipped on Windows); a record in a project folder or in `meyar.config.yaml` is never read.
-- [ ] T009 `research/confirmation.ts` continued (depends on T008): `confirmInTerminal(host, io, deps)`. It refuses unless
+- [ ] T009 `research/confirmation.ts` continued (depends on T008): `confirmInTerminal(site, io, deps)`. It refuses unless
   `io.stdin.isTTY` and `io.stdout.isTTY` (reason `not_a_terminal`), prints the statement of `contracts/cli.md` from
-  `research/text.ts` (T010), reads one line with `node:readline`, and writes the record only if the line equals the host
+  `research/text.ts` (T010), reads one line with `node:readline`, and writes the record only if the line equals the site's domain
   (case-insensitive). The prompt function is injectable (`deps.prompt`) for tests; the real one is the only caller of
   `writeConfirmation`.
-  **Test** extends `tests/research-confirmation.test.ts`: a TTY and the right host writes; the wrong host, an empty line
+  **Test** extends `tests/research-confirmation.test.ts`: a TTY and the right domain writes; the wrong domain, an empty line
   and a non-TTY write nothing; the output contains the duty sentence and the lapse date.
 - [ ] T010 [P] `research/text.ts`: all messages and the label, in Arabic and English, in one table keyed by id, in the
   style of `explore/text.ts`. Ids: the label ("Observed from public pages by an automated visit"), the duty statement, the
   first message, the summary lines, each refusal code of `contracts/cli.md`, "not reached by following links", "no pictures
   were kept", "not legal advice", "a robots file is not permission", and the stories label. **Test**
-  `tests/research-text.test.ts`: every id has both languages, no Arabic string is empty, the label has no verdict word.
+  `tests/research-text.test.ts`: every id has both languages, no Arabic string is empty, the label has no verdict word. Ids also include: "no pass, fail or score, because the site is not yours", "no rule of a pack was run", "pages behind this wall were not read; the rest of the site may not be public", "if this site is yours, an ordinary audit (`meyar run`) gives the full rules", "not legal advice" and the profile line.
 - [ ] T011 [P] `research/folder.ts`: `visitFolder(base, host, date)` returning `meyar-research/<host>-<YYYY-MM-DD>[-n]/`
   (the `-n` suffix when it exists, never overwriting), a host made safe as a file name, and `ensureIgnored(parent)`
   which writes `.gitignore` containing a single `*` when it is absent. **Test** `tests/research-folder.test.ts`: names,
   the suffix, a host with a port or an IDN host, the ignore file written once, an existing one left alone.
-- [ ] T012 `research/filter.ts` (depends on T006, T007): `installResearchFilter(context, deps)`. Per research.md 3:
+- [ ] T012 `research/filter.ts` (depends on T006, T007): `installResearchFilter(context, deps)`. Per research.md 3 (and, for FR-012, it
+  records each first-party GET fetch or XHR as an own call, `{host, path}`, with the rest of the address dropped):
   every request goes through `checkHost`; a non-GET and non-HEAD request is aborted and counted by reason `not_get`;
   a top-level navigation outside the scope is aborted (`off_scope`); a tracking request is recorded by name and aborted
   (reuse `safety/request-filter.ts`'s recorder and `send: false`); a non-public host is aborted (`not_public`); service
@@ -168,7 +171,7 @@ phase opens a real site. T005 to T018 are mostly independent files and can run i
   breadth-first search over the opened pages' `links_to`, ties broken by link order; an unopened target is not a node.
   **Test** `tests/research-reach.test.ts`: the shortest path wins; a kind behind an unopened page is `not_reached`; a cycle
   ends; the start page is 0 steps; an `unknown` page is never counted as any kind.
-- [ ] T016 `research/schema.ts` (depends on T010): the zod schemas of `contracts/report.md` for `research.json` and
+- [ ] T016 `research/schema.ts` (depends on T010): the zod schemas (with `own_calls`, `user_agent`, `own_site_hint`, `page_timeout_ms` and the wall kinds `timeout` and `site_refused`) of `contracts/report.md` for `research.json` and
   `research-stories.json`, both `.strict()`. **Test** `tests/research-no-verdict.test.ts`: a valid sample parses; a sample
   with a key named `pass`, `fail`, `score`, `grade`, `rank`, `results`, `verdict` or `failures` anywhere is rejected;
   `tests/research-schema.test.ts` or the same file checks the label is required and `profile` may be `null`.
@@ -177,14 +180,16 @@ phase opens a real site. T005 to T018 are mostly independent files and can run i
   one-time-code page and a bot-wall page (a challenge title), each linked from the home page; a `robots.txt` in four modes
   (`open`, `closes_private`, `server_error`, `closes_all`) chosen by the option; a page script that issues a `POST` on load;
   a link to a sibling host of the same registered domain, a link to another domain, and a pair of platform-domain hosts;
-  a hundred linked content pages; a `429` with `Retry-After` on one path; and a request log the tests can read (method and
+  a hundred linked content pages; a `429` with `Retry-After` on one path; a page that never answers (`/hang`); a redirect to `http://127.0.0.1:1/` (`/to-loopback`)
+  and a redirect to `http://other.example.test/` (`/to-other-domain`); a home page that sets a cookie and writes local storage
+  and calls its own `/api/...` with a GET and a `POST`; and a request log the tests can read (method and
   path of every request received). The default demo store is unchanged. **Test** in `fixtures/demo-store/tests/`: each
-  trap is served as described and the default store does not serve them.
+  trap is served as described, the request log records the method, path and user agent, and the default store does not serve them.
 - [ ] T018 The test harness for a visit (depends on T017, T006, T008): in `tests/e2e/helpers.ts` add `startForeignSite(options)`
   which returns `{host, address, requests, close}`; a test policy that maps the fixture host names
   (`shop.example.test`, `blog.shop.example.test`, `other.example.test`, `a.platform.example.test`,
   `b.platform.example.test`) onto the loopback server and refuses everything else as the real policy does; a temporary user
-  config directory with `confirm(host)` writing a valid record through the real `writeConfirmation` via the test-only
+  config directory with `confirm(site)` writing a valid record through the real `writeConfirmation` via the test-only
   entry the module exports for tests; and a `visit(args)` helper that runs the CLI in process with the pause set to zero.
   The seam is the `MainDeps` fields `researchPolicy`, `researchPauseMs`, `researchStateDir` and `researchPrompt`, declared
   in `research/deps.ts`. **Test** `tests/e2e/research-harness.test.ts`: the harness resolves the fixture names, the real
@@ -207,7 +212,10 @@ walls, tracking and consent names, no verdict.
   run `meyar research`, expect exit `0`, a folder with `research.json` and `research.html`, pages with kinds, `reach` with
   steps for home, category, product and search, `cart` and `checkout` as "not reached by following links", the label in
   both languages in the JSON and above the fold in the HTML, and no forbidden key. Also: the first screen of the HTML names
-  the site, the date and "a site that is not yours" (SC-009).
+  the site, the date and "a site that is not yours" (SC-009); the fixture's own `/api/...` GET is listed under `own_calls`
+  with no query; the report states the profile line and "not legal advice" and "no pass, fail or score"; the user agent in
+  the fixture's log and in the report ends in ` Meyar/<version>`; and when the project's target is on the same site the
+  report suggests an ordinary audit.
 - [ ] T020 [P] [US1] `tests/e2e/research-refusals.test.ts` (quickstart 2; FR-004, SC-003): every non-public address of the
   quickstart (loopback, private, link-local, `[::1]`, `.local`, user:password, `ftp:`, a name resolving private, a redirect
   to loopback) exits `2` with its reason code and the fixture server's request log is empty. The redirect case logs one
@@ -216,13 +224,14 @@ walls, tracking and consent names, no verdict.
   `Surface`) is the one the visit uses in the unit variant; its calls are a subset of open, read, outline and photograph. In
   the e2e variant the fixture log shows no `POST`, `PUT`, `PATCH` or `DELETE`, the add-to-cart request never arrives, the
   cookie banner is still on the page and is reported as seen, and `refused_requests.not_get` counts the page script's
-  `POST`.
+  `POST`. Nothing is kept between visits (FR-010): the home page sets a cookie and local storage; a second visit's first
+  request carries no cookie.
 - [ ] T022 [P] [US1] `tests/e2e/research-pictures.test.ts` (quickstart 7; FR-022, SC-011): without `--keep-pictures`,
   `evidence/` holds no picture and `research.json` says `deleted`; an interrupt mid-visit leaves none; with the flag every
   opened page has its picture, `pictures` is `kept`, and `meyar-research/.gitignore` is `*`.
 - [ ] T023 [P] [US1] `tests/e2e/research-confirmation.test.ts` (quickstart 6, the CLI half; FR-002, SC-012): no record and
   no terminal exits `2` with the `confirm` command; `confirm` outside a terminal exits `2` and writes nothing; with a
-  record, a changed date, a changed host, one byte of the MAC, a missing key and 31 days back each refuse; the project's
+  record, a changed date, a changed site, one byte of the MAC, a missing key and 31 days back each refuse; a record for the site covers its sibling host; the project's
   `meyar.config.yaml` claiming a confirmation is ignored; the first message of a good visit repeats the duty and the report
   records the confirmation's date.
 
@@ -233,25 +242,30 @@ walls, tracking and consent names, no verdict.
      returns its code and makes no request;
   2. a fresh browser context (`createBrowserSession`), the research filter, the recording surface with only the four allowed
      calls, `lookAround` with the guards of T005 (`pauseMs` 2000 unless the seam sets it, budgets 25 pages and 6 minutes,
-     ceilings 60 and 15), `detectWall` on every page;
+     ceilings 60 and 15), `detectWall` on every page; the context's user agent is the browser's own plus ` Meyar/<version>` (read
+     the default from a blank page, then create the context; no option changes it); one page load is cut off after 20
+     seconds and recorded as a `timeout` wall;
   3. each opened page becomes an observed page of `data-model.md` (kind from `explore/classify.ts` with the pack's words,
-     `kind_basis`, links, `links_out` counts, tracking names, consent seen and its button labels, the title cut to 120 characters);
+     `kind_basis`, links, `links_out` counts, tracking names, the site's own first-party GET calls as `own_calls` (host and path, the query dropped, identifier segments as `:id`, at most 50), consent seen and its button labels, the title cut to 120 characters);
   4. `reachOf`, the hosts list with each host's robots answer, the subresource hosts, the filter's counters;
-  5. the pictures through `withPictures`; `ended_because` set on every exit path.
+  5. the pictures through `withPictures`; `ended_because` set on every exit path. The profile name is read when the visit runs in a project that has one,
+     and `own_site_hint` is set when the project's target is on the same registrable domain. No rule of a pack is loaded or run.
   **Test** `tests/research-visit.test.ts` with a fake surface and fake pages: every `ended_because` value is reachable, a
-  refusal makes no surface call, and a wall page is not followed.
+  refusal makes no surface call, a wall page is not followed, the user agent ends in ` Meyar/<version>`, a page that never
+  answers (a fake clock) becomes a `timeout` wall after 20 seconds, and the pack loader's rule count stays 0.
 - [ ] T025 [US1] `research/report.ts` (depends on T016, T024): write `research.json` (validated by the strict schema before
   it is written), `research.html` (both languages, offline, no network load, sections in the order of `contracts/report.md`,
   every text from the site escaped and under "text taken from the site"), `path.json` as the explorer writes it, and the
-  folder through `research/folder.ts`. **Test** `tests/research-report.test.ts`: the HTML has no `<script src>` or remote
+  folder through `research/folder.ts`. The report states the profile line and "not legal advice" (Principle III), each wall's
+  "pages behind it were not read" sentence, "no pass, fail or score, because the site is not yours", and the own-site hint. **Test** `tests/research-report.test.ts`: the HTML has no `<script src>` or remote
   link, a title with `<script>` is shown escaped, the label is above the fold, a kind not reached says so, and the file is
   rejected by the schema if a verdict key is added.
 - [ ] T026 [US1] The command (depends on T024, T025): in `cli/args.ts` add `parseResearch` beside `parseExplore`, for
   `meyar research <address>` and `meyar research confirm <address>` with the options of `contracts/cli.md`; unknown options
   exit `2`; values above the ceilings are refused, not clamped. In `cli/main.ts` call `runResearch` and
   `confirmInTerminal`, print the first message and the summary of the contract, and set the exit codes `0` and `2` only. Add
-  the `MainDeps` fields of T018. **Test** `tests/cli-research.test.ts` (args, exit codes, `--json`) and `tests/cli-help.test.ts`
-  (the existing help test: every new flag appears in `HELP_TEXT`).
+  the `MainDeps` fields of T018. **Test** `tests/cli-research.test.ts` (args, exit codes, `--json`) and `tests/cli-explore-args.test.ts` (it already pins
+  `HELP_TEXT`: add the research flags there).
 - [ ] T027 [P] [US1] `meyar run` with a profile whose `mode` is `research` says "use `meyar research <address>`" in place of
   "coming soon": `profile.ts` and `config/init.ts` (FR-001). No other mode gains the ability to visit a site the developer did
   not name as theirs. **Test** `tests/profile.test.ts` (extend): the message, and every other mode still refuses a foreign host.
@@ -295,7 +309,7 @@ cannot confirm, approve, press or skip a robots rule or a wall.
   the new surfaces. Keep the ChatGPT file under 8,000 characters. **Test** `tests/agent-tools.test.ts` (extend).
 - [ ] T033 [US3] `mcpb/manifest.json` (depends on T030): add the two tools to `tools`, change the counts in
   `long_description`, and keep the strings the tests pin ("npx playwright install chromium", "never pays or places an order",
-  "meyar init"). README's "fourteen tools" becomes "sixteen". **Test** `tests/mcpb.test.ts` and `tests/docs.test.ts`.
+  "meyar init"). README's "fourteen tools" becomes "sixteen". **Test** `tests/agent-surfaces.test.ts` (it pins the manifest) and `tests/docs.test.ts`.
 
 **Checkpoint**: T028 and T029 pass. An agent can run a visit once the user confirmed, and never before.
 
@@ -317,10 +331,13 @@ cannot confirm, approve, press or skip a robots rule or a wall.
 - [ ] T035 [P] [US4] `tests/e2e/research-hosts.test.ts` (quickstart 5; FR-009, SC-010): the sibling host of the same
   registered domain is opened after its own public-address and robots checks and listed under `hosts`; the other domain is
   not opened; the two platform-domain hosts are not crossed (the fixture's suffix list names the platform domain); a sibling
-  host whose name resolves private is refused; the budgets are shared across hosts.
+  host whose name resolves private is refused; the budgets are shared across hosts; a link through `/to-other-domain` is not
+  followed and is listed as a skipped link with `via: redirect` and the address it went to, and `/to-loopback` is refused as
+  `not_public`.
 - [ ] T036 [P] [US4] `tests/e2e/research-budgets.test.ts` (quickstart 9; FR-008, SC-001): on the hundred-page fixture the
   default visit ends at 25 pages (`budget_pages`) or 6 minutes (`budget_time`, with a fake clock) and says which;
-  `--max-pages 61` and `--max-minutes 16` exit `2`; the pause between loads is at least the configured one.
+  `--max-pages 61` and `--max-minutes 16` exit `2`; the pause between loads is at least the configured one; a page that never answers (`/hang`, a fake clock) is cut off after 20
+  seconds, recorded as a `timeout` wall, and the visit goes on and still ends within its time budget.
 - [ ] T037 [P] [US4] `tests/e2e/research-slow-down.test.ts` (FR-008): a `429` or `503` with `Retry-After` on a path means the
   visit opens no more pages of that host, records `site_refused` for it, does not retry, and still writes its report; with
   no pages opened at all the exit is `2`.
@@ -345,7 +362,7 @@ shown apart as plain text, and removable without changing the journey map.
 
 **Independent test**: quickstart 8.
 
-**Gate**: T002 must have approved 10.0.1. If it has not, this whole phase waits (see "One gate, one landing").
+**Gate**: T002 must have approved 10.0.1. If it has not, this whole phase, T040 and T041 included, waits and is not committed (see "One gate, one landing").
 
 ### Tests for User Story 2
 
@@ -393,11 +410,13 @@ shown apart as plain text, and removable without changing the journey map.
 
 - [ ] T050 [P] The documents:
   - **`docs/research.md`** (new): what a visit does and never does, the budgets, the stops, robots (not permission), the
-    confirmation and what it does and does not prove (R2), the folder and its ignore file, pictures, the report and why it has
+    confirmation and what it does and does not prove (R2; that a file mode cannot be enforced on Windows; that it covers a
+    site's registrable domain), the folder and its ignore file, pictures, the report and why it has
     no verdict, the stories (after G1), the user's duty, and "not legal advice".
   - **README**: the modes (research now runs), "What Meyar will not do" (a research visit presses nothing and obeys robots),
     the commands list, the tool count, the roadmap line.
-  - **`CHANGELOG.md`**: "Unreleased".
+  - **`CHANGELOG.md`**: "Unreleased". Say that the visit announces itself as `Meyar/<version>`, so sites that block unknown
+    visitors will refuse it.
   - **`CONTRIBUTING.md`**: how to add a trap for a new stop.
   - **Tests**: `tests/docs.test.ts` stays green and every flag in the docs exists in `HELP_TEXT`.
 - [ ] T051 [P] The Arabic review sheet: section K, "Research mode (spec 009)", in
@@ -442,7 +461,7 @@ shown apart as plain text, and removable without changing the journey map.
 - **Phase 3 (US1)**: after Phase 2. T019 to T023 (tests) before T024 to T027 (code).
 - **Phase 4 (US3)**: after T026 (the command exists).
 - **Phase 5 (US4)**: after Phase 3. Tests first, then T038 and T039.
-- **Phase 6 (US2)**: after T026, T031 and T032, and **after T002 approves 10.0.1**.
+- **Phase 6 (US2)**: after T026, T031 and T032, and **after T002 approves 10.0.1**. Nothing of it, its tests included, is committed before.
 - **Phase 7**: after the stories that will ship. T055 also waits on the first publish.
 
 ### User Story Dependencies

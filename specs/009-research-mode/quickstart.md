@@ -49,9 +49,10 @@ the two platform sites not crossed.
 
 ## 6. The confirmation (FR-002, FR-003, SC-008, SC-012)
 
+- A record for `shop.example.test` covers `blog.shop.example.test` and `www.shop.example.test`, and not `other.example.test`.
 - No record: `meyar research <address>` outside a terminal exits `2` with `meyar research confirm <address>`.
 - `confirm` outside a terminal exits `2` and writes nothing.
-- With a record: change the date, the host or one byte of the HMAC, delete the key, or set the date 31 days back: each is refused.
+- With a record: change the date, the site or one byte of the HMAC, delete the key, or set the date 31 days back: each is refused.
 - `meyar_research` through the MCP handlers without a record is refused with the command; the tool schema has no `confirm`.
 - A project file or a `meyar.config.yaml` that claims a confirmation is ignored.
 
@@ -73,6 +74,17 @@ nothing is sent and the worklist lists only the pictures.
 
 On a fixture of 100 pages, the default visit stops at 25 pages or 6 minutes and says which; `--max-pages 61` and
 `--max-minutes 16` are refused; the pause between loads is at least the configured one.
+
+## 9b. A page that never answers, a redirect, and what a visit leaves behind (FR-008, FR-010, FR-009)
+
+- A fixture page that never answers is cut off after 20 seconds (a fake clock in the test), recorded as a `timeout` wall, and
+  the visit goes on to other pages.
+- A fixture redirect to `http://127.0.0.1` is refused (`not_public`); a redirect to `other.example.test` is not followed and is
+  listed as a skipped link with `via: redirect` and the address it went to.
+- The fixture sets a cookie and writes local storage on its home page; a second visit starts without either, and the first
+  visit's own request log shows no cookie sent on its first page.
+- The user agent the fixture receives ends in ` Meyar/<version>` and the report records it.
+- A page the fixture calls with a fetch to its own `/api/...` GET is listed under `own_calls` with its path and no query.
 
 ## 10. Windows and Linux (constitution, technology constraints)
 

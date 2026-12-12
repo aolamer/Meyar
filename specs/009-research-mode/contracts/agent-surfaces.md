@@ -16,7 +16,7 @@ name the count and the tools, and are changed together.
 | `stories` | boolean | default false; works only when the optional AI layer is on |
 
 There is **no** `confirm`, `robots`, `follow`, `press` or `login` input, and the server accepts no extra keys.
-Behaviour: the address passes the public-address policy; a valid user-level confirmation for the host must exist, else the tool
+Behaviour: the address passes the public-address policy; a valid user-level confirmation for the site (its registrable domain) must exist, else the tool
 refuses with `no_confirmation` and the exact command the user types in their terminal (`meyar research confirm <address>`);
 the visit runs as the command does; the answer holds ids, kinds, counts, steps, walls, the folder, and the trimmed outline of
 pages labelled untrusted (titles escaped, at most 120 characters). It holds no page body and no story text.

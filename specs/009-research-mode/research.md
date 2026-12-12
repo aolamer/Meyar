@@ -95,8 +95,8 @@ page ends the visit with the reason `wall`. Two further walls are added: `privat
 
 ## 6. Robots
 
-**Decision**: A robots file is read for every host the visit opens (a subdomain has its own). The visit's user agent token is
-`Meyar`, falling back to `*`, as the explorer does. A `404` allows everything; a file that cannot be read (a server error, a
+**Decision**: A robots file is read for every host the visit opens (a subdomain has its own). The visit's robots token is
+`Meyar`, falling back to `*`, as the explorer does, and the browser says the same name (section 14). A `404` allows everything; a file that cannot be read (a server error, a
 timeout, a block page that is not a robots file) closes every link of that host, and the report says so. Unlike the
 explorer, the start address is checked as well: a start page the file closes is not opened, and the visit ends with
 `nothing_opened` and says why. There is no `first` list and no way to name a page the file closes.
@@ -109,12 +109,12 @@ the developer's own store and wrong for a stranger's.
 ## 7. The remembered confirmation
 
 **Decision**: `meyar research confirm <address>` shows a statement and asks the user to type the host to agree. It works only
-in an interactive terminal (stdin and stdout are TTYs); anywhere else it refuses. On success the tool writes a record to a
-user-level state file, outside every project: `<user config dir>/meyar/research-confirmations.json`
-(`$XDG_CONFIG_HOME` or `~/.config` on Linux and macOS, `%APPDATA%` on Windows), mode 0600. The record holds the host, the date,
-the visit-tool version and an HMAC-SHA-256 of `host|date` under a random 32-byte key kept beside it in
-`research.key`, also 0600, created at the first confirmation. A visit honours a record only if the HMAC verifies, the host
-equals the visit's host, and the date is within 30 days. A different host, an edited date, a missing key or a lapsed date is
+in an interactive terminal (stdin and stdout are TTYs); anywhere else it refuses. The statement names the site's registrable domain (`tldts`, shared platform domains as a suffix, as
+`safety/scope.ts` does), and the user types that domain. On success the tool writes a record to a user-level state file, outside every project: `<user config dir>/meyar/research-confirmations.json`
+(`$XDG_CONFIG_HOME` or `~/.config` on Linux and macOS, `%APPDATA%` on Windows), mode 0600. The record holds the site, the date,
+the visit-tool version and an HMAC-SHA-256 of `site|date` under a random 32-byte key kept beside it in
+`research.key`, also 0600, created at the first confirmation. A visit honours a record only if the HMAC verifies, the site
+equals the visit's site (the registrable domain of its start address), and the date is within 30 days. A different site, an edited date, a missing key or a lapsed date is
 treated as no confirmation.
 
 **Why**: FR-002 and FR-003. The approval stamps used for journeys (`approval/stamp.ts`) are unkeyed content hashes: they show
@@ -126,6 +126,14 @@ files cannot forge a record, and a project that is committed carries no confirma
 shell commands as the user could read the key file and compute a record. That is the same power it would have to type into the
 user's terminal, and no check in code can stop it. What stops it is the skill's rule, the agent's own permission prompts, and
 the fact that the MCP tools have no way to confirm. The documentation says this plainly and does not call the HMAC proof.
+
+**Binding to the site, not the host**: A visit follows hosts of one registrable domain (FR-009), so one confirmation covers
+`www.shop.com`, `shop.com` and `blog.shop.com`, and not `other.com`. A hosting or platform domain is a suffix, so two shops
+there are two sites.
+
+**Windows (P1)**: A file mode of 0600 cannot be enforced on Windows. The key and the record sit in the user's `%APPDATA%`,
+which only that user can read by default; the docs say the mode is not checked there and that the confirmation proves no more
+there than on Linux (R2).
 
 **Rejected**: A `research:` block in `meyar.config.yaml` (an agent edits it, and it is committed); a signed file with a
 public algorithm and no key (a hash, forgeable); a per-visit prompt only (the owner chose once per site, remembered).
@@ -203,6 +211,13 @@ install`. The paste-mode instructions say a chat cannot visit and the user runs 
 
 **Decision**: Defaults: 25 pages, 6 minutes, 2 seconds between page loads. Ceilings: 60 pages, 15 minutes; a value above a
 ceiling is refused, not clamped. The pause is not configurable below 1 second. One page at a time, one visit at a time.
+
+**Page timeout and the user agent (V1, I1)**: One page load may take at most 20 seconds, then the page is recorded as a
+`timeout` wall and the visit goes on (a hanging page can no longer pass the time budget by a minute). The browser keeps its
+own user agent, which already says it is a headless browser, and the visit adds ` Meyar/<version>` to it, so a site can
+recognise the visit by name and refuse it, and the robots token matches. The effect: sites that block unknown automated
+visitors will refuse it, and the report shows what was served (`ended_because: site_refused`). There is no option to change
+the agent.
 
 **Why**: The explorer's defaults are 30 pages and 10 minutes with a 1-second pause; FR-008 asks for smaller and slower for a
 stranger's site. 25 pages at 2 seconds is under a minute of pausing, which keeps SC-001 (under 5 minutes) honest.

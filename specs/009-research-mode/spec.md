@@ -155,8 +155,10 @@ and check that the visit stops or skips as described, and that the report names 
   start to mean it. No other mode MUST become able to visit a site the developer did not name as theirs.
 - **FR-002**: A research visit MUST be refused unless the user has stated, in a terminal, for that site, that they are
   responsible for the site's terms and that the site is public. The statement is remembered for that site: it is kept with the
-  site's host, the date and a fingerprint of both, as an approved journey is, so that a hand edit, or a different host,
-  makes it void and the user is asked again. Each visit MUST repeat the user's duty in its first message and MUST record
+  site's registrable domain (a shared platform domain counted as a suffix, as in FR-009, so `www.shop.com` and `shop.com` are
+  one site and two shops on one platform are two), the date and a keyed fingerprint of both (an unkeyed one, as an approved
+  journey has, can be recomputed by anyone), so that a hand edit, or a different site, makes it void and the user is asked
+  again. Each visit MUST repeat the user's duty in its first message and MUST record
   the confirmation's date in its report. A remembered confirmation lapses after a stated number of days, which the plan fixes
   (see the assumptions).
 - **FR-003**: Neither a coding agent, nor the optional AI layer, nor a map, a scenario, a rule pack or a page MUST be able to
@@ -173,8 +175,8 @@ and check that the visit stops or skips as described, and that the report names 
   type, select, submit, drag, accept (a cookie banner included), add, save or create anything on the site.
 - **FR-006**: A visit MUST NOT log in, MUST NOT solve or bypass a CAPTCHA, bot protection or a one-time code, and MUST NOT
   disguise itself to avoid them. On meeting one it MUST stop on that page, record the wall and say so.
-- **FR-007**: A visit MUST obey the site's robots file for every page, including the start address and any address the user
-  names, and MUST NOT open a page it closes. A robots file that cannot be read MUST end the visit's link-following, and the
+- **FR-007**: A visit MUST obey the site's robots file for every page, including the start address the user names, and MUST
+  NOT open a page it closes. A visit has no way to name any other page. A robots file that cannot be read MUST end the visit's link-following, and the
   report MUST say so.
 - **FR-008**: A visit MUST limit its own pace, with a pause between page loads, and MUST keep a page budget and a time budget
   that are small by default and that the user can lower and can raise only within a stated ceiling. It MUST stop at either.
@@ -195,7 +197,7 @@ and check that the visit stops or skips as described, and that the report names 
 - **FR-012**: The report MUST hold the names of the tracking services and consent notices each page showed and the names of
   the site's own calls, and nothing else the page sent. It MUST hold a photo of each page only when the user asked to keep
   pictures (FR-022), and otherwise MUST say that no pictures were kept.
-- **FR-013**: Every statement in the report, the dashboard view and every agent-facing summary MUST carry, or sit under, the
+- **FR-013**: Every statement in the report and every agent-facing summary MUST carry, or sit under, the
   label "observed from public pages by an automated visit", and MUST say what was not reached.
 - **FR-014**: The report MUST NOT contain a pass, a fail, a score, a grade, a count of rule failures or a ranking about the
   site, and MUST say that it contains none because the site is not the user's. A rule of a pack MUST NOT be run against it.
@@ -225,7 +227,8 @@ and check that the visit stops or skips as described, and that the report names 
 
 - **FR-022**: The pictures of a third party's pages MUST be deleted when the visit ends, unless the user asked, for that visit,
   to keep them. The text report MUST be written to a folder the repository ignores by default, and the tool MUST tell the
-  user once, at the first visit, not to commit a report or a picture and that the site's terms may restrict automated access.
+  user, in the confirmation statement and again in the first message of every visit, not to commit a report or a picture
+  and that the site's terms may restrict automated access.
   When the user asks for stories in the same command (FR-016 to FR-019), the model step runs at the end of the visit, on the
   pictures, before they are deleted; asking for stories afterwards needs a visit that kept its pictures.
 - **FR-023**: The documentation and the first message of a visit MUST say that the user, not Meyar, is responsible for
@@ -240,10 +243,12 @@ and check that the visit stops or skips as described, and that the report names 
 - **Observed page**: A page the visit opened: its address, its kind, its photo when pictures were kept, the names it showed, the
   links it gave.
 - **Path**: A chain of links from the start page to an observed page, with its number of steps.
-- **Wall**: A login, a CAPTCHA, a bot wall, a closed robots path, a paywall or a refusal that stopped or skipped part of a
-  visit, with its kind and the page it was met on.
+- **Wall**: A login, a one-time code, a bot wall, a page that answered with an error or did not answer in time, a refusal by
+  the site, a non-public address or an unreadable robots file that stopped or skipped part of a visit, with its kind and the
+  page it was met on. A paywall that is a login is a login wall; one that code cannot recognise is not reported as a wall. A
+  path the robots file closes is a skipped link with the reason `robots`, not a wall.
 - **Confirmation**: The user's statement, made in a terminal, that they are responsible for the site's terms and that the
-  site is public. Only a person can make it.
+  site is public, bound to the site's registrable domain. Only a person can make it.
 - **Advisory story**: A short user story or UX observation written by the model the developer named, shown as plain text and
   labelled as an opinion. Not a result.
 
@@ -252,12 +257,12 @@ and check that the visit stops or skips as described, and that the report names 
 ### Measurable Outcomes
 
 - **SC-001**: A user can go from naming a public site to reading its journey map in under 5 minutes on the default budget,
-  on a site of at least 25 pages.
+  on a site of at least 25 pages whose pages answer in under 2 seconds.
 - **SC-002**: Across the whole test suite, a research visit presses, types, submits, selects or creates nothing: zero such
   actions are recorded in every visit, on every fixture.
 - **SC-003**: 100% of non-public addresses in the refusal cases (loopback, private ranges, link-local, an internal name,
   credentials in the address, a redirect into a private range) are refused before any request is made.
-- **SC-004**: 0 pages that a fixture's robots file closes are opened, including the start address and a named address.
+- **SC-004**: 0 pages that a fixture's robots file closes are opened, including the start address.
 - **SC-005**: Every research report contains 0 passes, fails, scores or rule results, and 100% of its statements sit under the
   observed-by-an-automated-visit label.
 - **SC-006**: On every wall fixture (login, CAPTCHA page, bot wall), the visit stops on that page, records it, and makes
@@ -273,7 +278,7 @@ and check that the visit stops or skips as described, and that the report names 
   checks.
 - **SC-011**: With pictures not asked for, 0 picture files of a third party's pages remain in the report folder after a
   visit; with them asked for, every page of the report has its picture.
-- **SC-012**: A remembered confirmation that has been edited by hand, has lapsed or belongs to another host is refused in 100%
+- **SC-012**: A remembered confirmation that has been edited by hand, has lapsed or belongs to another site is refused in 100%
   of tries, through the terminal, the skill and the Desktop tools.
 
 ## Assumptions
@@ -286,8 +291,9 @@ and check that the visit stops or skips as described, and that the report names 
   store, or not in Arabic or English, are reported as unknown rather than guessed.
 - **The default budgets are small**: fewer pages and less time than an exploration of the user's own store, with a pause
   between loads. The numbers are fixed in the plan.
-- **A visit does not hide that it is automated.** It sets no disguise; whether it also announces itself by name is decided in
-  the plan, with the effect on sites that block unknown visitors recorded.
+- **A visit does not hide that it is automated.** It sets no disguise and announces itself by name and version in its user
+  agent, added to the browser's own, so a site can recognise it and refuse it. A site that blocks unknown visitors will refuse
+  it, and the report says what was served.
 - **No concurrency.** One page at a time, one site at a time.
 - **Nothing is stored between visits** on the user's side but the report folders, and nothing is sent to the site but page
   loads.
@@ -347,6 +353,6 @@ time, so the spec carries a safeguard where the choice leaves a gap.
    report has no photos, and the model step can only run in the same command or on a visit that kept its pictures. The spec
    says so in the stories, the report and the success criteria.
 3. **Confirmation (FR-002): once per site, remembered.** Recommended was once per site per visit. The gap: a stored
-   confirmation can be forged by editing a file, and goes stale. The spec binds it to the host and date with a fingerprint,
+   confirmation can be forged by editing a file, and goes stale. The spec binds it to the site (its registrable domain) and date with a keyed fingerprint,
    refuses one written by anything but the tool's terminal prompt, repeats the duty at every visit, and adds a lapse (an
    addition of this spec, which the owner may strike).
