@@ -157,21 +157,21 @@ export function storiesWrittenLine(file: string, items: number): Bilingual {
 
 /** The agent route without --keep-pictures: an agent reads after the visit, so this route cannot run. */
 export const STORIES_AGENT_NEEDS_KEPT: Bilingual = {
-  ar: "على مسار الوكيل يقرأ الوكيل الصور بعد الزيارة، فلا تعمل القصص إلا مع --keep-pictures. لم يُرسَل شيء، وتُحذف الصور كما هم عادة.",
+  ar: "على مسار الوكيل يقرأ الوكيل الصور بعد الزيارة، فلا تعمل القصص إلا مع --keep-pictures. لم يُرسَل شيء، وتُحذف الصور كالعادة.",
   en: "On the agent route the agent reads the pictures after the visit, so stories work only with --keep-pictures. Nothing was sent, and the pictures are deleted as always.",
 };
 
 /** The agent route's worklist was written: Meyar sent nothing, and the agent must read the pictures. */
 export function storiesWorklistLine(file: string): Bilingual {
   return {
-    ar: `لم يُرسَل شيء من ميار. يسرّد ${file} الصور التي يجب أن يقرأها وكيلك، وما يكتبه الوكيل يبقى على حكمك أنت.`,
+    ar: `لم يُرسَل شيء من معيار. يسرد ${file} الصور التي يجب أن يقرأها وكيلك، وما يكتبه الوكيل يبقى على حكمك أنت.`,
     en: `Meyar sent nothing. ${file} lists the pictures your agent must read; what the agent writes is yours to judge.`,
   };
 }
 
 /** In the report, in place of a stories section on the agent route (FR-018). */
 export const AGENT_ROUTE_NOTE: Bilingual = {
-  ar: "مسار وكيل: لم يُرسل ميار شيئًا، ولا يمكنه التحقق مما قرأه الوكيل ولا أيّ نموذج قرأه.",
+  ar: "مسار وكيل: لم يُرسل معيار شيئًا، ولا يمكنه التحقق مما قرأه الوكيل ولا أيّ نموذج قرأه.",
   en: "An agent route: Meyar sent nothing and cannot check what the agent read or which model read it.",
 };
 
@@ -189,7 +189,7 @@ export const STORIES_NEED_TERMINAL: Bilingual = {
 
 /** A tool call for stories on the agent route without kept pictures: the agent reads after the visit. */
 export const STORIES_TOOL_NEEDS_KEPT: Bilingual = {
-  ar: "على مسار الوكيل يُسرّد ملف القصص الصور ليقرأها الوكيل بعد الزيارة، فتحتاج stories أيضًا إلى keep_pictures: true. لم تُفتح أي صفحة ولم يُرسَل شيء.",
+  ar: "على مسار الوكيل يسرد ملف القصص الصور ليقرأها الوكيل بعد الزيارة، فتحتاج stories أيضًا إلى keep_pictures: true. لم تُفتح أي صفحة ولم يُرسَل شيء.",
   en: "With interface: agent the worklist lists the pictures for an agent to read after the visit, so stories also need keep_pictures: true. No page was opened and nothing was sent.",
 };
 

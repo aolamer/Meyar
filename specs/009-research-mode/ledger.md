@@ -163,6 +163,12 @@ typed...". In Principle IV's AI-layer bullet: "...MUST work only on files a run 
   `stories: true` call is refused before any page loads, with the exact terminal command (`meyar research <address> --stories`); with `interface: agent` it needs `keep_pictures` and prepares only the worklist
   (nothing sent); with the layer off the visit runs and says nothing was sent. The report tool returns story items as untrusted strings under the label "A model's opinion, not a result".
 
+- T049 and the Arabic of the stories (rows 495 to 510 of section K, 140 rows in all, every cell an exact substring of its source line, checked by script): Antigravity (`agy`, bypass approved) added and re-synced them.
+  The orchestrator corrected four plain faults it flagged: `كما هم` (wrong pronoun) became `كالعادة`, `يسرّد` became `يسرد` (twice), and the product name `ميار` became `معيار` as everywhere else. Still for the
+  owner's pass (G2), not changed: `نموذج مسمّى` (a calque of "named model"), `الذي يسمّيه key_env`, `جواب` where the sheet elsewhere says `إجابة`, `${items} بند` and `${pictures} صورة` (no plural agreement,
+  as the older templates), `الصور التي أُرسِلت` against `الصور المرسلة` in the dashboard.
+  Stories, all of Phase 6 built: T040 to T049 done; T041's 7 e2e tests and T040's 17 unit tests pass in the full gate below.
+
 ## Coherence pass (T052)
 
 Tests live in `packages/checks/tests/` (unit, `research-*.test.ts`) and `tests/e2e/research-*.test.ts` (end to end on the foreign fixture). The e2e tests are the quickstart

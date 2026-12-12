@@ -404,7 +404,7 @@ shown apart as plain text, and removable without changing the journey map.
   `tests/agent-surfaces.test.ts`.
 - [X] T048 [US2] `docs/ai.md` or the AI-layer doc the repository has (find it with `grep -ln "ai review" docs`): add research
   visits as the third thing the layer may read, in the words of 10.0.1.
-- [ ] T049 [US2] Run T040 and T041 and fix what they find; record the results in `ledger.md`.
+- [X] T049 [US2] Run T040 and T041 and fix what they find; record the results in `ledger.md`.
 
 **Checkpoint**: T040 and T041 pass, or the phase is recorded as waiting on G1.
 
