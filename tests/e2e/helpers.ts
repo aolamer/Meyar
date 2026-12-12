@@ -8,6 +8,9 @@ import type {
   ReceivedForeignRequest,
 } from "../../fixtures/demo-store/src/foreign.js";
 import { startDemoStore } from "../../fixtures/demo-store/src/server.js";
+import type { ModelClient } from "../../packages/checks/src/ai/client/client.js";
+import type { AiSettings } from "../../packages/checks/src/ai/types.js";
+import { parseCommand } from "../../packages/checks/src/cli/args.js";
 import { type MainDeps, main } from "../../packages/checks/src/cli/main.js";
 import {
   createPublicAddressPolicy,
@@ -289,6 +292,14 @@ export interface ResearchVisit {
   readonly folder: string | null;
 }
 
+/** The stories seams of a visit: the project's config file and a stand-in model client. */
+export interface StoriesVisitDeps {
+  /** The config the AI layer's settings are read from; null means the project has none. */
+  readonly configFile: string | null;
+  /** Builds the model client; a test passes a stand-in. Absent: `createModelClient`. */
+  readonly makeAiClient?: (settings: AiSettings, readKey: () => string | null) => ModelClient;
+}
+
 /** The harness of one visit: the real policy over a fake resolver, a temporary state, the CLI in process. */
 export interface ResearchHarness {
   /** The real `createPublicAddressPolicy`, with the fixture names resolved and 127.0.0.1 responses accepted. */
@@ -301,6 +312,12 @@ export interface ResearchHarness {
   confirm(site: string): void;
   /** Runs `meyar research` in process with the harness's seams; `--report-dir` is the harness's own. */
   visit(args: readonly string[]): Promise<ResearchVisit>;
+  /**
+   * The same visit with the stories seams: the parsed command line still goes through the
+   * research command, but the project's config file and the model client come from the test,
+   * because a stories visit must name its model without a real one ever being contacted.
+   */
+  visitStories(args: readonly string[], deps: StoriesVisitDeps): Promise<ResearchVisit>;
   /** Removes the temporary directories. The site's own close is the caller's. */
   close(): Promise<void>;
 }
@@ -355,6 +372,37 @@ export function createResearchHarness(site: ForeignSite): ResearchHarness {
           researchStateDir: stateDir,
           researchLaunchArgs: launchArgs,
         } satisfies MainDeps,
+      );
+      return { code, out, err, folder: newFolder(reportDir, before) };
+    },
+    async visitStories(args: readonly string[], deps: StoriesVisitDeps): Promise<ResearchVisit> {
+      const before = fs.existsSync(reportDir) ? folderNames(reportDir) : [];
+      let out = "";
+      let err = "";
+      const parsed = parseCommand(["research", ...args, "--report-dir", reportDir]);
+      if (parsed.command !== "research") {
+        throw new Error(`the stories harness parsed no research command: ${parsed.command}`);
+      }
+      const { runResearchCommand } = await import("../../packages/checks/src/cli/research.js");
+      const code = await runResearchCommand(
+        parsed.args,
+        {
+          out: (text) => {
+            out += text;
+          },
+          err: (text) => {
+            err += text;
+          },
+        },
+        {
+          version: checksVersion(),
+          policy,
+          pauseMs: 0,
+          stateDir,
+          launchArgs,
+          configFile: deps.configFile,
+          ...(deps.makeAiClient === undefined ? {} : { makeAiClient: deps.makeAiClient }),
+        },
       );
       return { code, out, err, folder: newFolder(reportDir, before) };
     },

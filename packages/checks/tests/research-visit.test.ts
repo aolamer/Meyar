@@ -682,3 +682,158 @@ describe("the visit never loads a rule pack", () => {
     expect(source.includes("pack/")).toBe(false);
   });
 });
+
+/*
+ * The stories step's contract (spec 009, T044): the visit hands the step one StoryPage per opened
+ * page with a saved picture, calls it after the crawl and before `withPictures` deletes the
+ * pictures, and puts what it returns into the record's `stories`. The visit itself sends nothing
+ * anywhere: every model decision belongs to the caller's hook.
+ */
+
+/** The bytes of a tiny JPEG, the picture type the saver writes and the layer's reader accepts. */
+const JPEG_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
+
+/** The same deps, with a session that really photographs every page into `evidence/`. */
+function withPictures(deps: ResearchDeps): ResearchDeps {
+  const inner = deps.openSession;
+  if (inner === undefined) throw new Error("the deps carry no session factory");
+  return {
+    ...deps,
+    openSession: async (args) => {
+      const session = await inner(args);
+      return {
+        ...session,
+        async screenPicture(saver) {
+          return saver.saveBytes(JPEG_BYTES, "jpg");
+        },
+      };
+    },
+  };
+}
+
+describe("the stories step", () => {
+  it("runs once with each pictured page's id, kind word and evidence file, before the pictures are deleted", async () => {
+    const base = setUp(HAPPY_STORE);
+    const deps = withPictures(base.deps);
+    const seen: {
+      readonly folder: string;
+      readonly pages: { readonly id: string; readonly kind: string; readonly file: string }[];
+      readonly picturesOnDisk: boolean[];
+    }[] = [];
+    const outcome = await runResearch(
+      {
+        address: START,
+        outDir: path.join(scratch ?? "", "out"),
+        lang: "en",
+        storiesStep: async (input) => {
+          seen.push({
+            folder: input.folder,
+            pages: input.pages.map((page) => ({ ...page })),
+            picturesOnDisk: input.pages.map((page) =>
+              fs.existsSync(path.join(input.folder, page.file)),
+            ),
+          });
+          return {
+            stories: {
+              file: "research-stories.json",
+              label: { en: "A model's opinion, not a result", ar: "رأي نموذج، وليس نتيجة" },
+            },
+          };
+        },
+      },
+      deps,
+    );
+    const { record, folder } = expectVisited(outcome);
+    expect(seen).toHaveLength(1);
+    const step = seen[0];
+    if (step === undefined) throw new Error("the step was never called");
+    expect(step.folder).toBe(folder);
+    // One StoryPage per opened page, with Meyar's own kind word and the evidence file name.
+    expect(step.pages.map((page) => page.id)).toEqual(["p1", "p2", "p3", "p4"]);
+    for (const page of step.pages) {
+      expect(page.file).toMatch(/^evidence\/screen-\d+\.jpg$/u);
+      expect(page.kind).not.toBe(page.id);
+      expect(typeof page.kind).toBe("string");
+    }
+    expect(step.pages.map((page) => page.kind)).toEqual(record.pages.map((page) => page.kind));
+    // The pictures existed when the step ran, and are gone once the visit ended.
+    expect(step.picturesOnDisk).toEqual([true, true, true, true]);
+    expect(fs.existsSync(path.join(folder, "evidence", "screen-1.jpg"))).toBe(false);
+    // What the step returned is the record's whole `stories`.
+    expect(record.stories).toEqual({
+      file: "research-stories.json",
+      label: { en: "A model's opinion, not a result", ar: "رأي نموذج، وليس نتيجة" },
+    });
+  });
+
+  it("an error in the step never fails the visit: the record keeps stories null", async () => {
+    const base = setUp(HAPPY_STORE);
+    const deps = withPictures(base.deps);
+    let calls = 0;
+    const outcome = await runResearch(
+      {
+        address: START,
+        outDir: path.join(scratch ?? "", "out"),
+        lang: "en",
+        storiesStep: async () => {
+          calls += 1;
+          throw new Error("the model exploded");
+        },
+      },
+      deps,
+    );
+    const { record } = expectVisited(outcome);
+    expect(calls).toBe(1);
+    expect(record.stories).toBeNull();
+    expect(record.pictures).toBe("deleted");
+  });
+
+  it("an interrupted visit runs no stories step", async () => {
+    const controller = new AbortController();
+    const base = setUp(
+      {
+        [START]: { links: [`http://${HOST}/a`, `http://${HOST}/b`] },
+        [`http://${HOST}/a`]: {},
+        [`http://${HOST}/b`]: {},
+      },
+      {
+        onOpen: (_target, count) => {
+          if (count === 2) controller.abort();
+        },
+      },
+    );
+    const deps = withPictures(base.deps);
+    let calls = 0;
+    const { record } = expectVisited(
+      await runResearch(
+        {
+          address: START,
+          outDir: path.join(scratch ?? "", "out"),
+          lang: "en",
+          signal: controller.signal,
+          storiesStep: async () => {
+            calls += 1;
+            return { stories: null };
+          },
+        },
+        deps,
+      ),
+    );
+    expect(record.ended_because).toBe("interrupted");
+    expect(calls).toBe(0);
+    expect(record.stories).toBeNull();
+  });
+
+  it("without the hook the record keeps stories null and nothing else changes", async () => {
+    const base = setUp(HAPPY_STORE);
+    const deps = withPictures(base.deps);
+    const { record } = expectVisited(
+      await runResearch(
+        { address: START, outDir: path.join(scratch ?? "", "out"), lang: "en" },
+        deps,
+      ),
+    );
+    expect(record.stories).toBeNull();
+    expect(record.pages.every((page) => page.picture === null)).toBe(true);
+  });
+});

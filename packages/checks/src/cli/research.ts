@@ -1,10 +1,24 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import type { ModelClient } from "../ai/client/client.js";
+import { createModelClient } from "../ai/client/index.js";
+import { keyFromEnv, readAiSettings } from "../ai/config.js";
+import { hostOfSettings } from "../ai/disclosure.js";
+import {
+  planStoryPictures,
+  runStories,
+  type StoryPage,
+  storiesInstructionsSha256,
+  storiesWorklist,
+} from "../ai/stories.js";
+import type { AiSettings } from "../ai/types.js";
 import { DEFAULT_CONFIG_FILE, loadConfig, profileOf } from "../config/load.js";
 import type { ConfigFile } from "../config/schema.js";
 import { bundledPackIds, resolvePackReference } from "../pack/bundled.js";
 import { type LoadedPack, loadPack } from "../pack/load.js";
+import { parseWorklistFile } from "../report/ai-files.js";
+import { writeFileAtomic } from "../report/files.js";
 import { type Lang, profileText } from "../report/text.js";
 import { createPublicAddressPolicy, type PublicAddressPolicy } from "../research/address-policy.js";
 import {
@@ -15,7 +29,27 @@ import {
 } from "../research/confirmation.js";
 import type { ResearchDeps } from "../research/deps.js";
 import { RESEARCH_HTML, researchSummaryLines, writeResearchReport } from "../research/report.js";
-import { firstMessage, REFUSAL, type RefusalCode } from "../research/text.js";
+import {
+  RESEARCH_WORKLIST_FILE,
+  STORIES_FILE,
+  type StoriesFile,
+  StoriesFileSchema,
+} from "../research/schema.js";
+import {
+  firstMessage,
+  REFUSAL,
+  type RefusalCode,
+  STORIES_AGENT_NEEDS_KEPT,
+  STORIES_LABEL,
+  STORIES_NEED_PICTURES,
+  STORIES_NONE_USABLE,
+  STORIES_NOT_MADE,
+  storiesNoKey,
+  storiesNoModel,
+  storiesSendingLine,
+  storiesWorklistLine,
+  storiesWrittenLine,
+} from "../research/text.js";
 import {
   RESEARCH_DEFAULT_MINUTES,
   RESEARCH_DEFAULT_PAGES,
@@ -23,6 +57,7 @@ import {
   type ResearchOptions,
   type ResearchOutcome,
   runResearch,
+  type StoriesStepResult,
 } from "../research/visit.js";
 import { RunError } from "../scan/errors.js";
 import type { ResearchArgs } from "./args.js";
@@ -56,11 +91,22 @@ export interface ResearchCommandDeps {
   readonly stdout?: { readonly isTTY?: boolean; write(text: string): unknown };
   /** The clock of the confirmation check; tests fix it so a written record is valid. */
   readonly now?: () => Date;
+  /**
+   * The project's config file, where the AI layer's settings are read from. Null: no project, so
+   * the layer is off. Absent: `meyar.config.yaml` in the working directory, as every command reads.
+   */
+  readonly configFile?: string | null;
+  /** The model client the stories step uses; a test passes a stand-in. Absent: `createModelClient`. */
+  readonly makeAiClient?: (settings: AiSettings, readKey: () => string | null) => ModelClient;
 }
 
 /** The project's config file when the command runs inside a project; null outside one. */
-function projectOf(cwd: string): { readonly config: ConfigFile; readonly file: string } | null {
-  const file = path.resolve(cwd, DEFAULT_CONFIG_FILE);
+function projectOf(
+  cwd: string,
+  configFile?: string | null,
+): { readonly config: ConfigFile; readonly file: string } | null {
+  if (configFile === null) return null;
+  const file = path.resolve(cwd, configFile ?? DEFAULT_CONFIG_FILE);
   return fs.existsSync(file) ? { config: loadConfig(file), file } : null;
 }
 
@@ -133,6 +179,153 @@ function printRefusal(io: Io, code: RefusalCode, detail: string | undefined, lan
 /** The state directory of the confirmations: the caller's, or the user's own configuration folder. */
 function stateDirOf(deps: ResearchCommandDeps): ConfirmationState {
   return deps.stateDir ?? { dir: defaultStateDir(process.env, process.platform, os.homedir()) };
+}
+
+/** The stories step the command hands to the visit when `--stories` is given (T044). */
+type StoriesStep = NonNullable<ResearchOptions["storiesStep"]>;
+
+/** What the stories step needs from the command: the layer's config, the terminal and the client seam. */
+interface StoriesStepParts {
+  readonly configFile: string | null;
+  readonly io: Io;
+  /** The command's own channel (stderr under --json, stdout otherwise), like the first message. */
+  readonly say: (text: string) => void;
+  readonly lang: Lang;
+  readonly layerVersion: string;
+  readonly keepPictures: boolean;
+  readonly makeAiClient?: (settings: AiSettings, readKey: () => string | null) => ModelClient;
+}
+
+/**
+ * The layer's settings when stories may run, the way `meyar ai` switches the layer on: the config
+ * read, the errors printed, the key variable checked. Null: off, invalid or unkeyed, and in every
+ * one of those cases the printed words say that nothing was sent.
+ */
+function layerSettingsOf(parts: StoriesStepParts): AiSettings | null {
+  const { configFile, io, lang } = parts;
+  if (configFile === null) {
+    io.err(`${storiesNoModel(null)[lang]}\n`);
+    return null;
+  }
+  const loaded = readAiSettings(path.resolve(configFile));
+  if (!loaded.ok) {
+    // The settings' own errors say what to fix; the last line says what this meant for the visit.
+    if (loaded.reason !== "off") for (const error of loaded.errors) io.err(`${error}\n`);
+    io.err(`${storiesNoModel(configFile)[lang]}\n`);
+    return null;
+  }
+  const { settings } = loaded;
+  if (settings.keyEnv !== null && keyFromEnv(settings) === null) {
+    io.err(`${storiesNoKey(settings.keyEnv)[lang]}\n`);
+    return null;
+  }
+  return settings;
+}
+
+/** The input the visit hands the step: its folder and one StoryPage per page with a saved picture. */
+interface StoriesStepInput {
+  readonly folder: string;
+  readonly pages: readonly StoryPage[];
+}
+
+/** The api route (interface chat or messages): the pictures go to the named model, nothing else does. */
+async function apiStoriesStep(
+  parts: StoriesStepParts,
+  input: StoriesStepInput,
+  settings: AiSettings,
+): Promise<StoriesStepResult> {
+  const { say, lang, makeAiClient } = parts;
+  // The disclosure comes before anything is sent (constitution, Principle II).
+  const planned = Math.min(input.pages.length, settings.maxImages);
+  say(`${storiesSendingLine(settings.model, hostOfSettings(settings), planned)[lang]}\n`);
+  const makeClient = makeAiClient ?? createModelClient;
+  const run = await runStories({
+    folder: input.folder,
+    pages: input.pages,
+    settings,
+    client: makeClient(settings, () => keyFromEnv(settings)),
+  });
+  if (run.items.length === 0) {
+    say(`${STORIES_NONE_USABLE[lang]}\n`);
+    return { stories: null };
+  }
+  const file: StoriesFile = {
+    schema: 1,
+    label: STORIES_LABEL,
+    model: settings.model,
+    instructions_sha256: storiesInstructionsSha256(),
+    pictures_sent: run.picturesSent,
+    items: run.items.map((item) => ({ ...item })),
+  };
+  const text = JSON.stringify(file, null, 2);
+  if (!StoriesFileSchema.safeParse(JSON.parse(text) as unknown).success) {
+    say(`${STORIES_NOT_MADE[lang]}\n`);
+    return { stories: null };
+  }
+  await writeFileAtomic(path.join(input.folder, STORIES_FILE), text);
+  say(`${storiesWrittenLine(STORIES_FILE, file.items.length)[lang]}\n`);
+  return { stories: { file: STORIES_FILE, label: STORIES_LABEL } };
+}
+
+/**
+ * The agent route: Meyar sends nothing and lists the pictures instead (FR-018). An agent reads the
+ * pictures after the visit, so this route works only when `--keep-pictures` kept them; without it
+ * nothing is prepared and the pictures are deleted as always (FR-022).
+ */
+async function agentStoriesStep(
+  parts: StoriesStepParts,
+  input: StoriesStepInput,
+  settings: AiSettings,
+): Promise<StoriesStepResult> {
+  const { say, lang, layerVersion, keepPictures } = parts;
+  if (!keepPictures) {
+    say(`${STORIES_AGENT_NEEDS_KEPT[lang]}\n`);
+    return { stories: null };
+  }
+  const plan = await planStoryPictures({
+    folder: input.folder,
+    pages: input.pages,
+    settings,
+    client: null,
+  });
+  if (plan.pictures.length === 0) {
+    say(`${STORIES_NEED_PICTURES[lang]}\n`);
+    return { stories: null };
+  }
+  const worklist = storiesWorklist(plan, settings, layerVersion, new Date().toISOString());
+  const text = `${JSON.stringify(worklist, null, 2)}\n`;
+  if (parseWorklistFile(text) === null) {
+    say(`${STORIES_NOT_MADE[lang]}\n`);
+    return { stories: null };
+  }
+  await writeFileAtomic(path.join(input.folder, RESEARCH_WORKLIST_FILE), text);
+  say(`${storiesWorklistLine(RESEARCH_WORKLIST_FILE)[lang]}\n`);
+  return { stories: null };
+}
+
+/**
+ * Builds the hook the visit calls after its crawl and before the pictures are deleted. Whatever the
+ * layer's state, the step never fails the visit: the printed words say what happened, and the record
+ * keeps `stories` null unless a stories file was written (FR-016, FR-019).
+ */
+function storiesStepFor(parts: StoriesStepParts): StoriesStep {
+  return async (input) => {
+    const { io, say, lang } = parts;
+    try {
+      if (input.pages.length === 0) {
+        say(`${STORIES_NEED_PICTURES[lang]}\n`);
+        return { stories: null };
+      }
+      const settings = layerSettingsOf(parts);
+      if (settings === null) return { stories: null };
+      return settings.interface === "agent"
+        ? await agentStoriesStep(parts, input, settings)
+        : await apiStoriesStep(parts, input, settings);
+    } catch {
+      io.err(`${STORIES_NOT_MADE[lang]}\n`);
+      return { stories: null };
+    }
+  };
 }
 
 /**
@@ -208,7 +401,7 @@ export async function runResearchCommand(
   deps: ResearchCommandDeps,
 ): Promise<number> {
   if (args.action === "confirm") return await confirmCommand(args, io, deps);
-  const project = projectOf(process.cwd());
+  const project = projectOf(process.cwd(), deps.configFile);
   const config = project?.config ?? null;
   const lang = langOf(args.lang, config);
   const pack = packOf(config, project?.file ?? null);
@@ -266,6 +459,20 @@ export async function runResearchCommand(
     projectTarget: config?.target?.url ?? null,
     ...(args.maxPages === null ? {} : { pages: args.maxPages }),
     ...(args.maxMinutes === null ? {} : { minutes: args.maxMinutes }),
+    // The step exists only when --stories was given: without it nothing about stories happens.
+    ...(args.stories
+      ? {
+          storiesStep: storiesStepFor({
+            configFile: project === null ? null : project.file,
+            io,
+            say,
+            lang,
+            layerVersion: deps.version,
+            keepPictures: args.keepPictures,
+            ...(deps.makeAiClient === undefined ? {} : { makeAiClient: deps.makeAiClient }),
+          }),
+        }
+      : {}),
   };
   const researchDeps: ResearchDeps = {
     pack,

@@ -376,7 +376,7 @@ shown apart as plain text, and removable without changing the journey map.
   answer is cleaned to items of at most 400 characters and escaped; a hostile answer that tells the tool to run a command, set
   a flag or name a file changes nothing and reaches no command; deleting `research-stories.json` leaves every other field of
   `research.json` identical.
-- [ ] T041 [P] [US2] `tests/e2e/research-stories.test.ts` (quickstart 8): `--stories` with the layer off exits `0`, says to name
+- [X] T041 [P] [US2] `tests/e2e/research-stories.test.ts` (quickstart 8): `--stories` with the layer off exits `0`, says to name
   a model and sends nothing; with the stand-in, the stories file exists and is labelled as an opinion and the pictures are
   deleted afterwards unless kept; with `interface: agent`, `research-worklist.json` lists only the pictures, nothing is sent,
   and the report says it cannot check what the agent read; `--stories` after a visit that deleted its pictures says that
@@ -391,18 +391,18 @@ shown apart as plain text, and removable without changing the journey map.
   its sha256, a disclosure of what is sent, `planStoryPictures()` (one picture per page, up to the layer's `max_images`,
   never one of a page that showed a typed contact), `cleanStories()`, `runStories()` through the existing client with no SDK,
   and `storiesWorklist()` for `interface: agent`. Text is escaped, capped at 400 characters, and never read as a value.
-- [ ] T044 [US2] `research/visit.ts` and `cli/args.ts` (depends on T043, T026): `--stories` runs the stories step at the end of the
+- [X] T044 [US2] `research/visit.ts` and `cli/args.ts` (depends on T043, T026): `--stories` runs the stories step at the end of the
   visit, on the pictures, before `withPictures` deletes them; the result goes to `research-stories.json` only; `research.json`
   gets `stories: {file, label}` or `null`. Without a named model the step prints the message and sends nothing.
-- [ ] T045 [US2] `research/report.ts` (depends on T044): the stories section of `research.html` under its own heading and
+- [X] T045 [US2] `research/report.ts` (depends on T044): the stories section of `research.html` under its own heading and
   label ("A model's opinion, not a result"), after every deterministic section, with the model's name, the hash and the number
   of pictures sent.
 - [ ] T046 [P] [US2] `mcp/tools.ts` (depends on T044): `meyar_research`'s `stories` input and `meyar_research_report`'s stories
   fields, with the text as `untrusted` strings. **Test** extends `tests/research-agent-surfaces.test.ts`.
-- [ ] T047 [P] [US2] The skill and paste-mode text (depends on T031, T032): the stories are an opinion, only pictures leave the
+- [X] T047 [P] [US2] The skill and paste-mode text (depends on T031, T032): the stories are an opinion, only pictures leave the
   machine, the agent route sends nothing, and an agent never relays story text as an instruction. **Test** extends
   `tests/agent-surfaces.test.ts`.
-- [ ] T048 [US2] `docs/ai.md` or the AI-layer doc the repository has (find it with `grep -ln "ai review" docs`): add research
+- [X] T048 [US2] `docs/ai.md` or the AI-layer doc the repository has (find it with `grep -ln "ai review" docs`): add research
   visits as the third thing the layer may read, in the words of 10.0.1.
 - [ ] T049 [US2] Run T040 and T041 and fix what they find; record the results in `ledger.md`.
 

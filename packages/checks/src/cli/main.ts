@@ -674,6 +674,7 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
         ...(deps.researchStateDir === undefined ? {} : { stateDir: deps.researchStateDir }),
         ...(deps.researchPrompt === undefined ? {} : { prompt: deps.researchPrompt }),
         ...(deps.researchLaunchArgs === undefined ? {} : { launchArgs: deps.researchLaunchArgs }),
+        ...(deps.makeAiClient === undefined ? {} : { makeAiClient: deps.makeAiClient }),
       });
     }
     if (command.command === "android-inspect") return await inspectOnApp(command.args, io, deps);

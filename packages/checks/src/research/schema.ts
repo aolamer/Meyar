@@ -9,6 +9,8 @@ import { ENDED_BECAUSE, RESEARCH_PAGE_KINDS, WALL_KINDS } from "./text.js";
 
 export const RESEARCH_FILE = "research.json";
 export const STORIES_FILE = "research-stories.json";
+/** The agent route's worklist, written in the visit folder when `--stories` runs with `interface: agent`. */
+export const RESEARCH_WORKLIST_FILE = "research-worklist.json";
 
 const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u, { message: "a date such as 2026-12-05" });
 const IsoTime = z.iso.datetime({ message: "an ISO time such as 2026-12-10T09:00:00.000Z" });

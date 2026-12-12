@@ -1,11 +1,11 @@
 # The optional AI layer
 
-The AI layer lets a model you choose read the pictures of a run and propose things for you to decide. It is optional.
-It is off until you turn it on.
+The AI layer lets a model you choose read only the pictures a run, an exploration or a research visit saved, and write
+advisory notes or proposals for you to decide. It is optional. It is off until you turn it on.
 
 ## What it is, and what it is not
 
-The AI layer is optional, and it is off until you name a model in the `ai` block of `meyar.config.yaml`, set `enabled: true`, and run one of the `meyar ai` commands. Every result is decided by code from measured values, and a model's opinion never changes, hides or replaces one of the five results: pass, fail, not applicable, could not test and map stale. The model proposes and you decide: its findings are shown as advisory, and what it proposes (journeys, checks and personas) is written to a file that you must accept and approve before a run uses it. A model never presses, pays or orders anything, because a proposed journey runs only after you accept and approve it, and no verb Meyar has pays or places an order. It never runs by itself: `meyar run` has no `ai` option, and only a command you type starts the layer.
+The AI layer is optional, and it is off until you name a model in the `ai` block of `meyar.config.yaml`, set `enabled: true`, and run one of the `meyar ai` commands or `meyar research <address> --stories`. It works only on files a run, an exploration or a research visit already wrote. Every result is decided by code from measured values, and a model's opinion never changes, hides or replaces one of the five results: pass, fail, not applicable, could not test and map stale. The model proposes and you decide: its findings and research stories are shown as advisory, and what it proposes (journeys, checks and personas) is written to a file that you must accept and approve before a run uses it. A model never presses, pays or orders anything, because a proposed journey runs only after you accept and approve it, and no verb Meyar has pays or places an order. It never runs by itself: `meyar run` has no `ai` option, and only a command you type starts the layer.
 
 The layer reaches a model in one of three ways: `chat` and `messages` send each picture over HTTP to a model you name, and `agent` leaves the reading to a coding agent you run yourself, with Meyar sending nothing (see [The agent route](#the-agent-route-claude-code-only)).
 
@@ -15,7 +15,8 @@ No model has been walked on a real project yet. Which models were tried is recor
 ## Privacy and cost
 
 A screenshot can hold your staging data: a test account, an unreleased price, a name typed into a form. The layer sends
-the pictures of a run (the evidence photos and the plain screen pictures), one picture per request.
+only the pictures a run, an exploration or a research visit saved (for a run, the evidence photos and the plain screen
+pictures), one picture per request.
 
 - Nothing is sent unless `enabled: true` is set in the block.
 - `where: local` keeps the pictures on this machine. The address must be this machine.
@@ -205,6 +206,31 @@ Options: `--config <file>` (default `meyar.config.yaml`), `--max-images <n>` (1 
 `--dry-run`. The rule pack the config names must be the one the exploration was made with; otherwise the command stops
 and sends nothing.
 
+### `meyar research --stories`
+
+```bash
+meyar research <address> --stories                  # draft advisory stories from the visit's pictures, then delete them
+meyar research <address> --stories --keep-pictures  # keep the pictures too (required for interface: agent)
+```
+
+Reads only the pictures a research visit saved (see [research.md](research.md)). `--stories` works only when the
+project's optional AI layer is on and a model is named in `meyar.config.yaml`. When the layer is off or no model is
+named, the visit still runs, the report is complete, nothing is sent anywhere, and a message says to name a model.
+
+With a model named (`interface: chat` or `messages`), after the visit Meyar sends ONE picture per page (up to the
+layer's `max_images`, bounded also by `max_minutes` and `max_image_kb`) with a fixed text holding only the page id and
+Meyar's own page-kind word — never page text, source, cookies, keys, a title or an address. What comes back is untrusted
+plain text: at most 3 short items per picture, each a `story` (a visitor goal) or an `observation` (a UX note), cut at
+400 characters. They are written to `research-stories.json` next to the visit's report and shown in `research.html` in
+its own section, labelled "A model's opinion, not a result". It is never a result and is never read as an instruction.
+Deleting `research-stories.json` changes nothing else in the visit's record. The pictures are deleted when the visit
+ends unless `--keep-pictures` is passed.
+
+With `interface: agent`, Meyar sends nothing; it writes `research-worklist.json` listing only the pictures. Because the
+agent reads them after the visit, this route needs `--keep-pictures`: without it nothing is prepared and the pictures
+are deleted as always. The report says Meyar cannot check what the agent read or which model read it. Importing an
+agent's answers back is not built in this release.
+
 ### `meyar ai measure`
 
 ```bash
@@ -288,8 +314,12 @@ steps, all started by you:
 > not remove it.
 >
 > **What this route does not cover.** It reads pictures only. `meyar ai suggest`, `meyar ai regress` and `meyar ai measure`
-> need a model over HTTP and refuse `agent`. It does not test the `chat` or `messages` adapters. Another coding agent (Codex
-> and others) cannot be given a reader that is limited to reading, so no skill is shipped for it; use a model over HTTP.
+> need a model over HTTP and refuse `agent`. For a research visit (`meyar research <address> --stories --keep-pictures`),
+> `interface: agent` writes `research-worklist.json` listing only the pictures and sends nothing (without `--keep-pictures`
+> nothing is prepared and the pictures are deleted as always); the report says Meyar cannot check what the agent read or
+> which model read it, and importing an agent's answers back is not built in this release. This route does not test the
+> `chat` or `messages` adapters. Another coding agent (Codex and others) cannot be given a reader that is limited to
+> reading, so no skill is shipped for it; use a model over HTTP.
 
 ## What stops a hostile model
 
@@ -305,7 +335,9 @@ layer.
 
 With the agent route the same cleaning applies to every answer, and the answers dropped (an answer for a picture not on
 the list, for a picture that changed since the worklist was made, or a repeated answer for one picture) are counted in
-the disclosure and the report.
+the disclosure and the report. For research stories (`research-stories.json`), the same cleaning strips control and
+direction-override characters, keeps at most 3 items per picture cut at 400 characters, and treats every item as
+untrusted plain text that is never a result and never an instruction.
 
 ## Coding agents
 

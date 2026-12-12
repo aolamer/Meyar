@@ -10,6 +10,7 @@ import { writeConfirmationForTests } from "../src/research/confirmation.js";
 import type { ResearchFile } from "../src/research/schema.js";
 import { RESEARCH_LABEL } from "../src/research/text.js";
 import type { ResearchOptions, ResearchOutcome, runResearch } from "../src/research/visit.js";
+import { recorded } from "./support/fake-model.js";
 
 /*
  * The `meyar research` command (spec 009, T026): the args of contracts/cli.md, the exit codes, the
@@ -637,5 +638,244 @@ describe("meyar run in a research-mode project", () => {
     expect(probe.options[0]?.projectProfile).toContain("research");
     expect(probe.options[0]?.projectTarget).toBe("https://www.shop.example.test/");
     expect(result().out).not.toContain("meyar research <address>");
+  });
+});
+
+/*
+ * The command's stories step (spec 009, T044): `--stories` builds the hook the visit calls; the hook
+ * reads the project's AI settings the way `meyar ai` does, sends only pictures through the client
+ * seam, and never fails the visit.
+ */
+
+const CHAT_CONFIG = [
+  "version: 1",
+  "mode: builder",
+  "countries: [SA]",
+  "languages: [en]",
+  "ai:",
+  "  enabled: true",
+  "  interface: chat",
+  "  model: stand-in-model",
+  "  where: local",
+  "  base_url: http://127.0.0.1:11434",
+  "",
+].join("\n");
+
+const AGENT_CONFIG = [
+  "version: 1",
+  "mode: builder",
+  "countries: [SA]",
+  "languages: [en]",
+  "ai:",
+  "  enabled: true",
+  "  interface: agent",
+  "  model: agent-stand-in",
+  "  where: hosted",
+  "",
+].join("\n");
+
+/** The bytes of a tiny JPEG: enough for the layer's reader to accept the file as a picture. */
+const JPEG_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
+
+describe("meyar research: the --stories step", () => {
+  it("is built only when --stories is given", async () => {
+    const withFlag = probeWith(visited(), () => "");
+    await runResearchCommand(
+      { ...visitArgs, stories: true },
+      recorder().io,
+      depsWith({ policy: ALLOW_ALL, stateDir: confirmedState(), run: withFlag.run }),
+    );
+    expect(withFlag.probe.calls).toBe(1);
+    expect(typeof withFlag.probe.options[0]?.storiesStep).toBe("function");
+
+    const withoutFlag = probeWith(visited(), () => "");
+    await runResearchCommand(
+      visitArgs,
+      recorder().io,
+      depsWith({ policy: ALLOW_ALL, stateDir: confirmedState(), run: withoutFlag.run }),
+    );
+    expect(withoutFlag.probe.options[0]?.storiesStep).toBeUndefined();
+  });
+
+  it("with no project config, the step says nothing was sent and keeps stories null", async () => {
+    const { io, result } = recorder();
+    const { probe, run } = probeWith(visited(), () => "");
+    await runResearchCommand(
+      { ...visitArgs, stories: true },
+      io,
+      depsWith({
+        policy: ALLOW_ALL,
+        stateDir: confirmedState(),
+        run,
+        configFile: null,
+      }),
+    );
+    const step = probe.options[0]?.storiesStep;
+    if (step === undefined) throw new Error("no stories step was built");
+    const outcome = await step({
+      folder: scratch,
+      pages: [{ id: "p1", kind: "home", file: "evidence/screen-1.jpg" }],
+    });
+    expect(outcome).toEqual({ stories: null });
+    expect(result().err).toContain("No model is named");
+    expect(result().err).toContain("Nothing was sent");
+    expect(fs.existsSync(path.join(scratch, "research-stories.json"))).toBe(false);
+  });
+
+  it("with no picture at all, the step says stories need pictures", async () => {
+    const { io, result } = recorder();
+    const { probe, run } = probeWith(visited(), () => "");
+    await runResearchCommand(
+      { ...visitArgs, stories: true },
+      io,
+      depsWith({ policy: ALLOW_ALL, stateDir: confirmedState(), run, configFile: null }),
+    );
+    const step = probe.options[0]?.storiesStep;
+    if (step === undefined) throw new Error("no stories step was built");
+    const outcome = await step({ folder: scratch, pages: [] });
+    expect(outcome).toEqual({ stories: null });
+    expect(result().out).toContain("Stories need a visit that saved pictures");
+  });
+
+  it("with the stand-in model, the step sends the picture and the fixed text only, and writes the file", async () => {
+    const config = path.join(scratch, "chat.yaml");
+    fs.writeFileSync(config, CHAT_CONFIG);
+    const model = recorded([
+      { items: [{ kind: "story", text: "As a shopper, I want the total, so that I can budget." }] },
+    ]);
+    let made = 0;
+    const folder = path.join(scratch, "visit");
+    const { io, result } = recorder();
+    const run: typeof runResearch = async (options) => {
+      const step = options.storiesStep;
+      if (step === undefined) throw new Error("no stories step was built");
+      fs.mkdirSync(path.join(folder, "evidence"), { recursive: true });
+      fs.writeFileSync(path.join(folder, "evidence", "screen-1.jpg"), JPEG_BYTES);
+      const stepResult = await step({
+        folder,
+        pages: [{ id: "p1", kind: "home", file: "evidence/screen-1.jpg" }],
+      });
+      return {
+        kind: "visited",
+        record: { ...recordOf("done"), stories: stepResult.stories },
+        folder,
+      };
+    };
+    const code = await runResearchCommand(
+      { ...visitArgs, stories: true },
+      io,
+      depsWith({
+        policy: ALLOW_ALL,
+        stateDir: confirmedState(),
+        run,
+        configFile: config,
+        makeAiClient: (_settings, readKey) => {
+          made += 1;
+          readKey();
+          return model;
+        },
+      }),
+    );
+    expect(code).toBe(0);
+    expect(made).toBe(1);
+    // The disclosure came before the send, and names the pictures-only rule.
+    const out = result().out;
+    expect(out.indexOf("pictures only, no page text")).toBeGreaterThan(-1);
+    expect(out.indexOf("pictures only, no page text")).toBeLessThan(out.indexOf("Stories written"));
+    expect(out).toContain("stand-in-model");
+    expect(result().out).toContain("Stories written");
+    // Only the picture and the fixed text left, one call, the answer cleaned into the file.
+    expect(model.calls).toHaveLength(1);
+    expect(model.calls[0]?.text).toBe("page p1, kind home");
+    expect(model.calls[0]?.picture?.bytes.length).toBeGreaterThan(0);
+    const stories = JSON.parse(
+      fs.readFileSync(path.join(folder, "research-stories.json"), "utf8"),
+    ) as { model: string; items: { id: string; page: string }[] };
+    expect(stories.model).toBe("stand-in-model");
+    expect(stories.items).toEqual([
+      {
+        id: "s1",
+        kind: "story",
+        page: "p1",
+        text: "As a shopper, I want the total, so that I can budget.",
+      },
+    ]);
+  });
+
+  it("with interface agent and no --keep-pictures, the step prepares nothing and says so", async () => {
+    const config = path.join(scratch, "agent.yaml");
+    fs.writeFileSync(config, AGENT_CONFIG);
+    const { io, result } = recorder();
+    let made = 0;
+    const { probe, run } = probeWith(visited(), () => "");
+    await runResearchCommand(
+      { ...visitArgs, stories: true },
+      io,
+      depsWith({
+        policy: ALLOW_ALL,
+        stateDir: confirmedState(),
+        run,
+        configFile: config,
+        makeAiClient: () => {
+          made += 1;
+          return recorded([]);
+        },
+      }),
+    );
+    const step = probe.options[0]?.storiesStep;
+    if (step === undefined) throw new Error("no stories step was built");
+    const outcome = await step({
+      folder: scratch,
+      pages: [{ id: "p1", kind: "home", file: "evidence/screen-1.jpg" }],
+    });
+    expect(outcome).toEqual({ stories: null });
+    expect(made).toBe(0);
+    expect(result().out).toContain("--keep-pictures");
+    expect(fs.existsSync(path.join(scratch, "research-worklist.json"))).toBe(false);
+    expect(fs.existsSync(path.join(scratch, "research-stories.json"))).toBe(false);
+  });
+
+  it("with interface agent and --keep-pictures, the step writes the worklist of the pictures on disk", async () => {
+    const config = path.join(scratch, "agent.yaml");
+    fs.writeFileSync(config, AGENT_CONFIG);
+    const folder = path.join(scratch, "agent-visit");
+    fs.mkdirSync(path.join(folder, "evidence"), { recursive: true });
+    fs.writeFileSync(path.join(folder, "evidence", "screen-1.jpg"), JPEG_BYTES);
+    fs.writeFileSync(path.join(folder, "evidence", "stray.txt"), "not a picture");
+    const { io, result } = recorder();
+    let made = 0;
+    const { probe, run } = probeWith(visited(), () => "");
+    await runResearchCommand(
+      { ...visitArgs, stories: true, keepPictures: true },
+      io,
+      depsWith({
+        policy: ALLOW_ALL,
+        stateDir: confirmedState(),
+        run,
+        configFile: config,
+        makeAiClient: () => {
+          made += 1;
+          return recorded([]);
+        },
+      }),
+    );
+    const step = probe.options[0]?.storiesStep;
+    if (step === undefined) throw new Error("no stories step was built");
+    const outcome = await step({
+      folder,
+      pages: [{ id: "p1", kind: "home", file: "evidence/screen-1.jpg" }],
+    });
+    expect(outcome).toEqual({ stories: null });
+    expect(made).toBe(0);
+    expect(result().out).toContain("research-worklist.json");
+    const worklist = JSON.parse(
+      fs.readFileSync(path.join(folder, "research-worklist.json"), "utf8"),
+    ) as { model: { interface: string }; pictures: { file: string }[] };
+    expect(worklist.model.interface).toBe("agent");
+    // Only the pictures are listed, and every listed file is really on disk.
+    expect(worklist.pictures.map((picture) => picture.file)).toEqual(["evidence/screen-1.jpg"]);
+    expect(
+      fs.existsSync(path.join(folder, worklist.pictures[0]?.file ?? "evidence/none.jpg")),
+    ).toBe(true);
   });
 });

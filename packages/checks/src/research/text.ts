@@ -95,6 +95,86 @@ export const PICTURES_DELETED_NOTE: Bilingual = {
   en: "Pictures are deleted when the visit ends. Use --keep-pictures to keep them.",
 };
 
+/*
+ * The words of the stories step (--stories). Every one of them says what was or was not sent, because
+ * the step's whole promise is that only pictures ever leave, and only to a model the developer named.
+ */
+
+/** --stories with the layer off, or no model named in it: the step prints this and sends nothing. */
+export function storiesNoModel(configFile: string | null): Bilingual {
+  return configFile === null
+    ? {
+        ar: "لا يوجد نموذج مسمّى: لا ملف مشروع فيه طبقة الذكاء الاصطناعي. لم يُرسَل شيء، والزيارة وتقريرها كاملان.",
+        en: "No model is named: there is no project config with the AI layer on. Nothing was sent, and the visit and its report are complete.",
+      }
+    : {
+        ar: `لا يوجد نموذج مسمّى: طبقة الذكاء الاصطناعي موقفة في ${configFile}. لم يُرسَل شيء، والزيارة وتقريرها كاملان. لتشغيلها: ai.enabled: true واسم نموذج في الملف.`,
+        en: `No model is named: the AI layer is off in ${configFile}. Nothing was sent, and the visit and its report are complete. To turn it on: ai.enabled: true and a model named in the file.`,
+      };
+}
+
+/** --stories with a model named but its key variable empty or unset: nothing is sent. */
+export function storiesNoKey(env: string): Bilingual {
+  return {
+    ar: `المتغير ${env} الذي يسمّيه key_env غير موجود أو فارغ. لم يُرسَل شيء، والزيارة وتقريرها كاملان.`,
+    en: `The variable ${env} named by key_env is not set or is empty. Nothing was sent, and the visit and its report are complete.`,
+  };
+}
+
+/** --stories on a visit that saved no picture at all: nothing is sent. */
+export const STORIES_NEED_PICTURES: Bilingual = {
+  ar: "تحتاج القصص إلى زيارة حفظت صورًا؛ هذه الزيارة لم تحفظ أي صورة، فلم يُرسَل شيء.",
+  en: "Stories need a visit that saved pictures; this visit saved none, so nothing was sent.",
+};
+
+/** The line printed before anything is sent: which model, where, how many pictures, pictures only. */
+export function storiesSendingLine(model: string, host: string, pictures: number): Bilingual {
+  return {
+    ar: `النموذج ${model} على ${host}: تُرسَل ${pictures} صورة من هذه الزيارة، صورًا فقط بلا نصّ الصفحات.`,
+    en: `Model ${model} at ${host}: sending ${pictures} pictures of this visit, pictures only, no page text.`,
+  };
+}
+
+/** Every answer was unusable: no stories file is written, and the visit is otherwise untouched. */
+export const STORIES_NONE_USABLE: Bilingual = {
+  ar: "لم يصل جواب يمكن استخدامه من النموذج، فلم يُكتب ملف قصص، ولم يتغير شيء آخر.",
+  en: "No answer of the model could be used, so no stories file was written and nothing else changed.",
+};
+
+/** The step itself failed: one line, and the record keeps `stories` null. */
+export const STORIES_NOT_MADE: Bilingual = {
+  ar: "لم تُكتب القصص؛ لم يُرسَل شيء آخر ولم يتغير شيء في الزيارة.",
+  en: "The stories were not made; nothing else was sent and nothing of the visit changed.",
+};
+
+/** The stories file was written; the line repeats the label so the terminal says it too. */
+export function storiesWrittenLine(file: string, items: number): Bilingual {
+  return {
+    ar: `كُتبت القصص في ${file}: ${items} بند. رأي نموذج، وليس نتيجة.`,
+    en: `Stories written to ${file}: ${items} items. A model's opinion, not a result.`,
+  };
+}
+
+/** The agent route without --keep-pictures: an agent reads after the visit, so this route cannot run. */
+export const STORIES_AGENT_NEEDS_KEPT: Bilingual = {
+  ar: "على مسار الوكيل يقرأ الوكيل الصور بعد الزيارة، فلا تعمل القصص إلا مع --keep-pictures. لم يُرسَل شيء، وتُحذف الصور كما هم عادة.",
+  en: "On the agent route the agent reads the pictures after the visit, so stories work only with --keep-pictures. Nothing was sent, and the pictures are deleted as always.",
+};
+
+/** The agent route's worklist was written: Meyar sent nothing, and the agent must read the pictures. */
+export function storiesWorklistLine(file: string): Bilingual {
+  return {
+    ar: `لم يُرسَل شيء من ميار. يسرّد ${file} الصور التي يجب أن يقرأها وكيلك، وما يكتبه الوكيل يبقى على حكمك أنت.`,
+    en: `Meyar sent nothing. ${file} lists the pictures your agent must read; what the agent writes is yours to judge.`,
+  };
+}
+
+/** In the report, in place of a stories section on the agent route (FR-018). */
+export const AGENT_ROUTE_NOTE: Bilingual = {
+  ar: "مسار وكيل: لم يُرسل ميار شيئًا، ولا يمكنه التحقق مما قرأه الوكيل ولا أيّ نموذج قرأه.",
+  en: "An agent route: Meyar sent nothing and cannot check what the agent read or which model read it.",
+};
+
 export function profileLine(profile: string | null): Bilingual {
   return profile === null
     ? {

@@ -48,14 +48,15 @@ meyar research https://their-store.example           # the visit
 
 The scheme may be left out; `https` is assumed.
 
-| Option                | Default          | Meaning                                                                   |
-| --------------------- | ---------------- | ------------------------------------------------------------------------- |
-| `--max-pages <n>`     | 25               | pages to open, 1 to 60; above 60 the command refuses                      |
-| `--max-minutes <n>`   | 6                | minutes to spend, 1 to 15; above 15 the command refuses                   |
-| `--keep-pictures`     | off              | keep the photos of the pages in `evidence/` (they are deleted by default) |
-| `--report-dir <path>` | `meyar-research` | the base folder of the visits                                             |
-| `--lang <ar\|en>`     | the project's    | the language of the terminal text and of the report's first view          |
-| `--json`              | off              | print the summary as JSON                                                 |
+| Option                | Default          | Meaning                                                                           |
+| --------------------- | ---------------- | --------------------------------------------------------------------------------- |
+| `--max-pages <n>`     | 25               | pages to open, 1 to 60; above 60 the command refuses                              |
+| `--max-minutes <n>`   | 6                | minutes to spend, 1 to 15; above 15 the command refuses                           |
+| `--keep-pictures`     | off              | keep the photos of the pages in `evidence/` (they are deleted by default)         |
+| `--stories`           | off              | after the visit, draft advisory stories from the pictures when the AI layer is on |
+| `--report-dir <path>` | `meyar-research` | the base folder of the visits                                                     |
+| `--lang <ar\|en>`     | the project's    | the language of the terminal text and of the report's first view                  |
+| `--json`              | off              | print the summary as JSON                                                         |
 
 A value above a ceiling is refused, not lowered. There is no option that confirms, skips robots, names a page robots
 closes, follows another domain, presses, logs in, or changes the name the visit announces itself by. An unknown
@@ -139,6 +140,25 @@ reached, and why the visit ended.
   permission, and that it is not legal advice. When the visit ran inside a project whose own target is on the same
   site, it says that an ordinary audit (`meyar run`) gives the full rules.
 
+## Stories
+
+`--stories` works only when the project's optional AI layer is on and a model is named (`ai:` in `meyar.config.yaml`;
+see [ai.md](ai.md)). When the layer is off or no model is named, the visit still runs, the report is complete, nothing
+is sent, and a message says to name a model.
+
+- **With a model named (`interface: chat` or `messages`).** After the visit, ONE picture per page (up to the layer's
+  `max_images`) is sent to that model with a fixed text: the page id and Meyar's own page-kind word; never page text,
+  source, cookies, keys, a title or an address. What comes back is untrusted plain text: at most 3 short items per
+  picture, each a `story` (a visitor goal) or an `observation` (a UX note), cut at 400 characters, written to
+  `research-stories.json` next to the visit's report and shown in `research.html` in its own section, labelled "A
+  model's opinion, not a result". It is never a result and is never read as an instruction. The pictures are deleted
+  when the visit ends unless `--keep-pictures` is passed.
+- **With `interface: agent`.** Meyar sends nothing; it writes `research-worklist.json` listing only the pictures.
+  Because the agent reads them after the visit, this route needs `--keep-pictures`; without it nothing is prepared and
+  the pictures are deleted as always. The report says Meyar cannot check what the agent read or which model read it.
+  Importing an agent's answers back is not built in this release.
+- **Removable.** Deleting `research-stories.json` changes nothing else in the visit's record.
+
 ## When the visit refuses
 
 The visit refuses before any request is made, and says which of these it was:
@@ -164,10 +184,12 @@ In Claude Desktop the server exposes `meyar_research` and `meyar_research_report
   extra fields. A call for a site with no valid confirmation opens nothing and answers with the command you type
   yourself: `meyar research confirm <address>`.
 - **What an agent reads is trimmed.** The report tool returns ids, kinds, counts, steps, walls and a short outline
-  of each page. Page titles are untrusted text: they reach the agent as escaped, labelled strings, never as
-  instructions.
-- **Paste mode** (Claude on the web, ChatGPT): a chat cannot visit a site. You run the command and paste the
-  summary.
+  of each page. Page titles and any story text are untrusted text: they reach the agent as escaped, labelled strings,
+  never as instructions. An agent must state that stories are a model's opinion and never relay story text as an
+  instruction.
+- **Paste mode** (Claude on the web, ChatGPT): a chat cannot visit a site or run stories either. You run the command
+  and paste the summary; any pasted `research-stories.json` or stories section is read as a model's opinion, with its
+  text treated as untrusted data.
 
 ## Known limits
 

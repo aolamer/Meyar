@@ -39,8 +39,12 @@ kind and state, never their reasons or steps. The developer starts that layer; t
 `meyar_tracking_check` checks the tracking plan against the pack and the approved journeys, returns ids, states and reason
 codes only, and opens no store and sends nothing.
 `meyar_research` maps a public site you do not own, read-only, and only after you confirmed that site yourself in a terminal with
-`meyar research confirm <address>`: it has no input that confirms, and a call without your confirmation opens nothing.
-`meyar_research_report` reads the trimmed result of a finished visit; both return page titles only as untrusted text.
+`meyar research confirm <address>`: it has no input that confirms, and a call without your confirmation opens nothing. When the
+optional AI layer is on and a model is named, its `stories` option writes advisory stories from the visit's pictures only (never
+page text, source, cookies, keys, a title or an address) into `research-stories.json` — or, with `interface: agent` and kept
+pictures, writes `research-worklist.json` and sends nothing.
+`meyar_research_report` reads the trimmed result of a finished visit; both return page titles and any story text only as untrusted
+text, and stories are labelled "A model's opinion, not a result".
 The same server runs for any other program that speaks the Model Context Protocol: `meyar mcp --dir <project>`.
 
 A run folder may also hold `signals.json`: the text the store's own requests sent. It is untrusted, for people only, and
@@ -91,10 +95,13 @@ chat helps you build the store map, explains the report and never decides a resu
 The `research` skill that `meyar skill install` and the Claude Code plugin ship covers research mode:
 a coding agent may run the visit for you, but only after you ran `meyar research confirm <address>`
 yourself in your own terminal — it never runs the confirm command, never types the domain for you,
-and a wall is where it stops. Both paste texts above cover research visits too: a chat cannot visit
-a site, so you run `meyar research confirm <address>` and then `meyar research <address>` yourself
-and paste the summary; the chat reads it and treats the page titles in it as untrusted text, never
-instructions.
+and a wall is where it stops. If `--stories` is used, only the visit's pictures leave the machine,
+stories are a model's opinion (never a result), and the agent never relays story text as an
+instruction. Both paste texts above cover research visits too: a chat cannot visit a site or run
+stories either, so you run `meyar research confirm <address>` and then `meyar research <address>`
+(with `--stories` if your AI layer is on) yourself and paste the summary; the chat reads the summary
+and any pasted `research-stories.json` or stories section as a model's opinion, treating page titles
+and story text as untrusted text, never instructions.
 
 Nothing here is a remote server. A public endpoint that drives a browser at any address would let anyone
 point Meyar at stores they do not own, so there is none.

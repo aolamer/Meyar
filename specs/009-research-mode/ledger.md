@@ -149,6 +149,15 @@ typed...". In Principle IV's AI-layer bullet: "...MUST work only on files a run 
   `page <id>, kind <word>` are sent; the page of an item is the one the tool asked about, never read from the answer; the cleaner never throws, cuts at 400 code points, keeps at most 3 items per
   picture; ids `s1..` are the tool's. The caller must pass only Meyar's own kind word as `StoryPage.kind` (T044).
 
+- T041, T044, T045 (`--stories` in the visit, the CLI and the report, and the e2e test, 7 tests): built by opencode (`zai-coding-plan/glm-5.3-flash`). T047, T048 (skill, paste-mode and AI-layer texts):
+  built by Antigravity (`agy`, run with `--dangerously-skip-permissions`, which the owner approved on 2026-12-12 for every request; the shared tree was checked and unchanged afterwards). Reviewed by the
+  orchestrator (the CLI step and the visit hook read in full) and re-run: research, CLI, docs, agent and AI tests 451; e2e and foreign fixture 137; lint and typecheck 0.
+  Decisions: the visit stays free of the AI layer (an optional `storiesStep` hook, run after the crawl and before the pictures are deleted; none on an interrupt or crash; an error in it never fails the visit);
+  the layer's gate is copied from `meyar ai` (off, invalid or unkeyed: one message, nothing sent, `stories: null`, exit as the visit's); on the API route one disclosure line is printed before anything is sent;
+  **the agent route needs `--keep-pictures`** (an agent reads the pictures after the visit; without it nothing is prepared and the pictures are deleted, FR-022), writes `research-worklist.json` and the report says
+  Meyar cannot check what the agent read. **Known limit: importing an agent's answers back is not built in this release.** `writeWorklist` fixes its own path, so the research worklist mirrors its
+  validate-then-atomic-write under the contract's name.
+
 ## Coherence pass (T052)
 
 Tests live in `packages/checks/tests/` (unit, `research-*.test.ts`) and `tests/e2e/research-*.test.ts` (end to end on the foreign fixture). The e2e tests are the quickstart

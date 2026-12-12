@@ -1,3 +1,4 @@
+import type { StoryPage } from "../ai/stories.js";
 import { ScreenshotSaver } from "../browser/screenshot.js";
 import { createBrowserSession } from "../browser/session.js";
 import { parseAmount } from "../checks/amounts.js";
@@ -84,6 +85,20 @@ export interface ResearchOptions {
   readonly projectTarget?: string | null;
   /** Cutting this signal makes the next page load never start; the visit ends `interrupted`. */
   readonly signal?: AbortSignal;
+  /**
+   * Given only with `--stories`: runs the advisory stories step on the pages' pictures, after the
+   * crawl and before `withPictures` deletes the pictures. The visit itself sends nothing anywhere
+   * and names no model; the caller owns everything the step does (research.md 8, 11).
+   */
+  readonly storiesStep?: (input: {
+    readonly folder: string;
+    readonly pages: readonly StoryPage[];
+  }) => Promise<StoriesStepResult>;
+}
+
+/** What the stories step hands back for the record: the `stories` reference, or null to keep it null. */
+export interface StoriesStepResult {
+  readonly stories: ResearchFile["stories"];
 }
 
 export type ResearchOutcome =
@@ -666,7 +681,7 @@ export async function runResearch(
         redirectPublic.set(destination, (await deps.policy.checkAddress(destination)).ok);
       }
     }
-    const record = buildRecord({
+    const built = buildRecord({
       options,
       deps,
       hints,
@@ -692,7 +707,19 @@ export async function runResearch(
       keep,
       now,
     });
-    const parsed = ResearchFileSchema.parse(record);
+    // The stories step sees the pictures while they exist: it runs after the record is built (it
+    // needs the pages' kinds) and before `withPictures` deletes them (research.md 8). A visit that
+    // was interrupted or crashed runs no step; an error in the step never fails the visit, and the
+    // record keeps `stories` null (FR-016, FR-019).
+    let stories: ResearchFile["stories"] = null;
+    if (options.storiesStep !== undefined && looked !== null && crash === null) {
+      try {
+        stories = (await options.storiesStep({ folder, pages: built.storyPages })).stories;
+      } catch {
+        stories = null;
+      }
+    }
+    const parsed = ResearchFileSchema.parse({ ...built.record, stories });
     await deps.writeReport({ record: parsed, folder });
     if (crash !== null) throw crash;
     return { kind: "visited", record: parsed, folder };
@@ -751,6 +778,13 @@ function robotsWordOf(
   return "unreadable";
 }
 
+/** The record the visit writes, built from the crawl; `stories` is added after the stories step. */
+interface BuiltRecord {
+  readonly record: Omit<ResearchFile, "stories">;
+  /** One entry per opened page with a saved picture, in record order: the stories step's input. */
+  readonly storyPages: readonly StoryPage[];
+}
+
 function buildRecord(parts: {
   readonly options: ResearchOptions;
   readonly deps: ResearchDeps;
@@ -777,7 +811,7 @@ function buildRecord(parts: {
   readonly pageTimeoutMs: number;
   readonly keep: boolean;
   readonly now: () => Date;
-}): unknown {
+}): BuiltRecord {
   const {
     options,
     deps,
@@ -807,6 +841,7 @@ function buildRecord(parts: {
 
   const recordPages: BuiltPage[] = [];
   const recordWalls: ResearchFile["walls"] = [];
+  const storyPages: StoryPage[] = [];
   const byAddress = new Map<string, BuiltPage>();
   const pageHosts = new Set<string>();
   const consentDefinition = deps.pack.elements.get("consent.accept");
@@ -916,6 +951,9 @@ function buildRecord(parts: {
       links: read.links,
     };
     recordPages.push(built);
+    // The page's picture is recorded for the stories step whatever `keep` is; the record itself
+    // names a picture only when the pictures were kept (research.md 8).
+    if (opened.screen !== null) storyPages.push({ id, kind, file: opened.screen });
     if (wall !== null) recordWalls.push({ kind: wall.kind, page: id, host });
     pageHosts.add(host);
     const requested = safeNormalise(opened.requested);
@@ -1110,42 +1148,44 @@ function buildRecord(parts: {
   const ownSiteHint = targetHost !== null && startSite !== null && siteOf(targetHost) === startSite;
 
   return {
-    schema: 1,
-    tool_version: deps.version,
-    label: RESEARCH_LABEL,
-    profile: options.projectProfile ?? null,
-    own_site_hint: ownSiteHint,
-    user_agent: session.userAgent,
-    address: startAddress.slice(0, 2048),
-    host: startHost,
-    scope: {
-      domain: startSite ?? startHost,
-      shared_platform: matchSharedHost(startHost, startUrl.pathname) !== null,
+    record: {
+      schema: 1,
+      tool_version: deps.version,
+      label: RESEARCH_LABEL,
+      profile: options.projectProfile ?? null,
+      own_site_hint: ownSiteHint,
+      user_agent: session.userAgent,
+      address: startAddress.slice(0, 2048),
+      host: startHost,
+      scope: {
+        domain: startSite ?? startHost,
+        shared_platform: matchSharedHost(startHost, startUrl.pathname) !== null,
+      },
+      confirmation: { date: confirmed.date, valid_until: confirmed.validUntil },
+      started: startedAt.toISOString(),
+      ended: now().toISOString(),
+      ended_because: endedBecause,
+      budgets: {
+        pages: budgetPages,
+        minutes: budgetMinutes,
+        pause_ms: deps.pauseMs,
+        page_timeout_ms: pageTimeoutMs,
+        ceilings: { pages: RESEARCH_PAGES_CEILING, minutes: RESEARCH_MINUTES_CEILING },
+      },
+      // The pictures' outcome is the store's own answer to `finish`, which runs right after this.
+      pictures: keep ? "kept" : "deleted",
+      hosts,
+      subresource_hosts: [...subresourceHosts].filter((host) => !pageHosts.has(host)).sort(),
+      pages: recordPages.map(({ links, ...page }) => page),
+      reach,
+      walls: recordWalls,
+      skipped: { kept: skippedKept, total: skippedTotal },
+      refused_requests: {
+        ...research.counts(),
+        not_public: research.counts().not_public + redirectNotPublic,
+        off_scope: redirectOffScope,
+      },
     },
-    confirmation: { date: confirmed.date, valid_until: confirmed.validUntil },
-    started: startedAt.toISOString(),
-    ended: now().toISOString(),
-    ended_because: endedBecause,
-    budgets: {
-      pages: budgetPages,
-      minutes: budgetMinutes,
-      pause_ms: deps.pauseMs,
-      page_timeout_ms: pageTimeoutMs,
-      ceilings: { pages: RESEARCH_PAGES_CEILING, minutes: RESEARCH_MINUTES_CEILING },
-    },
-    // The pictures' outcome is the store's own answer to `finish`, which runs right after this.
-    pictures: keep ? "kept" : "deleted",
-    hosts,
-    subresource_hosts: [...subresourceHosts].filter((host) => !pageHosts.has(host)).sort(),
-    pages: recordPages.map(({ links, ...page }) => page),
-    reach,
-    walls: recordWalls,
-    skipped: { kept: skippedKept, total: skippedTotal },
-    refused_requests: {
-      ...research.counts(),
-      not_public: research.counts().not_public + redirectNotPublic,
-      off_scope: redirectOffScope,
-    },
-    stories: null,
+    storyPages,
   };
 }

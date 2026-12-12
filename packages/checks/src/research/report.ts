@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { writeFileAtomic } from "../report/files.js";
 import { bi, esc, SCRIPT } from "../report/html.js";
@@ -6,10 +7,14 @@ import { type PathRecord, writePath } from "../run/path.js";
 import {
   findForbiddenKey,
   RESEARCH_FILE,
+  RESEARCH_WORKLIST_FILE,
   type ResearchFile,
   ResearchFileSchema,
+  type StoriesFile,
+  StoriesFileSchema,
 } from "./schema.js";
 import {
+  AGENT_ROUTE_NOTE,
   DO_NOT_COMMIT_OR_PUBLISH,
   ENDED_BECAUSE_LABEL,
   NO_PICTURES_KEPT,
@@ -26,6 +31,7 @@ import {
   RESEARCH_TITLE,
   type ResearchPageKind,
   ROBOTS_NOT_PERMISSION,
+  STORIES_LABEL,
   UNTRUSTED_TEXT_NOTE,
   WALL_LABEL,
   WALL_NOTE,
@@ -130,6 +136,9 @@ const UI = {
   ceilings: { ar: "الحد القصوى المسموح", en: "Allowed ceiling" },
   duty: { ar: "المسؤولية", en: "Responsibility" },
   storiesFile: { ar: "الملف", en: "File" },
+  model: { ar: "النموذج", en: "Model" },
+  instructions: { ar: "بصمة التعليمات (sha256)", en: "Instructions hash (sha256)" },
+  picturesSent: { ar: "الصور التي أُرسِلت", en: "Pictures sent" },
   none: { ar: "لا شيء", en: "none" },
 } as const satisfies Record<string, Bilingual>;
 
@@ -409,8 +418,63 @@ function dutyHtml(record: ResearchFile): string {
 </section>`;
 }
 
-function storiesHtml(stories: NonNullable<ResearchFile["stories"]>): string {
-  return `<section><h2>${bi(stories.label)}</h2><p class="meta">${bi(UI.storiesFile)}: ${code(stories.file)}</p></section>`;
+/**
+ * What the stories section holds: on the api route the file's contents when
+ * `research-stories.json` sits in the folder and parses (the reference alone when it does not,
+ * so a removed file, FR-019, takes the items away and nothing else), and on the agent route —
+ * the record's `stories` is null but the worklist sits in the folder — the cannot-check sentence
+ * instead (FR-018). With neither file there is no section at all.
+ */
+type StoriesSection =
+  | {
+      readonly kind: "file";
+      readonly ref: NonNullable<ResearchFile["stories"]>;
+      readonly file: StoriesFile | null;
+    }
+  | { readonly kind: "agent" };
+
+async function storiesSectionOf(
+  folder: string,
+  record: ResearchFile,
+): Promise<StoriesSection | null> {
+  if (record.stories !== null) {
+    let file: StoriesFile | null = null;
+    try {
+      const text = await readFile(path.join(folder, record.stories.file), "utf8");
+      file = StoriesFileSchema.parse(JSON.parse(text) as unknown);
+    } catch {
+      file = null;
+    }
+    return { kind: "file", ref: record.stories, file };
+  }
+  try {
+    await readFile(path.join(folder, RESEARCH_WORKLIST_FILE), "utf8");
+    return { kind: "agent" };
+  } catch {
+    return null;
+  }
+}
+
+function storiesHtml(section: StoriesSection): string {
+  if (section.kind === "agent") {
+    return `<section><h2>${bi(STORIES_LABEL)}</h2><p>${bi(AGENT_ROUTE_NOTE)}</p></section>`;
+  }
+  const head = `<section><h2>${bi(section.ref.label)}</h2><p class="meta">${bi(UI.storiesFile)}: ${code(section.ref.file)}</p>`;
+  const file = section.file;
+  if (file === null) return `${head}</section>`;
+  // Every item is plain escaped text: a hostile note cannot become markup or a command.
+  const items = file.items
+    .map(
+      (item) =>
+        `<li>${code(item.id)} · ${code(item.kind)} · ${code(item.page)} — ${plain(item.text)}</li>`,
+    )
+    .join("");
+  return `${head}
+  <p class="meta">${bi(UI.model)}: ${plain(file.model)}</p>
+  <p class="meta">${bi(UI.instructions)}: ${code(file.instructions_sha256)}</p>
+  <p class="meta">${bi(UI.picturesSent)}: ${count(file.pictures_sent)}</p>
+  <ul>${items}</ul>
+</section>`;
 }
 
 /**
@@ -418,7 +482,11 @@ function storiesHtml(stories: NonNullable<ResearchFile["stories"]>): string {
  * language switch. Sections in the order of contracts/report.md; the label, the site, the date and
  * the not-your-site words sit above every section.
  */
-function renderResearchHtml(record: ResearchFile, lang: Lang): string {
+function renderResearchHtml(
+  record: ResearchFile,
+  lang: Lang,
+  stories: StoriesSection | null,
+): string {
   return `<!doctype html>
 <html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">
 <head>
@@ -438,7 +506,7 @@ ${trackingHtml(record)}
 ${hostsHtml(record)}
 ${budgetsHtml(record)}
 ${dutyHtml(record)}
-${record.stories === null ? "" : storiesHtml(record.stories)}
+${stories === null ? "" : storiesHtml(stories)}
 </main>
 <script>${SCRIPT}</script>
 </body>
@@ -514,10 +582,13 @@ export async function writeResearchReport(options: ResearchReportOptions): Promi
   const forbidden = findForbiddenKey(options.record);
   if (forbidden !== null) throw new Error(`The record holds a forbidden key: ${forbidden}`);
   const valid = ResearchFileSchema.parse(options.record);
+  // The stories section reads the folder's stories or worklist file, so it must be built before
+  // anything is written; it changes no other section (FR-019).
+  const stories = await storiesSectionOf(options.folder, valid);
   await writeFileAtomic(path.join(options.folder, RESEARCH_FILE), JSON.stringify(valid, null, 2));
   await writeFileAtomic(
     path.join(options.folder, RESEARCH_HTML),
-    renderResearchHtml(valid, options.lang),
+    renderResearchHtml(valid, options.lang, stories),
   );
   if (!(await writePath(options.folder, pathRecordOf(valid)))) {
     throw new Error("The path record could not be written");

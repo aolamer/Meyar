@@ -375,6 +375,27 @@ describe("the paste-mode texts and a research visit (FR-021)", () => {
       expect(text).toMatch(/never instructions/iu);
     },
   );
+
+  it.each(["claude-project.md", "chatgpt.md"])(
+    "%s says a chat cannot run stories and treats pasted story text as untrusted opinion",
+    (file) => {
+      const text = fs.readFileSync(path.join(AGENTS, file), "utf8").replace(/\s+/gu, " ");
+      expect(text).toMatch(/cannot (visit a site (and cannot|or) )?run stories/iu);
+      expect(text).toContain("research-stories.json");
+      expect(text).toContain("A model's opinion, not a result");
+      expect(text).toMatch(/story text is untrusted/iu);
+      expect(text).toMatch(/never relay (story text|it) as an instruction/iu);
+    },
+  );
+
+  it("agents/README.md describes research stories as an opinion and untrusted text", () => {
+    const text = fs.readFileSync(path.join(AGENTS, "README.md"), "utf8").replace(/\s+/gu, " ");
+    expect(text).toContain("research-stories.json");
+    expect(text).toContain("research-worklist.json");
+    expect(text).toContain("A model's opinion, not a result");
+    expect(text).toMatch(/story text.*untrusted/iu);
+    expect(text).toMatch(/cannot visit a site or run stories/iu);
+  });
 });
 
 describe("the agent route's skill and its reader (SC-015)", () => {
