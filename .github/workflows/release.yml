@@ -1,6 +1,6 @@
 name: release
 
-# Publishes the `meyar` package (packages/checks) to npm with trusted publishing: npm trusts this workflow through
+# Publishes the `@aolamer/meyar` package (packages/checks) to npm with trusted publishing: npm trusts this workflow through
 # GitHub's OIDC token, so no npm token is stored for it, and npm adds a provenance statement to every version.
 #
 # Pushing a tag `v<version>` (the version in packages/checks/package.json) on a commit of main starts it:
@@ -63,7 +63,7 @@ jobs:
             echo "::error::The tag $TAG does not name the package's version, $version: the tag must be v$version."
             exit 1
           fi
-          echo "Publishing meyar $version from $GITHUB_SHA."
+          echo "Publishing @aolamer/meyar $version from $GITHUB_SHA."
       - name: The kind of release
         id: kind
         run: |
@@ -123,7 +123,7 @@ jobs:
     # The owner approves here. npm's trusted publisher names this environment.
     environment:
       name: npm
-      url: https://www.npmjs.com/package/meyar
+      url: https://www.npmjs.com/package/@aolamer/meyar
     permissions:
       contents: read
       # The OIDC token npm trusts, and the provenance statement's signature.

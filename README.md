@@ -19,7 +19,7 @@ fixing.
 </p>
 
 > **Status: 0.2.0, not yet published to npm.** It will be the first version on npm. Everything below runs from a checkout
-> of this repository. The commands that say `meyar` become `npx meyar@0.2.0` once it is published.
+> of this repository. The commands that say `meyar` become `npx @aolamer/meyar@0.2.1` once it is published (the package is `@aolamer/meyar`; the command it installs is still `meyar`).
 
 ## Try it on the demo store
 
@@ -91,9 +91,9 @@ Building the map by hand is slow. That is what the agent surfaces are for.
 | You use                        | Install                                                                     | What it does                                              |
 | ------------------------------ | --------------------------------------------------------------------------- | --------------------------------------------------------- |
 | **Claude Code**                | `/plugin marketplace add aolamer/Meyar`, then `/plugin install meyar@meyar` | skills `/meyar:check` and `/meyar:new-pack`               |
-| **Codex, OpenCode, agy**       | `npx meyar skill install` in your project                                   | the same skills, in `.agents/skills/`                     |
+| **Codex, OpenCode, agy**       | `npx @aolamer/meyar skill install` in your project                          | the same skills, in `.agents/skills/`                     |
 | **Claude Desktop**             | `npm run mcpb`, then install `meyar.mcpb`                                   | Claude drives Meyar with thirteen tools, on your computer |
-| **Claude on the web, ChatGPT** | `npx meyar skill instructions claude-project` or `chatgpt`                  | paste mode: you run Meyar, the chat helps read it         |
+| **Claude on the web, ChatGPT** | `npx @aolamer/meyar skill instructions claude-project` or `chatgpt`         | paste mode: you run Meyar, the chat helps read it         |
 
 Details, and what each surface will not do, are in [`agents/README.md`](agents/README.md). In every one of
 them the agent maps and explains; **code decides every result**, and approving journeys stays yours.

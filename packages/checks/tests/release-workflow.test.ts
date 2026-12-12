@@ -160,7 +160,7 @@ describe("the release workflow", () => {
     const manifest = JSON.parse(
       fs.readFileSync(path.join(ROOT, "packages", "checks", "package.json"), "utf8"),
     ) as { name: string; repository: unknown };
-    expect(manifest.name).toBe("meyar");
+    expect(manifest.name).toBe("@aolamer/meyar");
     expect(manifest.repository).toEqual({
       type: "git",
       url: "git+https://github.com/aolamer/Meyar.git",

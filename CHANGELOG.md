@@ -4,9 +4,12 @@
 
 Nothing yet.
 
-## 0.2.0 (prepared, not published)
+## 0.2.1 (prepared, not published)
 
-This is the first version to be published on npm: 0.1.0 was only the number in the repository while it was built.
+This is the first version to be published on npm, as **`@aolamer/meyar`**. 0.1.0 was only the number in the repository
+while it was built. 0.2.0 was tagged but never published: npm refused the name `meyar` as too similar to an existing
+package (`keytar`), so the package is scoped and 0.2.1 carries nothing else but the new name. The command it installs is
+still `meyar`; to run it without installing, type `npx @aolamer/meyar`.
 
 This version adds the store explorer (`meyar explore`), the store's own calls and the tracking plan on the web and on apps,
 an optional layer in which a model you choose reads the pictures of a run, and a dashboard that shows your reports. The
