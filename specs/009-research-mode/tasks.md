@@ -446,7 +446,7 @@ shown apart as plain text, and removable without changing the journey map.
   3. confirm the remote `main` equals the landed commit;
   4. record the range in `ledger.md`;
   5. tell the other Meyar sessions that spec 009 landed.
-- [ ] T056 OWNER TASK Mark the rows of section K of the Arabic sheet (gate G2) before a release that contains this spec.
+- [X] T056 OWNER TASK Mark the rows of section K of the Arabic sheet (gate G2) before a release that contains this spec.
 - [ ] T057 OWNER TASK Walk W1 (SC-001, SC-009, story 1): one real visit, on a public site you choose, with a small budget, run
   by yourself in a terminal. Check: the map is believable, the label is clear, nothing was pressed, no picture remains, the
   folder is ignored by git. Record in `ledger.md`: how many requests were refused as `not_get` (R3) and whether a catalogue

@@ -19,7 +19,7 @@ The record of this build. Written by the orchestrator. Dates are UTC.
 
 - **G1** (10.0.1, the stories): APPROVED by the owner on 2026-12-12 ("approve 10.0.1 and build the stories"), as proposed below, no word changed. Applied by T042.
   The owner's message did not mention the 30-day lapse: it stays at 30 days (my proposal, still the owner's to change in T002).
-- **G2** (Arabic wording read by a native reader): OPEN. Owner task T056.
+- **G2** (Arabic wording read by a native reader): PASSED 2026-12-12, on the owner's word: he read section K of the sheet (rows 371 to 510, 140 rows) and said all rows are fine; all 140 are marked `ok`, none corrected, including the five wording questions the orchestrator had left open (`نموذج مسمّى`, `الذي يسمّيه key_env`, `جواب` and `إجابة`, the plural agreement of `${items} بند` and `${pictures} صورة`, `الصور التي أُرسِلت` and `الصور المرسلة`). Owner task T056 is done.
 
 ### Amendment 10.0.1 (PATCH; approved 2026-12-12, applied in T042)
 
@@ -247,7 +247,7 @@ T055 (2026-12-12, on the owner's word "land spec 009 on main", after `@aolamer/m
 - Confirmed with `git ls-remote`: the remote `main` is `78ccf06`, equal to the landed commit.
 - No release was cut: the next version (which carries research mode) is a separate release, and nothing here published or tagged.
 - Not landed, still waiting on the owner: branch `fix-desktop-wording` (`cae6931`).
-- Still open and the owner's: T056 (Arabic sheet section K), T057 (first real visit), T058 (decisions).
+- Still open and the owner's: T057 (first real visit), T058 (decisions). T056 was done on 2026-12-12 (G2 passed).
 
 ## Walks
 
