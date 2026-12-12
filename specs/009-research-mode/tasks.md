@@ -138,7 +138,7 @@ phase opens a real site. T005 to T018 are mostly independent files and can run i
   `writeConfirmation`.
   **Test** extends `tests/research-confirmation.test.ts`: a TTY and the right domain writes; the wrong domain, an empty line
   and a non-TTY write nothing; the output contains the duty sentence and the lapse date.
-- [ ] T010 [P] `research/text.ts`: all messages and the label, in Arabic and English, in one table keyed by id, in the
+- [X] T010 [P] `research/text.ts`: all messages and the label, in Arabic and English, in one table keyed by id, in the
   style of `explore/text.ts`. Ids: the label ("Observed from public pages by an automated visit"), the duty statement, the
   first message, the summary lines, each refusal code of `contracts/cli.md`, "not reached by following links", "no pictures
   were kept", "not legal advice", "a robots file is not permission", and the stories label. **Test**
