@@ -348,11 +348,11 @@ cannot confirm, approve, press or skip a robots rule or a wall.
 
 ### Implementation for User Story 4
 
-- [ ] T038 [US4] `research/visit.ts` (depends on T037's test): the slow-down stop. On a `429` or `503` response to a page load,
+- [X] T038 [US4] `research/visit.ts` (depends on T037's test): the slow-down stop. On a `429` or `503` response to a page load,
   record one `site_refused` wall for that host, open no further page of it for the rest of the visit, never retry, and
   never read `Retry-After` as a wait to sleep through (the visit's own budget is the limit). Add the code to
   `research/schema.ts` and `research/text.ts`.
-- [ ] T039 [US4] `research/visit.ts` (depends on T034 to T036): fix whatever those tests find in the order of stops (walls
+- [X] T039 [US4] `research/visit.ts` (depends on T034 to T036): fix whatever those tests find in the order of stops (walls
   before links, robots before opening, budgets before the next page). Record each finding in `ledger.md`.
 
 **Checkpoint**: T034 to T037 pass. Every stop of the spec has a trap that proves it.

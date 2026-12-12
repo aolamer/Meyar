@@ -125,6 +125,9 @@ typed...". In Principle IV's AI-layer bullet: "...MUST work only on files a run 
     through the CLI (no seam; proven through `withPictures`), and the `meyar.config.yaml` claim through the CLI (proven through `checkConfirmation`).
   - Process note: commit `c7f71a5` was made with one CLI test failing (the exit-code change) because a chained command went on after a failed step; the next commit fixes it.
 
+- T038, T039 (the slow-down stop and the order of stops): the stop was built inside T024 (a 429 or 503 closes the host, no retry, no sleep through `Retry-After`) and
+  proven by T037; T039's findings are the ledger entries of the round above (refused redirects, `site_refused`, the action-link rule, fixture order).
+
 ## Gate
 
 (Counts and run ids at T053 and T054.)
