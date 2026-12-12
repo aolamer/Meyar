@@ -235,6 +235,7 @@ lint and typecheck 0 errors. Stories gate, local, 2026-12-12: the first full `np
 `meyar_research` description named the worklist). **Process finding: the delegates' targeted gates did not include the boundary guards, and the full gate caught what they missed.** Fixed in the code, not the tests
 (the AI-settings reading moved into `cli/research.ts`, the visit has its own `StoryPage` type, the descriptions say nothing of the agent route). Second run: 336 files passed, 1 skipped; 6063 tests passed,
 19 skipped; 0 failed; lint 0 errors (2 old warnings); typecheck 0.
+Stories CI: the `CI` workflow, run 48948891174, on `09f9c88` (push, 2026-12-12): the run page says "completed successfully" (the two OS legs are not listed separately without the API).
 T054: the `CI` workflow, run 48942936932, on `f014f4d` (push, 2026-12-12 06:41 UTC): the run page says "completed successfully". The page does not list the Linux and Windows
 jobs separately without the API, so the two legs are not individually confirmed here; the `android` and `ios` workflows were not needed (web-only spec).
 
