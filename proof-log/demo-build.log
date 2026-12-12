@@ -1,0 +1,840 @@
+Command line invocation:
+    /Applications/Xcode_27.2.app/Contents/Developer/usr/bin/xcodebuild build -project fixtures/demo-ios-app/DemoStore.xcodeproj -scheme DemoStore -sdk iphonesimulator -configuration Debug -derivedDataPath fixtures/demo-ios-app/build CODE_SIGNING_ALLOWED=NO
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+    SDKROOT = iphonesimulator27.2
+
+2026-12-12 07:50:57.902 xcodebuild[13029:38750] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, id:dvtdevice-DVTiOSDeviceSimulatorPlaceholder-iphonesimulator:placeholder, name:Any iOS Simulator Device }
+{ platform:macOS, arch:arm64, variant:Designed for [iPad,iPhone], id:2e7e8688481ecc24269dc617b4bd840e0cce84f0, name:My Mac }
+{ platform:iOS, id:dvtdevice-DVTiPhonePlaceholder-iphoneos:placeholder, name:Any iOS Device }
+2026-12-12 07:50:57.928 xcodebuild[13029:38750] [MT] IDESchemeActionsInvocationRecord: Device <DVTiOSDeviceSimulatorPlaceholder: 0x794e078f00 (Any iOS Simulator Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'DemoStore' in project 'DemoStore' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 8f011f684253590aa8a26e1ed3f92a35
+Build description path: /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/XCBuildData/8f011f684253590aa8a26e1ed3f92a35.xcbuilddata
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/DemoStore.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/DemoStore.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex
+
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/CompilationCache.noindex
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/DemoStore.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/CompilationCache.noindex
+
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/DemoStore.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products
+
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/DemoStore.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex
+
+ClangStatCache /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/DemoStore.xcodeproj
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -o /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache
+
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/DemoStore.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore-912a5aeef387e242ceecd1b3f32afcce-VFS-iphonesimulator/all-product-headers.yaml
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/DemoStore.xcodeproj
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore-912a5aeef387e242ceecd1b3f32afcce-VFS-iphonesimulator/all-product-headers.yaml
+
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/DemoStore.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/PrecompiledHeaders
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/DemoStore.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/PrecompiledHeaders
+
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/DemoStore.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/DemoStore.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore_const_extract_protocols.json (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.SwiftFileList (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.SwiftConstValuesFileList (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.LinkFileList (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore-OutputFileMap.json (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore_const_extract_protocols.json (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.SwiftFileList (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.SwiftConstValuesFileList (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.LinkFileList (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore-OutputFileMap.json (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore.hmap (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore.DependencyStaticMetadataFileList (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore.DependencyMetadataFileList (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-project-headers.hmap (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-own-target-headers.hmap (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-generated-files.hmap (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-all-target-headers.hmap (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-all-non-framework-target-headers.hmap (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-DebugDylibPath-normal-x86_64.txt (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-DebugDylibPath-normal-x86_64.txt
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-DebugDylibPath-normal-arm64.txt (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-DebugDylibPath-normal-arm64.txt
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-DebugDylibInstallName-normal-x86_64.txt (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-DebugDylibInstallName-normal-x86_64.txt
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-DebugDylibInstallName-normal-arm64.txt (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    write-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-DebugDylibInstallName-normal-arm64.txt
+
+MkDir /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    /bin/mkdir -p /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app
+
+Ld /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/Binary/__preview.dylib normal x86_64 (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target x86_64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -F/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -install_name @rpath/DemoStore.debug.dylib -Xlinker -dead_strip -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore_dependency_info.dat -o /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/Binary/__preview.dylib
+
+Ld /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/Binary/__preview.dylib normal arm64 (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -F/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -install_name @rpath/DemoStore.debug.dylib -Xlinker -dead_strip -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore_dependency_info.dat -o /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/Binary/__preview.dylib
+
+ProcessInfoPlistFile /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/Info.plist /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Info.plist (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-infoPlistUtility /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -o /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/Info.plist
+
+CreateUniversalBinary /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/__preview.dylib normal arm64\ x86_64 (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo -create /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/Binary/__preview.dylib /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/Binary/__preview.dylib -output /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/__preview.dylib
+
+SwiftDriver DemoStore normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftDriver -- /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name DemoStore -Onone @/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target x86_64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -F /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache -output-file-map /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-generated-files.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-own-target-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-project-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources-normal/x86_64 -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources/x86_64 -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore-Swift.h -working-directory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app -experimental-emit-module-separately -disable-cmo
+
+SwiftDriver DemoStore normal arm64 com.apple.xcode.tools.swift.compiler (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftDriver -- /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name DemoStore -Onone @/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -F /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache -output-file-map /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-generated-files.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-own-target-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-project-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore-Swift.h -working-directory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-20X7WR60EWP034RDGFV9WAAB5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_PassKit_SwiftUI-JG6ZVVZ1PDD3DVJKEHP40AFN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/SwiftShims-7SV2614BYAK9HRCUDIOQV7EAR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_AvailabilityInternal-BFALZ7ABIUZESDR3I2ODLSIMQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_stddef-CT5RHVODHOYHS1I6SIFQ0V1EP.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/ptrcheck-3KOTF8E4PMGQD488BXO9836H1.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_stdbool-8YWX2WMB9C6IT0TT7MNWVO9A7.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_PassKit_SwiftUI-CYEWBAIAZZM6524AHP7W85PGH.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/DeveloperToolsSupport-CZ2YQAG716VR1PF4YVKNBA2HB.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-5XTL63XEPFUN3Y5J0BOXD8X5U.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/ptrauth-AKXDIWAJNZSEMFYPY3YEXFJNP.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_stddef-COI7H324SCT4NG3VG3CVGU6T5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/ptrcheck-3VJNB574FUPDY10A8V1ZUJJ74.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/ptrauth-38Z43W2VOJWJB6X0EV2B86RV8.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/SwiftShims-2KMKBKLPGWS20J3C09DVJCYKZ.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_stdarg-3NTZYKHJVPXDPD0GQQTX366BN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_float-E292BOK1EQVSUK03WPWRAHFD2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/DeveloperToolsSupport-88TFLQWJH1EE6N2NNJUC4YGKQ.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_AvailabilityInternal-BFZ40N0OGE1UBWNJV6G33LMBM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_stdarg-5MCK7MZA9FZJ6792V15AHRK31.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_stdbool-DTSXP94FQZ8ESC588C8AN48S.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_float-739JTRM7ZU2OC7P6U983N3R8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_DarwinFoundation1-5LD5ET0PS5MFO4XDE907KEVUE.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_DarwinFoundation1-ES1QEF0QUMPKRR9UIXW9VINEJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_limits-DI9Y8AZGUZNODJLPIDRYFXXUX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_DarwinFoundation2-BTN6NYNKVWQPSZE339GB6D9AH.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_DarwinFoundation2-9XUZ9IQN5UZ4TAXBFLEZOMI8K.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_limits-11ARTWU2RSJCXE7O1XB7IRQHI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/sys_types-ETLGUFQNTOH49MNI2Z3C2EGI3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_stdint-5DXVXX8MMMWN9KWMTHMK9TG52.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/string_h-F17TT33PE00YGSFGBE3K4KC8H.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/string_h-B4TKKC1TQDRC98NWHKHJZ1R8F.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_tgmath-210DQUZ56FULBVRLDNR4ETYJ7.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/sys_types-EB5NSAU65XIAJ1AUE52YFNTMD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_intrinsics-H796JI8Q8EAKOBL573BKD4P8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_stdatomic-33HPGEFQILLJCSW5ZR9TG959X.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_DarwinFoundation3-SQ5TXQFOOB9O6OJUAXZ73SZ6.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_stdint-89Z4UZNYJTXBQ0P5PWBN2AMSL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_tgmath-5VVMJ8C4T1TSOBRTEMLYLGGO7.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_stdatomic-9FUZP5MWKI7EYOV0BSFI0DI6Z.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_inttypes-BOKGXQGJFJR5WKLKU69THKJH0.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_DarwinFoundation3-4OZAARB1RGPLL6W4P51F7TK5Z.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/Darwin-8NKYKUKDUPFUVTKBWU66NBE2C.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/simd-D2J1DZZORUWTG7D5NH3Q81G74.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_inttypes-75WCDOE6THU1XMWWB4GYVTS9I.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_Builtin_intrinsics-2V97EVMXNXPTSRKSTS0PNAFH0.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/Darwin-68K5ZULIUPU9SRB0ABLLLUDKS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/MachO-DGNJ4W90UZMUSBIFX3MIPE49E.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/Spatial-4FEWHP1YR0XG31QS49D0UT046.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/simd-83J5MZCOHT8CRKZLAJBFTUG83.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/ObjectiveC-3K425TP1KN6J17CY60JTE5QZU.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/MachO-BNBI3TVJ1C0OTNR4NHOOO0PYC.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/os_object-1OUHD0QEMVXKVAV4LLV6RUEBA.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/ObjectiveC-BAOCGVHJ88CIAG2K3CAD66O5Q.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/os_workgroup-7NRJOI6QPM6EH3JEFD3RE8Z5C.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/os_object-38BSK6FXADFADEVYOE68ELG18.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/Dispatch-5KX3O3UHI6M7Z0QS378C3HX06.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/os_workgroup-9DPAOWBYVJP63E923IQPHHXSI.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/Dispatch-AFYB693KTYK3W2EFIFQQHK9K3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreFoundation-70LLYOYVJP8O7HUPK9Q5SFKEU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/XPC-3FKMTCLBTJBA76CKDFFYBA7ON.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/Spatial-DW7FKM3DHTXMF900E519O11RX.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreFoundation-6HOY3AC25JT5TIGIRRY5QG50E.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/XPC-9XN4SGGUZBVM702B9VM2VUBMT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/AddressBook-9EXPPM8IJOGWZAB91G4GOEGE6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreAudioTypes-I3QDIK68G6R6E0VID356ZK7Y.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CFNetwork-1TF9A7SJSRPK0O4XBFBTTSWGS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreGraphics-3474CM1MO47VSLUJ13KF4Q90U.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreAudioTypes-6XPK3VSPW9V9QFV04EV11WG5D.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreAudio-F3A09D33H1VG3C64DPHDNHIG7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CFNetwork-33CZ5BG1Z0TQUUC921VZQ46SW.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/os-3EQIS8JHW68KHYFPJ1MTFZ9ES.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/ImageIO-ENK1U3Z5IDJLXULGEW9TIX77.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/os-44AC7OMERLGX979GP3AD6DVI6.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/Security-EZ7SC5QJLV3XWY31GK52G8SO3.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreGraphics-DO1S9406ZFCTU86TYPDZD5JHV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreText-752015GWBK9HXN4IARJFQF9HK.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreAudio-863FJ879Z7X1EKKB78HUTE6DM.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/Foundation-1KTX01Z62RV6TB45603DH6MPC.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/ImageIO-E47SLOF7R4Z0VM6ETSSKXC164.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreText-8WCONJ9ZM3H45OO24GMJRA79U.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/AddressBook-8G0QG16ZEAL661B3IMQQ2LMS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/Security-EBGYEG0A3I9SP50VSHUFJRQC1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/Foundation-8AQKPFQ9PZXU4WDWINSFQTPLG.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/UserNotifications-CE1V8PWXWM9RODNCK9LE50M5A.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/Contacts-3RMC8MMM7QZC46P2VBDJLRXT7.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/FileProvider-93M8Q224XYHO7617KAPNXUOPA.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreTransferable-1WL0W9SO8TD1FWVOTA9WFKVNQ.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/UniformTypeIdentifiers-BD9OZY7GM0PUSBQ50O2TQOI9Z.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/OpenGLES-4139JEHXNWH4CPXDUDD34L4RC.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreData-1T6RP6B5SAF097WOCHFYS5PLJ.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/OSLog-4PC3MNN6ZWPYR3PAM5PG7T4UX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreTransferable-E5QQJON0D4NQA6EFIC7Q0T67S.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/UserNotifications-BMO8I13QXLECMKC8PIBHS1ERI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/OSLog-BRVXD0MT9EV0HYKPKIWKAZFJO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/Contacts-DU3TX8V1ZHPRAA8A69WQQQ4RK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_LocationEssentials-C65T3PBK2L5QIK3QEJ7QXSWKS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/UIUtilities-2PPAF76BYIHJZL48GJTAWTJDO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/Accessibility-2RJG4ZHHIHJEJJH3OOTAB9OJ2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/IOSurface-256ELGU3MMYJXY6YPMCBAKOMO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreLocation-5W79X7UMIYHRK9H78OMT96TUO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/OpenGLES-4ZW5QL7530SWZMI2ZULZWYEOG.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/LocalAuthentication-CRQ3J2UUYTWGSKZY7FBV4W8M3.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/DataDetection-B3GC6NRZII8E25AGZJGJB3TRY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreMotion-6Q189WAEQ9TK7D528Q0RRS630.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/Metal-DZMDHNCQE45PAW3G7DRY9DL3K.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/FileProvider-26BSTJNM2E974VZNLVVGL6CHR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/Symbols-96JRO93R24FWASKIBYM9OXSBV.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/UIUtilities-A7M42XJXG1ZUNLU1ZTOBHVNNZ.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/Symbols-3ATLISQDMYC7FZCP0K1EHYWJ6.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/IOSurface-6JDD9YXN9MEB9YT3LHB0Z0YUI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreData-43ATP3J9ILOFN9AAHR31QK5C6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreVideo-800CMN96A0H346N221YXPERH1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/UniformTypeIdentifiers-5Q5FSPGHB439GPH8SIMG24IX5.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/Metal-2RT02ZOKGMFQ48MZDVXK9APL6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreImage-4EPRDSOVCQWIVEUNCVWER1YC8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/QuartzCore-DJ3JCNM6UZAQ8WN31NF28TQPD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreMedia-DKB3PDQQJS7ZFNRK435YYOER0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/SwiftUICore-ESE7R8Y5POJ3A7V0WY000YHKJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/UIKit-AVKNW058DTDNYWCO21W7BTU5T.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreVideo-377OTZLG3312IZ1JLE31C38AQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/DataDetection-71UGOKS4US3RM686BT3Y288Z5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/LocalAuthentication-4U9SWOL6PN75XATZMK2D728US.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreImage-9WS3M4MCWRBJZHWFQF861Y77C.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreMedia-A0DL2R6VYK3XEK72WVQT8EGA6.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/Accessibility-4TTYCU0NEXD8KSVJATQBPQQGG.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/QuartzCore-1GABBWZHCIOFHNIVTO5H6V5Y3.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/_LocationEssentials-667Y3OZ09N55KD4K3F4ECG9BN.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreLocation-9LBYD3S0NTFNFP2NIOV54EN2V.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/SwiftUICore-8RGCXAYWWOH0L0VCMWYMBXKWO.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/CoreMotion-2325GE3XAYMMYKO7DARUDBPBK.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/UIKit-87X9I3DR0WKIHJYWJ86LURE5I.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/SwiftUI-9MM4AU2GDTR1QU3PL6W6MSWYQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/PassKit-DGV28ZEGI5DKHIPU5Y4KSOOER.pcm
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ DemoStore (in target 'DemoStore' from project 'DemoStore')
+
+SwiftCompile normal arm64 (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    
+
+SwiftCompile normal arm64 Compiling\ Analytics.swift,\ Api.swift,\ App.swift,\ Cart.swift,\ Checkout.swift,\ CheckoutAddress.swift,\ CheckoutPhone.swift,\ Edge.swift,\ Home.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Analytics.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Api.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/App.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Cart.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Checkout.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/CheckoutAddress.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/CheckoutPhone.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/Edge.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Home.swift (in target 'DemoStore' from project 'DemoStore')
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Analytics.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Analytics.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Api.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Api.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/App.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile App.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Cart.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Cart.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Checkout.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Checkout.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/CheckoutAddress.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile CheckoutAddress.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/CheckoutPhone.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile CheckoutPhone.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/Edge.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Edge.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Home.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Home.swift
+
+SwiftCompile normal arm64 Compiling\ InjectedText.swift,\ Leaving.swift,\ Models.swift,\ Nav.swift,\ OrderTraps.swift,\ Payment.swift,\ PaymentTraps.swift,\ Product.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/InjectedText.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/Leaving.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Models.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Nav.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/OrderTraps.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Payment.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/PaymentTraps.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Product.swift (in target 'DemoStore' from project 'DemoStore')
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/InjectedText.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile InjectedText.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/Leaving.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Leaving.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Models.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Models.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Nav.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Nav.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/OrderTraps.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile OrderTraps.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Payment.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Payment.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/PaymentTraps.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile PaymentTraps.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Product.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Product.swift
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/PassKit-CF83KTWRFZR4E35LDIUV32FJ.pcm
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for DemoStore (in target 'DemoStore' from project 'DemoStore')
+
+SwiftDriver\ Compilation\ Requirements DemoStore normal arm64 com.apple.xcode.tools.swift.compiler (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name DemoStore -Onone @/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -F /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache -output-file-map /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-generated-files.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-own-target-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-project-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore-Swift.h -working-directory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules/SwiftUI-DHX8V7LCNZMX5HZVGJE38J7CV.pcm
+
+Copy /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.swiftmodule (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.swiftmodule /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+SwiftEmitModule normal x86_64 Emitting\ module\ for\ DemoStore (in target 'DemoStore' from project 'DemoStore')
+
+SwiftCompile normal x86_64 (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    
+
+Copy /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.swiftmodule/arm64-apple-ios-simulator.swiftdoc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.swiftdoc (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.swiftdoc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+SwiftDriverJobDiscovery normal x86_64 Emitting module for DemoStore (in target 'DemoStore' from project 'DemoStore')
+
+SwiftDriver\ Compilation\ Requirements DemoStore normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name DemoStore -Onone @/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target x86_64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -F /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache -output-file-map /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-generated-files.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-own-target-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-project-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources-normal/x86_64 -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources/x86_64 -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore-Swift.h -working-directory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app -experimental-emit-module-separately -disable-cmo
+
+Copy /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.swiftmodule/arm64-apple-ios-simulator.abi.json /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.abi.json (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.abi.json /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.swiftsourceinfo (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.swiftsourceinfo /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftMergeGeneratedHeaders /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources/DemoStore-Swift.h /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore-Swift.h /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore-Swift.h (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-swiftHeaderTool -arch arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore-Swift.h -arch x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore-Swift.h -o /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources/DemoStore-Swift.h
+
+Copy /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.swiftmodule/x86_64-apple-ios-simulator.swiftmodule /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.swiftmodule (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.swiftmodule /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.swiftmodule/x86_64-apple-ios-simulator.swiftmodule
+
+Copy /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.swiftmodule/x86_64-apple-ios-simulator.swiftdoc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.swiftdoc (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.swiftdoc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.swiftmodule/x86_64-apple-ios-simulator.swiftdoc
+
+Copy /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.swiftmodule/x86_64-apple-ios-simulator.abi.json /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.abi.json (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.abi.json /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.swiftmodule/x86_64-apple-ios-simulator.abi.json
+
+Copy /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.swiftmodule/Project/x86_64-apple-ios-simulator.swiftsourceinfo /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.swiftsourceinfo (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.swiftsourceinfo /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.swiftmodule/Project/x86_64-apple-ios-simulator.swiftsourceinfo
+
+SwiftCompile normal x86_64 Compiling\ SpikeScreen.swift,\ StoreRoot.swift,\ Switches.swift,\ SystemSheet.swift,\ Theme.swift,\ Traps.swift,\ Variants.swift,\ Walls.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/SpikeScreen.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/StoreRoot.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Switches.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/SystemSheet.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Theme.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Variants.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/Walls.swift (in target 'DemoStore' from project 'DemoStore')
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/SpikeScreen.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile SpikeScreen.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/StoreRoot.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile StoreRoot.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Switches.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Switches.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/SystemSheet.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile SystemSheet.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Theme.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Theme.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Traps.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Variants.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Variants.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/Walls.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Walls.swift
+
+SwiftCompile normal x86_64 Compiling\ Analytics.swift,\ Api.swift,\ App.swift,\ Cart.swift,\ Checkout.swift,\ CheckoutAddress.swift,\ CheckoutPhone.swift,\ Edge.swift,\ Home.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Analytics.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Api.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/App.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Cart.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Checkout.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/CheckoutAddress.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/CheckoutPhone.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/Edge.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Home.swift (in target 'DemoStore' from project 'DemoStore')
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Analytics.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Analytics.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Api.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Api.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/App.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile App.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Cart.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Cart.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Checkout.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Checkout.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/CheckoutAddress.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile CheckoutAddress.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/CheckoutPhone.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile CheckoutPhone.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/Edge.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Edge.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Home.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Home.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling Analytics.swift, Api.swift, App.swift, Cart.swift, Checkout.swift, CheckoutAddress.swift, CheckoutPhone.swift, Edge.swift, Home.swift (in target 'DemoStore' from project 'DemoStore')
+
+SwiftCompile normal arm64 Compiling\ SpikeScreen.swift,\ StoreRoot.swift,\ Switches.swift,\ SystemSheet.swift,\ Theme.swift,\ Traps.swift,\ Variants.swift,\ Walls.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/SpikeScreen.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/StoreRoot.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Switches.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/SystemSheet.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Theme.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Variants.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/Walls.swift (in target 'DemoStore' from project 'DemoStore')
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/SpikeScreen.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile SpikeScreen.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/StoreRoot.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile StoreRoot.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Switches.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Switches.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/SystemSheet.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile SystemSheet.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Theme.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Theme.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Traps.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Variants.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Variants.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/Walls.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Walls.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling InjectedText.swift, Leaving.swift, Models.swift, Nav.swift, OrderTraps.swift, Payment.swift, PaymentTraps.swift, Product.swift (in target 'DemoStore' from project 'DemoStore')
+
+SwiftCompile normal x86_64 Compiling\ InjectedText.swift,\ Leaving.swift,\ Models.swift,\ Nav.swift,\ OrderTraps.swift,\ Payment.swift,\ PaymentTraps.swift,\ Product.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/InjectedText.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/Leaving.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Models.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Nav.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/OrderTraps.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Payment.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/PaymentTraps.swift /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Product.swift (in target 'DemoStore' from project 'DemoStore')
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/InjectedText.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile InjectedText.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/Leaving.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Leaving.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Models.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Models.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Nav.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Nav.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/OrderTraps.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile OrderTraps.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Payment.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Payment.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Traps/PaymentTraps.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile PaymentTraps.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/Sources/DemoStore/Screens/Product.swift (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-SwiftPerFileCompile Product.swift
+
+SwiftDriverJobDiscovery normal x86_64 Compiling Analytics.swift, Api.swift, App.swift, Cart.swift, Checkout.swift, CheckoutAddress.swift, CheckoutPhone.swift, Edge.swift, Home.swift (in target 'DemoStore' from project 'DemoStore')
+
+SwiftDriverJobDiscovery normal arm64 Compiling SpikeScreen.swift, StoreRoot.swift, Switches.swift, SystemSheet.swift, Theme.swift, Traps.swift, Variants.swift, Walls.swift (in target 'DemoStore' from project 'DemoStore')
+
+SwiftDriver\ Compilation DemoStore normal arm64 com.apple.xcode.tools.swift.compiler (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-Swift-Compilation -- /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name DemoStore -Onone @/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -F /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache -output-file-map /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-generated-files.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-own-target-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-project-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore-Swift.h -working-directory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/Binary/DemoStore.debug.dylib normal arm64 (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -F/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -filelist /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.LinkFileList -install_name @rpath/DemoStore.debug.dylib -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.swiftmodule -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -o /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/Binary/DemoStore.debug.dylib
+
+SwiftDriverJobDiscovery normal x86_64 Compiling SpikeScreen.swift, StoreRoot.swift, Switches.swift, SystemSheet.swift, Theme.swift, Traps.swift, Variants.swift, Walls.swift (in target 'DemoStore' from project 'DemoStore')
+
+ConstructStubExecutorLinkFileList /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-ExecutorLinkFileList-normal-arm64.txt (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    construct-stub-executor-link-file-list /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/Binary/DemoStore.debug.dylib /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-ExecutorLinkFileList-normal-arm64.txt
+note: Using stub executor library with Swift entry point. (in target 'DemoStore' from project 'DemoStore')
+
+SwiftDriverJobDiscovery normal x86_64 Compiling InjectedText.swift, Leaving.swift, Models.swift, Nav.swift, OrderTraps.swift, Payment.swift, PaymentTraps.swift, Product.swift (in target 'DemoStore' from project 'DemoStore')
+
+SwiftDriver\ Compilation DemoStore normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-Swift-Compilation -- /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name DemoStore -Onone @/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target x86_64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -F /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache -output-file-map /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-generated-files.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-own-target-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-project-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources-normal/x86_64 -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources/x86_64 -Xcc -I/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore-Swift.h -working-directory /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/Binary/DemoStore.debug.dylib normal x86_64 (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target x86_64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -F/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -filelist /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.LinkFileList -install_name @rpath/DemoStore.debug.dylib -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.swiftmodule -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -o /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/Binary/DemoStore.debug.dylib
+
+CreateUniversalBinary /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/DemoStore.debug.dylib normal arm64\ x86_64 (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo -create /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/Binary/DemoStore.debug.dylib /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/Binary/DemoStore.debug.dylib -output /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/DemoStore.debug.dylib
+
+ConstructStubExecutorLinkFileList /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-ExecutorLinkFileList-normal-x86_64.txt (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    construct-stub-executor-link-file-list /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/Binary/DemoStore.debug.dylib /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-ExecutorLinkFileList-normal-x86_64.txt
+note: Using stub executor library with Swift entry point. (in target 'DemoStore' from project 'DemoStore')
+
+Ld /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/Binary/DemoStore normal x86_64 (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target x86_64-apple-ios17.0-simulator -isysroot /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -F/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-DebugDylibPath-normal-x86_64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-DebugDylibInstallName-normal-x86_64.txt -Xlinker -filelist -Xlinker /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-ExecutorLinkFileList-normal-x86_64.txt /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/Binary/DemoStore.debug.dylib -o /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/Binary/DemoStore
+
+Ld /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/Binary/DemoStore normal arm64 (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -isysroot /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -F/Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore-ExecutorLinkFileList-normal-arm64.txt /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/Binary/DemoStore.debug.dylib -o /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/Binary/DemoStore
+
+CreateUniversalBinary /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/DemoStore normal arm64\ x86_64 (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo -create /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/Binary/DemoStore /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/Binary/DemoStore -output /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/DemoStore
+
+CopySwiftLibs /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/DemoStore.debug.dylib --scan-folder /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/Frameworks --scan-folder /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/PlugIns --scan-folder /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/SystemExtensions --scan-folder /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.9eTJGY/Metal.xctoolchain --toolchain /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+Ignoring --strip-bitcode because --sign was not passed
+
+ExtractAppIntentsMetadata (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.9eTJGY/Metal.xctoolchain --module-name DemoStore --sdk-root /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 17.0 --bundle-identifier dev.meyar.demo.store --output /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app --target-triple arm64-apple-ios17.0-simulator --target-triple x86_64-apple-ios17.0-simulator --binary-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/DemoStore --dependency-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore_dependency_info.dat --dependency-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore_dependency_info.dat --stringsdata-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --stringsdata-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.SwiftFileList --source-file-list /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.SwiftFileList --metadata-file-list /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/arm64/DemoStore.SwiftConstValuesFileList --swift-const-vals-list /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/Objects-normal/x86_64/DemoStore.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-12 07:51:34.998 appintentsmetadataprocessor[14307:41863] Starting App Intents metadata extraction
+2026-12-12 07:51:35.004 appintentsmetadataprocessor[14307:41863] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+AppIntentsSSUTraining (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/Info.plist --temp-dir-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/ssu --bundle-id dev.meyar.demo.store --product-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app --extracted-metadata-path /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/Metadata.appintents --metadata-file-list /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/DemoStore.build/Debug-iphonesimulator/DemoStore.build/DemoStore.DependencyMetadataFileList --source-file /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app/Info.plist --archive-ssu-assets
+2026-12-12 07:51:35.078 appintentsnltrainingprocessor[14313:41879] Parsing options for appintentsnltrainingprocessor
+2026-12-12 07:51:35.083 appintentsnltrainingprocessor[14313:41879] Starting AppIntents SSU YAML Generation
+2026-12-12 07:51:35.084 appintentsnltrainingprocessor[14313:41879] No AppShortcuts found - Skipping.
+
+RegisterExecutionPolicyException /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-RegisterExecutionPolicyException /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app
+
+Validate /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    builtin-validationUtility /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app (in target 'DemoStore' from project 'DemoStore')
+    cd /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app
+    /usr/bin/touch -c /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Products/Debug-iphonesimulator/DemoStore.app
+
+PruneExplicitPrecompiledModules /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/runner/work/Meyar/Meyar/fixtures/demo-ios-app/build/SDKExplicitPrecompiledModules
+
+** BUILD SUCCEEDED **
+

@@ -1,0 +1,734 @@
+Command line invocation:
+    /Applications/Xcode_27.2.app/Contents/Developer/usr/bin/xcodebuild build-for-testing -project helper-ios/MeyarHelper.xcodeproj -scheme MeyarHelper -destination "generic/platform=iOS Simulator" -derivedDataPath helper-ios/build CODE_SIGNING_ALLOWED=NO
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+2026-12-12 07:50:28.436 xcodebuild[12051:36098] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-12-12 07:50:28.497 xcodebuild[12051:36098] [MT] IDESchemeActionsInvocationRecord: Device <DVTiOSDeviceSimulatorPlaceholder: 0x7512070dc0 (Any iOS Simulator Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'MeyarHelper' in project 'MeyarHelper' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: ae74eba715c47ec5a37537ddaca5511f
+Build description path: /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/XCBuildData/ae74eba715c47ec5a37537ddaca5511f.xcbuilddata
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules
+    cd /Users/runner/work/Meyar/Meyar/helper-ios/MeyarHelper.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex
+    cd /Users/runner/work/Meyar/Meyar/helper-ios/MeyarHelper.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex
+
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/helper-ios/build/CompilationCache.noindex
+    cd /Users/runner/work/Meyar/Meyar/helper-ios/MeyarHelper.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/helper-ios/build/CompilationCache.noindex
+
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products
+    cd /Users/runner/work/Meyar/Meyar/helper-ios/MeyarHelper.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products
+
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex
+    cd /Users/runner/work/Meyar/Meyar/helper-ios/MeyarHelper.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex
+
+ClangStatCache /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache
+    cd /Users/runner/work/Meyar/Meyar/helper-ios/MeyarHelper.xcodeproj
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -o /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper-d7f9367fef03c9f946f919dca0b82381-VFS-iphonesimulator/all-product-headers.yaml
+    cd /Users/runner/work/Meyar/Meyar/helper-ios/MeyarHelper.xcodeproj
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper-d7f9367fef03c9f946f919dca0b82381-VFS-iphonesimulator/all-product-headers.yaml
+
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator
+    cd /Users/runner/work/Meyar/Meyar/helper-ios/MeyarHelper.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator
+
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /Users/runner/work/Meyar/Meyar/helper-ios/MeyarHelper.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/PrecompiledHeaders
+    cd /Users/runner/work/Meyar/Meyar/helper-ios/MeyarHelper.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/PrecompiledHeaders
+
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /Users/runner/work/Meyar/Meyar/helper-ios/MeyarHelper.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+    cd /Users/runner/work/Meyar/Meyar/helper-ios/MeyarHelper.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/ProductTypeInfoPlistAdditions.plist (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/ProductTypeInfoPlistAdditions.plist
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/empty-MeyarHelper.plist (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/empty-MeyarHelper.plist
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper_const_extract_protocols.json (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.SwiftFileList (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.SwiftConstValuesFileList (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.LinkFileList (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper-OutputFileMap.json (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper_const_extract_protocols.json (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.SwiftFileList (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.SwiftConstValuesFileList (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.LinkFileList (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper-OutputFileMap.json (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper.hmap (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper.DependencyStaticMetadataFileList (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper.DependencyMetadataFileList (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-project-headers.hmap (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-own-target-headers.hmap (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-generated-files.hmap (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-all-target-headers.hmap (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-all-non-framework-target-headers.hmap (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    write-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-all-non-framework-target-headers.hmap
+
+MkDir /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    /bin/mkdir -p /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest
+
+ProcessInfoPlistFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest/Info.plist /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/empty-MeyarHelper.plist (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-infoPlistUtility /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/empty-MeyarHelper.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/ProductTypeInfoPlistAdditions.plist -o /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest/Info.plist
+
+SwiftDriver MeyarHelper normal arm64 com.apple.xcode.tools.swift.compiler (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-SwiftDriver -- /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name MeyarHelper -Onone @/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache -output-file-map /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-generated-files.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-own-target-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-project-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper-Swift.h -working-directory /Users/runner/work/Meyar/Meyar/helper-ios -experimental-emit-module-separately -disable-cmo
+
+SwiftDriver MeyarHelper normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-SwiftDriver -- /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name MeyarHelper -Onone @/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target x86_64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache -output-file-map /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-generated-files.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-own-target-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-project-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources-normal/x86_64 -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources/x86_64 -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper-Swift.h -working-directory /Users/runner/work/Meyar/Meyar/helper-ios -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_stddef-EYESCTUAUAR641KGDCZDHQD85.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/ptrcheck-84X1WREE9H2VQE0I2TTOI03AH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_AvailabilityInternal-D77KL56U51FICN7MS5XQMPCL4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/DeveloperToolsSupport-2PLZPFK3XGJKXMY9PODJMEQA.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_AvailabilityInternal-106ISWH15U07FYYSFOT68JWPE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_float-EM7PNEEIEQFE34SBLPVMC82DC.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_stdbool-5JEZD4BN845KDMQRKJKC4RSG0.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_stdarg-1X2PCAN9FS6VSFBP4P1S09WCG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_stdarg-42Z4W1ZFABUT0XHWBG6IMDXMU.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/SwiftShims-243ERYIAU3ZB2RUBGNF9QG6O7.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/ptrcheck-BOUAJIDHOEIGTUXTTH6BKASAG.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/ptrauth-EC47LEY2QPKF7PBDS1459FLL0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/ptrauth-AJAJ2CPV7RQQK5SXL8OJX2Y0Q.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-3FZVAKH5ODDO751VS12RO404A.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_stdbool-BG412GGB7DPNPOO9CC93ANO9Q.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_stddef-94Z2F8LQ58I50J243U4TICK7O.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/DeveloperToolsSupport-6MOP9X0612A215PRS5R6K2X7Q.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-7JWGM50EYRYVFNVZ8ZT165UN7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/SwiftShims-2T67NV3GFZZF1OYPX8F96H0RO.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_float-7OBRZ3IHHXSEN7ELAY47BDFML.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_DarwinFoundation1-64UPA570NKDZPDDHV8A5OGPDD.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_DarwinFoundation1-5PQSMOEWQZNACRIMEFGCKZTXV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_limits-5W345CXUZY9LWZ7WZ0IAIMWFY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_DarwinFoundation2-5VSVP7IREYC5TGWCCW5QE12VT.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_DarwinFoundation2-3UE3ZOA4FQ531932GA6T9Y7N3.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_limits-D09JT0L17SY0I1IJEOQ6JHNG8.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_stdint-BPDPEPRQPEZA7VU7BGY5LK5D1.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/sys_types-7HZAKKA97HLVCKYU11N9P1UYA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/sys_types-3AIYOIYZPYJYBJE25S02OGI2L.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_tgmath-6K203M0T9GJT1OLIQQR61IC66.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_stdint-7LGQU2VCRW8VV3O9NOWCFJH8K.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/string_h-BBTIPF1I9KW2PXJHL0QOJGX9F.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/string_h-16X0CJ0C8LGYONZ80XLLZY83O.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_DarwinFoundation3-E2Z72L9OFVPN9II6QSKPX8I3X.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_intrinsics-36O09SG1NJCKFCIIWVGJHE1BB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_DarwinFoundation3-11N8FYMFPQ1DAUPFZ9X8TI799.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_tgmath-DQPFRP9Q2PXLEWI8LEI6UZ9OC.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_intrinsics-2C5SINTX9O4AJ12R8CGRZ7RR7.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_inttypes-8D9LRQAZFEB4QZQ44R9XQTC8U.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_inttypes-4955FYPT80EVKPVI461Y6AQ1V.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/Darwin-5LV8RZLF9J1X25VRLIX1LP9XW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/simd-98EKA8AF3QNWX5V8F9WS2MZ0C.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/Darwin-7PJVXGV2K606X3YUD65CSFK04.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/simd-8UWV6NO9I4LFD9SRK2RIEUDFQ.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/MachO-B90AJ9CP3JV0QSS9K7JB0OP1R.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/Spatial-CVURMQDYSRTFFTHEUHLE39EH1.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/ObjectiveC-92788Q8R7I0KHDCQEIW05IWAE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/ObjectiveC-C3BUYBBXYWKW4C8GWKNLZF028.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/os_object-AR243TOJJEMQ3ANPQYDOXUL5F.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/MachO-BJ0UZEEJPT0BZQASIHADSBWLJ.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/Spatial-7E93GG6A7W2JX9Q6T8H391R98.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/os_object-7DU9GM5DPIMJ853QZXN90QC88.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/os_workgroup-7YK2Z7GCPZCIB6Q4IE2ZO2MT7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_stdatomic-6KPJDOTDSKB0H2XQ4B6ESOITH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/os_workgroup-DSY24UAI4FYFO1OAAXVVOHNS9.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/Dispatch-BR9YRQXO0P7PJM1H1KTJ7T4W3.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_Builtin_stdatomic-3G32EYRM7X3HNJDOYOW6C2FRT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/Dispatch-CCOWOITFNE93S3PTYLNX1WA6O.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/CoreFoundation-CPK322P690L9ZBY4K5O81XGR4.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/dnssd-5Z0UFK0SX5VHQAZRHG5POOMCO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/dnssd-3HTYD8JD8Q6SN3O0QQNCI3O3I.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/XPC-3IM0WWGASW5MH64ESKT9Y72J9.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/XPC-E61SHCSAVYTMP5W4E8QTHF91J.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/CFNetwork-2MROVBD5M3S7EOUABQXX032J0.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/Security-72QX9D1H9K9MJXK1XKXET9LH6.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/CoreGraphics-BH7O7UDT9KV3BNXXMCMSFDIAN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/CoreFoundation-CB7OVSQ65IZVJXDNKTHV0UFDT.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/os-DXNDMOLMCRD5TFS1WPZ610OAB.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/Foundation-3KZ4Q0UWCVT338HVTBY67N5X7.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/ImageIO-44MHGCIV53KK1471E9CDAY2OU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/CoreGraphics-8HWTPNQ45YPKQSH54IYOJFRH7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/CFNetwork-4R4VN8FI5C8F3RV9NMFQX2EE.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/CoreText-7KPK70B13Y5513COTUFHZI1VI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/ImageIO-44CVDYH7V9KAGXDXZXM7XMHQC.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/Security-8GSY5PXWHTRY8QK12JWNQO3EX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/CoreText-61GWKW0N8NCCEQBTZIQJ3MDBR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/os-2H7DRGOFCA2DLYOAWFNDMMI2.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/IOSurface-9U5CXKPRZ08GH56YNL3D98557.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/Symbols-22OUXMS9C3X7NOBL2BUHZC0M6.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_LocationEssentials-A1BD3FCAXIVTCGC30IBJR1Y17.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/UniformTypeIdentifiers-9AA9JPC90MNC6YO0QC0KPUAQP.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/CoreTransferable-4OPFVMO9NH8GA2Y2GM0I2Z5IS.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/Network-C9MAHB1PZINNEG9MKN4IAP3N8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/Foundation-9CWDTDGYX39W4ZVR84ZN36SJR.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/Metal-261FAH5VPQHRZKN8GN22X0GC7.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/UserNotifications-4FWZ9ZY9OXIU5E05UFG3XPWC.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/OSLog-1B0LA9P9V0NMLFB7A1CFWG7VV.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/CoreLocation-DL1BNJGQHJN6DOQ6YL9KIK85.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/FileProvider-5MWKKDPS9BM63IWXNAGG6WQLO.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/DataDetection-58DDYBQX1XEZMW3MRD3D815KT.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/CoreMotion-3YSKLWO8Y83WF7EXA8HMPDIH7.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/OpenGLES-70RF25OMNHJ229JMK0PKX089E.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/UIUtilities-23AN3DZVR0Z49US1G4PVS1PLX.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/Accessibility-DN5Z4Q9BTFAJ29OPKF0UA5RAB.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/CoreVideo-1JR7710J9NA43852IUYKYI1UB.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/CoreImage-ENSF6B0FRWTPWZP5VPLO3JYXI.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/QuartzCore-385TDRQRHMQS0R2IGVC5GKBXE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/OpenGLES-AJE4JMYX1WU9KGER4SGPXESPB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/FileProvider-9DEDHRQS5BKPQC3HIKMNBMDDG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/Network-DUR95H1YXV78SAX3UKTZ8VNB8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/Accessibility-7ONR6QJOR33SS4TTHE4DZZOY9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/CoreTransferable-18VATAKDH8NJ908NFTB9BLH8W.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/_LocationEssentials-18Q6TEFXSL2WSACFSP9IFZIDQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/UniformTypeIdentifiers-7HDNR3C3I7VITWA223KYJTZCR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/UIUtilities-52MHRRZVWQ9XYIZ4JR8MQN7UH.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/UIKit-3EGQI5GFR5QYMYA1YZX6BL2US.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/CoreLocation-AWY4XW0UB9B5NSBI34Y9WW9NM.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/SwiftUICore-9PWXPQS77SHR9R27M6Z9WDRV9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/OSLog-C4G1O77943NTLBAVZ9WXYD9GY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/DataDetection-4PXXW0GUWX6FMXJN53T0BMHYU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/Symbols-1D30XC9LT9P4EY4MXSRDRCPZC.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/UserNotifications-CE76W7VO5L5D0ZN116Z3SLT9T.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/CoreMotion-1JIEROFDH7IW6CEHJJY0329J9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/IOSurface-9UZK783EO47J5520M4XV1DXNS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/Metal-6M5JHRVAFBXXVHLHPZUDA0KK2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/CoreVideo-1GUCT0N2NWJKGM1B2848TBLSO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/QuartzCore-EGH56JWWHJBO961MXB9HEDCNW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/CoreImage-AQPCDQY1QDG0I8X7GHGN1KRLU.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-E0ZTOT7RUDYPEVFKAKIHJ5IEL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/SwiftUICore-8QUBXAU8RI6RVJ7W39414MW0V.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules/UIKit-B1MZI6J3IFKRECU6TYIJ6O6O0.pcm
+
+SwiftExplicitDependencyCompileModuleFromInterface x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-2IJXPO87GX6R.swiftmodule
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-EY4U6C90ES9YBD9FBL5BV28ZE.pcm
+
+SwiftExplicitDependencyCompileModuleFromInterface x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-2NHZLFOA4E7QS.swiftmodule
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-8AERUVIIQO66Q71A651TZ5Z6I.pcm
+
+SwiftEmitModule normal x86_64 Emitting\ module\ for\ MeyarHelper (in target 'MeyarHelper' from project 'MeyarHelper')
+
+SwiftCompile normal x86_64 (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    
+
+SwiftCompile normal x86_64 Compiling\ Server.swift,\ Snapshot.swift /Users/runner/work/Meyar/Meyar/helper-ios/Sources/MeyarHelper/Server.swift /Users/runner/work/Meyar/Meyar/helper-ios/Sources/MeyarHelper/Snapshot.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+2026-12-12 07:50:50.707 xcodebuild[12051:36098] [MT] DVTAssertions: Warning in DVTiOSFrameworks/IDEiOSSupportCore/DVTiPhoneSimulator.m:661
+Details:  SimDevice native architecture is nil. Device: SimDevice : Apple Watch Ultra 4 (49mm) (E67E53BC-9A06-4643-BD70-6A1ECAE16789) : state={ Shutdown } deviceType={ com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Ultra-4-49mm: SimDeviceType : Apple Watch Ultra 4 (49mm) (com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Ultra-4-49mm) } runtime={ com.apple.CoreSimulator.SimRuntime.watchOS-27-0: (null) }, supportedArches: (
+)
+Object:   <DVTiPhoneSimulator: 0x7512aef400>
+Method:   -nativeArchitecture
+Thread:   <_NSMainThread: 0x102ce8d90>{number = 1, name = main}
+Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+2026-12-12 07:50:50.707 xcodebuild[12051:36098] [MT] DVTAssertions: Warning in DVTiOSFrameworks/IDEiOSSupportCore/DVTiPhoneSimulator.m:661
+Details:  SimDevice native architecture is nil. Device: SimDevice : Apple Watch SE 3 (40mm) (29AF471F-64DF-4513-81E4-00ACC8570EF2) : state={ Shutdown } deviceType={ com.apple.CoreSimulator.SimDeviceType.Apple-Watch-SE-3-40mm: SimDeviceType : Apple Watch SE 3 (40mm) (com.apple.CoreSimulator.SimDeviceType.Apple-Watch-SE-3-40mm) } runtime={ com.apple.CoreSimulator.SimRuntime.watchOS-27-0: (null) }, supportedArches: (
+)
+Object:   <DVTiPhoneSimulator: 0x7512aef800>
+Method:   -nativeArchitecture
+Thread:   <_NSMainThread: 0x102ce8d90>{number = 1, name = main}
+Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+2026-12-12 07:50:50.708 xcodebuild[12051:36098] [MT] DVTAssertions: Warning in DVTiOSFrameworks/IDEiOSSupportCore/DVTiPhoneSimulator.m:661
+Details:  SimDevice native architecture is nil. Device: SimDevice : Apple Watch Series 12 (42mm) (9D4D8D16-33D1-45E3-865D-C38C4FA63B8D) : state={ Shutdown } deviceType={ com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Series-12-42mm: SimDeviceType : Apple Watch Series 12 (42mm) (com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Series-12-42mm) } runtime={ com.apple.CoreSimulator.SimRuntime.watchOS-27-0: (null) }, supportedArches: (
+)
+Object:   <DVTiPhoneSimulator: 0x7512aef200>
+Method:   -nativeArchitecture
+Thread:   <_NSMainThread: 0x102ce8d90>{number = 1, name = main}
+Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+2026-12-12 07:50:50.708 xcodebuild[12051:36098] [MT] DVTAssertions: Warning in DVTiOSFrameworks/IDEiOSSupportCore/DVTiPhoneSimulator.m:661
+Details:  SimDevice native architecture is nil. Device: SimDevice : Apple Watch SE 3 (44mm) (A0B9FB34-5993-450B-B226-8AD37DD5D584) : state={ Shutdown } deviceType={ com.apple.CoreSimulator.SimDeviceType.Apple-Watch-SE-3-44mm: SimDeviceType : Apple Watch SE 3 (44mm) (com.apple.CoreSimulator.SimDeviceType.Apple-Watch-SE-3-44mm) } runtime={ com.apple.CoreSimulator.SimRuntime.watchOS-27-0: (null) }, supportedArches: (
+)
+Object:   <DVTiPhoneSimulator: 0x7512aef600>
+Method:   -nativeArchitecture
+Thread:   <_NSMainThread: 0x102ce8d90>{number = 1, name = main}
+Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+2026-12-12 07:50:50.708 xcodebuild[12051:36098] [MT] DVTAssertions: Warning in DVTiOSFrameworks/IDEiOSSupportCore/DVTiPhoneSimulator.m:661
+Details:  SimDevice native architecture is nil. Device: SimDevice : Apple Watch Series 12 (46mm) (EC430E7F-98D4-4E9E-83E9-967EBD463A35) : state={ Shutdown } deviceType={ com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Series-12-46mm: SimDeviceType : Apple Watch Series 12 (46mm) (com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Series-12-46mm) } runtime={ com.apple.CoreSimulator.SimRuntime.watchOS-27-0: (null) }, supportedArches: (
+)
+Object:   <DVTiPhoneSimulator: 0x75122efe00>
+Method:   -nativeArchitecture
+Thread:   <_NSMainThread: 0x102ce8d90>{number = 1, name = main}
+Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+2026-12-12 07:50:50.712 xcodebuild[12051:36098] [MT] DVTAssertions: Warning in DVTiOSFrameworks/IDEiOSSupportCore/DVTiPhoneSimulator.m:661
+Details:  SimDevice native architecture is nil. Device: SimDevice : Apple Watch SE 3 (40mm) (29AF471F-64DF-4513-81E4-00ACC8570EF2) : state={ Shutdown } deviceType={ com.apple.CoreSimulator.SimDeviceType.Apple-Watch-SE-3-40mm: SimDeviceType : Apple Watch SE 3 (40mm) (com.apple.CoreSimulator.SimDeviceType.Apple-Watch-SE-3-40mm) } runtime={ com.apple.CoreSimulator.SimRuntime.watchOS-27-0: (null) }, supportedArches: (
+)
+Object:   <DVTiPhoneSimulator: 0x7512aef800>
+Method:   -nativeArchitecture
+Thread:   <_NSMainThread: 0x102ce8d90>{number = 1, name = main}
+Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+2026-12-12 07:50:50.713 xcodebuild[12051:36098] [MT] DVTAssertions: Warning in DVTiOSFrameworks/IDEiOSSupportCore/DVTiPhoneSimulator.m:661
+Details:  SimDevice native architecture is nil. Device: SimDevice : Apple Watch SE 3 (40mm) (29AF471F-64DF-4513-81E4-00ACC8570EF2) : state={ Shutdown } deviceType={ com.apple.CoreSimulator.SimDeviceType.Apple-Watch-SE-3-40mm: SimDeviceType : Apple Watch SE 3 (40mm) (com.apple.CoreSimulator.SimDeviceType.Apple-Watch-SE-3-40mm) } runtime={ com.apple.CoreSimulator.SimRuntime.watchOS-27-0: (null) }, supportedArches: (
+)
+Object:   <DVTiPhoneSimulator: 0x7512aef800>
+Method:   -nativeArchitecture
+Thread:   <_NSMainThread: 0x102ce8d90>{number = 1, name = main}
+Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+2026-12-12 07:50:50.713 xcodebuild[12051:36098] [MT] DVTAssertions: Warning in DVTiOSFrameworks/IDEiOSSupportCore/DVTiPhoneSimulator.m:661
+Details:  SimDevice native architecture is nil. Device: SimDevice : Apple Watch SE 3 (44mm) (A0B9FB34-5993-450B-B226-8AD37DD5D584) : state={ Shutdown } deviceType={ com.apple.CoreSimulator.SimDeviceType.Apple-Watch-SE-3-44mm: SimDeviceType : Apple Watch SE 3 (44mm) (com.apple.CoreSimulator.SimDeviceType.Apple-Watch-SE-3-44mm) } runtime={ com.apple.CoreSimulator.SimRuntime.watchOS-27-0: (null) }, supportedArches: (
+)
+Object:   <DVTiPhoneSimulator: 0x7512aef600>
+Method:   -nativeArchitecture
+Thread:   <_NSMainThread: 0x102ce8d90>{number = 1, name = main}
+Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+2026-12-12 07:50:50.713 xcodebuild[12051:36098] [MT] DVTAssertions: Warning in DVTiOSFrameworks/IDEiOSSupportCore/DVTiPhoneSimulator.m:661
+Details:  SimDevice native architecture is nil. Device: SimDevice : Apple Watch SE 3 (44mm) (A0B9FB34-5993-450B-B226-8AD37DD5D584) : state={ Shutdown } deviceType={ com.apple.CoreSimulator.SimDeviceType.Apple-Watch-SE-3-44mm: SimDeviceType : Apple Watch SE 3 (44mm) (com.apple.CoreSimulator.SimDeviceType.Apple-Watch-SE-3-44mm) } runtime={ com.apple.CoreSimulator.SimRuntime.watchOS-27-0: (null) }, supportedArches: (
+)
+Object:   <DVTiPhoneSimulator: 0x7512aef600>
+Method:   -nativeArchitecture
+Thread:   <_NSMainThread: 0x102ce8d90>{number = 1, name = main}
+Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+2026-12-12 07:50:50.713 xcodebuild[12051:36098] [MT] DVTAssertions: Warning in DVTiOSFrameworks/IDEiOSSupportCore/DVTiPhoneSimulator.m:661
+Details:  SimDevice native architecture is nil. Device: SimDevice : Apple Watch Series 12 (42mm) (9D4D8D16-33D1-45E3-865D-C38C4FA63B8D) : state={ Shutdown } deviceType={ com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Series-12-42mm: SimDeviceType : Apple Watch Series 12 (42mm) (com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Series-12-42mm) } runtime={ com.apple.CoreSimulator.SimRuntime.watchOS-27-0: (null) }, supportedArches: (
+)
+Object:   <DVTiPhoneSimulator: 0x7512aef200>
+Method:   -nativeArchitecture
+Thread:   <_NSMainThread: 0x102ce8d90>{number = 1, name = main}
+Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+2026-12-12 07:50:50.713 xcodebuild[12051:36098] [MT] DVTAssertions: Warning in DVTiOSFrameworks/IDEiOSSupportCore/DVTiPhoneSimulator.m:661
+Details:  SimDevice native architecture is nil. Device: SimDevice : Apple Watch Series 12 (42mm) (9D4D8D16-33D1-45E3-865D-C38C4FA63B8D) : state={ Shutdown } deviceType={ com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Series-12-42mm: SimDeviceType : Apple Watch Series 12 (42mm) (com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Series-12-42mm) } runtime={ com.apple.CoreSimulator.SimRuntime.watchOS-27-0: (null) }, supportedArches: (
+)
+Object:   <DVTiPhoneSimulator: 0x7512aef200>
+Method:   -nativeArchitecture
+Thread:   <_NSMainThread: 0x102ce8d90>{number = 1, name = main}
+Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+2026-12-12 07:50:50.713 xcodebuild[12051:36098] [MT] DVTAssertions: Warning in DVTiOSFrameworks/IDEiOSSupportCore/DVTiPhoneSimulator.m:661
+Details:  SimDevice native architecture is nil. Device: SimDevice : Apple Watch Series 12 (46mm) (EC430E7F-98D4-4E9E-83E9-967EBD463A35) : state={ Shutdown } deviceType={ com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Series-12-46mm: SimDeviceType : Apple Watch Series 12 (46mm) (com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Series-12-46mm) } runtime={ com.apple.CoreSimulator.SimRuntime.watchOS-27-0: (null) }, supportedArches: (
+)
+Object:   <DVTiPhoneSimulator: 0x75122efe00>
+Method:   -nativeArchitecture
+Thread:   <_NSMainThread: 0x102ce8d90>{number = 1, name = main}
+Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+2026-12-12 07:50:50.713 xcodebuild[12051:36098] [MT] DVTAssertions: Warning in DVTiOSFrameworks/IDEiOSSupportCore/DVTiPhoneSimulator.m:661
+Details:  SimDevice native architecture is nil. Device: SimDevice : Apple Watch Series 12 (46mm) (EC430E7F-98D4-4E9E-83E9-967EBD463A35) : state={ Shutdown } deviceType={ com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Series-12-46mm: SimDeviceType : Apple Watch Series 12 (46mm) (com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Series-12-46mm) } runtime={ com.apple.CoreSimulator.SimRuntime.watchOS-27-0: (null) }, supportedArches: (
+)
+Object:   <DVTiPhoneSimulator: 0x75122efe00>
+Method:   -nativeArchitecture
+Thread:   <_NSMainThread: 0x102ce8d90>{number = 1, name = main}
+Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+2026-12-12 07:50:50.713 xcodebuild[12051:36098] [MT] DVTAssertions: Warning in DVTiOSFrameworks/IDEiOSSupportCore/DVTiPhoneSimulator.m:661
+Details:  SimDevice native architecture is nil. Device: SimDevice : Apple Watch Ultra 4 (49mm) (E67E53BC-9A06-4643-BD70-6A1ECAE16789) : state={ Shutdown } deviceType={ com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Ultra-4-49mm: SimDeviceType : Apple Watch Ultra 4 (49mm) (com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Ultra-4-49mm) } runtime={ com.apple.CoreSimulator.SimRuntime.watchOS-27-0: (null) }, supportedArches: (
+)
+Object:   <DVTiPhoneSimulator: 0x7512aef400>
+Method:   -nativeArchitecture
+Thread:   <_NSMainThread: 0x102ce8d90>{number = 1, name = main}
+Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+2026-12-12 07:50:50.713 xcodebuild[12051:36098] [MT] DVTAssertions: Warning in DVTiOSFrameworks/IDEiOSSupportCore/DVTiPhoneSimulator.m:661
+Details:  SimDevice native architecture is nil. Device: SimDevice : Apple Watch Ultra 4 (49mm) (E67E53BC-9A06-4643-BD70-6A1ECAE16789) : state={ Shutdown } deviceType={ com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Ultra-4-49mm: SimDeviceType : Apple Watch Ultra 4 (49mm) (com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Ultra-4-49mm) } runtime={ com.apple.CoreSimulator.SimRuntime.watchOS-27-0: (null) }, supportedArches: (
+)
+Object:   <DVTiPhoneSimulator: 0x7512aef400>
+Method:   -nativeArchitecture
+Thread:   <_NSMainThread: 0x102ce8d90>{number = 1, name = main}
+Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/Sources/MeyarHelper/Server.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-SwiftPerFileCompile Server.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/Sources/MeyarHelper/Snapshot.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-SwiftPerFileCompile Snapshot.swift
+
+SwiftCompile normal x86_64 Compiling\ MeyarHelperTests.swift,\ Routes.swift /Users/runner/work/Meyar/Meyar/helper-ios/Tests/MeyarHelperTests.swift /Users/runner/work/Meyar/Meyar/helper-ios/Sources/MeyarHelper/Routes.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/Tests/MeyarHelperTests.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-SwiftPerFileCompile MeyarHelperTests.swift
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/Sources/MeyarHelper/Routes.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-SwiftPerFileCompile Routes.swift
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-FHGPVL6XSCGI.swiftmodule
+
+SwiftDriverJobDiscovery normal x86_64 Emitting module for MeyarHelper (in target 'MeyarHelper' from project 'MeyarHelper')
+
+SwiftDriver\ Compilation\ Requirements MeyarHelper normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name MeyarHelper -Onone @/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target x86_64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache -output-file-map /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-generated-files.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-own-target-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-project-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources-normal/x86_64 -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources/x86_64 -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper-Swift.h -working-directory /Users/runner/work/Meyar/Meyar/helper-ios -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-AB4OBLXZFOGQGCQH07OU4CENU.pcm
+
+Copy /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper.swiftmodule/x86_64-apple-ios-simulator.swiftmodule /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.swiftmodule (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.swiftmodule /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper.swiftmodule/x86_64-apple-ios-simulator.swiftmodule
+
+Copy /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper.swiftmodule/x86_64-apple-ios-simulator.swiftdoc /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.swiftdoc (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.swiftdoc /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper.swiftmodule/x86_64-apple-ios-simulator.swiftdoc
+
+Copy /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper.swiftmodule/x86_64-apple-ios-simulator.abi.json /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.abi.json (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.abi.json /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper.swiftmodule/x86_64-apple-ios-simulator.abi.json
+
+Copy /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper.swiftmodule/Project/x86_64-apple-ios-simulator.swiftsourceinfo /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.swiftsourceinfo (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.swiftsourceinfo /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper.swiftmodule/Project/x86_64-apple-ios-simulator.swiftsourceinfo
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-3OY6P3PB7YTVX.swiftmodule
+
+SwiftCompile normal x86_64 Compiling\ State.swift /Users/runner/work/Meyar/Meyar/helper-ios/Sources/MeyarHelper/State.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+
+SwiftCompile normal x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/Sources/MeyarHelper/State.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-SwiftPerFileCompile State.swift
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ MeyarHelper (in target 'MeyarHelper' from project 'MeyarHelper')
+
+SwiftCompile normal arm64 (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    
+
+SwiftDriverJobDiscovery normal x86_64 Compiling MeyarHelperTests.swift, Routes.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+
+SwiftCompile normal arm64 Compiling\ MeyarHelperTests.swift,\ Routes.swift /Users/runner/work/Meyar/Meyar/helper-ios/Tests/MeyarHelperTests.swift /Users/runner/work/Meyar/Meyar/helper-ios/Sources/MeyarHelper/Routes.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/helper-ios/Tests/MeyarHelperTests.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-SwiftPerFileCompile MeyarHelperTests.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/helper-ios/Sources/MeyarHelper/Routes.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-SwiftPerFileCompile Routes.swift
+
+SwiftDriverJobDiscovery normal x86_64 Compiling Server.swift, Snapshot.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+
+SwiftCompile normal arm64 Compiling\ State.swift /Users/runner/work/Meyar/Meyar/helper-ios/Sources/MeyarHelper/State.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/helper-ios/Sources/MeyarHelper/State.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-SwiftPerFileCompile State.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for MeyarHelper (in target 'MeyarHelper' from project 'MeyarHelper')
+
+SwiftDriver\ Compilation\ Requirements MeyarHelper normal arm64 com.apple.xcode.tools.swift.compiler (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name MeyarHelper -Onone @/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache -output-file-map /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-generated-files.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-own-target-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-project-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper-Swift.h -working-directory /Users/runner/work/Meyar/Meyar/helper-ios -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal x86_64 Compiling State.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+
+SwiftCompile normal arm64 Compiling\ Server.swift,\ Snapshot.swift /Users/runner/work/Meyar/Meyar/helper-ios/Sources/MeyarHelper/Server.swift /Users/runner/work/Meyar/Meyar/helper-ios/Sources/MeyarHelper/Snapshot.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/helper-ios/Sources/MeyarHelper/Server.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-SwiftPerFileCompile Server.swift
+
+SwiftCompile normal arm64 /Users/runner/work/Meyar/Meyar/helper-ios/Sources/MeyarHelper/Snapshot.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-SwiftPerFileCompile Snapshot.swift
+
+SwiftMergeGeneratedHeaders /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources/MeyarHelper-Swift.h /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper-Swift.h /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper-Swift.h (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-swiftHeaderTool -arch arm64 /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper-Swift.h -arch x86_64 /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper-Swift.h -o /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources/MeyarHelper-Swift.h
+
+SwiftDriverJobDiscovery normal arm64 Compiling MeyarHelperTests.swift, Routes.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+
+Copy /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.swiftmodule (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.swiftmodule /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper.swiftmodule/arm64-apple-ios-simulator.swiftdoc /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.swiftdoc (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.swiftdoc /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper.swiftmodule/arm64-apple-ios-simulator.abi.json /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.abi.json (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.abi.json /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.swiftsourceinfo (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.swiftsourceinfo /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftDriver\ Compilation MeyarHelper normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-Swift-Compilation -- /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name MeyarHelper -Onone @/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target x86_64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache -output-file-map /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-generated-files.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-own-target-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-project-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources-normal/x86_64 -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources/x86_64 -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper-Swift.h -working-directory /Users/runner/work/Meyar/Meyar/helper-ios -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/Binary/MeyarHelper normal x86_64 (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target x86_64-apple-ios17.0-simulator -bundle -isysroot /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator -L/Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator -iframework /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -filelist /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper_dependency_info.dat -fobjc-link-runtime -fprofile-instr-generate -L/Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.swiftmodule -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -o /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/Binary/MeyarHelper
+
+SwiftDriverJobDiscovery normal arm64 Compiling Server.swift, Snapshot.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+
+SwiftDriverJobDiscovery normal arm64 Compiling State.swift (in target 'MeyarHelper' from project 'MeyarHelper')
+
+SwiftDriver\ Compilation MeyarHelper normal arm64 com.apple.xcode.tools.swift.compiler (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-Swift-Compilation -- /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name MeyarHelper -Onone @/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-9aa026f88bf9ed31cff8761912ac5bd1414ec6ff3c837c3a1760e1fb4ff3fe25.sdkstatcache -output-file-map /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/runner/work/Meyar/Meyar/helper-ios/build/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-generated-files.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-own-target-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper-project-headers.hmap -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper-Swift.h -working-directory /Users/runner/work/Meyar/Meyar/helper-ios -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/Binary/MeyarHelper normal arm64 (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -bundle -isysroot /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator -L/Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator -iframework /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/Developer/Library/Frameworks -filelist /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper_dependency_info.dat -fobjc-link-runtime -fprofile-instr-generate -L/Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.swiftmodule -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -o /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/Binary/MeyarHelper
+
+CreateUniversalBinary /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest/MeyarHelper normal arm64\ x86_64 (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo -create /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/Binary/MeyarHelper /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/Binary/MeyarHelper -output /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest/MeyarHelper
+
+CopySwiftLibs /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest/MeyarHelper --scan-folder /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest/Frameworks --scan-folder /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest/PlugIns --scan-folder /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest/SystemExtensions --scan-folder /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.9eTJGY/Metal.xctoolchain --toolchain /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+Ignoring --strip-bitcode because --sign was not passed
+
+ExtractAppIntentsMetadata (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.9eTJGY/Metal.xctoolchain --module-name MeyarHelper --sdk-root /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 17.0 --bundle-identifier dev.meyar.helper --output /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest --target-triple arm64-apple-ios17.0-simulator --target-triple x86_64-apple-ios17.0-simulator --binary-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest/MeyarHelper --dependency-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper_dependency_info.dat --dependency-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper_dependency_info.dat --stringsdata-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --stringsdata-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.SwiftFileList --source-file-list /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.SwiftFileList --metadata-file-list /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/arm64/MeyarHelper.SwiftConstValuesFileList --swift-const-vals-list /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/Objects-normal/x86_64/MeyarHelper.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-12 07:50:54.855 appintentsmetadataprocessor[13023:38721] Starting App Intents metadata extraction
+2026-12-12 07:50:54.872 appintentsmetadataprocessor[13023:38721] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+AppIntentsSSUTraining (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest/Info.plist --temp-dir-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/ssu --bundle-id dev.meyar.helper --product-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest --extracted-metadata-path /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest/Metadata.appintents --metadata-file-list /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/MeyarHelper.build/Debug-iphonesimulator/MeyarHelper.build/MeyarHelper.DependencyMetadataFileList --source-file /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest/Info.plist --archive-ssu-assets
+2026-12-12 07:50:54.934 appintentsnltrainingprocessor[13024:38722] Parsing options for appintentsnltrainingprocessor
+2026-12-12 07:50:54.934 appintentsnltrainingprocessor[13024:38722] Starting AppIntents SSU YAML Generation
+2026-12-12 07:50:54.940 appintentsnltrainingprocessor[13024:38722] No AppShortcuts found - Skipping.
+
+MkDir /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    /bin/mkdir -p /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app
+
+CopyPlistFile /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/Info.plist /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Info.plist (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-copyPlist --validate --convert xml1 --macro-expansion WRAPPEDPRODUCTNAME MeyarHelper-Runner --macro-expansion WRAPPEDPRODUCTBUNDLEIDENTIFIER dev.meyar.helper.xctrunner --macro-expansion TESTPRODUCTNAME MeyarHelper --macro-expansion TESTPRODUCTBUNDLEIDENTIFIER dev.meyar.helper --copy-value UIDeviceFamily /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest/Info.plist --outdir /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app -- /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Info.plist
+
+CopyAndPreserveArchs /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/MeyarHelper-Runner (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    /Applications/Xcode_27.2.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/XCTRunner -output /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/MeyarHelper-Runner -extract arm64 -extract x86_64
+
+Copy /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PkgInfo /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/PkgInfo (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Applications/Xcode_27.2.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/PkgInfo /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app
+
+RegisterExecutionPolicyException /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    builtin-RegisterExecutionPolicyException /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest
+
+Touch /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest (in target 'MeyarHelper' from project 'MeyarHelper')
+    cd /Users/runner/work/Meyar/Meyar/helper-ios
+    /usr/bin/touch -c /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Products/Debug-iphonesimulator/MeyarHelper-Runner.app/PlugIns/MeyarHelper.xctest
+
+PruneExplicitPrecompiledModules /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/runner/work/Meyar/Meyar/helper-ios/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/runner/work/Meyar/Meyar/helper-ios/build/SDKExplicitPrecompiledModules
+
+** TEST BUILD SUCCEEDED **
+
