@@ -7,8 +7,9 @@ fixtures; none touches a real site (FR-024). Contracts: `contracts/cli.md`, `con
 ## Prerequisites
 
 - Node 22.12 or later and `npm install` at the repository root; `npx playwright install chromium` once.
-- The test harness serves the demo store under a fixture host name (for example `shop.example.test`) that a test-only policy maps
-  to `127.0.0.1`. The real policy refuses loopback, and scenario 2 proves it. Run the whole set with
+- The test harness serves the demo store under fixture host names (for example `shop.example.test`). The browser is launched with a
+  host-resolver rule that sends every name to the fixture server on a loopback port, and the real address policy runs with a fake
+  resolver that answers a public address for those names. The real policy refuses loopback, and scenario 2 proves it. Run the whole set with
   `npx vitest run research` from the repository root.
 
 ## 1. A journey map of a public site (US1, SC-001, SC-005, SC-009)
@@ -42,14 +43,14 @@ to `/private/`; with the `500`, no link followed and `robots_unreadable`; with `
 
 ## 5. Other hosts and domains (FR-009, SC-010)
 
-The fixture links to `blog.shop.example.test` (same registered domain), to `other.example.test` (another domain) and to
-`a.platform.example.test` and `b.platform.example.test` (a shared platform domain in the fixture's suffix list). Expect:
+The fixture links to `blog.shop.example.test` (same registered domain), to `elsewhere.test` (another domain) and to
+`a.myshopify.com` and `b.myshopify.com` (a shared platform domain in the fixture's suffix list). Expect:
 the blog host opened after its own robots and public-address checks and listed under `hosts`; the other domain not opened;
 the two platform sites not crossed.
 
 ## 6. The confirmation (FR-002, FR-003, SC-008, SC-012)
 
-- A record for `shop.example.test` covers `blog.shop.example.test` and `www.shop.example.test`, and not `other.example.test`.
+- A record for `shop.example.test` covers `blog.shop.example.test` and `www.shop.example.test`, and not `elsewhere.test`.
 - No record: `meyar research <address>` outside a terminal exits `2` with `meyar research confirm <address>`.
 - `confirm` outside a terminal exits `2` and writes nothing.
 - With a record: change the date, the site or one byte of the HMAC, delete the key, or set the date 31 days back: each is refused.
@@ -79,7 +80,7 @@ On a fixture of 100 pages, the default visit stops at 25 pages or 6 minutes and 
 
 - A fixture page that never answers is cut off after 20 seconds (a fake clock in the test), recorded as a `timeout` wall, and
   the visit goes on to other pages.
-- A fixture redirect to `http://127.0.0.1` is refused (`not_public`); a redirect to `other.example.test` is not followed and is
+- A fixture redirect to `http://127.0.0.1` is refused (`not_public`); a redirect to `elsewhere.test` is not followed and is
   listed as a skipped link with `via: redirect` and the address it went to.
 - The fixture sets a cookie and writes local storage on its home page; a second visit starts without either, and the first
   visit's own request log shows no cookie sent on its first page.

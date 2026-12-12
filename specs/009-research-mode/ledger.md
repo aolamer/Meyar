@@ -50,6 +50,18 @@ typed...". In Principle IV's AI-layer bullet: "...MUST work only on files a run 
 - T005: the guards seam in `explore/look.ts` (`LookGuards`: `admit`, `botWallLimit`), orchestrator. Targeted: `tests/research-guards-seam.test.ts` (5) and `tests/explore*` (19 files, 223 tests) pass, typecheck clean, the explorer passes no guards.
 - T010: `research/text.ts` and `tests/research-text.test.ts` (6 tests), orchestrator (the Arabic is a draft for G2).
 
+- T006, T007 (address policy), T008, T009 (confirmation), T013 (robots), T016 (schema): built by opencode, `zai-coding-plan/glm-5.3-flash`.
+  Reviewed and re-run by the orchestrator: 7 research test files, 122 tests. The orchestrator added NAT64, 6to4 and Teredo handling to
+  the policy after review (an IPv6 form that carries an IPv4 address was judged public).
+  - T013 was built as `createRobotsKeeper(options)` (`allows(address)`, `hosts()`), not `robotsForHost(...)` as tasks.md first named it.
+  - A conflict the delegate found: `.test` is not a listed TLD, so `shop.example.test` and `other.example.test` share the registrable
+    domain `example.test`. The fixture host for another domain is now `elsewhere.test`; the shared-platform pair is `a.myshopify.com` and
+    `b.myshopify.com` (names only ever resolved by the test browser's host-resolver rule).
+- Delegation, 2026-12-12: `zai/glm-5.3-flash` answered 401 ("authentication failed") for the pay-as-you-go Z.AI key, so the same model
+  on the Z.AI coding plan (`zai-coding-plan/glm-5.3-flash`) was used after a one-word probe. Antigravity (`agy`) was tried on a brief
+  and in a no-shell variant: headless it is denied `command` and then `write_file`, and the only fix is
+  `--dangerously-skip-permissions`, which the owner has not approved; agy did no work. Its share went to opencode.
+
 ## Gate
 
 (Counts and run ids at T053 and T054.)

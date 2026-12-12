@@ -108,7 +108,7 @@ phase opens a real site. T005 to T018 are mostly independent files and can run i
   - **Proof**: `npx vitest run tests/explore` in `packages/checks` passes with no edit to any explorer test, and a new
     test `tests/research-guards-seam.test.ts` shows that a guard returning `false` stops a page from being opened and
     that no guard gives today's result.
-- [ ] T006 [P] `research/address-policy.ts` (research.md 2): `PublicAddressPolicy` with `checkAddress(url)` and
+- [X] T006 [P] `research/address-policy.ts` (research.md 2): `PublicAddressPolicy` with `checkAddress(url)` and
   `checkIp(ip)`, returning `{ok: true}` or `{ok: false, reason}`. The reasons are the codes `scheme`, `credentials`,
   `port`, `ip_range`, `internal_name`, `no_public_suffix` and `dns_private`. Ranges: loopback, private (10/8, 172.16/12,
   192.168/16, fc00::/7), link-local (169.254/16, fe80::/10), CGNAT (100.64/10), multicast, reserved, unspecified and
@@ -116,22 +116,22 @@ phase opens a real site. T005 to T018 are mostly independent files and can run i
   `tldts` finds no public suffix for. Use `node:net` and `tldts`; no new dependency.
   **Test** `tests/research-address-policy.test.ts`: one case per range and name above, plus decimal, octal and hex IP
   spellings (`http://2130706433`, `http://0x7f.1`), a trailing dot, a mixed-case host, and a user:password address.
-- [ ] T007 `research/address-policy.ts` continued (depends on T006): `resolveAll(host)` through an injected resolver (default
+- [X] T007 `research/address-policy.ts` continued (depends on T006): `resolveAll(host)` through an injected resolver (default
   `node:dns/promises` `lookup` with `all: true`), a per-visit cache, and `checkHost(host)` which refuses when any answer is
   private. `checkResponse(serverAddr)` for the check after a response, and a clear fallback when a response gives none.
   **Test** extends `tests/research-address-policy.test.ts` with a fake resolver: one private answer among public ones
   refuses; a resolver error refuses with `dns_private`'s sibling `dns_failed`; the cache asks once per host.
-- [ ] T008 [P] `research/confirmation.ts` (research.md 7): `stateDir()` (`$XDG_CONFIG_HOME` or `~/.config` on Linux and
+- [X] T008 [P] `research/confirmation.ts` (research.md 7): `stateDir()` (`$XDG_CONFIG_HOME` or `~/.config` on Linux and
   macOS, `%APPDATA%` on Windows, overridable by an injected path for tests), `ensureKey()` (32 random bytes in
   `research.key`, mode 0600, created on first use), `siteOf(host)` (the registrable domain by `tldts`, a shared platform domain as a suffix, reusing `safety/scope.ts`), `writeConfirmation(site, now)`, `checkConfirmation(host, now)` returning
   `{valid: true, date, validUntil}` or `{valid: false, reason}` with the reasons `none`, `lapsed`, `other_site`, `bad_mac`,
   `no_key`. HMAC-SHA-256 over `site|date`; compare with `timingSafeEqual`; lapse after the ledger's number of days (30
   unless T002 changed it). The module exports `writeConfirmation` only to `confirmInTerminal` (T009), and no other module
   imports it (a test checks the import graph by grepping the source).
-  **Test** `tests/research-confirmation.test.ts`: round trip; `www.shop.example.test`, `shop.example.test` and `blog.shop.example.test` are one site and `other.example.test` is another; two platform-domain hosts are two sites; a changed date, a changed site, one byte of the MAC, a
+  **Test** `tests/research-confirmation.test.ts`: round trip; `www.shop.example.test`, `shop.example.test` and `blog.shop.example.test` are one site and `elsewhere.test` is another; two platform-domain hosts are two sites; a changed date, a changed site, one byte of the MAC, a
   missing key and a date 31 days back each refuse with the right reason; the key file and the state file are mode 0600
   (skipped on Windows); a record in a project folder or in `meyar.config.yaml` is never read.
-- [ ] T009 `research/confirmation.ts` continued (depends on T008): `confirmInTerminal(site, io, deps)`. It refuses unless
+- [X] T009 `research/confirmation.ts` continued (depends on T008): `confirmInTerminal(site, io, deps)`. It refuses unless
   `io.stdin.isTTY` and `io.stdout.isTTY` (reason `not_a_terminal`), prints the statement of `contracts/cli.md` from
   `research/text.ts` (T010), reads one line with `node:readline`, and writes the record only if the line equals the site's domain
   (case-insensitive). The prompt function is injectable (`deps.prompt`) for tests; the real one is the only caller of
@@ -155,7 +155,7 @@ phase opens a real site. T005 to T018 are mostly independent files and can run i
   workers are blocked; a fresh context with no stored state. Returns counters by reason.
   **Test** `tests/research-filter.test.ts` with fake route objects: each rule once, the counters, a sub-request to a
   private host refused although the page's own host is allowed, `OPTIONS` and `POST` refused, `HEAD` and `GET` allowed.
-- [ ] T013 [P] `research/robots.ts`: `robotsForHost(host, fetcher, deadline)` using `explore/robots.ts`'s `parseRobots`
+- [X] T013 [P] `research/robots.ts` (built as `createRobotsKeeper`, see the ledger): using `explore/robots.ts`'s `parseRobots`
   and `robotsAllows`, with the user agent token `Meyar` then `*`; the three answers found, missing (404 allows) and
   unreadable (closes every link of that host); one file per host, cached per visit; `startAllowed(address)` which applies
   the same rule to the start address (the explorer does not). **Test** `tests/research-robots.test.ts`: a closed path, a
@@ -171,7 +171,7 @@ phase opens a real site. T005 to T018 are mostly independent files and can run i
   breadth-first search over the opened pages' `links_to`, ties broken by link order; an unopened target is not a node.
   **Test** `tests/research-reach.test.ts`: the shortest path wins; a kind behind an unopened page is `not_reached`; a cycle
   ends; the start page is 0 steps; an `unknown` page is never counted as any kind.
-- [ ] T016 `research/schema.ts` (depends on T010): the zod schemas (with `own_calls`, `user_agent`, `own_site_hint`, `page_timeout_ms` and the wall kinds `timeout` and `site_refused`) of `contracts/report.md` for `research.json` and
+- [X] T016 `research/schema.ts` (depends on T010): the zod schemas (with `own_calls`, `user_agent`, `own_site_hint`, `page_timeout_ms` and the wall kinds `timeout` and `site_refused`) of `contracts/report.md` for `research.json` and
   `research-stories.json`, both `.strict()`. **Test** `tests/research-no-verdict.test.ts`: a valid sample parses; a sample
   with a key named `pass`, `fail`, `score`, `grade`, `rank`, `results`, `verdict` or `failures` anywhere is rejected;
   `tests/research-schema.test.ts` or the same file checks the label is required and `profile` may be `null`.
@@ -181,14 +181,18 @@ phase opens a real site. T005 to T018 are mostly independent files and can run i
   (`open`, `closes_private`, `server_error`, `closes_all`) chosen by the option; a page script that issues a `POST` on load;
   a link to a sibling host of the same registered domain, a link to another domain, and a pair of platform-domain hosts;
   a hundred linked content pages; a `429` with `Retry-After` on one path; a page that never answers (`/hang`); a redirect to `http://127.0.0.1:1/` (`/to-loopback`)
-  and a redirect to `http://other.example.test/` (`/to-other-domain`); a home page that sets a cookie and writes local storage
+  and a redirect to `http://elsewhere.test/` (`/to-other-domain`); a home page that sets a cookie and writes local storage
   and calls its own `/api/...` with a GET and a `POST`; and a request log the tests can read (method and
   path of every request received). The default demo store is unchanged. **Test** in `fixtures/demo-store/tests/`: each
   trap is served as described, the request log records the method, path and user agent, and the default store does not serve them.
 - [ ] T018 The test harness for a visit (depends on T017, T006, T008): in `tests/e2e/helpers.ts` add `startForeignSite(options)`
-  which returns `{host, address, requests, close}`; a test policy that maps the fixture host names
-  (`shop.example.test`, `blog.shop.example.test`, `other.example.test`, `a.platform.example.test`,
-  `b.platform.example.test`) onto the loopback server and refuses everything else as the real policy does; a temporary user
+  which returns `{host, address, requests, close}`. The fixture host names (`shop.example.test`, `blog.shop.example.test`,
+  `elsewhere.test`, `a.myshopify.com`, `b.myshopify.com`) reach the loopback server through the browser, not through the policy:
+  the visit's Chromium is launched with `--host-resolver-rules="MAP * 127.0.0.1:<port>"` (every name maps to the
+  fixture server), so the visit sees port 80 and the server sits on a loopback port. The policy is the REAL
+  `createPublicAddressPolicy` with a fake resolver that answers a public address (`93.184.216.34`) for the fixture names and
+  rejects any other name, plus one wrapper: `checkResponse` accepts a response from `127.0.0.1` only (the real policy refuses it, and
+  `tests/research-address-policy.test.ts` proves that); a temporary user
   config directory with `confirm(site)` writing a valid record through the real `writeConfirmation` via the test-only
   entry the module exports for tests; and a `visit(args)` helper that runs the CLI in process with the pause set to zero.
   The seam is the `MainDeps` fields `researchPolicy`, `researchPauseMs`, `researchStateDir` and `researchPrompt`, declared
