@@ -62,6 +62,16 @@ typed...". In Principle IV's AI-layer bullet: "...MUST work only on files a run 
   and in a no-shell variant: headless it is denied `command` and then `write_file`, and the only fix is
   `--dangerously-skip-permissions`, which the owner has not approved; agy did no work. Its share went to opencode.
 
+- T011 (folder), T014 (pictures), T015 (reach): built by opencode (`zai-coding-plan/glm-5.3-flash`); T012 (request filter) and T017
+  (the foreign demo store) likewise. Reviewed by the orchestrator, who re-ran 550 tests in 42 files (research, request-filter,
+  browser-signals, explorer, demo store), lint and the full `npm run typecheck`: all pass. The existing request-filter and
+  browser-signals tests have the same counts before and after (23).
+  - T012 was built as a `guard` hook on `safety/request-filter.ts` (`RequestGuard`, absent = unchanged; checked also for the beacons a
+    page sends while it is left, and for every redirect hop) plus `research/filter.ts` (`createResearchGuard`: reads only, public hosts
+    only, no WebSockets, first-party GET calls recorded as `own_calls`), not an `installResearchFilter` as tasks.md first named it.
+  - T015: ties between pages at the same distance go to the page opened first (the delegate pinned it with a test); research.md 10 reworded.
+  - T017: `fixtures/demo-store/src/foreign.ts`, option `foreign: { robots }`, 26 tests; the default store is unchanged (116 tests before, 116 after).
+
 ## Gate
 
 (Counts and run ids at T053 and T054.)

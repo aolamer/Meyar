@@ -21,12 +21,30 @@ export type BlockedRequestKind =
   | "latched-navigation"
   | "latched-socket"
   | "off-site-socket"
-  | "service-worker";
+  | "service-worker"
+  | "guard-refused";
 
 export interface BlockedRequest {
   readonly kind: BlockedRequestKind;
   readonly url: string;
   readonly method: string | undefined;
+  /** Present only for a `guard-refused` entry: the reason the guard gave, or `guard_error`. */
+  readonly reason?: string;
+}
+
+/** What the guard reads of one request. Playwright's lower-case resource type, or CDP's lowered. */
+export interface GuardedRequest {
+  readonly url: string;
+  readonly method: string;
+  readonly resourceType: string;
+  readonly isTopDocument: boolean;
+}
+
+export interface RequestGuard {
+  /** Asked for every request the filter would otherwise let go, and for every request the browser sends while a page is being left. null lets it go; a string refuses it and is the reason. */
+  check(request: GuardedRequest): Promise<string | null>;
+  /** True refuses every WebSocket. */
+  readonly refuseSockets?: boolean;
 }
 
 /**
@@ -76,6 +94,8 @@ export interface RequestFilterOptions {
   readonly settleMs?: number;
   /** The signals' hooks; absent, the filter behaves exactly as before spec 008. */
   readonly signals?: FilterSignals;
+  /** An extra caller-supplied rule asked before any request the filter would let go; absent, it is not consulted. */
+  readonly guard?: RequestGuard;
 }
 
 export interface RequestFilter {
@@ -131,8 +151,14 @@ export async function createRequestFilter(
     record("service-worker", worker.url(), undefined);
   });
 
-  function record(kind: BlockedRequestKind, url: string, method: string | undefined): void {
-    blocked.push({ kind, url, method });
+  function record(
+    kind: BlockedRequestKind,
+    url: string,
+    method: string | undefined,
+    reason?: string,
+  ): void {
+    // Without a reason the entry keeps today's exact shape.
+    blocked.push(reason === undefined ? { kind, url, method } : { kind, url, method, reason });
   }
 
   const phaseLatched = (): boolean => isAtLeast(options.phases(), "payment-latched");
@@ -172,6 +198,41 @@ export async function createRequestFilter(
   function refuse(route: Route): void {
     options.signals?.refused(route.request());
     void route.abort().catch(() => undefined);
+  }
+
+  /**
+   * The one door every request the filter would let go walks through. With no guard it is the old
+   * `allow`, so behaviour is unchanged; with one, a reason (or a failing guard) refuses the request
+   * and is recorded. `permit` never rejects, so the route handler may call it and move on.
+   */
+  async function permit(route: Route, request: Request, isTopDocument: boolean): Promise<void> {
+    const guard = options.guard;
+    if (guard === undefined) {
+      allow(route);
+      return;
+    }
+    const url = request.url();
+    const method = request.method();
+    let reason: string | null;
+    try {
+      reason = await guard.check({
+        url,
+        method,
+        resourceType: request.resourceType(),
+        isTopDocument,
+      });
+    } catch {
+      // A guard that fails must fail closed: the request goes nowhere.
+      record("guard-refused", url, method, "guard_error");
+      refuse(route);
+      return;
+    }
+    if (reason === null) {
+      allow(route);
+      return;
+    }
+    record("guard-refused", url, method, reason);
+    refuse(route);
   }
 
   function handleRoute(route: Route): void {
@@ -237,23 +298,29 @@ export async function createRequestFilter(
         refuse(route);
         return;
       }
-      allow(route);
+      void permit(route, request, false);
       return;
     }
     if (request.resourceType() === "document" && frame === page.mainFrame()) {
       if (scope.allows(url)) {
-        allow(route);
+        void permit(route, request, true);
         return;
       }
       record("off-site-navigation", url, method);
       refuse(route);
       return;
     }
-    allow(route);
+    void permit(route, request, false);
   }
 
   function handleSocket(ws: WebSocketRoute): void {
     const url = ws.url();
+    if (options.guard?.refuseSockets === true) {
+      // The guard's socket rule comes first: no other rule decides a socket the guard refuses.
+      record("guard-refused", url, undefined, "socket");
+      void ws.close({ code: REFUSED_CLOSE_CODE, reason: "socket" }).catch(() => undefined);
+      return;
+    }
     if (!scope.allows(wsToHttpUrl(url))) {
       record("off-site-socket", url, undefined);
       void ws.close({ code: REFUSED_CLOSE_CODE, reason: "off-site" }).catch(() => undefined);
@@ -333,6 +400,29 @@ export async function createRequestFilter(
       record("latched-request", url, method);
       await fail();
       return;
+    }
+    // A request sent while a page is being left never met the page route, so the guard sees it here:
+    // a pagehide POST beacon must be refused by the same rule that refuses it in the page.
+    const guard = options.guard;
+    if (guard !== undefined) {
+      let reason: string | null;
+      try {
+        reason = await guard.check({
+          url,
+          method,
+          resourceType: paused.resourceType.toLowerCase(),
+          isTopDocument: false,
+        });
+      } catch {
+        record("guard-refused", url, method, "guard_error");
+        await fail();
+        return;
+      }
+      if (reason !== null) {
+        record("guard-refused", url, method, reason);
+        await fail();
+        return;
+      }
     }
     await pass();
   }

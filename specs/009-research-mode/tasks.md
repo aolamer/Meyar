@@ -143,11 +143,11 @@ phase opens a real site. T005 to T018 are mostly independent files and can run i
   first message, the summary lines, each refusal code of `contracts/cli.md`, "not reached by following links", "no pictures
   were kept", "not legal advice", "a robots file is not permission", and the stories label. **Test**
   `tests/research-text.test.ts`: every id has both languages, no Arabic string is empty, the label has no verdict word. Ids also include: "no pass, fail or score, because the site is not yours", "no rule of a pack was run", "pages behind this wall were not read; the rest of the site may not be public", "if this site is yours, an ordinary audit (`meyar run`) gives the full rules", "not legal advice" and the profile line.
-- [ ] T011 [P] `research/folder.ts`: `visitFolder(base, host, date)` returning `meyar-research/<host>-<YYYY-MM-DD>[-n]/`
+- [X] T011 [P] `research/folder.ts`: `visitFolder(base, host, date)` returning `meyar-research/<host>-<YYYY-MM-DD>[-n]/`
   (the `-n` suffix when it exists, never overwriting), a host made safe as a file name, and `ensureIgnored(parent)`
   which writes `.gitignore` containing a single `*` when it is absent. **Test** `tests/research-folder.test.ts`: names,
   the suffix, a host with a port or an IDN host, the ignore file written once, an existing one left alone.
-- [ ] T012 `research/filter.ts` (depends on T006, T007): `installResearchFilter(context, deps)`. Per research.md 3 (and, for FR-012, it
+- [X] T012 `research/filter.ts` (depends on T006, T007): `installResearchFilter(context, deps)`. Per research.md 3 (and, for FR-012, it
   records each first-party GET fetch or XHR as an own call, `{host, path}`, with the rest of the address dropped):
   every request goes through `checkHost`; a non-GET and non-HEAD request is aborted and counted by reason `not_get`;
   a top-level navigation outside the scope is aborted (`off_scope`); a tracking request is recorded by name and aborted
@@ -161,13 +161,13 @@ phase opens a real site. T005 to T018 are mostly independent files and can run i
   the same rule to the start address (the explorer does not). **Test** `tests/research-robots.test.ts`: a closed path, a
   `Disallow: /`, a 404, a 500, a timeout, a block page that is not a robots file, the `Meyar` group beating `*`, and the
   start address being refused.
-- [ ] T014 [P] `research/pictures.ts`: `PictureStore` with `save(pageId, bytes)` into `evidence/`, and `finish(keep)` which
+- [X] T014 [P] `research/pictures.ts`: `PictureStore` with `save(pageId, bytes)` into `evidence/`, and `finish(keep)` which
   deletes the folder's pictures unless `keep` and then lists the folder, returning `"kept"` or `"deleted"`; `finish` is
   idempotent. A helper `withPictures(folder, keep, fn)` runs `fn` and calls `finish` in a `finally`, and registers the same
   call on the interrupt handler (`interrupt.ts`). **Test** `tests/research-pictures.test.ts`: deleted after success, after a
   thrown error and after an interrupt; kept when asked; `finish` twice is safe; the folder is empty of image files when
   deleted.
-- [ ] T015 [P] `research/reach.ts`: `reachOf(pages)` returning, per kind, `{kind, reached, first_page, steps}` by a
+- [X] T015 [P] `research/reach.ts`: `reachOf(pages)` returning, per kind, `{kind, reached, first_page, steps}` by a
   breadth-first search over the opened pages' `links_to`, ties broken by link order; an unopened target is not a node.
   **Test** `tests/research-reach.test.ts`: the shortest path wins; a kind behind an unopened page is `not_reached`; a cycle
   ends; the start page is 0 steps; an `unknown` page is never counted as any kind.
@@ -175,7 +175,7 @@ phase opens a real site. T005 to T018 are mostly independent files and can run i
   `research-stories.json`, both `.strict()`. **Test** `tests/research-no-verdict.test.ts`: a valid sample parses; a sample
   with a key named `pass`, `fail`, `score`, `grade`, `rank`, `results`, `verdict` or `failures` anywhere is rejected;
   `tests/research-schema.test.ts` or the same file checks the label is required and `profile` may be `null`.
-- [ ] T017 [P] The demo store as another party's public site. Read `fixtures/demo-store/src/other-site.ts` and `server.ts`
+- [X] T017 [P] The demo store as another party's public site. Read `fixtures/demo-store/src/other-site.ts` and `server.ts`
   first. Add an option to `startDemoStore` (named `foreign`) that, for the visit's traps, serves: a login page and a
   one-time-code page and a bot-wall page (a challenge title), each linked from the home page; a `robots.txt` in four modes
   (`open`, `closes_private`, `server_error`, `closes_all`) chosen by the option; a page script that issues a `POST` on load;
