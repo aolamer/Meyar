@@ -145,6 +145,10 @@ typed...". In Principle IV's AI-layer bullet: "...MUST work only on files a run 
   corrected in the code and the sheet: the summary's "no link went unfollowed" (it said the opposite) and the ceiling refusal's grammar. It also flagged that "do not commit" is worded three ways
   (rows 378, 392, 399 and 400): left for the owner's pass. `docs/research.md` says plainly the known limits (the robots GET's DNS window, the login-word rule).
 
+- T040, T043 (`ai/stories.ts` and its unit tests, 17), built by opencode (`zai-coding-plan/glm-5.3-flash`); reviewed by the orchestrator (the module read in full) and re-run. Only a picture and the fixed text
+  `page <id>, kind <word>` are sent; the page of an item is the one the tool asked about, never read from the answer; the cleaner never throws, cuts at 400 code points, keeps at most 3 items per
+  picture; ids `s1..` are the tool's. The caller must pass only Meyar's own kind word as `StoryPage.kind` (T044).
+
 ## Coherence pass (T052)
 
 Tests live in `packages/checks/tests/` (unit, `research-*.test.ts`) and `tests/e2e/research-*.test.ts` (end to end on the foreign fixture). The e2e tests are the quickstart

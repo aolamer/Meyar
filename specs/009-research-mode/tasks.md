@@ -370,7 +370,7 @@ shown apart as plain text, and removable without changing the journey map.
 
 ### Tests for User Story 2
 
-- [ ] T040 [P] [US2] `tests/research-stories.test.ts` (FR-016 to FR-019, SC-007), with `tests/support/fake-model.ts`: with no
+- [X] T040 [P] [US2] `tests/research-stories.test.ts` (FR-016 to FR-019, SC-007), with `tests/support/fake-model.ts`: with no
   model named, 0 bytes are sent and the report is complete; with the stand-in named, only pictures are sent (the stand-in
   records what it received: no page text, source, cookies or keys, and the instruction text matches its recorded hash); the
   answer is cleaned to items of at most 400 characters and escaped; a hostile answer that tells the tool to run a command, set
@@ -387,7 +387,7 @@ shown apart as plain text, and removable without changing the journey map.
 - [X] T042 [US2] (orchestrator; depends on T002) Apply the amendment 10.0.1 to `.specify/memory/constitution.md` exactly as the
   owner approved it in `ledger.md`: the Version line, the Sync Impact Report block, the changed bullets of Principles II and
   IV. Commit it alone, with lint and the docs tests.
-- [ ] T043 [US2] `ai/stories.ts` (depends on T042; the pattern of `ai/choose.ts`): `STORIES_SCHEMA`, `storiesInstructions()` and
+- [X] T043 [US2] `ai/stories.ts` (depends on T042; the pattern of `ai/choose.ts`): `STORIES_SCHEMA`, `storiesInstructions()` and
   its sha256, a disclosure of what is sent, `planStoryPictures()` (one picture per page, up to the layer's `max_images`,
   never one of a page that showed a typed contact), `cleanStories()`, `runStories()` through the existing client with no SDK,
   and `storiesWorklist()` for `interface: agent`. Text is escaped, capped at 400 characters, and never read as a value.
