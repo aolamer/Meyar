@@ -128,6 +128,12 @@ typed...". In Principle IV's AI-layer bullet: "...MUST work only on files a run 
 - T038, T039 (the slow-down stop and the order of stops): the stop was built inside T024 (a 429 or 503 closes the host, no retry, no sleep through `Retry-After`) and
   proven by T037; T039's findings are the ledger entries of the round above (refused redirects, `site_refused`, the action-link rule, fixture order).
 
+- T028, T029, T030 (the two MCP tools, their tests), built by opencode (`zai-coding-plan/glm-5.3-flash`); T033 (manifest and counts) by the orchestrator. Reviewed and re-run by the
+  orchestrator (mcp, agent, docs and research-agent-surfaces tests, the agent route e2e, lint, typecheck). The server lists sixteen tools. `meyar_research` has no input that
+  confirms, follows, presses or logs in (a policy table refuses such an input when the server is built); a call without a valid confirmation returns the refusal and opens
+  nothing; the report tool reads only a folder inside the project's `meyar-research`. The manifest's long description now says a research visit is the one thing that
+  goes beyond localhost or `target.url`, and only after the user's own confirmation in a terminal. README said "thirteen tools" (stale); it says sixteen.
+
 ## Gate
 
 (Counts and run ids at T053 and T054.)

@@ -131,7 +131,7 @@ function keysOf(text: string): string[] {
 }
 
 describe("the tool list", () => {
-  it("is exactly the old list plus meyar_ai_status, meyar_proposals_list, the explorer's two tools and meyar_tracking_check", () => {
+  it("is exactly the old list plus meyar_ai_status, meyar_proposals_list, the explorer's two tools, meyar_tracking_check and the two research tools", () => {
     const names = handlersFor(project())
       .tools.map((tool) => tool.name)
       .sort();
@@ -146,12 +146,14 @@ describe("the tool list", () => {
       "meyar_pack_info",
       "meyar_project_status",
       "meyar_proposals_list",
+      "meyar_research",
+      "meyar_research_report",
       "meyar_run",
       "meyar_scenarios_propose",
       "meyar_scenarios_status",
       "meyar_tracking_check",
     ]);
-    expect(names).toHaveLength(14);
+    expect(names).toHaveLength(16);
   });
 
   it("names no AI command", () => {
@@ -168,12 +170,13 @@ describe("the tool list", () => {
         if (/model|url|key|interface|address/iu.test(name)) found.push(`${tool.name}.${name}`);
       }
     }
-    // Named exceptions: the web tools' store address, as it is today, and the explorer's (spec 007). Nothing else may
-    // be added.
+    // Named exceptions: the web tools' store address, as it is today, the explorer's (spec 007), and the research
+    // visit's public site (spec 009). Nothing else may be added.
     expect(found.sort()).toEqual([
       "meyar_explore.address",
       "meyar_inspect.url",
       "meyar_map_check.url",
+      "meyar_research.address",
       "meyar_run.url",
     ]);
   });

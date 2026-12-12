@@ -4,7 +4,7 @@
   "display_name": "Meyar (معيار)",
   "version": "0.2.0",
   "description": "Deterministic QA checks for Arabic-first web and app projects, a complement to your AI coding tools. The first rule pack covers Saudi e-commerce. Every result is decided by code, not by a model.",
-  "long_description": "Meyar applies fixed rules to your store's pages: VAT and totals, mada and other payments, Arabic layout, search, sort and checkout forms. The rules are open YAML; no model decides a result. Claude helps you build the store map and explains the report.\n\nMeyar reads pages like a shopper and never pays or places an order. It visits only localhost, or the store you name as target.url in meyar.config.yaml (run `meyar init` in a terminal once; for an audit of a store that is not on your computer it asks you to confirm that you own it or may test it). You approve the journeys it walks yourself, in a terminal. It never changes your project's code.\n\nBefore first use, install the browser once: `npx playwright install chromium`.",
+  "long_description": "Meyar applies fixed rules to your store's pages: VAT and totals, mada and other payments, Arabic layout, search, sort and checkout forms. The rules are open YAML; no model decides a result. Claude helps you build the store map and explains the report.\n\nMeyar reads pages like a shopper and never pays or places an order. It visits only localhost, or the store you name as target.url in meyar.config.yaml (run `meyar init` in a terminal once; for an audit of a store that is not on your computer it asks you to confirm that you own it or may test it). You approve the journeys it walks yourself, in a terminal. Apart from a read-only research visit of a public site, which runs only after you confirmed that site yourself in a terminal (`meyar research confirm`), it never goes anywhere else. It never changes your project's code.\n\nBefore first use, install the browser once: `npx playwright install chromium`.",
   "author": {
     "name": "Meyar contributors"
   },
@@ -80,6 +80,14 @@
     {
       "name": "meyar_tracking_check",
       "description": "Checks the tracking plan against the rule pack and the approved journeys: each event's state and reason code, as ids only; opens no store and sends nothing."
+    },
+    {
+      "name": "meyar_research",
+      "description": "Maps a public site you do not own by following its own links, read-only; only after you confirmed that site in a terminal. Gives ids, kinds, counts, steps and walls, never a pass or fail."
+    },
+    {
+      "name": "meyar_research_report",
+      "description": "Reads the trimmed result of a finished research visit from the project's meyar-research folder; reads only."
     }
   ],
   "tools_generated": false,

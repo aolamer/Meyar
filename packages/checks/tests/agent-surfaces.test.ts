@@ -212,7 +212,7 @@ describe("the Claude Desktop extension", () => {
       version: PACKAGE_VERSION,
       run: async () => ({ code: 0, out: "", err: "" }),
     });
-    expect(manifest.tools).toHaveLength(14);
+    expect(manifest.tools).toHaveLength(16);
     expect(manifest.tools.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["meyar_explore", "meyar_map_accept"]),
     );
