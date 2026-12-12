@@ -264,13 +264,13 @@ walls, tracking and consent names, no verdict.
   "pages behind it were not read" sentence, "no pass, fail or score, because the site is not yours", and the own-site hint. **Test** `tests/research-report.test.ts`: the HTML has no `<script src>` or remote
   link, a title with `<script>` is shown escaped, the label is above the fold, a kind not reached says so, and the file is
   rejected by the schema if a verdict key is added.
-- [ ] T026 [US1] The command (depends on T024, T025): in `cli/args.ts` add `parseResearch` beside `parseExplore`, for
+- [X] T026 [US1] The command (depends on T024, T025): in `cli/args.ts` add `parseResearch` beside `parseExplore`, for
   `meyar research <address>` and `meyar research confirm <address>` with the options of `contracts/cli.md`; unknown options
   exit `2`; values above the ceilings are refused, not clamped. In `cli/main.ts` call `runResearch` and
   `confirmInTerminal`, print the first message and the summary of the contract, and set the exit codes `0` and `2` only. Add
   the `MainDeps` fields of T018. **Test** `tests/cli-research.test.ts` (args, exit codes, `--json`) and `tests/cli-explore-args.test.ts` (it already pins
   `HELP_TEXT`: add the research flags there).
-- [ ] T027 [P] [US1] `meyar run` with a profile whose `mode` is `research` says "use `meyar research <address>`" in place of
+- [X] T027 [P] [US1] `meyar run` with a profile whose `mode` is `research` says "use `meyar research <address>`" in place of
   "coming soon": `profile.ts` and `config/init.ts` (FR-001). No other mode gains the ability to visit a site the developer did
   not name as theirs. **Test** `tests/profile.test.ts` (extend): the message, and every other mode still refuses a foreign host.
 

@@ -172,6 +172,12 @@ export function firstMessage(m: FirstMessage): Bilingual {
   };
 }
 
+/** Said instead of a run when the project's profile mode is research (FR-001): the visit of a public site is its own command. */
+export const RUN_RESEARCH_INSTEAD: Bilingual = {
+  ar: "وضع المشروع هو البحث، فلا قواعد ليقيّمها meyar run. لرسم خريطة موقع عام، استعمل: meyar research <address>",
+  en: "This project's mode is research, so meyar run has no rules to run. To map a public site, use: meyar research <address>",
+};
+
 export const REFUSAL: Record<RefusalCode, Bilingual> = {
   not_public: {
     ar: "هذا العنوان ليس عامًا، فلم تُرسَل أي طلبات.",

@@ -146,6 +146,34 @@ export interface ExploreArgs {
   readonly productionScope?: ProductionScope | null;
 }
 
+/** The base folder of research visits (`--report-dir`); each visit makes its own dated folder inside it. */
+export const DEFAULT_RESEARCH_DIR = "meyar-research";
+
+/**
+ * `meyar research <address> [options]` maps a public site, and `meyar research confirm <address>` is
+ * the person's confirmation of one (contracts/cli.md). The options are exactly the contract's: none
+ * of them confirms, changes the user agent, switches robots off, or allows a non-GET request.
+ */
+export interface ResearchArgs {
+  /** confirm: ask the person in the terminal and write the record; visit: map the site. */
+  readonly action: "visit" | "confirm";
+  /** The address of the site; https is assumed when the scheme is left out. */
+  readonly address: string;
+  /** --max-pages: 1 to 60; null takes the visit's default. Above the ceiling is refused, never clamped. */
+  readonly maxPages: number | null;
+  /** --max-minutes: 1 to 15; null takes the visit's default. Above the ceiling is refused, never clamped. */
+  readonly maxMinutes: number | null;
+  /** --keep-pictures: keep the pages' pictures in evidence/ instead of deleting them. */
+  readonly keepPictures: boolean;
+  /** --stories: have the AI layer draft advisory stories from the pictures after the visit. */
+  readonly stories: boolean;
+  /** The base folder the visit's dated folder is created in. */
+  readonly reportDir: string;
+  /** --lang of the terminal text and the report's first view; null takes the project's. */
+  readonly lang: "ar" | "en" | null;
+  readonly json: boolean;
+}
+
 /** `meyar map accept [<element-id>...] [--all] [--slots] [--from <file>] [--map <file>]`. */
 export interface MapAcceptArgs {
   /** The element ids named on the command line, each once. */
@@ -375,6 +403,7 @@ export type ParsedCommand =
   | { readonly command: "map-check"; readonly args: MapCheckArgs }
   | { readonly command: "map-accept"; readonly args: MapAcceptArgs }
   | { readonly command: "explore"; readonly args: ExploreArgs }
+  | { readonly command: "research"; readonly args: ResearchArgs }
   | { readonly command: "android-inspect"; readonly args: AppToolArgs }
   | { readonly command: "android-map-check"; readonly args: AppToolArgs }
   | { readonly command: "pack-check"; readonly args: PackCheckArgs }
@@ -445,6 +474,10 @@ const OPTIONS = {
   interest: { type: "string", multiple: true },
   cart: { type: "string" },
   pages: { type: "string" },
+  "max-pages": { type: "string" },
+  "keep-pictures": { type: "boolean" },
+  lang: { type: "string" },
+  stories: { type: "boolean" },
   first: { type: "string", multiple: true },
   never: { type: "string", multiple: true },
   "proposal-out": { type: "string" },
@@ -485,6 +518,11 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
     return fail("--report-dir and --no-report cannot be given together.");
   }
   if (first === "explore") return parseExplore(values, rest);
+  if (first === "research") return parseResearch(values, rest);
+  // These options belong to research alone; every other command refuses them by name.
+  for (const name of RESEARCH_ONLY_OPTIONS) {
+    if (values[name] !== undefined) return fail(`--${name} goes with research.`);
+  }
   // These options belong to explore alone; every other command refuses them by name.
   for (const name of EXPLORE_ONLY_OPTIONS) {
     if (values[name] !== undefined) return fail(`--${name} goes with explore.`);
@@ -1347,6 +1385,103 @@ function parseExplore(values: ParsedValues, operands: readonly string[]): Parsed
   };
 }
 
+/** The options only research reads; every other command refuses them by name. */
+const RESEARCH_ONLY_OPTIONS = ["max-pages", "keep-pictures", "lang", "stories"] as const;
+
+/** Every option research reads; --report-dir and --json are shared with other commands. */
+const RESEARCH_OPTIONS: readonly string[] = [
+  ...RESEARCH_ONLY_OPTIONS,
+  "max-minutes",
+  "report-dir",
+  "json",
+];
+
+/*
+ * The ceilings of contracts/cli.md. They are stated here as well as in the visit (research/visit.ts)
+ * so the command refuses an above-ceiling value before any project or policy is read: refused, never
+ * clamped (FR-008).
+ */
+const RESEARCH_PAGES_CEILING = 60;
+const RESEARCH_MINUTES_CEILING = 15;
+
+/**
+ * `meyar research <address> [options]`, or `meyar research confirm <address>`. Confirm takes no
+ * option: it is the person's act, in a terminal, in the project's language. A missing address is
+ * refused here, before anything is read.
+ */
+function parseResearch(values: ParsedValues, operands: readonly string[]): ParsedCommand {
+  for (const [name, value] of Object.entries(values)) {
+    if (value !== undefined && !RESEARCH_OPTIONS.includes(name)) {
+      return fail(`meyar research does not take --${name}. See meyar --help.`);
+    }
+  }
+  const [first, address, ...extra] = operands;
+  if (first === "confirm") {
+    // The confirmation is the person's act with one address: any option would let a caller change
+    // what the person is asked, so every one of them is refused by name.
+    const given = Object.entries(values).find(([, value]) => value !== undefined);
+    if (given !== undefined) {
+      return fail(
+        `meyar research confirm does not take --${given[0] as string}. See meyar --help.`,
+      );
+    }
+    if (address === undefined || extra.length > 0) {
+      return fail("meyar research confirm takes one address. See meyar --help.");
+    }
+    return {
+      command: "research",
+      args: {
+        action: "confirm",
+        address,
+        maxPages: null,
+        maxMinutes: null,
+        keepPictures: false,
+        stories: false,
+        reportDir: DEFAULT_RESEARCH_DIR,
+        lang: null,
+        json: false,
+      },
+    };
+  }
+  if (operands.length !== 1 || first === undefined) {
+    return fail("meyar research takes one address. See meyar --help.");
+  }
+  let maxPages: number | null = null;
+  if (values["max-pages"] !== undefined) {
+    maxPages = wholeInRange(values["max-pages"], 1, RESEARCH_PAGES_CEILING);
+    if (maxPages === null) {
+      return fail(
+        `--max-pages takes a whole number from 1 to ${RESEARCH_PAGES_CEILING}; above it is refused, not lowered.`,
+      );
+    }
+  }
+  let maxMinutes: number | null = null;
+  if (values["max-minutes"] !== undefined) {
+    maxMinutes = wholeInRange(values["max-minutes"], 1, RESEARCH_MINUTES_CEILING);
+    if (maxMinutes === null) {
+      return fail(
+        `--max-minutes takes a whole number from 1 to ${RESEARCH_MINUTES_CEILING}; above it is refused, not lowered.`,
+      );
+    }
+  }
+  const lang = values.lang ?? null;
+  if (lang !== null && lang !== "ar" && lang !== "en") return fail("--lang is ar or en.");
+  return {
+    command: "research",
+    args: {
+      action: "visit",
+      address: first,
+      maxPages,
+      maxMinutes,
+      keepPictures: values["keep-pictures"] === true,
+      stories: values.stories === true,
+      reportDir: values["report-dir"] ?? DEFAULT_RESEARCH_DIR,
+      lang,
+      json: values.json === true,
+    },
+  };
+}
+
 /** `meyar tracking check` validates the plan and opens nothing; `meyar tracking propose` writes a proposal from recorded events. */
 function parseTracking(values: ParsedValues, operands: readonly string[]): ParsedCommand {
   const TRACKING_CHECK_OPTIONS = ["tracking", "pack", "scenarios", "json"];
@@ -1515,6 +1650,8 @@ Usage:
   meyar map accept [<element-id>...] [--all] [--slots] [--from <file>] [--map <file>]  write the proposed map into the map
   meyar explore <address> [options]                   find the pages and elements, and propose the map and the journeys
   meyar explore --platform android|ios [options]      the same for the app: its start screen and the links you list
+  meyar research <address> [options]                  map a public site: pages, kinds, links and walls, with no verdict
+  meyar research confirm <address>                    confirm, in your terminal, that you accept a site's terms
   meyar inspect --platform android [--open <slot|link>]  outline the emulator's screen, to build the app's map
   meyar map-check --platform android [options]        check every mapped element of the app, with photos
   meyar inspect --platform ios [--udid <id>] [--open <slot|link>]  outline the Simulator's screen, to build the ios map
@@ -1616,6 +1753,19 @@ Explore options (meyar explore; it loads the store's own pages and presses nothi
   --defaults            ask nothing; use the kept answers or the defaults
   --pack, --config, --map, --scenarios, --json and --no-sandbox as for run
 
+Research options (meyar research; it maps a public site's pages and presses nothing, and every
+                  sentence of its report says it was observed from public pages):
+  --max-pages <n>       most pages to open, 1 to 60 (default 25); above 60 is refused, not lowered
+  --max-minutes <n>     most minutes to spend, 1 to 15 (default 6); above 15 is refused, not lowered
+  --keep-pictures       keep the photos of the pages in evidence/ (they are deleted by default)
+  --stories             after the visit, have the AI layer draft stories from the pictures (off by
+                        default; nothing is sent unless the layer is on and a model is named)
+  --report-dir <folder> the base folder of the visits (default meyar-research; it holds a .gitignore
+                        of *, so git ignores what a visit writes)
+  --lang <ar|en>        the language of the terminal text and the report's first view (the report
+                        holds both; default: the project's)
+  --json                print the summary as JSON instead of text
+
 Init options (a given option is not asked about; --defaults asks nothing):
   --defaults            use what was detected and the defaults, without asking
   --force               replace an existing config
@@ -1623,7 +1773,8 @@ Init options (a given option is not asked about; --defaults asks nothing):
                         (mcp: the project the tools work in; they write only meyar.map.json,
                         the proposed scenarios and the report and photo folders)
   --out <file>          where to write (default meyar.config.yaml)
-  --mode <mode>         builder or audit (research and monitor are coming soon)
+  --mode <mode>         builder or audit (research visits a public site with the meyar research
+                        command; monitor is coming soon)
   --url <address>       where the project runs
   --country <code>      repeatable
   --customer <type>     b2c, b2b or both

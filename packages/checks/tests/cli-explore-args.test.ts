@@ -345,6 +345,29 @@ describe("meyar explore: parsing", () => {
       expect(section, flag).toContain(flag);
     }
   });
+
+  it("documents meyar research and every research option in HELP_TEXT", () => {
+    expect(
+      HELP_TEXT.split("\n").some((line) => line.startsWith("  meyar research <address> [options]")),
+    ).toBe(true);
+    expect(
+      HELP_TEXT.split("\n").some((line) => line.startsWith("  meyar research confirm <address>")),
+    ).toBe(true);
+
+    const section = HELP_TEXT.split("\n\n").find((part) => part.startsWith("Research options"));
+    expect(section).toBeDefined();
+    for (const flag of [
+      "--max-pages",
+      "--max-minutes",
+      "--keep-pictures",
+      "--stories",
+      "--report-dir",
+      "--lang",
+      "--json",
+    ]) {
+      expect(section, flag).toContain(flag);
+    }
+  });
 });
 
 describe("formatExploreSummary", () => {

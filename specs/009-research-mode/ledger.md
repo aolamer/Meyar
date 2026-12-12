@@ -81,6 +81,16 @@ typed...". In Principle IV's AI-layer bullet: "...MUST work only on files a run 
     host for the rest of the visit (T038 owns its full proof); refusal codes: unreadable start robots = `robots_closes_start`, a Disallow on
     the start = `site_refused`. The summary has four of the contract's five lines: the command prints the `Report:` path line.
 
+- T026 (the command), T027 (`meyar run` in a research-mode project): built by opencode (`zai-coding-plan/glm-5.3-flash`); reviewed and re-run by
+  the orchestrator (cli, docs, surfaces and research tests: 782, with the 3 below; lint and typecheck clean once the stray `meyar-report/` was removed).
+  - Decisions to know: a visit with no valid confirmation REFUSES and names `meyar research confirm <address>` (the contract's inline confirmation in a
+    terminal is not built: the command never writes a confirmation, and one path to it is simpler to prove; reopen if wanted); exit 2 also for
+    `nothing_opened` and a start-page `site_refused` (the contract's table), 0 for every other end; `--stories` parses and does nothing until gate G1 (T044);
+    outside a project the single bundled pack is loaded for the page words.
+  - Known and not ours: `cli-ios-tools` (2 tests) and `cli-android-tools` (1) time out at the 5 s default on this machine, on the base commit
+    `c6876ff` too; they pass with `--testTimeout 60000`. CI runs them green. A `meyar-report/` folder appears in the repo root after the cli tests (the
+    old finding, still open) and breaks `biome check .` until removed.
+
 ## Gate
 
 (Counts and run ids at T053 and T054.)

@@ -11,7 +11,8 @@ import type { WebPersona } from "../browser/persona.js";
 import { ScreenshotSaver } from "../browser/screenshot.js";
 import { detectProject } from "../config/detect.js";
 import { type Answers, buildConfig, interview, type Preset, renderConfig } from "../config/init.js";
-import type { Contact } from "../config/schema.js";
+import { DEFAULT_CONFIG_FILE, loadConfig } from "../config/load.js";
+import type { ConfigFile, Contact } from "../config/schema.js";
 import type { startDashboard } from "../dashboard/server.js";
 import { FileError } from "../files.js";
 import { stopOnInterrupt } from "../ios/interrupt.js";
@@ -30,6 +31,9 @@ import { PRODUCT_NAME } from "../product.js";
 import { diffReports } from "../report/diff.js";
 import type { SignalsFile } from "../report/signals-file.js";
 import { readPrevious, type WrittenReports, writeReports } from "../report/write.js";
+import type { PublicAddressPolicy } from "../research/address-policy.js";
+import type { ConfirmationState } from "../research/confirmation.js";
+import { RUN_RESEARCH_INSTEAD } from "../research/text.js";
 import type { AdbFactory } from "../run/android.js";
 import {
   DEFAULT_IOS_MAX_MINUTES,
@@ -74,6 +78,7 @@ import { serveMcp } from "./mcp.js";
 import { packCheck } from "./pack.js";
 import { runPersonas } from "./personas.js";
 import { runProposals } from "./proposals.js";
+import { runResearchCommand } from "./research.js";
 import {
   fillAndroidSlots,
   fillIosSlots,
@@ -93,6 +98,27 @@ function packageVersion(): string {
   const file = path.join(import.meta.dirname, "..", "..", "package.json");
   const data = JSON.parse(fs.readFileSync(file, "utf8")) as { version?: unknown };
   return typeof data.version === "string" ? data.version : "0.0.0";
+}
+
+/**
+ * The words that stop a run in a research-mode project, in the project's language, or null when the
+ * project is not research. A config that cannot be read here is left to the run's own resolver,
+ * which reports it with the file named.
+ */
+function researchModeNotice(configOption: string | null): string | null {
+  const file =
+    configOption === null
+      ? path.resolve(process.cwd(), DEFAULT_CONFIG_FILE)
+      : path.resolve(process.cwd(), configOption);
+  if (!fs.existsSync(file)) return null;
+  let config: ConfigFile;
+  try {
+    config = loadConfig(file);
+  } catch {
+    return null;
+  }
+  if (config.mode !== "research") return null;
+  return RUN_RESEARCH_INSTEAD[config.languages?.[0] === "ar" ? "ar" : "en"];
 }
 
 async function inspect(args: InspectArgs, io: Io): Promise<number> {
@@ -425,6 +451,16 @@ export interface MainDeps {
   readonly explorePauseMs?: number;
   /** True when standard input is a terminal; `meyar explore` runs its first-run interview only then. */
   readonly interactive?: boolean;
+  /** `meyar research`: the address policy; tests pass one that answers without DNS. The real run uses createPublicAddressPolicy. */
+  readonly researchPolicy?: PublicAddressPolicy;
+  /** `meyar research`: the pause between page loads; tests set zero. The command line never offers it. */
+  readonly researchPauseMs?: number;
+  /** `meyar research`: the user-level confirmation state; tests point it at a temporary directory. */
+  readonly researchStateDir?: ConfirmationState;
+  /** `meyar research`: the confirmation prompt; tests answer it without a person. */
+  readonly researchPrompt?: (question: string) => Promise<string>;
+  /** `meyar research`: extra browser launch arguments; the e2e harness maps fixture hosts with them. */
+  readonly researchLaunchArgs?: readonly string[];
 }
 
 /** Writes the report folder and prints the summary of a run; returns its exit code. Shared by the web and Android runs. */
@@ -610,6 +646,15 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
   }
 
   try {
+    if (command.command === "run") {
+      // A research profile has no rules for a run to evaluate (FR-001): the visit of a public site
+      // is `meyar research`, and the run stops here, before any project or rule is resolved.
+      const notice = researchModeNotice(command.args.config);
+      if (notice !== null) {
+        io.err(`${notice}\n`);
+        return 2;
+      }
+    }
     if (command.command === "inspect") return await inspect(command.args, io);
     if (command.command === "map-check") return await mapCheck(command.args, io);
     if (command.command === "map-accept") return runMapAccept(command.args, io);
@@ -619,6 +664,16 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
         pauseMs: deps.explorePauseMs,
         today: deps.today,
         interactive: deps.interactive,
+      });
+    }
+    if (command.command === "research") {
+      return await runResearchCommand(command.args, io, {
+        version: packageVersion(),
+        ...(deps.researchPolicy === undefined ? {} : { policy: deps.researchPolicy }),
+        ...(deps.researchPauseMs === undefined ? {} : { pauseMs: deps.researchPauseMs }),
+        ...(deps.researchStateDir === undefined ? {} : { stateDir: deps.researchStateDir }),
+        ...(deps.researchPrompt === undefined ? {} : { prompt: deps.researchPrompt }),
+        ...(deps.researchLaunchArgs === undefined ? {} : { launchArgs: deps.researchLaunchArgs }),
       });
     }
     if (command.command === "android-inspect") return await inspectOnApp(command.args, io, deps);
