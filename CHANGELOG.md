@@ -2,7 +2,12 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.3.0 (prepared, not published)
+
 Spec 009 adds research mode: a read-only visit to a public site the user does not own, for UX and market research.
+Nothing else in the rules, the rule pack `sa-commerce` (still 0.2.0) or iOS and Android support changed in this version.
 
 ### Added
 

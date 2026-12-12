@@ -4,7 +4,7 @@ description: "Map a public site the developer does not own with a read-only visi
 license: MIT
 compatibility: Needs Node 22.12 or later, a local Chromium (npx playwright install chromium) and network access to the site's address. Windows and Linux.
 metadata:
-  meyar-version: "0.2.1"
+  meyar-version: "0.3.0"
 ---
 
 # Map a public site with Meyar (research mode)
@@ -43,7 +43,7 @@ visit small.
 
 ## Running Meyar
 
-Use `meyar` when it is on the PATH, otherwise `npx --yes @aolamer/meyar@0.2.1`. The first run needs the
+Use `meyar` when it is on the PATH, otherwise `npx --yes @aolamer/meyar@0.3.0`. The first run needs the
 browser: `npx playwright install chromium`.
 
 1. **Ask what they want to learn**, and which address. It must be a public `http` or `https` address

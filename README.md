@@ -18,10 +18,11 @@ fixing.
   </picture>
 </p>
 
-> **Status: 0.2.1, published on npm as [`@aolamer/meyar`](https://www.npmjs.com/package/@aolamer/meyar)** (the first
-> version on npm, with signed provenance). In your own project: `npm install --save-dev @aolamer/meyar`, then `npx meyar`,
-> or run it once with `npx @aolamer/meyar@0.2.1`. Type the scoped name: the unscoped name `meyar` is not this package.
-> The commands below say `meyar` and run from a checkout of this repository, or from a project that has installed it.
+> **Status: this repository is at 0.3.0 (research mode), prepared and not yet published.** The version on npm is 0.2.1,
+> published as [`@aolamer/meyar`](https://www.npmjs.com/package/@aolamer/meyar) with signed provenance. In your own
+> project: `npm install --save-dev @aolamer/meyar`, then `npx meyar`, or run it once with `npx @aolamer/meyar@0.3.0` after
+> 0.3.0 is published. Type the scoped name: the unscoped name `meyar` is not this package. The commands below say `meyar`
+> and run from a checkout of this repository, or from a project that has installed it.
 
 ## Try it on the demo store
 
