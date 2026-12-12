@@ -251,4 +251,21 @@ T055 (2026-12-12, on the owner's word "land spec 009 on main", after `@aolamer/m
 
 ## Walks
 
-(Owner walks T057, T058.)
+**W1, attempt 1: `www.jarir.com`, 2026-12-12 09:13 UTC (T057 is NOT done by this attempt).** The owner chose the site and typed
+`meyar research confirm https://www.jarir.com` himself on the server (the record `~/.config/meyar/research-confirmations.json`
+appeared at 09:13; the orchestrator did not read it). The orchestrator then ran, as the same user,
+`meyar research https://www.jarir.com --max-pages 15 --max-minutes 4 --lang en` (0.3.0, from the release branch):
+- Result: exit 2, in about a second. "The robots file closes the start page, so no page was opened. (`robots_unreadable`)".
+  No page was opened, no visit folder was written, no picture existed.
+- Why: the site's robots file answered with a Cloudflare challenge (HTTP 403, `cf-mitigated: challenge`, a "Just a moment..."
+  page), checked afterwards with one plain GET of `/robots.txt`. The tool treats a robots file that is neither found nor
+  missing as a reason to stop, and Meyar never bypasses bot protection (Principle I). This is the behaviour the spec asks for
+  ("a wall stops the visit and says so"), observed against a real site; it is not a defect.
+- What it does not show: whether the map is believable, the label is clear, nothing was pressed and the folder is ignored
+  by git (all of W1), and the `not_get` count (R3). A site that does not challenge unknown automated visitors is needed.
+- A wording point for the owner (not changed): the line says "the robots file closes the start page" although the file was
+  never read; "the site answered the robots request with a bot-protection challenge" would be closer. The reason code
+  `robots_unreadable` is right; only the sentence in the terminal is general.
+- The confirmation for `jarir.com` stays valid until 2027-01-11; it opens nothing by itself.
+
+(Owner walk T058.)
