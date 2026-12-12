@@ -75,7 +75,7 @@ land now, which the ledger records as the exception).
 
 **Purpose**: the record of this build, and the owner's two decisions.
 
-- [ ] T001 (orchestrator) Create `specs/009-research-mode/ledger.md` with sections Decisions, Tasks, Gate, Landing,
+- [X] T001 (orchestrator) Create `specs/009-research-mode/ledger.md` with sections Decisions, Tasks, Gate, Landing,
   Walks. Record:
   - the owner's three decisions of 2026-12-11 and the 30-day lapse, marked "proposed by the plan, the owner may strike";
   - the constitution amendment 10.0.0 (applied 2026-12-11, commit `b33ed06`);
@@ -89,9 +89,9 @@ land now, which the ledger records as the exception).
     "a run or an exploration" becomes "a run, an exploration or a research visit"). Until it is approved, T040 to T049 are neither
     started nor committed. T003 prepares the text for the owner to approve.
   - **The lapse**: keep 30 days, change the number, or strike it (no lapse).
-- [ ] T003 (orchestrator) Prepare the amendment text of 10.0.1 and put it in `ledger.md` under Decisions. Do **not** edit
+- [X] T003 (orchestrator) Prepare the amendment text of 10.0.1 and put it in `ledger.md` under Decisions. Do **not** edit
   `.specify/memory/constitution.md`; the constitution changes only after T002 approves it, in T042.
-- [ ] T004 [P] Add `meyar-research/` to the repository's `.gitignore`. Check with `git check-ignore -v
+- [X] T004 [P] Add `meyar-research/` to the repository's `.gitignore`. Check with `git check-ignore -v
   meyar-research/x/research.json`.
 
 ---
@@ -101,7 +101,7 @@ land now, which the ledger records as the exception).
 **Purpose**: the guards that every story relies on, each proven alone before any browser code uses it. Nothing in this
 phase opens a real site. T005 to T018 are mostly independent files and can run in parallel.
 
-- [ ] T005 The guards seam in `explore/look.ts`:
+- [X] T005 The guards seam in `explore/look.ts`:
   - `lookAround` takes an optional `guards` object (named `LookGuards`): `openAllowed(address)`, `robotsFor(host)`,
     `pauseMs`, and `stopRequested()`. When it is absent, the code takes exactly today's paths.
   - The explorer's call passes nothing, so its behaviour does not change.

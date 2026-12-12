@@ -46,6 +46,9 @@ typed...". In Principle IV's AI-layer bullet: "...MUST work only on files a run 
 
 (One line per task as it closes: the commit, the targeted tests, and who built it.)
 
+- T001, T003, T004: `692d077`, orchestrator.
+- T005: the guards seam in `explore/look.ts` (`LookGuards`: `admit`, `botWallLimit`), orchestrator. Targeted: `tests/research-guards-seam.test.ts` (5) and `tests/explore*` (19 files, 223 tests) pass, typecheck clean, the explorer passes no guards.
+
 ## Gate
 
 (Counts and run ids at T053 and T054.)

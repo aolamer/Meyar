@@ -44,6 +44,23 @@ const STORE_TEXT_MAX = 80;
 /** At most this many unnamed controls are reported for one page. */
 const UNNAMED_PER_PAGE = 5;
 
+/**
+ * Extra rules a caller may add to the crawl. The explorer passes none and gets the behaviour it always had. A research visit
+ * (spec 009) passes both, so that every page it opens has been checked and one bot wall does not end it.
+ */
+export interface LookGuards {
+  /**
+   * Asked before every page is opened, the start address and the named pages included. A reason skips the address and counts it
+   * under that reason; null lets it open. A research visit checks the address is public and that its host's robots file allows it.
+   */
+  readonly admit?: (address: string) => Promise<"off_site" | "robots" | null>;
+  /**
+   * How many bot walls end the crawl. The explorer's rule is the first. A bot wall on the first page always ends it. Another page's
+   * bot wall is recorded and the crawl goes on until this many have been met.
+   */
+  readonly botWallLimit?: number;
+}
+
 export interface LookOptions {
   readonly surface: ExploreSurface;
   readonly pack: LoadedPack;
@@ -76,6 +93,8 @@ export interface LookOptions {
   readonly evidenceDir?: string | null;
   readonly now?: () => number;
   readonly sleep?: (ms: number) => Promise<void>;
+  /** Extra rules; absent means the explorer's own. */
+  readonly guards?: LookGuards;
 }
 
 /** What is known of one element so far. The first page that gives a chosen or tied candidate decides it. */
@@ -246,6 +265,7 @@ export async function lookAround(options: LookOptions): Promise<Looked> {
   let firstPage: Looked["firstPage"] = "opened";
   let wallSeen: PageFound["wall"] = null;
   let opened = 0;
+  let botWalls = 0;
   /** The final addresses of the pages opened: a queued address, or a redirect, that ends on one is not a new page. */
   const openedAt = new Set<string>();
 
@@ -312,6 +332,13 @@ export async function lookAround(options: LookOptions): Promise<Looked> {
       skip(address, "kind_full");
       continue;
     }
+    if (options.guards?.admit !== undefined) {
+      const refused = await options.guards.admit(address);
+      if (refused !== null) {
+        skip(address, refused);
+        continue;
+      }
+    }
     if (opened > 0 && options.pauseMs > 0) await sleep(options.pauseMs);
     const result = await surface.open(address);
     if (result !== "opened") {
@@ -357,6 +384,8 @@ export async function lookAround(options: LookOptions): Promise<Looked> {
         wall,
       });
       wallSeen = wall;
+      botWalls += 1;
+      if (n > 1 && botWalls < (options.guards?.botWallLimit ?? 1)) continue;
       stoppedBy = "wall";
       if (n === 1) firstPage = "wall";
       break;
