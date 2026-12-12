@@ -434,7 +434,7 @@ shown apart as plain text, and removable without changing the journey map.
     open, read, outline and photograph; no file in `research/` writes outside the visit folder, the state file or the key.
 - [X] T053 (orchestrator) The full local gate, before the push of the branch for CI: `npm run typecheck`, `npm run lint`,
   `npm test`. Remove any stray `meyar-report/` or `meyar-research/` folder a test left in the repository root before lint.
-- [ ] T054 (orchestrator) ONE gate (depends on T053):
+- [X] T054 (orchestrator) ONE gate (depends on T053):
   - the push of the branch;
   - the `CI` workflow on Linux and Windows;
   - the `android` and `ios` workflows are not needed for a web-only spec: run them only if `main` moved with changes to them.

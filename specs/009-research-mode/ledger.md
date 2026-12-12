@@ -207,7 +207,8 @@ the `admit` hook).
 ## Gate
 
 T053, local, on `9f1b973` (2026-12-12): `npm test` (build, then vitest) 334 files passed, 1 skipped; 6006 tests passed, 19 skipped; 0 failed (the three slow inspect tests passed too);
-lint and typecheck 0 errors. T054 (CI run ids) follows.
+lint and typecheck 0 errors. T054: the `CI` workflow, run 48942936932, on `f014f4d` (push, 2026-12-12 06:41 UTC): the run page says "completed successfully". The page does not list the Linux and Windows
+jobs separately without the API, so the two legs are not individually confirmed here; the `android` and `ios` workflows were not needed (web-only spec).
 
 ## Landing
 
