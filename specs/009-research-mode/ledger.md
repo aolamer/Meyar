@@ -145,6 +145,65 @@ typed...". In Principle IV's AI-layer bullet: "...MUST work only on files a run 
   corrected in the code and the sheet: the summary's "no link went unfollowed" (it said the opposite) and the ceiling refusal's grammar. It also flagged that "do not commit" is worded three ways
   (rows 378, 392, 399 and 400): left for the owner's pass. `docs/research.md` says plainly the known limits (the robots GET's DNS window, the login-word rule).
 
+## Coherence pass (T052)
+
+Tests live in `packages/checks/tests/` (unit, `research-*.test.ts`) and `tests/e2e/research-*.test.ts` (end to end on the foreign fixture). The e2e tests are the quickstart
+scenarios 1 to 9 as code: every correction made to the quickstart came from writing them, so they are the by-hand run, repeatable. Scenario 10 runs on the CI legs (T054).
+
+| Requirement | Met by |
+|---|---|
+| FR-001 mode of its own; `meyar run` points to it | `cli-research`, `research-visit`, `research-guards-seam` |
+| FR-002, FR-003 confirmation in a terminal, no agent or model can give it | `research-confirmation` (unit), `e2e/research-confirmation`, `research-agent-surfaces`, `e2e/research-agent-route` |
+| FR-004 refuse non-public addresses and redirects before a request | `research-address-policy`, `e2e/research-refusals`, `e2e/research-hosts` |
+| FR-005 plain page loads only, nothing pressed, typed or sent | `e2e/research-no-press`, `research-filter`, `research-guards-seam` |
+| FR-006 stop at a login, code or bot wall | `e2e/research-walls-robots` |
+| FR-007 robots for every page, the start included | `research-robots`, `research-robots-admit`, `e2e/research-walls-robots` |
+| FR-008 pace and budgets | `e2e/research-budgets`, `e2e/research-slow-down` |
+| FR-009 hosts of the same registered domain, never a shared platform | `e2e/research-hosts` |
+| FR-010 tracking blocked and recorded by name; nothing kept between visits | `e2e/research-tracking` (new in this pass), `e2e/research-no-press` |
+| FR-011, FR-012 the journey map, tracking and consent names | `research-report`, `research-reach`, `e2e/research-journey-map`, `e2e/research-tracking` |
+| FR-013 the label on every statement | `research-report`, `research-text` |
+| FR-014 no verdict | `research-no-verdict`, `research-schema` |
+| FR-015 no page text beyond kinds, notices and navigation labels | `research-schema`, `research-no-verdict`, `research-agent-surfaces` |
+| FR-016 nothing sent to a model without one named | met by construction (the visit has no model path) and the foreign request log in the e2e tests |
+| FR-017, FR-018, FR-019 stories and observations | **waits for gate G1** (constitution 10.0.1); not built |
+| FR-020 skill and tools | skill, reports and tools: `research-agent-surfaces`, `agent-surfaces`; the "stories" part waits for G1 |
+| FR-021 paste mode | `agent-tools` |
+| FR-022 pictures deleted unless asked | `research-pictures`, `e2e/research-pictures` |
+| FR-023 the user answers for the site's terms | `research-text`, `cli-research`, `docs` |
+| FR-024 no automated test visits a real site | `e2e/research-harness`, `fixtures/demo-store/tests/foreign.test.ts` (fixture names only, mapped to loopback) |
+| SC-001 under 5 minutes to a journey map | owner walk W1 (T057) |
+| SC-002 nothing pressed, typed or submitted | `e2e/research-no-press` |
+| SC-003 non-public refusals | `e2e/research-refusals` |
+| SC-004 robots-closed pages never opened | `e2e/research-walls-robots` |
+| SC-005 no verdict, label on every statement | `research-no-verdict`, `research-report` |
+| SC-006 walls stop the visit | `e2e/research-walls-robots` |
+| SC-007 no model, nothing sent | the no-model half as FR-016; the stand-in model half waits for G1 |
+| SC-008 an agent without confirmation is refused | `e2e/research-agent-route` (20 of 20), `research-agent-surfaces` |
+| SC-009 the first screen says it is research | `research-report` |
+| SC-010 other domains and shared platforms never opened | `e2e/research-hosts` |
+| SC-011 no pictures left unless asked | `research-pictures`, `e2e/research-pictures` |
+| SC-012 edited, lapsed or other-site confirmation refused | `research-confirmation` |
+
+**Gap found and closed by this pass:** no test proved FR-010 and FR-012 end to end (the platform beacons of a page, blocked and named). `e2e/research-tracking` does: the foreign home page now
+calls a GA4 and a Meta endpoint; the demo store's tracking sink and the platforms' hosts receive nothing, the pages list the tracking names, and no POST reaches the site.
+
+**Constitution 10.0.0, clause by clause (Principle II research bullet and the user-duty bullet), against the shipped behaviour:** one site named and confirmed by the user in a terminal, once per
+site, remembered with host and date, void when edited or lapsed (HMAC record, 30 days); no agent, model, map, scenario, pack or page can give it (only `confirmInTerminal` writes, which needs a TTY;
+the tools refuse without it and have no input that confirms); public pages only, by plain loads of the site's own links, on the host named and hosts of the same registered domain, never a shared
+platform domain (`tldts`, `a/b.myshopify.com` test); non-public addresses and every redirect or host that is not public refused; robots for every page, the start included; pace and a small budget; a
+stop at login, CAPTCHA, bot wall or one-time code, saying so; nothing pressed, typed, selected, submitted or accepted (every non-GET refused, a cookie banner read as content); no cookies or storage
+between visits (a new session per visit); not disguised (`Meyar/<version>` in the user agent, robots token `Meyar`); tracking blocked and recorded as in every run; every statement labelled, what
+was not reached said, no pass, fail, score or rule result; pictures deleted unless kept, and no model path exists in this release. The duty bullet (the user answers for the terms, robots is not
+permission, do not commit a report or picture of a site that is not yours): the first message of a visit, the report's duty section, the skill, `docs/research.md`. No clause is unmet; the story
+clauses of the amendment (10.0.1) are not built.
+
+**Safety greps (all in `packages/checks/src`):** only `research/confirmation.ts` writes the confirmation files (`writeRecord`, called from its own `confirmInTerminal`; `writeConfirmationForTests` is a
+test door and nothing in `src` outside the file references it); `research/visit.ts` touches the page in two places only, both in the load seam: `page.goto` (the plain page load) and a read of
+`navigator.userAgent` (to add the suffix); the rest goes through the restricted surface (open, check safety, read, outline, picture); files written under `research/` are the visit folder, its
+ignore file, the pictures (and their deletion), and the confirmation state and key; there is no `fetch`, `http.request` or socket call in `research/` (the robots fetch lives in `static/` and takes
+the `admit` hook).
+
 ## Gate
 
 (Counts and run ids at T053 and T054.)

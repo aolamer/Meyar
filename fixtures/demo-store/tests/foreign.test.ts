@@ -66,6 +66,8 @@ describe("the foreign shop host", () => {
       expect(home.body).toContain('localStorage.setItem("seen","1")');
       expect(home.body).toContain('fetch("/api/products")');
       expect(home.body).toContain('fetch("/api/view",{method:"POST"})');
+      expect(home.body).toContain("https://www.google-analytics.com/g/collect");
+      expect(home.body).toContain("https://www.facebook.com/tr");
     });
   });
 

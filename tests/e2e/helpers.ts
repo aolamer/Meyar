@@ -202,6 +202,8 @@ export interface ForeignSite {
   readonly port: number;
   /** The foreign request log: method, host, url, user agent and cookie of every request received. */
   readonly requests: readonly ReceivedForeignRequest[];
+  /** How many requests the store's tracking sink received: a research visit must leave it at 0. */
+  trackingHits(): number;
   close(): Promise<void>;
 }
 
@@ -225,6 +227,7 @@ export async function startForeignSite(
     address: `http://${FOREIGN_HOST}/`,
     port,
     requests: store.foreignRequests ?? [],
+    trackingHits: () => store.trackingSink.hits(),
     async close() {
       restore();
       await store.close();

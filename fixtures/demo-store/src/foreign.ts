@@ -238,6 +238,9 @@ const HOME_SCRIPT = [
   'localStorage.setItem("seen","1");',
   'fetch("/api/products");',
   'fetch("/api/view",{method:"POST"});',
+  // The two platform beacons a real shop sends from its home page: a visit must name and block them.
+  'fetch("https://www.google-analytics.com/g/collect?v=2&tid=G-FOREIGN0001&en=page_view",{mode:"no-cors"});',
+  'new Image().src="https://www.facebook.com/tr?id=1000000000000009&ev=PageView";',
   "</script>",
 ].join("\n");
 

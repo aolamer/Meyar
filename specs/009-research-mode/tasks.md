@@ -426,7 +426,7 @@ shown apart as plain text, and removable without changing the journey map.
 - [X] T051 [P] The Arabic review sheet: section K, "Research mode (spec 009)", in
   `specs/004-ai-layer-dashboard/arabic-review.md`, one row per new Arabic string of `research/text.ts`, in the sheet's row
   format and numbered after the last row of section J. The "ok / correction" column stays empty for the owner.
-- [ ] T052 (orchestrator) The coherence pass:
+- [X] T052 (orchestrator) The coherence pass:
   - **Spec**: every FR and SC is met by a named test or is an owner walk; the table goes in `ledger.md`.
   - **The constitution check**: re-checked against 10.0.0, or 10.0.1 when T042 ran.
   - **The quickstart**: scenarios 1 to 9 run by hand on the foreign fixture, outputs recorded; scenario 10 on the CI legs.
