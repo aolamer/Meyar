@@ -72,6 +72,15 @@ typed...". In Principle IV's AI-layer bullet: "...MUST work only on files a run 
   - T015: ties between pages at the same distance go to the page opened first (the delegate pinned it with a test); research.md 10 reworded.
   - T017: `fixtures/demo-store/src/foreign.ts`, option `foreign: { robots }`, 26 tests; the default store is unchanged (116 tests before, 116 after).
 
+- T024 (the visit), T025 (the report files): built by opencode (`zai-coding-plan/glm-5.3-flash`) with the plumbing in
+  `browser/session.ts` (`guard`, `userAgentSuffix`, `launchArgs`, all optional; 85 tests of the session's users before and after: identical).
+  Reviewed and re-run by the orchestrator (505 tests in 42 files, lint, typecheck). The orchestrator added the sentence "do not commit or
+  publish what the visit writes" to the report's duty section and `text.ts` (the writer found it missing).
+  - Decisions to know: `ResearchDeps` also carries the loaded `pack` and a `load` seam for robots; a redirect that lands on another host
+    has that host's robots checked (an unreadable file is a `robots_unreadable` wall); a 429 or 503 is a `site_refused` wall and closes that
+    host for the rest of the visit (T038 owns its full proof); refusal codes: unreadable start robots = `robots_closes_start`, a Disallow on
+    the start = `site_refused`. The summary has four of the contract's five lines: the command prints the `Report:` path line.
+
 ## Gate
 
 (Counts and run ids at T053 and T054.)

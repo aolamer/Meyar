@@ -241,7 +241,7 @@ walls, tracking and consent names, no verdict.
 
 ### Implementation for User Story 1
 
-- [ ] T024 [US1] `research/visit.ts` (depends on T005 to T016): `runResearch(options, deps)`:
+- [X] T024 [US1] `research/visit.ts` (depends on T005 to T016): `runResearch(options, deps)`:
   1. the address through `PublicAddressPolicy`, then the confirmation, then `startAllowed` of the robots rule; each refusal
      returns its code and makes no request;
   2. a fresh browser context (`createBrowserSession`), the research filter, the recording surface with only the four allowed
@@ -257,7 +257,7 @@ walls, tracking and consent names, no verdict.
   **Test** `tests/research-visit.test.ts` with a fake surface and fake pages: every `ended_because` value is reachable, a
   refusal makes no surface call, a wall page is not followed, the user agent ends in ` Meyar/<version>`, a page that never
   answers (a fake clock) becomes a `timeout` wall after 20 seconds, and the pack loader's rule count stays 0.
-- [ ] T025 [US1] `research/report.ts` (depends on T016, T024): write `research.json` (validated by the strict schema before
+- [X] T025 [US1] `research/report.ts` (depends on T016, T024): write `research.json` (validated by the strict schema before
   it is written), `research.html` (both languages, offline, no network load, sections in the order of `contracts/report.md`,
   every text from the site escaped and under "text taken from the site"), `path.json` as the explorer writes it, and the
   folder through `research/folder.ts`. The report states the profile line and "not legal advice" (Principle III), each wall's

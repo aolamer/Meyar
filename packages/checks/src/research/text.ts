@@ -54,6 +54,11 @@ export const NOT_LEGAL_ADVICE: Bilingual = {
   en: "This report is not legal advice. You alone are responsible for respecting the site's terms.",
 };
 
+export const DO_NOT_COMMIT_OR_PUBLISH: Bilingual = {
+  ar: "لا تُضِف ما كتبته الزيارة إلى git ولا تنشره.",
+  en: "Do not commit or publish what the visit writes.",
+};
+
 export const ROBOTS_NOT_PERMISSION: Bilingual = {
   ar: "ملف robots ليس إذنًا؛ هو عُرف يتّبعه الزائر المهذّب.",
   en: "A robots file is not permission; it is a convention a polite visitor follows.",

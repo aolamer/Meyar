@@ -6,6 +6,7 @@ import {
   contextOptionsBlockingServiceWorkers,
   createRequestFilter,
   type RequestFilter,
+  type RequestGuard,
 } from "../safety/request-filter.js";
 import type { SiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
@@ -33,6 +34,19 @@ export interface BrowserSessionOptions {
   readonly persona?: WebPersona;
   /** The run's signals (spec 008): listeners on the page and the request filter's tracking hooks. */
   readonly signals?: WebSignals;
+  /**
+   * An extra caller-supplied rule asked before any request the filter would let go (spec 009's research
+   * visit passes one); absent, the filter behaves exactly as before. Fails closed on a guard error.
+   */
+  readonly guard?: RequestGuard;
+  /**
+   * Replaces the `productName/productVersion` tail of the context's user agent with this text, joined
+   * to the browser's own default by one space (spec 009: the visit announces itself as `Meyar/<version>`).
+   * Absent, the tail is `productName/productVersion`, as always.
+   */
+  readonly userAgentSuffix?: string;
+  /** Extra command-line arguments for `chromium.launch` (spec 009: the tests' host-resolver rule). */
+  readonly launchArgs?: readonly string[];
 }
 
 export type BlockedNavigationVia = "request-filter" | "redirect-guard";
@@ -179,13 +193,16 @@ export async function createBrowserSession(
 ): Promise<BrowserSession> {
   const sandbox = options.sandbox ?? true;
   const headed = options.headed ?? false;
-  const launchArgs = personaLaunchArgs(options.persona);
+  // The caller's arguments win when both are given; a research visit passes no persona, so its
+  // arguments land here alone and an ordinary run keeps exactly the persona's arguments.
+  const launchArgs = options.launchArgs ?? personaLaunchArgs(options.persona);
   let browser: Browser;
   try {
     browser = await chromium.launch({
       chromiumSandbox: sandbox,
       headless: !headed,
-      ...(launchArgs === undefined ? {} : { args: launchArgs }),
+      // Playwright's option wants a mutable array; the caller may hand a readonly one.
+      ...(launchArgs === undefined ? {} : { args: [...launchArgs] }),
     });
   } catch (error) {
     if (sandbox && /sandbox/i.test(String(error))) {
@@ -196,7 +213,11 @@ export async function createBrowserSession(
 
   let context: BrowserContext | undefined;
   try {
-    const userAgent = `${await browserUserAgent(browser)} ${options.productName}/${options.productVersion}`;
+    const defaultAgent = await browserUserAgent(browser);
+    const userAgent =
+      options.userAgentSuffix === undefined
+        ? `${defaultAgent} ${options.productName}/${options.productVersion}`
+        : `${defaultAgent} ${options.userAgentSuffix}`;
     const base = {
       ...contextOptionsBlockingServiceWorkers,
       viewport: { width: 390, height: 844 },
@@ -219,6 +240,7 @@ export async function createBrowserSession(
         phases: () => phases.current,
         settleMs: options.settleMs,
         ...(options.signals === undefined ? {} : { signals: options.signals }),
+        ...(options.guard === undefined ? {} : { guard: options.guard }),
       });
       guard = await installRedirectGuard(context, page, options.scope);
     } catch {
