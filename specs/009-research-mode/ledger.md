@@ -158,6 +158,11 @@ typed...". In Principle IV's AI-layer bullet: "...MUST work only on files a run 
   Meyar cannot check what the agent read. **Known limit: importing an agent's answers back is not built in this release.** `writeWorklist` fixes its own path, so the research worklist mirrors its
   validate-then-atomic-write under the contract's name.
 
+- T046 (`stories` on `meyar_research`, the stories in `meyar_research_report`), built by opencode; reviewed (the diff read in full) and re-run (agent, MCP, docs, text tests 239; e2e 11; lint; typecheck).
+  **Decision, the owner may relax it:** Principle IV says the layer "MUST be started only by the developer's own command", and a tool call is an agent's, so a tool never sends pictures. With `interface: api` a
+  `stories: true` call is refused before any page loads, with the exact terminal command (`meyar research <address> --stories`); with `interface: agent` it needs `keep_pictures` and prepares only the worklist
+  (nothing sent); with the layer off the visit runs and says nothing was sent. The report tool returns story items as untrusted strings under the label "A model's opinion, not a result".
+
 ## Coherence pass (T052)
 
 Tests live in `packages/checks/tests/` (unit, `research-*.test.ts`) and `tests/e2e/research-*.test.ts` (end to end on the foreign fixture). The e2e tests are the quickstart

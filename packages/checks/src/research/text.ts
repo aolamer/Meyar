@@ -175,6 +175,24 @@ export const AGENT_ROUTE_NOTE: Bilingual = {
   en: "An agent route: Meyar sent nothing and cannot check what the agent read or which model read it.",
 };
 
+/*
+ * The two refusals a tool call gets instead of the stories step (constitution, Principle IV: the
+ * layer starts only from the developer's own command). Both speak before anything runs, so both
+ * say that no page was opened and nothing was sent.
+ */
+
+/** A tool call for stories whose layer settings would send the pictures to a model over HTTP. */
+export const STORIES_NEED_TERMINAL: Bilingual = {
+  ar: "طبقة الذكاء الاصطناعي كانت سترسل صور هذه الزيارة إلى النموذج المسمّى في meyar.config.yaml. لا تبدأ الطبقة إلا بأمر المطوّر نفسه، لا بنداء أداة: شغّلها في طرفيتك: meyar research <address> --stories. لم تُفتح أي صفحة ولم يُرسَل شيء.",
+  en: "The AI layer would send this visit's pictures to the model named in meyar.config.yaml. The layer starts only from the developer's own command, never from a tool call: run it in your terminal: meyar research <address> --stories. No page was opened and nothing was sent.",
+};
+
+/** A tool call for stories on the agent route without kept pictures: the agent reads after the visit. */
+export const STORIES_TOOL_NEEDS_KEPT: Bilingual = {
+  ar: "على مسار الوكيل يُسرّد ملف القصص الصور ليقرأها الوكيل بعد الزيارة، فتحتاج stories أيضًا إلى keep_pictures: true. لم تُفتح أي صفحة ولم يُرسَل شيء.",
+  en: "With interface: agent the worklist lists the pictures for an agent to read after the visit, so stories also need keep_pictures: true. No page was opened and nothing was sent.",
+};
+
 export function profileLine(profile: string | null): Bilingual {
   return profile === null
     ? {

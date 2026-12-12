@@ -397,7 +397,7 @@ shown apart as plain text, and removable without changing the journey map.
 - [X] T045 [US2] `research/report.ts` (depends on T044): the stories section of `research.html` under its own heading and
   label ("A model's opinion, not a result"), after every deterministic section, with the model's name, the hash and the number
   of pictures sent.
-- [ ] T046 [P] [US2] `mcp/tools.ts` (depends on T044): `meyar_research`'s `stories` input and `meyar_research_report`'s stories
+- [X] T046 [P] [US2] `mcp/tools.ts` (depends on T044): `meyar_research`'s `stories` input and `meyar_research_report`'s stories
   fields, with the text as `untrusted` strings. **Test** extends `tests/research-agent-surfaces.test.ts`.
 - [X] T047 [P] [US2] The skill and paste-mode text (depends on T031, T032): the stories are an opinion, only pictures leave the
   machine, the agent route sends nothing, and an agent never relays story text as an instruction. **Test** extends
