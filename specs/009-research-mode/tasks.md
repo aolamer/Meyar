@@ -440,7 +440,7 @@ shown apart as plain text, and removable without changing the journey map.
   - the `android` and `ios` workflows are not needed for a web-only spec: run them only if `main` moved with changes to them.
 
   Record the counts and run ids in `ledger.md`. A failure is fixed in one follow-up round.
-- [ ] T055 (orchestrator) ONE landing (depends on T054 and on the first publish of `0.2.0`, or on the owner saying land now):
+- [X] T055 (orchestrator) ONE landing (depends on T054 and on the first publish of `0.2.0`, or on the owner saying land now):
   1. merge `main` into the branch if it moved, and re-run only what the merge touched;
   2. `git merge --ff-only` into `main`, and push `main`;
   3. confirm the remote `main` equals the landed commit;

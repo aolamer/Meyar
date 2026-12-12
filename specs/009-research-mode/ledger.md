@@ -241,7 +241,13 @@ jobs separately without the API, so the two legs are not individually confirmed 
 
 ## Landing
 
-(The range, at T055.)
+T055 (2026-12-12, on the owner's word "land spec 009 on main", after `@aolamer/meyar` 0.2.1 was live on npm):
+- `main` was `e7179e1` (the 0.2.1 release commit, tag `v0.2.1`); the branch `009-research-mode` already held it (merge `78ccf06`), so the landing was a fast-forward: `e7179e1..78ccf06`, 31 commits, no merge commit on `main`.
+- The gate on `78ccf06` before the push: 336 files passed, 1 skipped; 6063 tests passed, 19 skipped; 0 failed.
+- Confirmed with `git ls-remote`: the remote `main` is `78ccf06`, equal to the landed commit.
+- No release was cut: the next version (which carries research mode) is a separate release, and nothing here published or tagged.
+- Not landed, still waiting on the owner: branch `fix-desktop-wording` (`cae6931`).
+- Still open and the owner's: T056 (Arabic sheet section K), T057 (first real visit), T058 (decisions).
 
 ## Walks
 
