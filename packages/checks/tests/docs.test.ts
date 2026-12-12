@@ -152,7 +152,7 @@ describe("the README", () => {
     const text = read("README.md");
     const version = (JSON.parse(read("packages", "checks", "package.json")) as { version: string })
       .version;
-    expect(text).toContain(`npx meyar@${version}`);
+    expect(text).toContain(`npx @aolamer/meyar@${version}`);
     for (const result of ["pass", "fail", "not applicable", "could not test", "map stale"]) {
       expect(text, result).toMatch(new RegExp(`\\|\\s*${result}\\s*\\|`, "u"));
     }

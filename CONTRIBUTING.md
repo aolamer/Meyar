@@ -43,20 +43,20 @@ that only a Unix shell has.
 
 ## Where things are
 
-| Folder                               | What it holds                                                                                 |
-| ------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `packages/checks`                    | the tool (npm name `meyar`): the engine, the safety layers, the command line, the reports     |
-| `packs/`                             | rule packs: `pack.yaml`, `elements.yaml`, `rules/`, `scenarios/`                              |
-| `fixtures/demo-store`                | an Arabic store with planted bugs and traps, the test oracle                                  |
-| `fixtures/demo-app`                  | the Android demo app: an Arabic store, with a clean build and the planted bugs of its backend |
-| `fixtures/demo-ios-app`              | the iOS demo app: the SwiftUI twin of `fixtures/demo-app`, built and run only on a Mac        |
-| `helper-ios`                         | the iOS helper: the Swift runner Meyar builds inside the Simulator (source only)              |
-| `packages/checks/src/ios`            | the iOS side of the tool; `sim.ts` is the one module that starts `xcrun` or `xcodebuild`      |
-| `plugins/meyar`, `.claude-plugin`    | the Claude Code plugin and its skills, which every agent surface shares                       |
-| `agents/`, `mcpb/`                   | paste-mode instructions, and the Claude Desktop extension                                     |
-| `tests/e2e`                          | the tests that run Meyar against the demo store                                               |
-| `specs/002-qa-toolkit`, `docs/pivot` | the spec, the demo store contract, and the record of what was built and why                   |
-| `.specify/memory/constitution.md`    | the principles every change is held to                                                        |
+| Folder                               | What it holds                                                                                                              |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `packages/checks`                    | the tool (npm name `@aolamer/meyar`; the command is `meyar`): the engine, the safety layers, the command line, the reports |
+| `packs/`                             | rule packs: `pack.yaml`, `elements.yaml`, `rules/`, `scenarios/`                                                           |
+| `fixtures/demo-store`                | an Arabic store with planted bugs and traps, the test oracle                                                               |
+| `fixtures/demo-app`                  | the Android demo app: an Arabic store, with a clean build and the planted bugs of its backend                              |
+| `fixtures/demo-ios-app`              | the iOS demo app: the SwiftUI twin of `fixtures/demo-app`, built and run only on a Mac                                     |
+| `helper-ios`                         | the iOS helper: the Swift runner Meyar builds inside the Simulator (source only)                                           |
+| `packages/checks/src/ios`            | the iOS side of the tool; `sim.ts` is the one module that starts `xcrun` or `xcodebuild`                                   |
+| `plugins/meyar`, `.claude-plugin`    | the Claude Code plugin and its skills, which every agent surface shares                                                    |
+| `agents/`, `mcpb/`                   | paste-mode instructions, and the Claude Desktop extension                                                                  |
+| `tests/e2e`                          | the tests that run Meyar against the demo store                                                                            |
+| `specs/002-qa-toolkit`, `docs/pivot` | the spec, the demo store contract, and the record of what was built and why                                                |
+| `.specify/memory/constitution.md`    | the principles every change is held to                                                                                     |
 
 ## A pull request that adds a rule
 
@@ -205,7 +205,7 @@ The ledger records each run: its number, its commit, its leg and its result, as 
 ### Publishing to npm
 
 Publishing needs the owner's approval, as the constitution says. The release workflow (`.github/workflows/release.yml`)
-publishes the `meyar` package, and only after the owner approves the run's deployment to the `npm` environment. An agent
+publishes the `@aolamer/meyar` package, and only after the owner approves the run's deployment to the `npm` environment. An agent
 may push a release tag; it cannot approve, and it never publishes. The workflow uses npm's trusted publishing: npm trusts
 the workflow through GitHub's OIDC token, so no npm token is stored, and each version carries a provenance statement.
 
@@ -233,7 +233,7 @@ stopping, then `npm publish --dry-run`. It never publishes.
 3. Before the next release, set up the trusted publisher on npmjs.com (the package's settings, Trusted publisher, GitHub
    Actions): organization or user `aolamer`, repository `Meyar`, workflow `release.yml`, environment `npm`. A new
    trusted publisher expires unless it publishes within two days, so set it up just before that release. With npm
-   11.15 or later, `npm trust github meyar --repo aolamer/Meyar --file release.yml --env npm --allow-publish` does the
+   11.15 or later, `npm trust github @aolamer/meyar --repo aolamer/Meyar --file release.yml --env npm --allow-publish` does the
    same.
 4. Then, in the package's publishing access on npmjs.com, require two-factor authentication and disallow tokens.
    Trusted publishing keeps working.

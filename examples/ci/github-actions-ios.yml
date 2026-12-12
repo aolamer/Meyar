@@ -2,7 +2,7 @@
 # approved, and fail the job when a rule fails. Copy this to .github/workflows/meyar-ios.yml in your project and change
 # the steps marked CHANGE.
 #
-# Once, in your project:   npm install --save-dev meyar
+# Once, in your project:   npm install --save-dev @aolamer/meyar
 # and commit meyar.config.yaml (with its ios block: your app's bundle id, your URL schemes and your TEST backend, never
 # production), meyar.map.json (with its ios part) and meyar.scenarios.yaml (your approval, journey by journey).
 #

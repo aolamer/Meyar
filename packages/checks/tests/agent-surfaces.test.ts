@@ -82,7 +82,9 @@ describe("the skills are portable and match the tool", () => {
           expect(pinned[1], `${file}`).toBe(PACKAGE_VERSION);
         }
       }
-      expect(read(SKILLS, name, "SKILL.md")).toContain(`npx --yes meyar@${PACKAGE_VERSION}`);
+      expect(read(SKILLS, name, "SKILL.md")).toContain(
+        `npx --yes @aolamer/meyar@${PACKAGE_VERSION}`,
+      );
     }
   });
 
