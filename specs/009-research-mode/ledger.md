@@ -107,6 +107,24 @@ typed...". In Principle IV's AI-layer bullet: "...MUST work only on files a run 
   `packages/checks` reads 0.2.0, so `v0.2.0` was tagged on `c6876ff` and pushed (the owner's standing instruction). The release run waits for the owner to
   approve the `npm` environment. The spec 005 ledger lives on `main` and was not edited from this branch.
 
+- T020 to T023, T034 to T037 (the end-to-end tests of refusals, no-press, pictures, confirmation, walls and robots, hosts, budgets and the slow-down):
+  built by opencode (`zai-coding-plan/glm-5.3-flash`), four in parallel; reviewed by the orchestrator, who fixed what they found (T039 material, one round):
+  - **A refused redirect was invisible in the record.** A load that failed because the browser's filters refused a redirect left only a `budget` skip. Now the
+    visit keeps where the redirect went: the link is listed `via: redirect` with the address it went to (reason `off_site`), counted in `refused_requests`
+    (`not_public` for a non-public address, `off_scope` for another site), a `private_address` wall of the page that linked it, and the terminal summary names
+    both counts. A start address that redirects to loopback opens nothing and says `not_public`.
+  - **A slow-down ended the visit as `done`.** A 429 or 503 closes the host and empties the queue, which hid the cause. Now `ended_because` is `site_refused`;
+    the command exits 2 only when no page without a wall was read (`nothing_opened`, or a start page that refused), 0 when a map was made first.
+  - **The login trap was never met.** The explorer's action-link rule never follows a link whose name holds a login word, so a trap named `/login-wall` was skipped.
+    The foreign fixture's trap is `/members-only`; a real site's login link is a skipped action link, which is the rule working.
+  - **Fixture order.** The traps page lists the walls and the redirects before `/hang` and `/slow-down`; the content chain is a closed corridor (no link home), so a
+    visit that starts in it meets its page budget.
+  - **Quickstart 2 said "zero requests" for a redirect**; the visit reads the public host's robots file and the page first (two requests to the public host),
+    and nothing reaches the loopback address. Corrected. The harness picks the folder its own visit created.
+  - Not proven end to end, said by the delegates: the pause between loads (the harness sets 0), `budget_time` (covered by the unit test with a fake clock), the interrupt
+    through the CLI (no seam; proven through `withPictures`), and the `meyar.config.yaml` claim through the CLI (proven through `checkConfirmation`).
+  - Process note: commit `c7f71a5` was made with one CLI test failing (the exit-code change) because a chained command went on after a failed step; the next commit fixes it.
+
 ## Gate
 
 (Counts and run ids at T053 and T054.)

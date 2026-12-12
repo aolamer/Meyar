@@ -367,7 +367,6 @@ describe("meyar research: exit codes and messages", () => {
       ["robots_unreadable", 0],
       ["done", 0],
       ["nothing_opened", 2],
-      ["site_refused", 2],
     ] as const) {
       const { io, result } = recorder();
       const { run } = probeWith(visited(ended), () => "");
@@ -378,6 +377,27 @@ describe("meyar research: exit codes and messages", () => {
       );
       expect(code, ended).toBe(expected);
       expect(result().out).toContain("Report: ");
+    }
+  });
+
+  it("a slow-down is a failure only when no page without a wall was read first", async () => {
+    const readSome = visited("site_refused");
+    const readNone: ResearchOutcome =
+      readSome.kind === "visited"
+        ? { ...readSome, record: { ...readSome.record, pages: [] } }
+        : readSome;
+    for (const [outcome, expected] of [
+      [readSome, 0],
+      [readNone, 2],
+    ] as const) {
+      const { io } = recorder();
+      const { run } = probeWith(outcome, () => "");
+      const code = await runResearchCommand(
+        visitArgs,
+        io,
+        depsWith({ policy: ALLOW_ALL, stateDir: confirmedState(), run }),
+      );
+      expect(code).toBe(expected);
     }
   });
 

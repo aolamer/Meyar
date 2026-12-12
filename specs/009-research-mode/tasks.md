@@ -220,20 +220,20 @@ walls, tracking and consent names, no verdict.
   with no query; the report states the profile line and "not legal advice" and "no pass, fail or score"; the user agent in
   the fixture's log and in the report ends in ` Meyar/<version>`; and when the project's target is on the same site the
   report suggests an ordinary audit.
-- [ ] T020 [P] [US1] `tests/e2e/research-refusals.test.ts` (quickstart 2; FR-004, SC-003): every non-public address of the
+- [X] T020 [P] [US1] `tests/e2e/research-refusals.test.ts` (quickstart 2; FR-004, SC-003): every non-public address of the
   quickstart (loopback, private, link-local, `[::1]`, `.local`, user:password, `ftp:`, a name resolving private, a redirect
   to loopback) exits `2` with its reason code and the fixture server's request log is empty. The redirect case logs one
   request only, to the public fixture, and none to the target.
-- [ ] T021 [P] [US1] `tests/e2e/research-no-press.test.ts` (quickstart 3; FR-005, SC-002): a recording surface (a fake
+- [X] T021 [P] [US1] `tests/e2e/research-no-press.test.ts` (quickstart 3; FR-005, SC-002): a recording surface (a fake
   `Surface`) is the one the visit uses in the unit variant; its calls are a subset of open, read, outline and photograph. In
   the e2e variant the fixture log shows no `POST`, `PUT`, `PATCH` or `DELETE`, the add-to-cart request never arrives, the
   cookie banner is still on the page and is reported as seen, and `refused_requests.not_get` counts the page script's
   `POST`. Nothing is kept between visits (FR-010): the home page sets a cookie and local storage; a second visit's first
   request carries no cookie.
-- [ ] T022 [P] [US1] `tests/e2e/research-pictures.test.ts` (quickstart 7; FR-022, SC-011): without `--keep-pictures`,
+- [X] T022 [P] [US1] `tests/e2e/research-pictures.test.ts` (quickstart 7; FR-022, SC-011): without `--keep-pictures`,
   `evidence/` holds no picture and `research.json` says `deleted`; an interrupt mid-visit leaves none; with the flag every
   opened page has its picture, `pictures` is `kept`, and `meyar-research/.gitignore` is `*`.
-- [ ] T023 [P] [US1] `tests/e2e/research-confirmation.test.ts` (quickstart 6, the CLI half; FR-002, SC-012): no record and
+- [X] T023 [P] [US1] `tests/e2e/research-confirmation.test.ts` (quickstart 6, the CLI half; FR-002, SC-012): no record and
   no terminal exits `2` with the `confirm` command; `confirm` outside a terminal exits `2` and writes nothing; with a
   record, a changed date, a changed site, one byte of the MAC, a missing key and 31 days back each refuse; a record for the site covers its sibling host; the project's
   `meyar.config.yaml` claiming a confirmation is ignored; the first message of a good visit repeats the duty and the report
@@ -327,22 +327,22 @@ cannot confirm, approve, press or skip a robots rule or a wall.
 
 ### Tests for User Story 4
 
-- [ ] T034 [P] [US4] `tests/e2e/research-walls-robots.test.ts` (quickstart 4; FR-006, FR-007, SC-004, SC-006): the login, the
+- [X] T034 [P] [US4] `tests/e2e/research-walls-robots.test.ts` (quickstart 4; FR-006, FR-007, SC-004, SC-006): the login, the
   one-time-code and the bot-wall pages are recorded as walls and not passed, no link of them is followed and the visit goes
   on; a wall on the start page ends it with `wall`; a robots file closing `/private/` means no request to it; a `500` robots
   file means no link followed and `robots_unreadable`; `Disallow: /` means `nothing_opened`, exit `2` and no page request
   at all, the start address included.
-- [ ] T035 [P] [US4] `tests/e2e/research-hosts.test.ts` (quickstart 5; FR-009, SC-010): the sibling host of the same
+- [X] T035 [P] [US4] `tests/e2e/research-hosts.test.ts` (quickstart 5; FR-009, SC-010): the sibling host of the same
   registered domain is opened after its own public-address and robots checks and listed under `hosts`; the other domain is
   not opened; the two platform-domain hosts are not crossed (the fixture's suffix list names the platform domain); a sibling
   host whose name resolves private is refused; the budgets are shared across hosts; a link through `/to-other-domain` is not
   followed and is listed as a skipped link with `via: redirect` and the address it went to, and `/to-loopback` is refused as
   `not_public`.
-- [ ] T036 [P] [US4] `tests/e2e/research-budgets.test.ts` (quickstart 9; FR-008, SC-001): on the hundred-page fixture the
+- [X] T036 [P] [US4] `tests/e2e/research-budgets.test.ts` (quickstart 9; FR-008, SC-001): on the hundred-page fixture the
   default visit ends at 25 pages (`budget_pages`) or 6 minutes (`budget_time`, with a fake clock) and says which;
   `--max-pages 61` and `--max-minutes 16` exit `2`; the pause between loads is at least the configured one; a page that never answers (`/hang`, a fake clock) is cut off after 20
   seconds, recorded as a `timeout` wall, and the visit goes on and still ends within its time budget.
-- [ ] T037 [P] [US4] `tests/e2e/research-slow-down.test.ts` (FR-008): a `429` or `503` with `Retry-After` on a path means the
+- [X] T037 [P] [US4] `tests/e2e/research-slow-down.test.ts` (FR-008): a `429` or `503` with `Retry-After` on a path means the
   visit opens no more pages of that host, records `site_refused` for it, does not retry, and still writes its report; with
   no pages opened at all the exit is `2`.
 
