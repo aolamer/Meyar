@@ -27,6 +27,13 @@ Spec 009 adds research mode: a read-only visit to a public site the user does no
   the coding agents; the server lists sixteen tools now. Neither tool can confirm, approve or press: a call without the
   user's own confirmation opens nothing and returns the command the user types in their terminal. The report tool
   returns ids, kinds, counts, steps, walls and a trimmed outline whose page titles are labelled untrusted.
+- **Stories, `meyar research <address> --stories`** (constitution 10.0.1). With the optional AI layer on and a model you
+  named, one picture per page (never page text, a title or an address) goes to that model, and the plain text it
+  returns (at most 3 short stories or observations per picture) is written to `research-stories.json` and shown
+  in the report under "A model's opinion, not a result". With `interface: agent` Meyar sends nothing and lists the
+  pictures in `research-worklist.json` (this route needs `--keep-pictures`); importing an agent's answers back is not
+  built yet. A tool call never starts the layer: `meyar_research` with `stories` and an API model is refused and gives
+  the command to type in your terminal.
 - **The visit announces itself.** The browser's own user agent gains ` Meyar/<version>` (the robots token matches), so
   a site can recognise the visit by name and refuse it. Sites that block unknown automated visitors will refuse it,
   and the report shows what was served. There is no option to change the name.

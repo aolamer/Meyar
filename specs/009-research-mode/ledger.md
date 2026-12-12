@@ -231,7 +231,11 @@ the `admit` hook).
 ## Gate
 
 T053, local, on `9f1b973` (2026-12-12): `npm test` (build, then vitest) 334 files passed, 1 skipped; 6006 tests passed, 19 skipped; 0 failed (the three slow inspect tests passed too);
-lint and typecheck 0 errors. T054: the `CI` workflow, run 48942936932, on `f014f4d` (push, 2026-12-12 06:41 UTC): the run page says "completed successfully". The page does not list the Linux and Windows
+lint and typecheck 0 errors. Stories gate, local, 2026-12-12: the first full `npm test` failed 2 of 6082 (`ai-boundary`: `mcp/tools.ts` and `research/visit.ts` imported `src/ai`, which only `src/ai` and `src/cli` may; `ai-agent-boundary`: the
+`meyar_research` description named the worklist). **Process finding: the delegates' targeted gates did not include the boundary guards, and the full gate caught what they missed.** Fixed in the code, not the tests
+(the AI-settings reading moved into `cli/research.ts`, the visit has its own `StoryPage` type, the descriptions say nothing of the agent route). Second run: 336 files passed, 1 skipped; 6063 tests passed,
+19 skipped; 0 failed; lint 0 errors (2 old warnings); typecheck 0.
+T054: the `CI` workflow, run 48942936932, on `f014f4d` (push, 2026-12-12 06:41 UTC): the run page says "completed successfully". The page does not list the Linux and Windows
 jobs separately without the API, so the two legs are not individually confirmed here; the `android` and `ios` workflows were not needed (web-only spec).
 
 ## Landing

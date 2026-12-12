@@ -1,4 +1,3 @@
-import type { StoryPage } from "../ai/stories.js";
 import { ScreenshotSaver } from "../browser/screenshot.js";
 import { createBrowserSession } from "../browser/session.js";
 import { parseAmount } from "../checks/amounts.js";
@@ -94,6 +93,16 @@ export interface ResearchOptions {
     readonly folder: string;
     readonly pages: readonly StoryPage[];
   }) => Promise<StoriesStepResult>;
+}
+
+/**
+ * One opened page with a saved picture, as the stories step is given it: the visit's page id, Meyar's own kind
+ * word (never a title or an address) and the picture's file name. The AI layer reads the same three fields.
+ */
+export interface StoryPage {
+  readonly id: string;
+  readonly kind: string;
+  readonly file: string;
 }
 
 /** What the stories step hands back for the record: the `stories` reference, or null to keep it null. */

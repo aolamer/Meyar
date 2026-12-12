@@ -181,6 +181,30 @@ function stateDirOf(deps: ResearchCommandDeps): ConfirmationState {
   return deps.stateDir ?? { dir: defaultStateDir(process.env, process.platform, os.homedir()) };
 }
 
+/**
+ * How a `stories: true` call can go, decided from the project's AI settings before anything runs,
+ * read the way the command's own step reads them (`readAiSettings`, then the key variable). `off`
+ * covers no config file, a layer that is off or invalid, and a named key variable that is empty:
+ * in every one of those cases the visit runs and nothing is sent, and `note` carries the words
+ * that say so. `api` would send pictures to a model, so the tool refuses it; `agent` sends
+ * nothing, and the visit runs with the step that lists the pictures.
+ */
+export type StoriesPlan =
+  | { readonly kind: "off"; readonly note: string }
+  | { readonly kind: "api" }
+  | { readonly kind: "agent" };
+
+export function storiesPlanOf(configFile: string | null): StoriesPlan {
+  if (configFile === null) return { kind: "off", note: storiesNoModel(null).en };
+  const loaded = readAiSettings(configFile);
+  if (!loaded.ok) return { kind: "off", note: storiesNoModel(configFile).en };
+  const { settings } = loaded;
+  if (settings.keyEnv !== null && keyFromEnv(settings) === null) {
+    return { kind: "off", note: storiesNoKey(settings.keyEnv).en };
+  }
+  return settings.interface === "agent" ? { kind: "agent" } : { kind: "api" };
+}
+
 /** The stories step the command hands to the visit when `--stories` is given (T044). */
 type StoriesStep = NonNullable<ResearchOptions["storiesStep"]>;
 

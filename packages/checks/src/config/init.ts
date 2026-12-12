@@ -261,7 +261,7 @@ export function buildConfig(answers: Answers, today: string): ConfigFile {
 
 const HEADER = `# Meyar project profile. Every report states it, and rules are chosen by it.
 # Edit it by hand, or run \`meyar init --force\` to ask again.
-# mode: builder | audit (research and monitor are coming soon; they are only recorded).
+# mode: builder | audit | research (monitor is coming soon; it is only recorded; research runs with \`meyar research <address>\`, not \`meyar run\`).
 # flags are facts you declare, such as vat_registered; Meyar never guesses them from a store.
 `;
 
@@ -275,9 +275,11 @@ export function renderConfig(config: ConfigFile, detected: Detected | null): str
     }
   }
   const comingSoon =
-    config.mode === "research" || config.mode === "monitor"
-      ? `# ${config.mode} mode is coming soon: it is recorded here and \`meyar run\` does not support it yet.\n`
-      : "";
+    config.mode === "monitor"
+      ? "# monitor mode is coming soon: it is recorded here and `meyar run` does not support it yet.\n"
+      : config.mode === "research"
+        ? "# research mode visits a public site you do not own with `meyar research <address>`; `meyar run` does not run it.\n"
+        : "";
   return `${HEADER}${notes.join("\n")}${notes.length > 0 ? "\n" : ""}${comingSoon}\n${stringify(config, { lineWidth: 0 })}`;
 }
 
