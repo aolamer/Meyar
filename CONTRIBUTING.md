@@ -229,12 +229,17 @@ stopping, then `npm publish --dry-run`. It never publishes.
 2. npm cannot trust a workflow for a package that does not exist yet, so the first version is published with a token:
    create a granular access token on npmjs.com with read and write access to packages and the shortest expiry, and add it
    to the `npm` environment as the secret `NPM_FIRST_PUBLISH_TOKEN`. Release as above. Then delete the secret and the
-   token.
+   token. The token must bypass two-factor authentication, or npm refuses the publish with `E403`. Done on 2026-12-12:
+   the first run (`v0.2.0`) failed on that and then on the name `meyar`, which npm refused as too similar to `keytar`,
+   so the package is `@aolamer/meyar` and its first version is 0.2.1. The token's publish did not make 0.2.1 live: npm
+   created a placeholder version `0.0.0-stage` and held the real version until the owner approved it on npmjs.com.
 3. Before the next release, set up the trusted publisher on npmjs.com (the package's settings, Trusted publisher, GitHub
    Actions): organization or user `aolamer`, repository `Meyar`, workflow `release.yml`, environment `npm`. A new
    trusted publisher expires unless it publishes within two days, so set it up just before that release. With npm
    11.15 or later, `npm trust github @aolamer/meyar --repo aolamer/Meyar --file release.yml --env npm --allow-publish` does the
-   same.
+   same. On the npmjs.com form, tick "Allow npm publish" (the workflow runs `npm publish`); `dist-tag` is not needed.
+   Set up on 2026-12-12 by the owner (the owner's word; the repository cannot read npm's settings). It has not yet
+   published through the trusted step: the first release that does is the test of it.
 4. Then, in the package's publishing access on npmjs.com, require two-factor authentication and disallow tokens.
    Trusted publishing keeps working.
 
