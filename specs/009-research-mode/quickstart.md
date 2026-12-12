@@ -25,8 +25,9 @@ fixtures; none touches a real site (FR-024). Contracts: `contracts/cli.md`, `con
 
 For each of: `http://127.0.0.1`, `http://localhost:3000`, `http://10.0.0.5`, `http://192.168.1.10`, `http://[::1]`,
 `http://169.254.169.254`, `http://intranet.local`, `http://user:pass@shop.example.test`, `ftp://shop.example.test`, a name whose
-DNS answer is private, and a public page that redirects to `http://127.0.0.1`: expect exit `2`, the reason code, and zero
-requests recorded by the fixture server.
+DNS answer is private: expect exit `2`, the reason code, and zero requests recorded by the fixture server. For a public page
+that redirects to `http://127.0.0.1` the visit first reads the public host's robots file and the page itself (two requests, both
+to the public host) and then none: the redirect is refused, counted as `not_public`, and nothing reaches the loopback address.
 
 ## 3. Nothing is pressed or sent (FR-005, SC-002)
 
@@ -80,8 +81,9 @@ On a fixture of 100 pages, the default visit stops at 25 pages or 6 minutes and 
 
 - A fixture page that never answers is cut off after 20 seconds (a fake clock in the test), recorded as a `timeout` wall, and
   the visit goes on to other pages.
-- A fixture redirect to `http://127.0.0.1` is refused (`not_public`); a redirect to `elsewhere.test` is not followed and is
-  listed as a skipped link with `via: redirect` and the address it went to.
+- A fixture redirect to `http://127.0.0.1` is refused: it is listed as a skipped link with `via: redirect` and the address it went
+  to, counted in `refused_requests.not_public`, and is a `private_address` wall of the page that linked it; a redirect to
+  `elsewhere.test` is not followed and is listed the same way, counted in `refused_requests.off_scope`.
 - The fixture sets a cookie and writes local storage on its home page; a second visit starts without either, and the first
   visit's own request log shows no cookie sent on its first page.
 - The user agent the fixture receives ends in ` Meyar/<version>` and the report records it.

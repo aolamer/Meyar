@@ -333,6 +333,7 @@ export function createResearchHarness(site: ForeignSite): ResearchHarness {
       writeConfirmationForTests(siteOf(site) ?? site, new Date(), stateDir, checksVersion());
     },
     async visit(args: readonly string[]): Promise<ResearchVisit> {
+      const before = fs.existsSync(reportDir) ? folderNames(reportDir) : [];
       let out = "";
       let err = "";
       const code = await main(
@@ -352,7 +353,7 @@ export function createResearchHarness(site: ForeignSite): ResearchHarness {
           researchLaunchArgs: launchArgs,
         } satisfies MainDeps,
       );
-      return { code, out, err, folder: newestFolder(reportDir) };
+      return { code, out, err, folder: newFolder(reportDir, before) };
     },
     async close() {
       fs.rmSync(stateDir.dir, { recursive: true, force: true });
@@ -367,14 +368,21 @@ function newScratchDir(prefix: string): string {
   return dir;
 }
 
-/** The dated visit folder a visit wrote, or null when the visit wrote none (a refusal, say). */
-function newestFolder(base: string): string | null {
-  const names = fs
+/** The folders of a report directory, by name. */
+function folderNames(base: string): string[] {
+  return fs
     .readdirSync(base, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
-  const name = names.at(-1);
+}
+
+/**
+ * The visit folder a visit wrote: the one that was not there before it, or null when it wrote none
+ * (a refusal, say). A report directory may hold several visits, of different hosts.
+ */
+function newFolder(base: string, before: readonly string[]): string | null {
+  const name = folderNames(base).find((candidate) => !before.includes(candidate));
   return name === undefined ? null : path.join(base, name);
 }
 

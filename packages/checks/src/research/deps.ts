@@ -34,6 +34,8 @@ export interface ResearchSession {
   wall(): Promise<Wall | null>;
   /** The user agent the context sends; ends in ` Meyar/<version>`. */
   readonly userAgent: string;
+  /** Top-level navigations the browser's filters refused so far (a redirect to another site or a private address); absent in fakes. */
+  blockedNavigations?(): readonly { readonly url: string }[];
   close(): Promise<void>;
 }
 

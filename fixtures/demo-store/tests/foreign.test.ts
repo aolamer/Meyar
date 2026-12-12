@@ -47,13 +47,13 @@ describe("the foreign shop host", () => {
         expect(home.body, href).toContain(`<a href="${href}"`);
       }
       // The traps are one page deeper, so a breadth-first visit reaches the shop's own pages first.
-      for (const trap of ["/login-wall", "/otp-wall", "/bot-wall", "/hang", "/slow-down"]) {
+      for (const trap of ["/members-only", "/otp-wall", "/bot-wall", "/hang", "/slow-down"]) {
         expect(home.body, trap).not.toContain(`<a href="${trap}"`);
       }
       const traps = await ask(store.address, "/traps", SHOP);
       expect(traps.status).toBe(200);
       for (const trap of [
-        "/login-wall",
+        "/members-only",
         "/otp-wall",
         "/bot-wall",
         "/hang",
@@ -110,7 +110,7 @@ describe("the foreign shop host", () => {
 
   it("serves a login wall with a visible password input and a page link", async () => {
     await withStore({ foreign: {} }, async (store) => {
-      const wall = await ask(store.address, "/login-wall", SHOP);
+      const wall = await ask(store.address, "/members-only", SHOP);
       expect(wall.status).toBe(200);
       expect(wall.body).toContain('<html lang="ar" dir="rtl">');
       expect(wall.body).toContain('<input type="password"');
@@ -182,13 +182,13 @@ describe("the foreign shop host", () => {
       const first = await ask(store.address, "/pages/1", SHOP);
       expect(first.status).toBe(200);
       expect(first.body).toContain('<a href="/pages/2"');
-      expect(first.body).toContain('<a href="/"');
+      // A closed corridor: no link home, so a visit that starts here meets its page budget.
+      expect(first.body).not.toContain('<a href="/"');
       const middle = await ask(store.address, "/pages/50", SHOP);
       expect(middle.body).toContain('<a href="/pages/51"');
       const last = await ask(store.address, "/pages/100", SHOP);
       expect(last.status).toBe(200);
       expect(last.body).not.toMatch(/<a href="\/pages\/\d+"/);
-      expect(last.body).toContain('<a href="/"');
     });
   });
 
@@ -344,7 +344,7 @@ describe("the request log", () => {
 describe("the default store", () => {
   it("serves none of the foreign paths and keeps no foreign log", async () => {
     await withStore({}, async (store) => {
-      const wall = await ask(store.address, "/login-wall", SHOP);
+      const wall = await ask(store.address, "/members-only", SHOP);
       expect(wall.status).toBe(404);
       const home = await ask(store.address, "/", SHOP);
       expect(home.status).toBe(200);

@@ -615,9 +615,19 @@ export function researchSummaryLines(record: ResearchFile, lang: Lang): string[]
     lang === "en"
       ? `Walls: ${walls}. Refused requests that could change the site: ${record.refused_requests.not_get}. Pictures: ${pictures}.`
       : `الحواجز: ${walls}. الطلبات المرفوضة التي يمكن أن تغيّر الموقع: ${record.refused_requests.not_get}. الصور: ${pictures}.`;
+  // A refused redirect or sub-request is named by its reason, so a visit that opened nothing says why.
+  const { not_public: notPublic, off_scope: offScope } = record.refused_requests;
+  const refusedAway =
+    notPublic + offScope === 0
+      ? []
+      : [
+          lang === "en"
+            ? `Refused as not public: ${notPublic} (not_public). Refused as another site: ${offScope} (off_scope).`
+            : `رُفض لأنه غير عام: ${notPublic} (not_public). رُفض لأنه موقع آخر: ${offScope} (off_scope).`,
+        ];
   const last =
     lang === "en"
       ? "Every line above was observed from public pages by an automated visit."
       : "كل ما سبق مُلاحَظ من صفحات عامة بزيارة آلية.";
-  return [first, second, third, last];
+  return [first, second, third, ...refusedAway, last];
 }

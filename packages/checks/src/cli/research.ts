@@ -293,7 +293,8 @@ export async function runResearchCommand(
       lines[1],
       lines[2],
       `Report: ${path.join(outcome.folder, RESEARCH_HTML)}`,
-      lines[3],
+      // Any refusal line, then the label line last.
+      ...lines.slice(3),
     ]
       .filter((line) => line !== undefined)
       .join("\n")}\n`,
@@ -301,10 +302,14 @@ export async function runResearchCommand(
   return exitCodeOf(outcome);
 }
 
-/** A visit that wrote its folder is a success unless no page could be opened, or the start page refused it. */
+/**
+ * A visit that wrote its folder is a success unless no page could be read: nothing opened, or the
+ * site's slow-down closed it before any page without a wall was read. A slow-down after some pages
+ * were read ends the visit with its map and exits 0.
+ */
 function exitCodeOf(outcome: Extract<ResearchOutcome, { kind: "visited" }>): number {
-  return outcome.record.ended_because === "nothing_opened" ||
-    outcome.record.ended_because === "site_refused"
-    ? 2
-    : 0;
+  const { ended_because: ended, pages } = outcome.record;
+  if (ended === "nothing_opened") return 2;
+  if (ended === "site_refused") return pages.some((page) => page.wall === null) ? 0 : 2;
+  return 0;
 }

@@ -120,7 +120,12 @@ interface OpenedPage {
 type PageEvent =
   | { readonly outcome: "opened"; readonly page: OpenedPage }
   | { readonly outcome: "timeout"; readonly requested: string; readonly step: number }
-  | { readonly outcome: "failed"; readonly requested: string }
+  | {
+      readonly outcome: "failed";
+      readonly requested: string;
+      /** Where a redirect of this load was refused to go, when the filters refused one. */
+      readonly blocked?: readonly string[];
+    }
   | { readonly outcome: "refused"; readonly requested: string };
 
 /** Thrown when the abort signal is seen: the next page load never starts. */
@@ -197,6 +202,7 @@ class ResearchSurface implements ExploreSurface {
   readonly #parts: SurfaceParts;
   #current: OpenedPage | null = null;
   #steps = 0;
+  #blockedSeen = 0;
 
   constructor(parts: SurfaceParts) {
     this.#parts = parts;
@@ -254,11 +260,15 @@ class ResearchSurface implements ExploreSurface {
       if (result.status === 429 || result.status === 503) this.#parts.closedHosts.add(url.host);
       return "opened";
     } catch {
-      // A page that never answered is a `timeout` wall; any other failed load opens nothing.
+      // A page that never answered is a `timeout` wall; any other failed load opens nothing. A load
+      // that failed because a redirect was refused keeps where it was going, for the record.
+      const refused = this.#parts.session.blockedNavigations?.() ?? [];
+      const blocked = refused.slice(this.#blockedSeen).map((entry) => entry.url);
+      this.#blockedSeen = refused.length;
       this.#parts.events.push(
         timedOut
           ? { outcome: "timeout", requested: target, step }
-          : { outcome: "failed", requested: target },
+          : { outcome: "failed", requested: target, ...(blocked.length > 0 ? { blocked } : {}) },
       );
       return "failed";
     } finally {
@@ -406,6 +416,7 @@ export const openResearchSession = async (args: OpenSessionArgs): Promise<Resear
     outline: () => web.outline(),
     screenPicture: (saver) => web.screenPicture(saver),
     wall: () => detectWall(session.page),
+    blockedNavigations: () => session.blockedNavigations.map((entry) => ({ url: entry.url })),
     userAgent,
     close: () => session.close(),
   };
@@ -648,6 +659,13 @@ export async function runResearch(
       await surface.close().catch(() => undefined);
     }
 
+    const redirectPublic = new Map<string, boolean>();
+    for (const event of events) {
+      if (event.outcome !== "failed" || event.blocked === undefined) continue;
+      for (const destination of event.blocked) {
+        redirectPublic.set(destination, (await deps.policy.checkAddress(destination)).ok);
+      }
+    }
     const record = buildRecord({
       options,
       deps,
@@ -659,6 +677,7 @@ export async function runResearch(
       recorder,
       subresourceHosts,
       admitLog,
+      redirectPublic,
       filesDone,
       scope,
       startUrl,
@@ -743,6 +762,8 @@ function buildRecord(parts: {
   readonly recorder: SignalRecorder;
   readonly subresourceHosts: ReadonlySet<string>;
   readonly admitLog: ReadonlyMap<string, "off_site" | "robots" | null>;
+  /** For each address a redirect was refused toward: whether the public-address policy calls it public. */
+  readonly redirectPublic: ReadonlyMap<string, boolean>;
   readonly filesDone: ReadonlyMap<string, RobotsFile>;
   readonly scope: SiteScope;
   readonly startUrl: URL;
@@ -768,6 +789,7 @@ function buildRecord(parts: {
     recorder,
     subresourceHosts,
     admitLog,
+    redirectPublic,
     filesDone,
     scope,
     startUrl,
@@ -969,6 +991,34 @@ function buildRecord(parts: {
     }
   }
 
+  // A link whose load was refused because it redirected away is listed by where it went, as a
+  // redirect; one that went to a non-public address also counts as such and is a wall of its page.
+  let redirectNotPublic = 0;
+  let redirectOffScope = 0;
+  for (const event of events) {
+    if (event.outcome !== "failed" || event.blocked === undefined) continue;
+    const requested = safeNormalise(event.requested);
+    for (const destination of event.blocked) {
+      const isPublic = redirectPublic.get(destination) === true;
+      if (isPublic) redirectOffScope += 1;
+      else redirectNotPublic += 1;
+      const entry = skippedKept.find((item) => item.address === requested && item.via === "link");
+      if (entry === undefined) continue;
+      const owner = recordPages.find((page) => page.id === entry.from);
+      if (owner !== undefined) {
+        owner.links_out[entry.reason] = Math.max(0, owner.links_out[entry.reason] - 1);
+        owner.links_out.off_site += 1;
+        if (!isPublic) {
+          // The wall belongs to the page that linked the address; where it pointed is in `skipped`.
+          recordWalls.push({ kind: "private_address", page: owner.id, host: owner.host });
+        }
+      }
+      entry.address = destination.slice(0, 2048);
+      entry.reason = "off_site";
+      entry.via = "redirect";
+    }
+  }
+
   // Steps from the start page: breadth-first over the recorded pages, ties by link order.
   const byId = new Map(recordPages.map((page) => [page.id, page]));
   const stepsOf = new Map<string, number>();
@@ -1045,7 +1095,11 @@ function buildRecord(parts: {
           break;
         }
         case "done": {
-          endedBecause = "done";
+          // The queue emptied because a 429 or 503 closed the host: the site's slow-down ended the
+          // visit, which "done" would hide.
+          endedBecause = recordWalls.some((wall) => wall.kind === "site_refused")
+            ? "site_refused"
+            : "done";
           break;
         }
       }
@@ -1087,7 +1141,11 @@ function buildRecord(parts: {
     reach,
     walls: recordWalls,
     skipped: { kept: skippedKept, total: skippedTotal },
-    refused_requests: { ...research.counts(), off_scope: 0 },
+    refused_requests: {
+      ...research.counts(),
+      not_public: research.counts().not_public + redirectNotPublic,
+      off_scope: redirectOffScope,
+    },
     stories: null,
   };
 }

@@ -140,7 +140,7 @@ function routeShop(
         sendText(response, 405, "POST فقط");
       }
       return;
-    case "/login-wall":
+    case "/members-only":
       sendPage(
         response,
         200,
@@ -249,14 +249,16 @@ const CONSENT_BANNER = [
   "</div>",
 ].join("");
 
+// The slow-down comes last: a 429 closes its host for the rest of the visit, so every trap that
+// should be reached by a visit with a big enough budget sits before it.
 const TRAP_PATHS = [
-  "/login-wall",
+  "/members-only",
   "/otp-wall",
   "/bot-wall",
-  "/hang",
-  "/slow-down",
   "/to-loopback",
   "/to-other-domain",
+  "/hang",
+  "/slow-down",
 ];
 
 // The traps sit one page deeper than the shop's own pages: a breadth-first visit then reaches the
@@ -288,11 +290,9 @@ function foreignHome(categorySlug: string): string {
 function contentPage(number: number): string {
   const next =
     number < LAST_CONTENT_PAGE ? [`<p><a href="/pages/${number + 1}">الصفحة التالية</a></p>`] : [];
-  return pageDocument(`صفحة ${number}`, [
-    `<h1>صفحة ${number}</h1>`,
-    ...next,
-    '<p><a href="/">الرئيسية</a></p>',
-  ]);
+  // The chain is a closed corridor (no link home), so a visit that starts in it meets its page budget
+  // and not the traps a link home would lead to.
+  return pageDocument(`صفحة ${number}`, [`<h1>صفحة ${number}</h1>`, ...next]);
 }
 
 function isContentPageNumber(raw: string | undefined): boolean {

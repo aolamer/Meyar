@@ -103,6 +103,10 @@ typed...". In Principle IV's AI-layer bullet: "...MUST work only on files a run 
     (a DNS rebind between the policy's lookup and the fetch); the browser side is covered by the response-address check, the robots GET is not. A custom
     dispatcher that pins the resolved address would close it; it needs `undici` as a dependency, so it is left for the owner to decide (T058).
 
+- Release, 2026-12-12: `ios-full-2` (run 48894087073, tag on `c6876ff`) finished **Success** at 01:57 UTC; remote `main` was still `c6876ff` and
+  `packages/checks` reads 0.2.0, so `v0.2.0` was tagged on `c6876ff` and pushed (the owner's standing instruction). The release run waits for the owner to
+  approve the `npm` environment. The spec 005 ledger lives on `main` and was not edited from this branch.
+
 ## Gate
 
 (Counts and run ids at T053 and T054.)
