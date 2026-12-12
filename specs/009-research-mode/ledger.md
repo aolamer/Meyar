@@ -206,7 +206,8 @@ the `admit` hook).
 
 ## Gate
 
-(Counts and run ids at T053 and T054.)
+T053, local, on `9f1b973` (2026-12-12): `npm test` (build, then vitest) 334 files passed, 1 skipped; 6006 tests passed, 19 skipped; 0 failed (the three slow inspect tests passed too);
+lint and typecheck 0 errors. T054 (CI run ids) follows.
 
 ## Landing
 

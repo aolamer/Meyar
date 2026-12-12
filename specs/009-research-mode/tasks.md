@@ -432,7 +432,7 @@ shown apart as plain text, and removable without changing the journey map.
   - **The quickstart**: scenarios 1 to 9 run by hand on the foreign fixture, outputs recorded; scenario 10 on the CI legs.
   - **Safety greps**: no module imports `writeConfirmation` except the prompt; `research/` calls no surface method other than
     open, read, outline and photograph; no file in `research/` writes outside the visit folder, the state file or the key.
-- [ ] T053 (orchestrator) The full local gate, before the push of the branch for CI: `npm run typecheck`, `npm run lint`,
+- [X] T053 (orchestrator) The full local gate, before the push of the branch for CI: `npm run typecheck`, `npm run lint`,
   `npm test`. Remove any stray `meyar-report/` or `meyar-research/` folder a test left in the repository root before lint.
 - [ ] T054 (orchestrator) ONE gate (depends on T053):
   - the push of the branch;
