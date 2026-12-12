@@ -12,9 +12,10 @@ Nothing in the tool yet. In the project:
 - **The `ci` workflow runs on a push to every branch**, not only on `main` and the spec branches.
 - A test pins the extension's entry path to the package's name and bin, so a rename fails locally.
 
-## 0.3.1 (prepared, not published)
+## 0.3.1 (2026-12-12)
 
-This is the version that carries research mode to npm. 0.3.0 was tagged but never published: its release run failed in the
+This is the version that carries research mode to npm, published on 2026-12-12 with signed provenance from the release
+workflow at the tag `v0.3.1`, the first version published by npm's trusted publisher, with no token. 0.3.0 was tagged but never published: its release run failed in the
 demo store verification, before the publish step. The Claude Desktop extension could not start, because its manifest still
 pointed at `node_modules/meyar/` after the package became `@aolamer/meyar`; and two tests of `meyar research` expected
 paths with forward slashes, which Windows prints with backslashes. Both are fixed here, in the extension manifest and in

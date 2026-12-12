@@ -250,8 +250,9 @@ stopping, then `npm publish --dry-run`. It never publishes.
    trusted publisher expires unless it publishes within two days, so set it up just before that release. With npm
    11.15 or later, `npm trust github @aolamer/meyar --repo aolamer/Meyar --file release.yml --env npm --allow-publish` does the
    same. On the npmjs.com form, tick "Allow npm publish" (the workflow runs `npm publish`); `dist-tag` is not needed.
-   Set up on 2026-12-12 by the owner (the owner's word; the repository cannot read npm's settings). It has not yet
-   published through the trusted step: the first release that does is the test of it.
+   Set up on 2026-12-12 by the owner (the owner's word; the repository cannot read npm's settings). It published
+   0.3.1 that day through the trusted step, with no token (release run 48986887967); npm held the version as staged
+   until the owner approved it on npmjs.com, as it had held 0.2.1.
 4. Then, in the package's publishing access on npmjs.com, require two-factor authentication and disallow tokens.
    Trusted publishing keeps working.
 

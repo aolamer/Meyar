@@ -259,7 +259,11 @@ T055 (2026-12-12, on the owner's word "land spec 009 on main", after `@aolamer/m
 - `main` was `e7179e1` (the 0.2.1 release commit, tag `v0.2.1`); the branch `009-research-mode` already held it (merge `78ccf06`), so the landing was a fast-forward: `e7179e1..78ccf06`, 31 commits, no merge commit on `main`.
 - The gate on `78ccf06` before the push: 336 files passed, 1 skipped; 6063 tests passed, 19 skipped; 0 failed.
 - Confirmed with `git ls-remote`: the remote `main` is `78ccf06`, equal to the landed commit.
-- No release was cut: the next version (which carries research mode) is a separate release, and nothing here published or tagged.
+- No release was cut at the landing. **Released later the same day as `@aolamer/meyar` 0.3.1** (tag `v0.3.1` on `f0e85b9`, release run
+  48986887967, published through npm's trusted publisher and approved by the owner on npmjs.com; `latest` is 0.3.1, 925 files, signed
+  provenance naming `release.yml` at `refs/tags/v0.3.1`; `npx --yes @aolamer/meyar@0.3.1 --help` from an empty folder lists `meyar research`).
+  0.3.0 was tagged on `7c9e688` (`ios-full-5`, run 48956781832: leg A green, leg B on Xcode 27.2 red at "Install the demo app and run the
+  proof", a leg that does not block) and never published: its release run 48978937416 stopped in the demo store verification.
 - Not landed, still waiting on the owner: branch `fix-desktop-wording` (`cae6931`).
 - Still open and the owner's: T057 (first real visit), T058 (decisions). T056 was done on 2026-12-12 (G2 passed).
 
