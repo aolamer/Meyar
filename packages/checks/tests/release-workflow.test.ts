@@ -108,6 +108,7 @@ describe("the release workflow", () => {
       "The kind of release",
       "The commit is on main",
       "The ci workflow passed on this commit",
+      "The npm environment has a required reviewer",
       "The commit has a green full iOS proof on leg A",
     ]);
     expect(release.jobs.verify?.uses).toBe("./.github/workflows/ci.yml");
@@ -161,6 +162,26 @@ describe("the release workflow", () => {
     expect(release.jobs.preflight?.permissions).toEqual({ contents: "read", actions: "read" });
     // Before the publish job can start: publish needs preflight to have succeeded.
     expect(release.jobs.publish?.if).toContain("needs.preflight.result == 'success'");
+  });
+
+  it("stops a release when the npm environment has no required reviewer, or cannot be read", () => {
+    // Until 2026-12-12 the environment had only its tag policy: the publish job started four seconds after the
+    // preflight, with nobody asked. The owner's approval is the constitution's rule, so the rule is checked, not assumed.
+    const step = (release.jobs.preflight?.steps ?? []).find(
+      (s) => s.name === "The npm environment has a required reviewer",
+    );
+    expect(step).toBeDefined();
+    expect(step?.if).toBeUndefined();
+    const run = step?.run ?? "";
+    expect(run).toContain('gh api "repos/$GITHUB_REPOSITORY/environments/npm"');
+    // It is the environment the publishing job names, and no other.
+    expect(release.jobs.publish?.environment).toMatchObject({ name: "npm" });
+    // A failed read stops it, and so does a count below one.
+    expect(run).toMatch(/if ! environment=\$\(gh api [^\n]+\); then[\s\S]*?exit 1/u);
+    expect(run).toContain('select(.type == "required_reviewers") | .reviewers[]?] | length');
+    expect(run).toMatch(/if \[ "\$reviewers" -lt 1 \]; then[\s\S]*?exit 1/u);
+    // It comes before the publish job can start, in the job the publish job needs.
+    expect(release.jobs.publish?.needs).toContain("preflight");
   });
 
   it("decides the ci step the way the shell does: only finished, green runs pass", () => {

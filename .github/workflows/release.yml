@@ -16,9 +16,12 @@ name: release
 #   3. the ci workflow passed on the commit: every run of ci.yml on it is finished and green, on Linux and Windows, with
 #      the Claude Desktop extension built and started. Every release needs this, a patch release included: 0.2.1 was
 #      tagged on a commit whose ci run was red, and nothing in this file noticed;
-#   4. the commit has a green `ios-full-*` run on leg A of the ios workflow (a release that contains iOS support, FR-064),
+#   4. the `npm` environment has a required reviewer. Without one the publish job starts by itself and the owner's
+#      approval below is asked of nobody: that was so until 2026-12-12, and 0.2.1 and 0.3.1 were held only by npm's own
+#      staged publishing;
+#   5. the commit has a green `ios-full-*` run on leg A of the ios workflow (a release that contains iOS support, FR-064),
 #      for every version except a patch release (x.y.z with z above 0), which needs neither this nor the next check;
-#   5. the demo store verification on Linux and Windows (ci.yml, called on the tagged commit), again except for a patch
+#   6. the demo store verification on Linux and Windows (ci.yml, called on the tagged commit), again except for a patch
 #      release, for which check 3 stands. A patch release still waits for the owner's approval of the `npm` environment,
 #      as every release does.
 #
@@ -51,7 +54,7 @@ jobs:
       kind: ${{ steps.kind.outputs.kind }}
     permissions:
       contents: read
-      # Reads the ci and ios workflows' runs and jobs for this commit.
+      # Reads the ci and ios workflows' runs and jobs for this commit, and the `npm` environment's protection rules.
       actions: read
     steps:
       - uses: actions/checkout@v5
@@ -112,6 +115,24 @@ jobs:
             exit 1
           fi
           echo "The ci workflow passed on $GITHUB_SHA."
+      - name: The npm environment has a required reviewer
+        continue-on-error: ${{ github.event_name != 'push' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The publish job runs in the `npm` environment so that the owner approves it. An environment with no required
+          # reviewer approves nothing: the job starts as soon as this one ends. So the rule is read here, before the job
+          # that depends on it, and a release stops when it is missing or cannot be read.
+          if ! environment=$(gh api "repos/$GITHUB_REPOSITORY/environments/npm"); then
+            echo "::error::The npm environment could not be read, so nothing shows that the owner must approve the publish."
+            exit 1
+          fi
+          reviewers=$(echo "$environment" | jq '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length')
+          if [ "$reviewers" -lt 1 ]; then
+            echo "::error::The npm environment has no required reviewer: the publish would start with nobody's approval. In the repository's settings, Environments, npm, add the owner under Required reviewers, then start this run again."
+            exit 1
+          fi
+          echo "The npm environment asks $reviewers reviewer(s) before the publish."
       - name: The commit has a green full iOS proof on leg A
         if: steps.kind.outputs.kind == 'full'
         continue-on-error: ${{ github.event_name != 'push' }}

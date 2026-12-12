@@ -224,8 +224,9 @@ the workflow through GitHub's OIDC token, so no npm token is stored, and each ve
    Desktop extension built and started, and `npm publish --dry-run`), and `npm run ci:status -- <sha>` says GREEN.
 4. Push the tag `v<version>` on the same commit: `git tag v0.2.0 <sha> && git push origin v0.2.0`.
 5. The run checks that the tag names the package's version, that the commit is on main, that every `ci` run on the
-   commit is finished and green, that the commit has a green `ios-full-*` run on leg A, and runs the demo store
-   verification on Linux and Windows (`ci.yml`); a patch release skips the last two. Then it waits.
+   commit is finished and green, that the `npm` environment has a required reviewer, that the commit has a green
+   `ios-full-*` run on leg A, and runs the demo store verification on Linux and Windows (`ci.yml`); a patch release
+   skips the last two. Then it waits for that reviewer.
 6. The owner reads the run and approves the `npm` deployment in its page. The package is published.
 
 Running the workflow by hand (Actions, release, Run workflow) is a dry run: the same checks, which report instead of
@@ -234,7 +235,9 @@ stopping, then `npm publish --dry-run`. It never publishes.
 **Once, by the owner, before the first release:**
 
 1. In the repository's settings, Environments, create `npm`. Required reviewers: the owner. Deployment branches and
-   tags: selected tags, `v*.*.*`.
+   tags: selected tags, `v*.*.*`. The reviewer is what makes the run wait: until 2026-12-12 the environment had only the
+   tag rule, the publish job started by itself, and 0.2.1 and 0.3.1 were held only by npm's staged publishing. The
+   owner added himself that day, and the release workflow now stops when the reviewer is missing.
 2. npm cannot trust a workflow for a package that does not exist yet, so the first version is published with a token:
    create a granular access token on npmjs.com with read and write access to packages and the shortest expiry, and add it
    to the `npm` environment as the secret `NPM_FIRST_PUBLISH_TOKEN`. Release as above. Then delete the secret and the
