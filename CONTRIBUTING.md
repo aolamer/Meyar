@@ -189,10 +189,16 @@ everywhere else: on a trap the demo store serves as another party's public site.
 
 A release that contains iOS support needs two results, side by side, for the same commit. Both are written to the
 evidence of the spec in `specs/005-ios-app-testing/ledger.md`. **A patch release needs neither**: a version `x.y.z`
-with `z` above 0 (`0.2.1`) skips both, and the release workflow decides this from the version; only the owner's approval
-of the `npm` environment stands between the tag and npm. Every other version (`0.3.0`, `1.0.0`, a pre-release) needs both.
-A patch is for a small fix: run the gate on the commit before you tag it (the `ci` workflow runs on every push to
-`main`), and if the patch changes iOS support, make it a minor release.
+with `z` above 0 (`0.2.1`) skips both, and the release workflow decides this from the version. What a patch release
+does need is **a green `ci` run on its commit**: the release workflow reads it and stops without one, and then the owner's
+approval. Every other version (`0.3.0`, `1.0.0`, a pre-release) needs both results as well.
+A patch is for a small fix, and if it changes iOS support, make it a minor release.
+
+**Read the gate job by job, never from a run's page.** `npm run ci:status -- <commit>` lists every job of every `ci` run
+on a commit and exits 0 only when all of them passed (1 for a red job, 2 while a run is going or when there is none).
+0.2.1 was tagged on a commit whose extension build was red, and spec 009 landed with its Windows tests red, because a
+run's page was read as green. The `ci` workflow runs on a push to every branch, so read it on the branch's head before
+the branch lands, and on the commit of `main` before a tag.
 
 1. **The demo-store verification on Windows and Linux.** `npm run typecheck`, `npm run lint` and `npm test` pass, with
    the demo store run end to end, on `ubuntu-latest` and on `windows-latest` (the two legs of `ci.yml`).
@@ -214,10 +220,13 @@ the workflow through GitHub's OIDC token, so no npm token is stored, and each ve
 1. On main: the version in `packages/checks/package.json` and its section in `CHANGELOG.md`.
 2. Push a tag `ios-full-<n>` on that commit and wait for leg A of the iOS proof (above). Record it in the ledger.
    Skip this step for a patch release (`x.y.z`, `z` above 0).
-3. Push the tag `v<version>` on the same commit: `git tag v0.2.0 <sha> && git push origin v0.2.0`.
-4. The run checks that the tag names the package's version, that the commit is on main, that the commit has a green
-   `ios-full-*` run on leg A, and runs the demo store verification on Linux and Windows (`ci.yml`). Then it waits.
-5. The owner reads the run and approves the `npm` deployment in its page. The package is published.
+3. Before the tag, on that commit: `npm run release:check` on your machine (typecheck, lint, the tests, the Claude
+   Desktop extension built and started, and `npm publish --dry-run`), and `npm run ci:status -- <sha>` says GREEN.
+4. Push the tag `v<version>` on the same commit: `git tag v0.2.0 <sha> && git push origin v0.2.0`.
+5. The run checks that the tag names the package's version, that the commit is on main, that every `ci` run on the
+   commit is finished and green, that the commit has a green `ios-full-*` run on leg A, and runs the demo store
+   verification on Linux and Windows (`ci.yml`); a patch release skips the last two. Then it waits.
+6. The owner reads the run and approves the `npm` deployment in its page. The package is published.
 
 Running the workflow by hand (Actions, release, Run workflow) is a dry run: the same checks, which report instead of
 stopping, then `npm publish --dry-run`. It never publishes.

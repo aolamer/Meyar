@@ -2,8 +2,10 @@ name: CI
 
 on:
   push:
-    # The feature branches of the spec-kit flow (`003-android-app-testing`) run the gate too, as the android workflow does.
-    branches: [main, "0*-*"]
+    # Every branch runs the gate, so a branch is green on Linux and Windows before it lands on main. It ran only on main
+    # and on the spec-kit branches (`003-android-app-testing`) before: a rename landed from a branch of another name with
+    # no run, and broke the Claude Desktop extension on main. A tag push does not match `branches`, so tags start nothing.
+    branches: ["**"]
   pull_request:
   # The release workflow runs this gate on the tagged commit before it publishes.
   workflow_call:

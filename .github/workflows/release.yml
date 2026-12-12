@@ -13,10 +13,14 @@ name: release
 # Before the approval is asked for, the run checks, in this order:
 #   1. the tag names the package's version;
 #   2. the commit is on main;
-#   3. the commit has a green `ios-full-*` run on leg A of the ios workflow (a release that contains iOS support, FR-064),
+#   3. the ci workflow passed on the commit: every run of ci.yml on it is finished and green, on Linux and Windows, with
+#      the Claude Desktop extension built and started. Every release needs this, a patch release included: 0.2.1 was
+#      tagged on a commit whose ci run was red, and nothing in this file noticed;
+#   4. the commit has a green `ios-full-*` run on leg A of the ios workflow (a release that contains iOS support, FR-064),
 #      for every version except a patch release (x.y.z with z above 0), which needs neither this nor the next check;
-#   4. the demo store verification on Linux and Windows (ci.yml, called on the tagged commit), again except for a patch
-#      release. A patch release still waits for the owner's approval of the `npm` environment, as every release does.
+#   5. the demo store verification on Linux and Windows (ci.yml, called on the tagged commit), again except for a patch
+#      release, for which check 3 stands. A patch release still waits for the owner's approval of the `npm` environment,
+#      as every release does.
 #
 # Running it by hand (workflow_dispatch) is a dry run: the same checks, as far as they apply, then
 # `npm publish --dry-run`. It never publishes and never asks for the environment.
@@ -47,7 +51,7 @@ jobs:
       kind: ${{ steps.kind.outputs.kind }}
     permissions:
       contents: read
-      # Reads the ios workflow's runs and jobs for this commit.
+      # Reads the ci and ios workflows' runs and jobs for this commit.
       actions: read
     steps:
       - uses: actions/checkout@v5
@@ -67,8 +71,10 @@ jobs:
       - name: The kind of release
         id: kind
         run: |
-          # A patch release (x.y.z with z above 0) is a fix to a release that had the full proof, and needs the demo store
-          # verification only. Every other version (x.y.0, a major, a pre-release, anything unreadable) needs the full iOS proof.
+          # A patch release (x.y.z with z above 0) is a fix to a release that had the full proof: it needs the green ci run
+          # of its commit (the step "The ci workflow passed on this commit") and neither the full iOS proof nor a second
+          # run of the demo store verification. Every other version (x.y.0, a major, a pre-release, anything unreadable)
+          # needs all three.
           version=$(node -p "require('./packages/checks/package.json').version")
           if echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[1-9][0-9]*$'; then
             echo "kind=patch" >> "$GITHUB_OUTPUT"
@@ -86,6 +92,26 @@ jobs:
             echo "::error::$GITHUB_SHA is not on main. A release is made from a commit of main."
             exit 1
           fi
+      - name: The ci workflow passed on this commit
+        continue-on-error: ${{ github.event_name != 'push' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Every run of ci.yml on the commit must be finished and green; one is enough, none is not. A run still going
+          # or a red one stops the release: wait for it, or fix the commit, then start this run again. A push to a
+          # branch and the push to main can both have run it on the same commit, so all of them are read.
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&per_page=100" \
+            --jq '.workflow_runs[] | "\(.id) \(.status) \(.conclusion)"')
+          if [ -z "$runs" ]; then
+            echo "::error::$GITHUB_SHA has no run of the ci workflow. Push the commit to main, wait for ci, then tag again."
+            exit 1
+          fi
+          echo "$runs"
+          if echo "$runs" | grep -qv ' completed success$'; then
+            echo "::error::The ci workflow is not green on $GITHUB_SHA (a run is red or still going). Nothing is published from a commit whose gate did not pass."
+            exit 1
+          fi
+          echo "The ci workflow passed on $GITHUB_SHA."
       - name: The commit has a green full iOS proof on leg A
         if: steps.kind.outputs.kind == 'full'
         continue-on-error: ${{ github.event_name != 'push' }}

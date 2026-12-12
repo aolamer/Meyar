@@ -2,7 +2,15 @@
 
 ## Unreleased
 
-Nothing yet.
+Nothing in the tool yet. In the project:
+
+- **A release needs a green `ci` run on its commit**, a patch release included: the release workflow reads the runs of the
+  tagged commit and stops unless every one is finished and green. 0.2.1 was tagged on a commit whose Claude Desktop
+  extension build was red, and a patch release ran no check of its own.
+- **`npm run ci:status -- <commit>`** reads a commit's gate job by job and exits non-zero unless every job passed, and
+  **`npm run release:check`** runs, in one command, everything the gate runs plus the extension and a dry-run publish.
+- **The `ci` workflow runs on a push to every branch**, not only on `main` and the spec branches.
+- A test pins the extension's entry path to the package's name and bin, so a rename fails locally.
 
 ## 0.3.1 (prepared, not published)
 

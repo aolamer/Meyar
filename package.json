@@ -18,7 +18,9 @@
     "demo": "tsx fixtures/demo-store/src/server.ts",
     "test:android": "MEYAR_ANDROID=1 vitest run tests/e2e/android",
     "test:ios": "MEYAR_IOS=1 vitest run tests/e2e/ios",
-    "mcpb": "npm run build && node scripts/build-mcpb.mjs && node scripts/smoke-mcpb.mjs"
+    "mcpb": "npm run build && node scripts/build-mcpb.mjs && node scripts/smoke-mcpb.mjs",
+    "ci:status": "node scripts/ci-status.mjs",
+    "release:check": "npm run typecheck && npm run lint && npm test && npm run mcpb && npm publish --workspace packages/checks --access public --dry-run"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

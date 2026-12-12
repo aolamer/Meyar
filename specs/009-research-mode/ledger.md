@@ -235,9 +235,23 @@ lint and typecheck 0 errors. Stories gate, local, 2026-12-12: the first full `np
 `meyar_research` description named the worklist). **Process finding: the delegates' targeted gates did not include the boundary guards, and the full gate caught what they missed.** Fixed in the code, not the tests
 (the AI-settings reading moved into `cli/research.ts`, the visit has its own `StoryPage` type, the descriptions say nothing of the agent route). Second run: 336 files passed, 1 skipped; 6063 tests passed,
 19 skipped; 0 failed; lint 0 errors (2 old warnings); typecheck 0.
-Stories CI: the `CI` workflow, run 48948891174, on `09f9c88` (push, 2026-12-12): the run page says "completed successfully" (the two OS legs are not listed separately without the API).
-T054: the `CI` workflow, run 48942936932, on `f014f4d` (push, 2026-12-12 06:41 UTC): the run page says "completed successfully". The page does not list the Linux and Windows
-jobs separately without the API, so the two legs are not individually confirmed here; the `android` and `ios` workflows were not needed (web-only spec).
+Stories CI: the `CI` workflow, run 48948891174, on `09f9c88` (push, 2026-12-12). **Corrected 2026-12-12: this run FAILED.** The entry said
+"the run page says completed successfully"; that was one job's label, read as the run's. Read job by job from the API: Linux tests green,
+both extension builds green, **the Windows tests red** (`npm test`).
+T054: the `CI` workflow, run 48942936932, on `f014f4d` (push, 2026-12-12 06:41 UTC). **Corrected 2026-12-12: this run FAILED on its Windows test job,
+and T054 was closed on a red gate.** The entry said "the run page says completed successfully"; the `android` and `ios` workflows were not needed (web-only spec).
+
+**What the record should have said (read from the API on 2026-12-12, job by job).** The `CI` workflow was red on every commit of this branch from
+`2b9d828` (02:35 UTC, the commit that added `packages/checks/tests/cli-research.test.ts`) to the landing, 22 runs, always on the same job, "Typecheck,
+lint and test (windows-latest)": two tests expected the report's path with forward slashes (`/tmp/never-written/...`), and the command builds it with
+`path.join`, so Windows prints backslashes. The product was right; the tests were written and run on Linux only. Spec 009 therefore landed on `main`
+(T055, `78ccf06`) with its Windows gate red, against the constitution's "the full demo store verification MUST pass on both Windows and Linux". It was
+found only when the release run of `v0.3.0` (48978937416) ran that verification and stopped before publishing. Fixed in `139309e` (the two expectations
+are built with `path.join`); the first run of `CI` green on all four jobs with it is 48985381292, on `f0e85b9`.
+
+**Why it was missed, and what changed.** The orchestrator read a run's page and matched the words "completed successfully", which one green job's
+label carries, and never read the jobs. `scripts/ci-status.mjs` (`npm run ci:status -- <commit>`) now reads every job of every run and exits non-zero
+unless all passed, and the release workflow refuses a tag whose commit has no green `CI` run, a patch release included.
 
 ## Landing
 

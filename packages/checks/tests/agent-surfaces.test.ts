@@ -275,6 +275,26 @@ describe("the Claude Desktop extension", () => {
     }
   });
 
+  it("starts the file the package's own name and bin put in the bundle", () => {
+    // scripts/build-mcpb.mjs installs the packed package into the bundle, so it lands under node_modules/<its name>.
+    // When the package became `@aolamer/meyar` the manifest still said node_modules/meyar: the extension could not
+    // start, and only the CI job that builds it noticed. The path is built from the package here, so a rename fails
+    // this test first.
+    const pkg = json(ROOT, "packages", "checks", "package.json") as {
+      name: string;
+      bin: Record<string, string>;
+    };
+    expect(Object.keys(pkg.bin)).toEqual(["meyar"]);
+    const entry = `node_modules/${pkg.name}/${pkg.bin.meyar}`;
+    expect(manifest.server.entry_point).toBe(entry);
+    expect(manifest.server.mcp_config.args[0]).toBe(`\${__dirname}/${entry}`);
+    // The bin's file is one the build writes (dist/cli/main.js from src/cli/main.ts).
+    expect(pkg.bin.meyar).toBe("dist/cli/main.js");
+    expect(fs.existsSync(path.join(ROOT, "packages", "checks", "src", "cli", "main.ts"))).toBe(
+      true,
+    );
+  });
+
   it("starts the packaged command with the folder the developer chose, and needs the Node the package needs", () => {
     const { command, args } = manifest.server.mcp_config;
     expect(manifest.server.type).toBe("node");

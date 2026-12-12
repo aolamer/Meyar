@@ -676,6 +676,13 @@ describe("the CI workflow", () => {
     >;
   };
 
+  it("runs on a push to every branch, on a pull request and when the release calls it", () => {
+    // It ran only on main and on branches named like a spec (`0*-*`): a branch of another name landed with no run on
+    // Windows and no extension build. Every branch runs it now, so a branch can be read green before it lands.
+    expect(Object.keys(workflow.on).sort()).toEqual(["pull_request", "push", "workflow_call"]);
+    expect(workflow.on.push).toEqual({ branches: ["**"] });
+  });
+
   it("runs the gate on Ubuntu and on Windows, and the extension on both", () => {
     for (const job of ["check", "extension"]) {
       expect(workflow.jobs[job]?.strategy.matrix.os).toEqual(["ubuntu-latest", "windows-latest"]);

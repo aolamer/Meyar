@@ -64,7 +64,8 @@ describe("the release workflow", () => {
     expect(publishing.map(([name]) => name)).toEqual(["publish"]);
 
     const publish = release.jobs.publish as Job;
-    // A patch release skips verify, so the condition names its result as success or skipped; a failure stops the publish.
+    // A patch release skips verify (its commit's own ci run is checked in preflight), so the condition names its result as
+    // success or skipped; a failure stops the publish.
     expect(publish.if).toContain(
       "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')",
     );
@@ -99,13 +100,14 @@ describe("the release workflow", () => {
     }
   });
 
-  it("checks the tag, main and the full iOS proof, and runs the demo store verification, before publishing", () => {
+  it("checks the tag, main, the commit's ci run and the full iOS proof, and runs the demo store verification, before publishing", () => {
     const preflight = (release.jobs.preflight?.steps ?? []).map((step) => step.name);
     expect(preflight).toEqual([
       undefined,
       "The tag names the package's version",
       "The kind of release",
       "The commit is on main",
+      "The ci workflow passed on this commit",
       "The commit has a green full iOS proof on leg A",
     ]);
     expect(release.jobs.verify?.uses).toBe("./.github/workflows/ci.yml");
@@ -139,6 +141,38 @@ describe("the release workflow", () => {
     ]) {
       expect(patch.test(version), version).toBe(false);
     }
+  });
+
+  it("asks every release, a patch release included, for a green ci run on the tagged commit", () => {
+    // 0.2.1 was tagged on a commit whose ci run was red (the Claude Desktop extension could not start): a patch release
+    // skips the verification below, and nothing else looked. This step is the gate of a patch release.
+    const step = (release.jobs.preflight?.steps ?? []).find(
+      (s) => s.name === "The ci workflow passed on this commit",
+    );
+    expect(step).toBeDefined();
+    // No `if`: it does not depend on the kind of release.
+    expect(step?.if).toBeUndefined();
+    const run = step?.run ?? "";
+    expect(run).toContain("actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA");
+    // No run at all stops it, and so does any run that is not finished and green.
+    expect(run).toMatch(/if \[ -z "\$runs" \]; then[\s\S]*?exit 1/u);
+    expect(run).toMatch(/grep -qv ' completed success\$'; then[\s\S]*?exit 1/u);
+    // It reads the runs with the job's own token, which may only read.
+    expect(release.jobs.preflight?.permissions).toEqual({ contents: "read", actions: "read" });
+    // Before the publish job can start: publish needs preflight to have succeeded.
+    expect(release.jobs.publish?.if).toContain("needs.preflight.result == 'success'");
+  });
+
+  it("decides the ci step the way the shell does: only finished, green runs pass", () => {
+    // The step's test, `grep -qv ' completed success$'`, finds a line that is NOT a finished green run.
+    const notGreen = (runs: string): boolean =>
+      runs.split("\n").some((line) => !/ completed success$/u.test(line));
+    expect(notGreen("1 completed success")).toBe(false);
+    expect(notGreen("1 completed success\n2 completed success")).toBe(false);
+    expect(notGreen("1 completed success\n2 completed failure")).toBe(true);
+    expect(notGreen("1 completed success\n2 in_progress null")).toBe(true);
+    expect(notGreen("1 completed cancelled")).toBe(true);
+    expect(notGreen("1 queued null")).toBe(true);
   });
 
   it("skips the demo store verification for a patch release only", () => {
