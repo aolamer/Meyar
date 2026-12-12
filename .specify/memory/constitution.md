@@ -1,7 +1,23 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 9.0.0 → 10.0.0 (MAJOR, 2026-12-11, spec 009, "research mode": the tool may visit one public website that the
+Version change: 10.0.0 → 10.0.1 (PATCH, 2026-12-12, spec 009, "research mode: the stories": the optional AI layer may read the pictures a
+research visit saved, as it reads those of a run or an exploration. A clarification, not a new rule: every limit of the layer is unchanged
+(off by default, the developer's own command, pictures only and only before any contact detail was typed, only the model the developer
+named, what a model returns is untrusted plain text and never a result). The owner approved it on 2026-12-12.)
+
+Modified principles (10.0.1):
+- II. Stay in Bounds and Protect People: in the AI-layer bullet, "only the pictures a run or an exploration saved" becomes "only the
+  pictures a run, an exploration or a research visit saved".
+- IV: in the AI-layer bullet, "files a run or an exploration already wrote" becomes "files a run, an exploration or a research visit
+  already wrote".
+Added sections: none
+Removed sections: none
+Removed requirements: none
+Sources: specs/009-research-mode/spec.md (FR-016 to FR-019), the draft in ledger.md, precedent 8.0.1
+Deferred placeholders: none
+
+Previous version change: 9.0.0 → 10.0.0 (MAJOR, 2026-12-11, spec 009, "research mode": the tool may visit one public website that the
 developer does not own, to read its journeys for UX research, under strict limits. Visiting a site that was not given as the
 developer's own store redefines a promise of Principle II ("visit only the store it was given"), so Governance makes it MAJOR,
 as for 3.0.0, 6.0.0, 7.0.0, 8.0.0 and 9.0.0. The owner approved it on 2026-12-11, after answering three questions: other hosts
@@ -250,7 +266,7 @@ an agent, so a wrong entry must never be able to click "Place order".
 - Text taken from a store MUST NOT reach a coding agent except through the trimmed page outline
   built for map building, which is labelled untrusted. Prompts and summaries built for an agent hold
   rule wording and parsed numbers only.
-- *When the optional AI layer is on, the tool MUST send a model only the pictures a run or an exploration saved, taken
+- *When the optional AI layer is on, the tool MUST send a model only the pictures a run, an exploration or a research visit saved, taken
   before any contact detail was typed, and only to the model the developer named. It MUST NOT send
   page text, page source, cookies, keys or contact details; the one key it sends is the developer's own key for the model
   they named, as the credential of that host only, never in a body, a log, a report or a result. What a model returns is untrusted text:
@@ -293,7 +309,7 @@ and a hostile page can try to instruct the coding agent that reads what the tool
   no AI credential. A coding agent MAY build and repair the store map and propose scenarios, and the
   developer MUST confirm them before they run.
 - An optional AI layer MAY exist outside the engine. It MUST be off by default; MUST be started only
-  by the developer's own command; MUST work only on files a run or an exploration already wrote, with no way to open a
+  by the developer's own command; MUST work only on files a run, an exploration or a research visit already wrote, with no way to open a
   page, start an app, press, type or approve; MUST NOT decide, change or hide a result; MUST send
   nothing until the developer names the model; and MUST state in the report which model saw what.
   It MAY take its opinion from an agent the developer invokes, in place of sending pictures itself: the tool then sends
@@ -373,4 +389,4 @@ opinion that people see labelled and that never changes a verdict.
 - Principles I and II cannot be waived by justifying complexity in a plan. Any other departure MUST
   be recorded in the plan with its reason and the simpler option that was rejected.
 
-**Version**: 10.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-11
+**Version**: 10.0.1 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-12

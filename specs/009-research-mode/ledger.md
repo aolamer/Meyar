@@ -17,11 +17,11 @@ The record of this build. Written by the orchestrator. Dates are UTC.
 
 ## Gates
 
-- **G1** (10.0.1, the stories): OPEN. Waits for the owner (T002). Proposed text below. Phase 6 (T040 to T049) is neither started
-  nor committed until it is approved.
+- **G1** (10.0.1, the stories): APPROVED by the owner on 2026-12-12 ("approve 10.0.1 and build the stories"), as proposed below, no word changed. Applied by T042.
+  The owner's message did not mention the 30-day lapse: it stays at 30 days (my proposal, still the owner's to change in T002).
 - **G2** (Arabic wording read by a native reader): OPEN. Owner task T056.
 
-### Proposed amendment 10.0.1 (PATCH; for the owner's approval, not applied)
+### Amendment 10.0.1 (PATCH; approved 2026-12-12, applied in T042)
 
 In Principle II's AI-layer bullet: "...only the pictures a run or an exploration saved, taken before any contact detail was
 typed..." becomes "...only the pictures a run, an exploration or a research visit saved, taken before any contact detail was

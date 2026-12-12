@@ -84,7 +84,7 @@ land now, which the ledger records as the exception).
   - the fact that `main` was `c6876ff` when this branch was planned;
   - the two decisions taken at the analysis on 2026-12-12, which the owner may change: the visit announces itself as
     `Meyar/<version>` (I1), and the confirmation binds the registrable domain (A1).
-- [ ] T002 OWNER TASK Decide, and write the answer with its date in `ledger.md`:
+- [X] T002 OWNER TASK Decide, and write the answer with its date in `ledger.md`:
   - **G1**: approve, change or refuse the PATCH clarification 10.0.1 (in the AI-layer bullets of Principles II and IV,
     "a run or an exploration" becomes "a run, an exploration or a research visit"). Until it is approved, T040 to T049 are neither
     started nor committed. T003 prepares the text for the owner to approve.
@@ -384,7 +384,7 @@ shown apart as plain text, and removable without changing the journey map.
 
 ### Implementation for User Story 2
 
-- [ ] T042 [US2] (orchestrator; depends on T002) Apply the amendment 10.0.1 to `.specify/memory/constitution.md` exactly as the
+- [X] T042 [US2] (orchestrator; depends on T002) Apply the amendment 10.0.1 to `.specify/memory/constitution.md` exactly as the
   owner approved it in `ledger.md`: the Version line, the Sync Impact Report block, the changed bullets of Principles II and
   IV. Commit it alone, with lint and the docs tests.
 - [ ] T043 [US2] `ai/stories.ts` (depends on T042; the pattern of `ai/choose.ts`): `STORIES_SCHEMA`, `storiesInstructions()` and
