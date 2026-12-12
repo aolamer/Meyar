@@ -252,7 +252,8 @@ stopping, then `npm publish --dry-run`. It never publishes.
    same. On the npmjs.com form, tick "Allow npm publish" (the workflow runs `npm publish`); `dist-tag` is not needed.
    Set up on 2026-12-12 by the owner (the owner's word; the repository cannot read npm's settings). It published
    0.3.1 that day through the trusted step, with no token (release run 48986887967); npm held the version as staged
-   until the owner approved it on npmjs.com, as it had held 0.2.1.
+   until the owner approved it on npmjs.com, as it had held 0.2.1. 0.3.2 (run 48993440578) was the first release that
+   waited in GitHub for the `npm` environment's reviewer, and the first with a README and a license in the package.
 4. Then, in the package's publishing access on npmjs.com, require two-factor authentication and disallow tokens.
    Trusted publishing keeps working.
 

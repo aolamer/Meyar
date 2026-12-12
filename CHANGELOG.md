@@ -4,9 +4,10 @@
 
 Nothing yet.
 
-## 0.3.2 (prepared, not published)
+## 0.3.2 (2026-12-12)
 
-The tool is the same as in 0.3.1. This version gives the package its page on npm.
+The tool is the same as in 0.3.1. This version gives the package its page on npm. Published on 2026-12-12 from the tag
+`v0.3.2`, with signed provenance; it is the first release whose run waited for the owner's approval in GitHub.
 
 ### Fixed
 
@@ -16,7 +17,8 @@ The tool is the same as in 0.3.1. This version gives the package its page on npm
   at the version's tag), because npm reads a relative link from the package's folder. `package.json` gained `keywords`,
   `homepage`, `bugs` and `author`. A test packs the folder and fails without them.
 - The README now ships inside the package, so its status line is written for the reader of that version's page: it
-  names the version and says it is published. In this repository that line is ahead until the owner approves the release.
+  names the version and says it is published. In this repository that line is ahead from the landing of a version until
+  the owner approves its release.
 
 ### In the project
 
