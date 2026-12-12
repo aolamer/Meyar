@@ -47,6 +47,16 @@ async function journey(bugs: readonly string[]): Promise<Journey> {
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
+    // The Meta tag sends its event as an image request, and a page that navigates cancels an image still in flight:
+    // on a slow runner (Windows CI) the add-to-cart event was sometimes lost, and the clean and the bugged journey
+    // then differed by it. The form's POST is held until the sink has the event, so the test reads the tags and not the race.
+    await page.route("**/*", async (route) => {
+      const request = route.request();
+      if (request.method() === "POST" && request.isNavigationRequest()) {
+        await metaAddToCartAtSink(store);
+      }
+      await route.continue();
+    });
     const firstParty: SentEvent[] = [];
     page.on("request", (request) => {
       if (request.method() === "POST" && new URL(request.url()).pathname === "/api/track") {
@@ -69,6 +79,19 @@ async function journey(bugs: readonly string[]): Promise<Journey> {
     return { events: [...sinkEvents(store), ...firstParty], raw };
   } finally {
     await store.close();
+  }
+}
+
+/** Waits, for at most `timeoutMs`, until the sink holds a Meta AddToCart request. A bug that drops it only costs the wait. */
+async function metaAddToCartAtSink(store: RunningDemoStore, timeoutMs = 3000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const seen = store.trackingSink.requests().some((request) => {
+      const url = new URL(request.url, "http://127.0.0.1");
+      return url.pathname === "/tr" && url.searchParams.get("ev") === "AddToCart";
+    });
+    if (seen) return;
+    await new Promise((resolve) => setTimeout(resolve, 25));
   }
 }
 
