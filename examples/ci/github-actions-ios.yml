@@ -2,14 +2,14 @@
 # approved, and fail the job when a rule fails. Copy this to .github/workflows/meyar-ios.yml in your project and change
 # the steps marked CHANGE.
 #
-# Once, in your project:   npm install --save-dev meyar
+# Once, in your project:   npm install --save-dev @aolamer/meyar
 # and commit meyar.config.yaml (with its ios block: your app's bundle id, your URL schemes and your TEST backend, never
 # production), meyar.map.json (with its ios part) and meyar.scenarios.yaml (your approval, journey by journey).
 #
 # Meyar never installs or changes your app: this workflow installs it, before Meyar starts. It reads the screen
 # through the Simulator only, and it types digits only. It needs a Simulator, not a device, and it needs a Mac runner.
 #
-# Not run on a real runner yet, and meyar 0.1.0 is not on npm yet: until it is, read this as the shape.
+# Not run on a real runner yet: read this as the shape.
 name: Meyar (iOS)
 
 on:

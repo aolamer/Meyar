@@ -42,6 +42,7 @@ const DOCS = [
   path.join("docs", "explore.md"),
   path.join("docs", "dashboard.md"),
   path.join("docs", "tracking.md"),
+  path.join("docs", "research.md"),
   path.join("agents", "README.md"),
   path.join("examples", "README.md"),
 ];
@@ -151,7 +152,7 @@ describe("the README", () => {
     const text = read("README.md");
     const version = (JSON.parse(read("packages", "checks", "package.json")) as { version: string })
       .version;
-    expect(text).toContain(`npx meyar@${version}`);
+    expect(text).toContain(`npx @aolamer/meyar@${version}`);
     for (const result of ["pass", "fail", "not applicable", "could not test", "map stale"]) {
       expect(text, result).toMatch(new RegExp(`\\|\\s*${result}\\s*\\|`, "u"));
     }
@@ -736,6 +737,7 @@ const NUMBER_WORDS: Readonly<Record<number, string>> = {
   12: "twelve",
   13: "thirteen",
   14: "fourteen",
+  16: "sixteen",
 };
 
 describe("docs/ai.md says what the code does", () => {
@@ -846,6 +848,19 @@ describe("docs/ai.md says what the code does", () => {
     for (const name of names) expect(agents, name).toContain(`\`${name}\``);
     expect(flat(agents)).toContain(`It has ${NUMBER_WORDS[names.length] ?? names.length} tools`);
   });
+
+  it("includes research visits in the constitution's words and documents --stories", () => {
+    const text = flat(ai);
+    const options = new Set(HELP_TEXT.match(/--[a-z][a-z-]*/gu));
+    expect(options.has("--stories")).toBe(true);
+    expect(text).toContain("only the pictures a run, an exploration or a research visit saved");
+    expect(text).toContain("--stories");
+    expect(text).toContain("--keep-pictures");
+    expect(text).toContain("research-stories.json");
+    expect(text).toContain("research-worklist.json");
+    expect(text).toContain("A model's opinion, not a result");
+    expect(text).toMatch(/importing an agent's answers back is not built in this release/iu);
+  });
 });
 
 describe("docs/dashboard.md and the README say what the dashboard does", () => {
@@ -886,5 +901,35 @@ describe("docs/dashboard.md and the README say what the dashboard does", () => {
     const text = flat(dashboard);
     expect(text).toContain("`127.0.0.1`");
     expect(text).toContain("It accepts only `GET` and `HEAD`");
+  });
+});
+
+describe("docs/research.md says what research mode does", () => {
+  const research = read("docs", "research.md");
+
+  it("names only options the command has", () => {
+    // The command reader does not match the research verb, so its flags are checked directly,
+    // the way the ai page's flags are.
+    const options = new Set(HELP_TEXT.match(/--[a-z][a-z-]*/gu));
+    const named = [...research.matchAll(/(?<![\w-])--[a-z][a-z-]*/gu)].map((m) => m[0]);
+    expect(named.length).toBeGreaterThan(3);
+    for (const flag of new Set(named)) expect(options.has(flag), flag).toBe(true);
+  });
+
+  it("is linked from the README", () => {
+    expect(read("README.md")).toContain("](docs/research.md)");
+  });
+
+  it("documents --stories as an advisory opinion and pins the flag in HELP_TEXT", () => {
+    const options = new Set(HELP_TEXT.match(/--[a-z][a-z-]*/gu));
+    expect(options.has("--stories")).toBe(true);
+    const stories = flat(sectionOf(research, "## Stories"));
+    expect(stories).toContain("--stories");
+    expect(stories).toContain("--keep-pictures");
+    expect(stories).toContain("research-stories.json");
+    expect(stories).toContain("research-worklist.json");
+    expect(stories).toContain("A model's opinion, not a result");
+    expect(stories).toMatch(/never page text, source, cookies, keys, a title or an address/iu);
+    expect(stories).toMatch(/importing an agent's answers back is not built in this release/iu);
   });
 });

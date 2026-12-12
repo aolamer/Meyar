@@ -18,8 +18,10 @@ fixing.
   </picture>
 </p>
 
-> **Status: 0.2.0, not yet published to npm.** It will be the first version on npm. Everything below runs from a checkout
-> of this repository. The commands that say `meyar` become `npx meyar@0.2.0` once it is published.
+> **Status: 0.2.1, published on npm as [`@aolamer/meyar`](https://www.npmjs.com/package/@aolamer/meyar)** (the first
+> version on npm, with signed provenance). In your own project: `npm install --save-dev @aolamer/meyar`, then `npx meyar`,
+> or run it once with `npx @aolamer/meyar@0.2.1`. Type the scoped name: the unscoped name `meyar` is not this package.
+> The commands below say `meyar` and run from a checkout of this repository, or from a project that has installed it.
 
 ## Try it on the demo store
 
@@ -88,12 +90,12 @@ Meyar needs three things about your store, none of which it guesses:
 
 Building the map by hand is slow. That is what the agent surfaces are for.
 
-| You use                        | Install                                                                     | What it does                                              |
-| ------------------------------ | --------------------------------------------------------------------------- | --------------------------------------------------------- |
-| **Claude Code**                | `/plugin marketplace add aolamer/Meyar`, then `/plugin install meyar@meyar` | skills `/meyar:check` and `/meyar:new-pack`               |
-| **Codex, OpenCode, agy**       | `npx meyar skill install` in your project                                   | the same skills, in `.agents/skills/`                     |
-| **Claude Desktop**             | `npm run mcpb`, then install `meyar.mcpb`                                   | Claude drives Meyar with fourteen tools, on your computer |
-| **Claude on the web, ChatGPT** | `npx meyar skill instructions claude-project` or `chatgpt`                  | paste mode: you run Meyar, the chat helps read it         |
+| You use                        | Install                                                                     | What it does                                             |
+| ------------------------------ | --------------------------------------------------------------------------- | -------------------------------------------------------- |
+| **Claude Code**                | `/plugin marketplace add aolamer/Meyar`, then `/plugin install meyar@meyar` | skills `/meyar:check` and `/meyar:new-pack`              |
+| **Codex, OpenCode, agy**       | `npx @aolamer/meyar skill install` in your project                          | the same skills, in `.agents/skills/`                    |
+| **Claude Desktop**             | `npm run mcpb`, then install `meyar.mcpb`                                   | Claude drives Meyar with sixteen tools, on your computer |
+| **Claude on the web, ChatGPT** | `npx @aolamer/meyar skill instructions claude-project` or `chatgpt`         | paste mode: you run Meyar, the chat helps read it        |
 
 Details, and what each surface will not do, are in [`agents/README.md`](agents/README.md). In every one of
 them the agent maps and explains; **code decides every result**, and approving journeys stays yours.
@@ -182,6 +184,21 @@ console shows, and it reads the tracking requests (GA4, Meta, TikTok, Snapchat, 
 plan you write in `meyar.tracking.yaml`. Tracking requests are blocked by default, so none reaches a platform, and none is
 ever sent on a live store. `meyar tracking check` validates the plan without running anything. See [`docs/tracking.md`](docs/tracking.md).
 
+## Research: a site that is not yours
+
+`meyar research` maps a public site you do not own: the pages reached by following the site's own links, the kind of
+each page, the steps from the start page to each kind, the walls it met, and the tracking and consent notices by name.
+It presses nothing, types nothing, and gives no verdict: the site is not yours. The visit runs only after you confirmed
+the site yourself, and announces itself as `Meyar/<version>`, so a site that blocks unknown automated visitors will
+refuse it.
+
+```bash
+meyar research confirm https://their-store.example    # once per site, in your terminal; remembered 30 days
+meyar research https://their-store.example            # the map, written to meyar-research/ (ignored by git)
+```
+
+See [`docs/research.md`](docs/research.md).
+
 ## Examples
 
 | I want to...                                           | Do this                                                                                  | Example                                           |
@@ -193,6 +210,7 @@ ever sent on a live store. `meyar tracking check` validates the plan without run
 | stop a pull request that breaks the checkout           | run Meyar in CI; exit code 1 fails the job, and the report is kept                       | [`examples/ci/`](examples/ci)                     |
 | have my coding agent map the store and run it          | install the skill for it (the table above)                                               | [`agents/README.md`](agents/README.md)            |
 | check a store that is not mine, with permission        | `npx meyar init --mode audit --confirm-permission` records that you said you may test it | [`agents/README.md`](agents/README.md)            |
+| map a store that is not mine, for UX research          | confirm the site in your terminal, then run a research visit                             | [`docs/research.md`](docs/research.md)            |
 
 Each example is run by a test. [`examples/README.md`](examples/README.md) has the commands to try them on the
 demo store.
@@ -250,6 +268,10 @@ also apply to an Android app and to an iOS app; see [Android apps](#android-apps
   See [`docs/explore.md`](docs/explore.md).
 - **Ignore the store's robots file.** For the links it follows, the explorer honours the robots file. The start address
   and the pages you name are yours to choose, and the explorer opens them.
+- **Press anything on a site that is not yours.** A research visit presses nothing, types nothing, and never accepts a
+  cookie banner or passes a wall. It obeys the site's robots file for every page, the start address included, and runs
+  only after you confirmed that site yourself, in your terminal (`meyar research confirm`). See
+  [`docs/research.md`](docs/research.md).
 - **Send tracking requests.** Each tracking request is recorded and then blocked, so nothing reaches an analytics or
   advertising platform. Only a profile that sets `tracking: send: true` on a stage that is not live, and not in audit
   mode, lets them through; on a live store or in audit mode that setting stops the run. Meyar never calls an API: it
@@ -334,11 +356,12 @@ Built: Android app testing, first release (the eleven rules, an emulator only, d
 [iOS apps](#ios-apps)); the optional AI layer and the dashboard (see [The optional AI layer](#the-optional-ai-layer)
 and [The dashboard](#the-dashboard)); the store explorer, `meyar explore`, which proposes a map and journeys for the web
 and for apps (spec 007; see [`docs/explore.md`](docs/explore.md)); the store's own calls, console errors and the tracking
-plan, on the web (spec 008; see [`docs/tracking.md`](docs/tracking.md)). Next: a device-side reader for cut-off Arabic text, for Android and for iOS, which
+plan, on the web (spec 008; see [`docs/tracking.md`](docs/tracking.md)); the research visit, `meyar research`, a
+read-only map of a public site that is not yours (spec 009; see [`docs/research.md`](docs/research.md)). Next: a
+device-side reader for cut-off Arabic text, for Android and for iOS, which
 would let `arabic.clipped` apply to both. Planned, not built: reading an app's Firebase analytics debug log, in the emulator
 and the Simulator, which waits for the owner's approval of a constitution amendment (9.0.0). Not built yet: that reader; `meyar run --static` (a run with no browser at all); the
 verbs `open_result`, `open_cart`, `set_quantity` and `switch_language`; a remote server for claude.ai connectors and
-ChatGPT (it needs an access design first, so that nobody can point it at a store they do not own); the research and
-monitor modes.
+ChatGPT (it needs an access design first, so that nobody can point it at a store they do not own); the monitor mode.
 
 MIT licensed. Arabic wording in rules and reports wants a native reader's review before 1.0.

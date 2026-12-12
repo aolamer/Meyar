@@ -3,6 +3,11 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 import { createRequestListener } from "./app.js";
+import {
+  createForeignListener,
+  type ForeignOptions,
+  type ReceivedForeignRequest,
+} from "./foreign.js";
 import { closeServer, listenOnLoopback } from "./listen.js";
 import { type OtherSite, type ReceivedRequest, startOtherSite } from "./other-site.js";
 import { createState, type DemoStoreState } from "./state.js";
@@ -27,6 +32,8 @@ export interface DemoStoreOptions {
   readonly bugs?: readonly string[];
   readonly traps?: readonly string[];
   readonly variants?: readonly string[];
+  /** Serve the store as another party's public site on fixture host names (spec 009 research). */
+  readonly foreign?: ForeignOptions;
 }
 
 export interface RunningDemoStore {
@@ -43,6 +50,8 @@ export interface RunningDemoStore {
     hits(): number;
     requests(): readonly SinkRequest[];
   };
+  /** Present only when `foreign` is set: every request the foreign hosts received, in order. */
+  readonly foreignRequests?: readonly ReceivedForeignRequest[];
   close(): Promise<void>;
 }
 
@@ -54,7 +63,14 @@ export async function startDemoStore(options: DemoStoreOptions = {}): Promise<Ru
   }
 
   const state = createState();
-  const server = createServer(createRequestListener(state, switches));
+  const storeListener = createRequestListener(state, switches);
+  // With `foreign` the same port answers several host names, so the `Host` header decides who speaks.
+  const foreignRequests: ReceivedForeignRequest[] = [];
+  const listener =
+    options.foreign === undefined
+      ? storeListener
+      : createForeignListener(storeListener, options.foreign, foreignRequests);
+  const server = createServer(listener);
   const address = await listenOnLoopback(server, port);
 
   let otherSite: OtherSite;
@@ -85,6 +101,7 @@ export async function startDemoStore(options: DemoStoreOptions = {}): Promise<Ru
       hits: trackingSink.hits,
       requests: trackingSink.requests,
     },
+    foreignRequests: options.foreign === undefined ? undefined : foreignRequests,
     async close() {
       await Promise.all([closeServer(server), otherSite.close(), trackingSink.close()]);
     },

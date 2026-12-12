@@ -2,11 +2,48 @@
 
 ## Unreleased
 
-Nothing yet.
+Spec 009 adds research mode: a read-only visit to a public site the user does not own, for UX and market research.
 
-## 0.2.0 (prepared, not published)
+### Added
 
-This is the first version to be published on npm: 0.1.0 was only the number in the repository while it was built.
+- **`meyar research <address>`** (spec 009). It maps a public site that is not the user's: the pages reached by
+  following the site's own links, the kind of each page, the steps from the start page to each kind, the walls met,
+  and the tracking and consent notices by name. It presses nothing, types nothing, and holds no pass, fail or score:
+  every statement sits under "Observed from public pages by an automated visit". The visit obeys the site's robots file
+  for every page, the start address included; refuses addresses that are not public before any request; stops at a
+  login, a one-time code, a bot wall and a slow-down answer (429 or 503, believed, never retried); and keeps a small
+  budget (25 pages, 6 minutes, one page every 2 seconds; ceilings 60 and 15, above them refused). It exits 0 when a
+  folder was written and 2 when a refusal or nothing read left none; it never exits 1.
+- **The confirmation, `meyar research confirm <address>`**. A person, in a terminal, types the site's domain to say
+  they alone are responsible for the site's terms. It is remembered once per site (the registrable domain, its
+  subdomains included) for 30 days, in the user's own configuration folder, outside every project, signed with a key
+  kept beside the record. A hand-edited, lapsed or foreign record is refused, and no agent, tool, map or file can give,
+  renew or skip it.
+- **The report** in `meyar-research/<host>-<date>/`: `research.html` (offline, Arabic and English, no verdict, what
+  was and was not reached), `research.json` (the record, validated by a strict schema before it is written) and
+  `path.json`. The base folder carries a `.gitignore` of `*`, so git ignores what a visit writes: never commit or
+  publish it. Pictures of the pages are deleted when the visit ends, by any exit, unless `--keep-pictures` was given.
+- **Two tools of the Claude Desktop server**, `meyar_research` and `meyar_research_report`, and a `research` skill for
+  the coding agents; the server lists sixteen tools now. Neither tool can confirm, approve or press: a call without the
+  user's own confirmation opens nothing and returns the command the user types in their terminal. The report tool
+  returns ids, kinds, counts, steps, walls and a trimmed outline whose page titles are labelled untrusted.
+- **Stories, `meyar research <address> --stories`** (constitution 10.0.1). With the optional AI layer on and a model you
+  named, one picture per page (never page text, a title or an address) goes to that model, and the plain text it
+  returns (at most 3 short stories or observations per picture) is written to `research-stories.json` and shown
+  in the report under "A model's opinion, not a result". With `interface: agent` Meyar sends nothing and lists the
+  pictures in `research-worklist.json` (this route needs `--keep-pictures`); importing an agent's answers back is not
+  built yet. A tool call never starts the layer: `meyar_research` with `stories` and an API model is refused and gives
+  the command to type in your terminal.
+- **The visit announces itself.** The browser's own user agent gains ` Meyar/<version>` (the robots token matches), so
+  a site can recognise the visit by name and refuse it. Sites that block unknown automated visitors will refuse it,
+  and the report shows what was served. There is no option to change the name.
+
+## 0.2.1 (2026-12-12)
+
+This is the first version published on npm, as **`@aolamer/meyar`** (2026-12-12, with signed provenance from the release
+workflow at the tag `v0.2.1`). 0.1.0 was only the number in the repository while it was built. 0.2.0 was tagged but never published: npm refused the name `meyar` as too similar to an existing
+package (`keytar`), so the package is scoped and 0.2.1 carries nothing else but the new name. The command it installs is
+still `meyar`; to run it without installing, type `npx @aolamer/meyar`.
 
 This version adds the store explorer (`meyar explore`), the store's own calls and the tracking plan on the web and on apps,
 an optional layer in which a model you choose reads the pictures of a run, and a dashboard that shows your reports. The
@@ -188,7 +225,7 @@ five results of a run are still decided by code and `meyar run` never reaches a 
   more element of that page.
   The step limit of an Android run is 60 s, not 30 s: on a slow emulator one dump takes about 5 s, a screen with a moving
   part needs four, and a step that opens a link ran out of 30 s although nothing was stuck (iOS had made the same change).
-- The tool version is 0.2.0 in `packages/checks`, the Claude Desktop extension, the plugin and the skills that quote it.
+- The tool version is 0.2.1 in `packages/checks`, the Claude Desktop extension, the plugin and the skills that quote it.
   The rule pack `sa-commerce` is 0.2.0: it adds `explore.yaml`, the element `consent.accept` and the two signal rules; no
   rule that was there before changed.
 
@@ -197,9 +234,9 @@ five results of a run are still decided by code and `meyar run` never reaches a 
 - A device-side reader for cut-off Arabic text on Android, and iOS.
 - A model's real score on the demo cases: `meyar ai measure` has run only against stand-in models in this repository.
 
-### Before you publish
+### How it was published
 
-`meyar@0.2.0` is not on npm. The steps are in CONTRIBUTING.md, "Releasing": the tag `ios-full-<n>` on the release commit
-and a green leg A, then the tag `v0.2.0`, then the owner's approval of the `npm` environment in the release run
-(`.github/workflows/release.yml`). `npm run mcpb` builds `meyar.mcpb` to attach to the release. This file and the version
-numbers are prepared; nothing has been published.
+The tag `ios-full-<n>` on the release commit and a green leg A, then the tag `v<version>`, then the owner's approval of the
+`npm` environment in the release run (`.github/workflows/release.yml`); steps in CONTRIBUTING.md, "Releasing". The tag
+`v0.2.0` failed at the publish step because npm refused the name `meyar`; `v0.2.1` published `@aolamer/meyar`, after the
+owner approved the staged version on npmjs.com. `npm run mcpb` builds `meyar.mcpb` to attach to the release.

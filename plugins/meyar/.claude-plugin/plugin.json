@@ -1,6 +1,6 @@
 {
   "name": "meyar",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Deterministic QA checks for Arabic-first web and app projects, a complement to your AI coding tools. The first rule pack covers Saudi e-commerce. Skills: check, new-pack, ai-review (read a report's pictures with a read-only reader, for the optional agent route).",
   "license": "MIT",
   "keywords": ["qa", "testing", "e-commerce", "saudi", "arabic"],

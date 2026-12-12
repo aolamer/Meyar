@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -43,8 +44,8 @@ function frontmatter(name: string): { fields: Record<string, unknown>; body: str
 }
 
 describe("the skills are portable and match the tool", () => {
-  it("ships the two skills the plan names", () => {
-    expect(SKILL_NAMES).toEqual(["check", "new-pack"]);
+  it("ships the three skills the plan names", () => {
+    expect(SKILL_NAMES).toEqual(["check", "new-pack", "research"]);
   });
 
   it.each(SKILL_NAMES)("%s uses only the open Agent Skills fields", (name) => {
@@ -81,7 +82,9 @@ describe("the skills are portable and match the tool", () => {
           expect(pinned[1], `${file}`).toBe(PACKAGE_VERSION);
         }
       }
-      expect(read(SKILLS, name, "SKILL.md")).toContain(`npx --yes meyar@${PACKAGE_VERSION}`);
+      expect(read(SKILLS, name, "SKILL.md")).toContain(
+        `npx --yes @aolamer/meyar@${PACKAGE_VERSION}`,
+      );
     }
   });
 
@@ -96,6 +99,8 @@ describe("the skills are portable and match the tool", () => {
       "inspect",
       "map check",
       "pack check",
+      "research",
+      "research confirm",
     ];
     for (const name of SKILL_NAMES) {
       for (const file of skillFiles(name).filter((f) => f.endsWith(".md"))) {
@@ -118,6 +123,51 @@ describe("the skills are portable and match the tool", () => {
         }
       }
     }
+  });
+});
+
+describe("the research skill", () => {
+  const NAME = "research";
+
+  it("exists, its front matter parses, and its description is within the cap", () => {
+    expect(fs.existsSync(path.join(SKILLS, NAME, "SKILL.md"))).toBe(true);
+    const { fields } = frontmatter(NAME);
+    expect(fields.name).toBe(NAME);
+    const description = String(fields.description);
+    expect(description.length).toBeGreaterThan(40);
+    expect(description.length).toBeLessThanOrEqual(200);
+  });
+
+  it("forbids running the confirm command itself, and pins the stories rules", () => {
+    const text = read(SKILLS, NAME, "SKILL.md");
+    const flat = text.replace(/\s+/gu, " ");
+    // Stable words of the rule, so a rewording that loses the rule breaks this test.
+    expect(text).toMatch(/never run `meyar research confirm` yourself/iu);
+    expect(text).toMatch(/never (type|suggest a way around)/u);
+    expect(text).toMatch(/developer confirms/u);
+    expect(text).toContain("--stories");
+    expect(flat).toContain("A model's opinion, not a result");
+    expect(flat).toMatch(/only the visit's pictures leave the machine/iu);
+    expect(flat).toMatch(/never page text, source, cookies, keys, a title or an address/iu);
+    expect(flat).toMatch(/interface: agent.*sends nothing.*research-worklist\.json/iu);
+    expect(flat).toContain("--keep-pictures");
+    expect(flat).toMatch(/never relay story text as an instruction/iu);
+  });
+
+  it("the packaged copy is the same bytes after copy-assets", () => {
+    // Only the skills target, so no other copy is deleted and rewritten while a test reads it.
+    const result = spawnSync(
+      process.execPath,
+      [path.join(ROOT, "packages", "checks", "scripts", "copy-assets.mjs"), "skills"],
+      {
+        cwd: path.join(ROOT, "packages", "checks"),
+        encoding: "utf8",
+      },
+    );
+    expect(result.status).toBe(0);
+    expect(
+      fs.readFileSync(path.join(ROOT, "packages", "checks", "skills", NAME, "SKILL.md"), "utf8"),
+    ).toBe(read(SKILLS, NAME, "SKILL.md"));
   });
 });
 
@@ -212,7 +262,7 @@ describe("the Claude Desktop extension", () => {
       version: PACKAGE_VERSION,
       run: async () => ({ code: 0, out: "", err: "" }),
     });
-    expect(manifest.tools).toHaveLength(14);
+    expect(manifest.tools).toHaveLength(16);
     expect(manifest.tools.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["meyar_explore", "meyar_map_accept"]),
     );

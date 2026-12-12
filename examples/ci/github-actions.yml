@@ -1,11 +1,11 @@
 # Meyar in your project's CI: open the store, walk the journeys you approved, and fail the job when a rule
 # fails. Copy this to .github/workflows/meyar.yml in your project and change the two marked steps.
 #
-# Once, in your project:   npm install --save-dev meyar
+# Once, in your project:   npm install --save-dev @aolamer/meyar
 # and commit meyar.config.yaml, meyar.map.json and meyar.scenarios.yaml. The scenarios file carries your
 # approval: a journey changed after you approved it is refused, so CI never walks a step you have not read.
 #
-# Not run on a real runner yet, and meyar 0.2.0 is not on npm yet: until it is, read this as the shape.
+# Not run on a real runner yet: read this as the shape.
 name: Meyar
 
 on:

@@ -90,6 +90,8 @@ describe("the server as the official client sees it", () => {
       "meyar_pack_info",
       "meyar_project_status",
       "meyar_proposals_list",
+      "meyar_research",
+      "meyar_research_report",
       "meyar_run",
       "meyar_scenarios_propose",
       "meyar_scenarios_status",
@@ -279,7 +281,7 @@ describe("meyar mcp over streams", () => {
     const lines = written.trim().split("\n");
     expect(lines).toHaveLength(2);
     for (const line of lines) expect(JSON.parse(line).jsonrpc).toBe("2.0");
-    expect(JSON.parse(lines[1] as string).result.tools.length).toBe(14);
+    expect(JSON.parse(lines[1] as string).result.tools.length).toBe(16);
   });
 
   it("works in the project folder, so a config is found by its usual name there", async () => {
@@ -493,6 +495,7 @@ describe("what the tools say about themselves", () => {
       "meyar_pack_info",
       "meyar_project_status",
       "meyar_proposals_list",
+      "meyar_research_report",
       "meyar_scenarios_status",
       "meyar_tracking_check",
     ]);

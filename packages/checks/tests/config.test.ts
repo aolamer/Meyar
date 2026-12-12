@@ -285,7 +285,7 @@ describe("the config init writes", () => {
     expect(profile.paymentMethods).toEqual(["mada"]);
   });
 
-  it("says that research and monitor are coming soon", () => {
+  it("says that monitor is coming soon and that research runs with its own command", () => {
     const config = buildConfig(
       {
         mode: "research",
@@ -300,7 +300,11 @@ describe("the config init writes", () => {
       },
       "2026-12-06",
     );
-    expect(renderConfig(config, null)).toMatch(/research mode is coming soon/u);
+    expect(renderConfig(config, null)).toMatch(/meyar research <address>/u);
+    expect(renderConfig(config, null)).not.toMatch(/coming soon: it is recorded/u);
+    expect(renderConfig({ ...config, mode: "monitor" }, null)).toMatch(
+      /monitor mode is coming soon/u,
+    );
   });
 });
 

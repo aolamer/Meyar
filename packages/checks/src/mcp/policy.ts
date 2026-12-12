@@ -17,9 +17,28 @@ export const PROJECT_FILES = {
   reportDir: "meyar-report",
   mapCheckDir: "meyar-map-check",
   exploreDir: "meyar-explore",
+  researchDir: "meyar-research",
 } as const;
 
 export class PolicyError extends Error {}
+
+/**
+ * The policy table of contracts/agent-surfaces.md: no tool of this server may ever take an input
+ * that would let an agent approve something, give or renew a confirmation, press, log in, or pick a
+ * robots rule or a wall to ignore. The names are refused when the server is built, so a tool that
+ * grows such an input stops here, before any agent can list it. The two research tools in
+ * particular take none of these: a confirmation is a person's act, in a terminal.
+ */
+export const AGENT_MAY_NEVER: readonly string[] = [
+  "approve",
+  "confirm",
+  "press",
+  "login",
+  "robots",
+  "follow",
+  "wall",
+  "ignore",
+];
 
 /**
  * Which store an agent may point Meyar at. A tool call comes from a model that has read a store's
@@ -113,4 +132,20 @@ export function absenceChanges(
     changed: ids((id) => was.has(id) && now.has(id) && was.get(id) !== now.get(id), now),
     dropped: ids((id) => !now.has(id), was),
   };
+}
+
+/**
+ * A research report may be read only from a folder a visit of this project wrote: inside the
+ * project's meyar-research folder. Anything else — an absolute path, a parent folder, another
+ * project's visit — is refused here, before a file inside it is opened.
+ */
+export function checkResearchFolder(projectDir: string, folder: string): string {
+  const base = path.resolve(projectDir, PROJECT_FILES.researchDir);
+  const target = path.resolve(base, folder);
+  if (target === base || !target.startsWith(`${base}${path.sep}`)) {
+    throw new PolicyError(
+      `The folder must be a visit folder inside ${PROJECT_FILES.researchDir} in the project folder, such as ${PROJECT_FILES.researchDir}/example.test-2026-12-12.`,
+    );
+  }
+  return target;
 }

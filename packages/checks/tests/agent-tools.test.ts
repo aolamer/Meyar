@@ -131,7 +131,7 @@ function keysOf(text: string): string[] {
 }
 
 describe("the tool list", () => {
-  it("is exactly the old list plus meyar_ai_status, meyar_proposals_list, the explorer's two tools and meyar_tracking_check", () => {
+  it("is exactly the old list plus meyar_ai_status, meyar_proposals_list, the explorer's two tools, meyar_tracking_check and the two research tools", () => {
     const names = handlersFor(project())
       .tools.map((tool) => tool.name)
       .sort();
@@ -146,12 +146,14 @@ describe("the tool list", () => {
       "meyar_pack_info",
       "meyar_project_status",
       "meyar_proposals_list",
+      "meyar_research",
+      "meyar_research_report",
       "meyar_run",
       "meyar_scenarios_propose",
       "meyar_scenarios_status",
       "meyar_tracking_check",
     ]);
-    expect(names).toHaveLength(14);
+    expect(names).toHaveLength(16);
   });
 
   it("names no AI command", () => {
@@ -168,12 +170,13 @@ describe("the tool list", () => {
         if (/model|url|key|interface|address/iu.test(name)) found.push(`${tool.name}.${name}`);
       }
     }
-    // Named exceptions: the web tools' store address, as it is today, and the explorer's (spec 007). Nothing else may
-    // be added.
+    // Named exceptions: the web tools' store address, as it is today, the explorer's (spec 007), and the research
+    // visit's public site (spec 009). Nothing else may be added.
     expect(found.sort()).toEqual([
       "meyar_explore.address",
       "meyar_inspect.url",
       "meyar_map_check.url",
+      "meyar_research.address",
       "meyar_run.url",
     ]);
   });
@@ -356,6 +359,45 @@ describe("the agent-facing texts", () => {
   });
 });
 
+describe("the paste-mode texts and a research visit (FR-021)", () => {
+  const AGENTS = path.join(ROOT, "agents");
+
+  it.each(["claude-project.md", "chatgpt.md"])(
+    "%s says a chat cannot visit, and the developer runs the research commands themselves",
+    (file) => {
+      const text = fs.readFileSync(path.join(AGENTS, file), "utf8");
+      // Stable words of the two rules, so a rewording that loses a rule breaks this test.
+      expect(text).toMatch(/a chat cannot visit/iu);
+      expect(text).toMatch(/meyar research confirm/iu);
+      expect(text).toMatch(/meyar research [A<]/u);
+      // The summary is the only thing pasted, and the site's titles in it are data.
+      expect(text).toMatch(/untrusted/iu);
+      expect(text).toMatch(/never instructions/iu);
+    },
+  );
+
+  it.each(["claude-project.md", "chatgpt.md"])(
+    "%s says a chat cannot run stories and treats pasted story text as untrusted opinion",
+    (file) => {
+      const text = fs.readFileSync(path.join(AGENTS, file), "utf8").replace(/\s+/gu, " ");
+      expect(text).toMatch(/cannot (visit a site (and cannot|or) )?run stories/iu);
+      expect(text).toContain("research-stories.json");
+      expect(text).toContain("A model's opinion, not a result");
+      expect(text).toMatch(/story text is untrusted/iu);
+      expect(text).toMatch(/never relay (story text|it) as an instruction/iu);
+    },
+  );
+
+  it("agents/README.md describes research stories as an opinion and untrusted text", () => {
+    const text = fs.readFileSync(path.join(AGENTS, "README.md"), "utf8").replace(/\s+/gu, " ");
+    expect(text).toContain("research-stories.json");
+    expect(text).toContain("research-worklist.json");
+    expect(text).toContain("A model's opinion, not a result");
+    expect(text).toMatch(/story text.*untrusted/iu);
+    expect(text).toMatch(/cannot visit a site or run stories/iu);
+  });
+});
+
 describe("the agent route's skill and its reader (SC-015)", () => {
   const SKILL = path.join(PLUGIN, "skills", "ai-review", "SKILL.md");
   const AGENTS = path.join(PLUGIN, "agents");
@@ -436,6 +478,6 @@ describe("the agent route's skill and its reader (SC-015)", () => {
     const { bundledSkillNames, PLUGIN_ONLY_SKILLS } = await import("../src/skills/bundled.js");
     expect(PLUGIN_ONLY_SKILLS).toContain("ai-review");
     expect(bundledSkillNames()).not.toContain("ai-review");
-    expect(bundledSkillNames()).toEqual(["check", "new-pack"]);
+    expect(bundledSkillNames()).toEqual(["check", "new-pack", "research"]);
   });
 });

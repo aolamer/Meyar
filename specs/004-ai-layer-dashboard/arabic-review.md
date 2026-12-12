@@ -452,3 +452,155 @@ are fixture text. The consent words of `consent.accept` are not rows: they are r
 Read in place: **`packs/sa-commerce/elements.yaml`**, the words of `consent.accept`: the accept words that the consent step
 presses (lines 120 to 124: قبول، قبول الكل، موافق، أوافق، السماح بالكل) and the reject and settings words it must never
 press (line 132: رفض، رفض الكل، إعدادات، تخصيص، إدارة). Send corrections as `line: new wording`.
+
+## K. Research mode (spec 009)
+
+Rows 371 to 510 are the Arabic strings of research mode (spec 009): the visit's words in `packages/checks/src/research/text.ts`
+and the report's headings, field labels and terminal summary in `packages/checks/src/research/report.ts`
+(`packages/checks/src/cli/research.ts` and `packages/checks/src/mcp/tools.ts` hold no Arabic text); rows 495 to 510 are the
+stories step's messages and report labels, added after the first list. They are drafts written by
+the tool, for the owner to mark before a release that contains research mode (gate G2). A correction is sent as
+`row: new wording`.
+
+| # | Where | Arabic | Meaning in English | ok / correction |
+|---|---|---|---|---|
+| 371 | `packages/checks/src/research/text.ts:25` | مُلاحَظ من صفحات عامة بزيارة آلية | Observed from public pages by an automated visit (`RESEARCH_LABEL`, the label above every statement of the report) |  |
+| 372 | `packages/checks/src/research/text.ts:29` | زيارة بحثية | Research visit (`RESEARCH_TITLE`, the report's title) |  |
+| 373 | `packages/checks/src/research/text.ts:32` | موقع ليس لك | a site that is not yours (`NOT_YOUR_SITE`, under the title) |  |
+| 374 | `packages/checks/src/research/text.ts:38` | نص مأخوذ من الموقع، يُعرض كما هو ولا يُنفَّذ | Text taken from the site, shown as it is and never acted on (`UNTRUSTED_TEXT_NOTE`, under every list of copied site text) |  |
+| 375 | `packages/checks/src/research/text.ts:43` | لم يُوصَل إليه بتتبّع الروابط | not reached by following links (`NOT_REACHED`, a kind's word in the reach table and the summary) |  |
+| 376 | `packages/checks/src/research/text.ts:48` | لم تُحفَظ أي صور | no pictures were kept (`NO_PICTURES_KEPT`, instead of a page's picture) |  |
+| 377 | `packages/checks/src/research/text.ts:53` | هذا التقرير ليس استشارة قانونية. أنت وحدك المسؤول عن احترام شروط الموقع. | This report is not legal advice. You alone are responsible for respecting the site's terms. (`NOT_LEGAL_ADVICE`) |  |
+| 378 | `packages/checks/src/research/text.ts:58` | لا تُضِف ما كتبته الزيارة إلى git ولا تنشره. | Do not add what the visit writes to git, and do not publish it. (`DO_NOT_COMMIT_OR_PUBLISH`) |  |
+| 379 | `packages/checks/src/research/text.ts:63` | ملف robots ليس إذنًا؛ هو عُرف يتّبعه الزائر المهذّب. | A robots file is not permission; it is a convention a polite visitor follows. (`ROBOTS_NOT_PERMISSION`) |  |
+| 380 | `packages/checks/src/research/text.ts:68` | لا يحتوي هذا التقرير على نجاح أو إخفاق أو درجة، لأن الموقع ليس موقعك. | This report holds no pass, fail or score, because the site is not yours. (`NO_VERDICT_NOT_YOURS`) |  |
+| 381 | `packages/checks/src/research/text.ts:73` | لم تُطبَّق أي قاعدة من حزمة القواعد على هذا الموقع. | No rule of a pack was run against this site. (`NO_RULE_RUN`) |  |
+| 382 | `packages/checks/src/research/text.ts:79` | لم تُقرأ الصفحات خلف هذا الحاجز؛ وقد لا يكون باقي الموقع عامًا. | Pages behind this wall were not read; the rest of the site may not be public. (`WALL_NOTE`, under each wall) |  |
+| 383 | `packages/checks/src/research/text.ts:84` | إن كان هذا الموقع موقعك فالفحص العادي (meyar run) يعطيك القواعد الكاملة. | If this site is yours, an ordinary audit (meyar run) gives you the full rules. (`OWN_SITE_HINT`) |  |
+| 384 | `packages/checks/src/research/text.ts:89` | رأي نموذج، وليس نتيجة | A model's opinion, not a result (`STORIES_LABEL`, the heading of the model's notes) |  |
+| 385 | `packages/checks/src/research/text.ts:94` | تُحذف الصور عند انتهاء الزيارة. استعمل --keep-pictures للاحتفاظ بها. | Pictures are deleted when the visit ends. Use --keep-pictures to keep them. (`PICTURES_DELETED_NOTE`) |  |
+| 386 | `packages/checks/src/research/text.ts:199` | لم تُجرَ الزيارة داخل مشروع له ملف تعريف. | The visit did not run inside a project with a profile. (`profileLine`, when there is no profile) |  |
+| 387 | `packages/checks/src/research/text.ts:202` | ملف المشروع: ${profile} | Project profile: ${profile} (`profileLine`) |  |
+| 388 | `packages/checks/src/research/text.ts:209` | الموقع: ${domain} (وكل مضيف تحته) | Site: ${domain} (and every host under it) (`confirmationStatement`, line 1 of the six the terminal shows) |  |
+| 389 | `packages/checks/src/research/text.ts:210` | تفتح الزيارة البحثية الصفحات العامة لهذا الموقع مرة واحدة، بتتبّع روابطه فقط. | A research visit opens this site's public pages once, by following its own links. (`confirmationStatement`, line 2) |  |
+| 390 | `packages/checks/src/research/text.ts:211` | لا تضغط على شيء ولا تكتب شيئًا ولا تسجّل الدخول. | It presses nothing, types nothing and logs in nowhere. (`confirmationStatement`, line 3) |  |
+| 391 | `packages/checks/src/research/text.ts:212` | أنت وحدك المسؤول عن احترام شروط استخدام الموقع، وملف robots ليس إذنًا. | You alone are responsible for respecting the site's terms of use; a robots file is not permission. (`confirmationStatement`, line 4) |  |
+| 392 | `packages/checks/src/research/text.ts:213` | لا تُودِع ما تكتبه الزيارة في المستودع ولا تنشره. | Do not put what the visit writes in the repository, and do not publish it. (`confirmationStatement`, line 5) |  |
+| 393 | `packages/checks/src/research/text.ts:214` | يسري هذا الإقرار ${lapseDays} يومًا لهذا الموقع. | This confirmation holds for ${lapseDays} days for this site. (`confirmationStatement`, line 6) |  |
+| 394 | `packages/checks/src/research/text.ts:229` | اكتب نطاق الموقع للتأكيد (${domain}):  | Type the site's domain to confirm (${domain}): (`confirmationPrompt`, what the terminal asks for; the source ends with a space) |  |
+| 395 | `packages/checks/src/research/text.ts:236` | تم الإقرار. يسري حتى ${validUntil}. | Confirmed. It holds until ${validUntil}. (`confirmationWritten`) |  |
+| 396 | `packages/checks/src/research/text.ts:255` | زيارة بحثية إلى ${m.host} (موقع ليس لك). | Research visit to ${m.host} (a site that is not yours). (`firstMessage`, line 1 of the four the terminal shows) |  |
+| 397 | `packages/checks/src/research/text.ts:256` | صفحات عامة فقط؛ لا تضغط على شيء؛ تتبع ملف robots؛ حتى ${m.pages} صفحة أو ${m.minutes} دقائق، صفحة كل ${m.pauseSeconds} ثانية. | Public pages only; presses nothing; obeys robots.txt; up to ${m.pages} pages or ${m.minutes} minutes, one every ${m.pauseSeconds} seconds. (`firstMessage`, line 2) |  |
+| 398 | `packages/checks/src/research/text.ts:257` | أنت المسؤول عن شروط الموقع، وملف robots ليس إذنًا. تأكيدك بتاريخ ${m.confirmedOn} ويسري حتى ${m.validUntil}. | You are responsible for the site's terms; a robots file is not permission. Confirmed ${m.confirmedOn}, valid until ${m.validUntil}. (`firstMessage`, line 3) |  |
+| 399 | `packages/checks/src/research/text.ts:259` | ستُحفظ الصور. المجلد: ${m.folder} (يتجاهله git). لا تُودِعه ولا تنشره. | Pictures will be kept. Folder: ${m.folder} (ignored by git). Do not commit or publish it. (`firstMessage`, line 4 when the pictures are kept) |  |
+| 400 | `packages/checks/src/research/text.ts:260` | ستُحذف الصور عند انتهاء الزيارة. المجلد: ${m.folder} (يتجاهله git). لا تُودِعه ولا تنشره. | Pictures are deleted when the visit ends. Folder: ${m.folder} (ignored by git). Do not commit or publish it. (`firstMessage`, line 4 when the pictures are deleted) |  |
+| 401 | `packages/checks/src/research/text.ts:275` | وضع المشروع هو البحث، فلا قواعد ليقيّمها meyar run. لرسم خريطة موقع عام، استعمل: meyar research <address> | This project's mode is research, so meyar run has no rules to run. To map a public site, use: meyar research <address> (`RUN_RESEARCH_INSTEAD`) |  |
+| 402 | `packages/checks/src/research/text.ts:281` | هذا العنوان ليس عامًا، فلم تُرسَل أي طلبات. | This address is not public, so no request was made. (`REFUSAL`, `not_public`) |  |
+| 403 | `packages/checks/src/research/text.ts:285` | لا يوجد إقرار لهذا الموقع. اكتب في طرفيتك: meyar research confirm <العنوان> | There is no confirmation for this site. In your terminal, run: meyar research confirm <address> (`REFUSAL`, `no_confirmation`) |  |
+| 404 | `packages/checks/src/research/text.ts:289` | انتهت مدة الإقرار لهذا الموقع. أعِده في طرفيتك: meyar research confirm <العنوان> | The confirmation for this site has lapsed. Renew it in your terminal: meyar research confirm <address> (`REFUSAL`, `lapsed_confirmation`) |  |
+| 405 | `packages/checks/src/research/text.ts:293` | الإقرار المحفوظ لموقع آخر. | The saved confirmation is for another site. (`REFUSAL`, `confirmation_other_site`) |  |
+| 406 | `packages/checks/src/research/text.ts:297` | القيمة أعلى من الحد الأقصى المسموح، فتُرفض ولا تُخفَّض تلقائيًا. | The value is above the ceiling; it is refused, not lowered for you. (`REFUSAL`, `over_ceiling`) |  |
+| 407 | `packages/checks/src/research/text.ts:301` | لا يعطي الإقرار إلا شخص، في طرفية. | A confirmation can only be given by a person, in a terminal. (`REFUSAL`, `not_a_terminal`) |  |
+| 408 | `packages/checks/src/research/text.ts:305` | ملف robots يغلق صفحة البداية، فلم تُفتح أي صفحة. | The robots file closes the start page, so no page was opened. (`REFUSAL`, `robots_closes_start`) |  |
+| 409 | `packages/checks/src/research/text.ts:309` | رفض الموقع الزيارة. | The site refused the visit. (`REFUSAL`, `site_refused`) |  |
+| 410 | `packages/checks/src/research/text.ts:313` | صفحة البداية حاجز (تسجيل دخول أو تحقق)، فانتهت الزيارة. | The start page is a wall (a login or a check), so the visit ended. (`REFUSAL`, `start_is_wall`) |  |
+| 411 | `packages/checks/src/research/text.ts:317` | لم تُجب صفحة البداية في الوقت المحدد. | The start page did not answer in time. (`REFUSAL`, `start_timeout`) |  |
+| 412 | `packages/checks/src/research/text.ts:335` | انتهت الصفحات التي يمكن الوصول إليها | No more pages could be reached (`ENDED_BECAUSE_LABEL`, `done`) |  |
+| 413 | `packages/checks/src/research/text.ts:336` | بلغت الزيارة حدّ الصفحات | The page budget was reached (`ENDED_BECAUSE_LABEL`, `budget_pages`) |  |
+| 414 | `packages/checks/src/research/text.ts:337` | بلغت الزيارة حدّ الوقت | The time budget was reached (`ENDED_BECAUSE_LABEL`, `budget_time`) |  |
+| 415 | `packages/checks/src/research/text.ts:338` | أوقفها حاجز | A wall stopped it (`ENDED_BECAUSE_LABEL`, `wall`) |  |
+| 416 | `packages/checks/src/research/text.ts:339`<br>`packages/checks/src/research/text.ts:365` | تعذّرت قراءة ملف robots | The robots file could not be read (`ENDED_BECAUSE_LABEL` and `WALL_LABEL`, both `robots_unreadable`) |  |
+| 417 | `packages/checks/src/research/text.ts:340`<br>`packages/checks/src/research/report.ts:650` | لم تُفتح أي صفحة | No page was opened (`ENDED_BECAUSE_LABEL`, `nothing_opened`, and the summary's words when nothing was opened, `researchSummaryLines`) |  |
+| 418 | `packages/checks/src/research/text.ts:341` | قُطعت الزيارة | The visit was interrupted (`ENDED_BECAUSE_LABEL`, `interrupted`) |  |
+| 419 | `packages/checks/src/research/text.ts:342` | رفض الموقع الزيارة | The site refused the visit (`ENDED_BECAUSE_LABEL`, `site_refused`; the same words as row 409 without its full stop) |  |
+| 420 | `packages/checks/src/research/text.ts:358` | تسجيل الدخول | Login (`WALL_LABEL`, `login`) |  |
+| 421 | `packages/checks/src/research/text.ts:359` | رمز تحقق | One-time code (`WALL_LABEL`, `otp`) |  |
+| 422 | `packages/checks/src/research/text.ts:360` | حماية من الروبوتات | Bot protection (`WALL_LABEL`, `bot`) |  |
+| 423 | `packages/checks/src/research/text.ts:361` | صفحة خطأ من النظام | A system error page (`WALL_LABEL`, `system`) |  |
+| 424 | `packages/checks/src/research/text.ts:362` | لم تُجب الصفحة في الوقت المحدد | The page did not answer in time (`WALL_LABEL`, `timeout`) |  |
+| 425 | `packages/checks/src/research/text.ts:363` | رفض الموقع الطلب | The site refused the request (`WALL_LABEL`, `site_refused`) |  |
+| 426 | `packages/checks/src/research/text.ts:364` | عنوان غير عام | A non-public address (`WALL_LABEL`, `private_address`) |  |
+| 427 | `packages/checks/src/research/text.ts:381` | الصفحة الرئيسية | Home (`RESEARCH_KIND_LABEL`, `home`) |  |
+| 428 | `packages/checks/src/research/text.ts:382` | صفحة الفئة | Category (`RESEARCH_KIND_LABEL`, `category`) |  |
+| 429 | `packages/checks/src/research/text.ts:383` | صفحة المنتج | Product (`RESEARCH_KIND_LABEL`, `product`) |  |
+| 430 | `packages/checks/src/research/text.ts:384` | البحث | Search (`RESEARCH_KIND_LABEL`, `search`) |  |
+| 431 | `packages/checks/src/research/text.ts:385` | السلة | Cart (`RESEARCH_KIND_LABEL`, `cart`) |  |
+| 432 | `packages/checks/src/research/text.ts:386` | إتمام الشراء | Checkout (`RESEARCH_KIND_LABEL`, `checkout`) |  |
+| 433 | `packages/checks/src/research/text.ts:387` | صفحة محتوى | Content (`RESEARCH_KIND_LABEL`, `content`) |  |
+| 434 | `packages/checks/src/research/text.ts:388` | نوع غير معروف | Kind unknown (`RESEARCH_KIND_LABEL`, `unknown`) |  |
+| 435 | `packages/checks/src/research/report.ts:71` | نطاق آخر | other domain (`SKIP_WORDS`, `off_site`, the summary's word for links to another domain) |  |
+| 436 | `packages/checks/src/research/report.ts:73` | متغيّر | variant (`SKIP_WORDS`, `variant`) |  |
+| 437 | `packages/checks/src/research/report.ts:82` | الموقع | Site (`UI.site`) |  |
+| 438 | `packages/checks/src/research/report.ts:83` | عنوان البداية | Start address (`UI.address`) |  |
+| 439 | `packages/checks/src/research/report.ts:84` | التاريخ | Date (`UI.date`) |  |
+| 440 | `packages/checks/src/research/report.ts:85` | لماذا انتهت الزيارة | Why it ended (`UI.ended`) |  |
+| 441 | `packages/checks/src/research/report.ts:86` | ما وُصِل إليه بتتبّع الروابط | What was reached by following links (`UI.reached`, the section heading) |  |
+| 442 | `packages/checks/src/research/report.ts:87` | النوع | Kind (`UI.kind`) |  |
+| 443 | `packages/checks/src/research/report.ts:88` | أول صفحة من هذا النوع | First page of the kind (`UI.firstPage`) |  |
+| 444 | `packages/checks/src/research/report.ts:89` | خطوات الروابط | Link steps (`UI.steps`) |  |
+| 445 | `packages/checks/src/research/report.ts:90` | الصفحات التي فُتحت | Pages opened (`UI.pages`, the section heading) |  |
+| 446 | `packages/checks/src/research/report.ts:91` | عنوان الصفحة | Page title (`UI.pageTitle`) |  |
+| 447 | `packages/checks/src/research/report.ts:92` | الخطوات من صفحة البداية | Steps from the start page (`UI.stepsFromStart`) |  |
+| 448 | `packages/checks/src/research/report.ts:93` | روابطها إلى صفحات فُتحت | Links to pages that were opened (`UI.linksTo`) |  |
+| 449 | `packages/checks/src/research/report.ts:94` | روابط لم تُتبَّع، بعددها | Links not followed, by count (`UI.linksOut`) |  |
+| 450 | `packages/checks/src/research/report.ts:95` | حاجز | Wall (`UI.wall`, beside a page's wall) |  |
+| 451 | `packages/checks/src/research/report.ts:96` | التتبّع | Tracking (`UI.tracking`) |  |
+| 452 | `packages/checks/src/research/report.ts:97` | إشعار الموافقة | Consent notice (`UI.consent`) |  |
+| 453 | `packages/checks/src/research/report.ts:99` | أزرار الإشعار كما كتبها الموقع | Notice buttons as the site writes them (`UI.consentButtons`) |  |
+| 454 | `packages/checks/src/research/report.ts:102` | نداءات الموقع الأولى (GET) | The site's own calls (GET) (`UI.ownCalls`) |  |
+| 455 | `packages/checks/src/research/report.ts:104` | طلبات رفضها الزائر من هذه الصفحة | Requests the visit refused from this page (`UI.refusedHere`) |  |
+| 456 | `packages/checks/src/research/report.ts:107` | صورة الصفحة | Page picture (`UI.picture`) |  |
+| 457 | `packages/checks/src/research/report.ts:108` | الحواجز | Walls (`UI.walls`, the section heading) |  |
+| 458 | `packages/checks/src/research/report.ts:109` | الطلبات التي رفضها الزائر، بعددها | Requests the visit refused, by count (`UI.refusals`) |  |
+| 459 | `packages/checks/src/research/report.ts:110` | روابط لم تُتبَّع | Links not followed (`UI.skipped`, the heading) |  |
+| 460 | `packages/checks/src/research/report.ts:111` | المجموع | Total (`UI.total`) |  |
+| 461 | `packages/checks/src/research/report.ts:112` | عبر | via (`UI.via`, before a skipped link's route) |  |
+| 462 | `packages/checks/src/research/report.ts:113` | التتبّع وإشعارات الموافقة | Tracking and consent notices (`UI.trackingSection`) |  |
+| 463 | `packages/checks/src/research/report.ts:115` | أسماء خدمات التتبّع كما تسمّيها الحزمة | Tracking service names, as the pack names them (`UI.trackingNames`) |  |
+| 464 | `packages/checks/src/research/report.ts:118` | صفحات أظهرت إشعار موافقة | Pages that showed a consent notice (`UI.consentSeen`) |  |
+| 465 | `packages/checks/src/research/report.ts:119` | المضيفون | Hosts (`UI.hosts`, the section heading) |  |
+| 466 | `packages/checks/src/research/report.ts:120` | النطاق الذي بقيت فيه الزيارة | The domain the visit stayed in (`UI.scope`) |  |
+| 467 | `packages/checks/src/research/report.ts:121` | نطاق منصة مشتركة | a shared platform domain (`UI.sharedPlatform`) |  |
+| 468 | `packages/checks/src/research/report.ts:122` | المضيف | Host (`UI.hostCol`) |  |
+| 469 | `packages/checks/src/research/report.ts:123` | صفحات فُتحت منها | Pages opened from it (`UI.pagesCol`) |  |
+| 470 | `packages/checks/src/research/report.ts:125` | مضيفون طلبتها الصفحات لطلبات فرعية فقط | Hosts contacted for sub-requests only (`UI.subresource`) |  |
+| 471 | `packages/checks/src/research/report.ts:128` | حدود الزيارة | Visit budgets (`UI.budgets`, the section heading) |  |
+| 472 | `packages/checks/src/research/report.ts:129` | الصفحات | Pages (`UI.budgetPages`) |  |
+| 473 | `packages/checks/src/research/report.ts:130` | الدقائق | Minutes (`UI.budgetMinutes`) |  |
+| 474 | `packages/checks/src/research/report.ts:131` | التوقف بين تحميل الصفحات (بالملي ثانية) | Pause between page loads (ms) (`UI.pause`) |  |
+| 475 | `packages/checks/src/research/report.ts:133` | أقصى وقت لتحميل صفحة واحدة (بالملي ثانية) | One page load cut off after (ms) (`UI.pageTimeout`) |  |
+| 476 | `packages/checks/src/research/report.ts:136` | الحد القصوى المسموح | Allowed ceiling (`UI.ceilings`, before the pages and the minutes) |  |
+| 477 | `packages/checks/src/research/report.ts:137` | المسؤولية | Responsibility (`UI.duty`, the section heading) |  |
+| 478 | `packages/checks/src/research/report.ts:138` | الملف | File (`UI.storiesFile`, before the stories file's name) |  |
+| 479 | `packages/checks/src/research/report.ts:142`<br>`packages/checks/src/research/report.ts:674` | لا شيء | none (`UI.none`, and the summary's word when there are no walls, `researchSummaryLines`) |  |
+| 480 | `packages/checks/src/research/report.ts:239` | العربية | Arabic (the Arabic button of the language switch, `data-set-lang="ar"`) |  |
+| 481 | `packages/checks/src/research/report.ts:601` | ${minutes} د ${seconds % 60} ث | ${minutes}m ${seconds}s (`duration`, the summary's elapsed time, minutes and seconds) |  |
+| 482 | `packages/checks/src/research/report.ts:601` | ${seconds} ث | ${seconds}s (`duration`, the summary's elapsed time under a minute) |  |
+| 483 | `packages/checks/src/research/report.ts:625` | خطوة | step (`stepWord`, one step in the reach line) |  |
+| 484 | `packages/checks/src/research/report.ts:625` | خطوات | steps (`stepWord`, more than one step) |  |
+| 485 | `packages/checks/src/research/report.ts:642` | ولم يُترك أي رابط دون تتبّع | and no link went unfollowed (`researchSummaryLines`, when every link found was followed; it continues the summary's first line) |  |
+| 486 | `packages/checks/src/research/report.ts:645` | ولم تُتبَّع ${notFollowed.total} ${notFollowed.total === 1 ? "رابط" : "روابط"} (${notFollowed.parts.join("، ")}) | ${n} link(s) not followed (the reasons and their counts, joined with the Arabic comma «،») (`researchSummaryLines`; the pair in the middle is رابط for one link and روابط for links) |  |
+| 487 | `packages/checks/src/research/report.ts:653` | فُتحت ${opened} صفحة | ${opened} pages opened (`researchSummaryLines`; when none, the words of row 417) |  |
+| 488 | `packages/checks/src/research/report.ts:657` | زيارة بحثية إلى ${record.host} في ${duration(seconds, lang)}: ${openedText} (الحد ${record.budgets.pages})، ${notFollowedText}. | Research visit to ${host} in ${time}: ${pages opened} (budget ${pages}), ${links not followed}. (`researchSummaryLines`, the summary's first line) |  |
+| 489 | `packages/checks/src/research/report.ts:669` | ما وُصِل إليه بتتبّع الروابط: ${reached}. | Reached by following links: ${reached}. (`researchSummaryLines`, the summary's second line) |  |
+| 490 | `packages/checks/src/research/report.ts:681` | محفوظة | kept (`researchSummaryLines`, the summary's word for the pictures when they are kept) |  |
+| 491 | `packages/checks/src/research/report.ts:684` | محذوفة | deleted (`researchSummaryLines`, the summary's word for the pictures when they are deleted) |  |
+| 492 | `packages/checks/src/research/report.ts:688` | الحواجز: ${walls}. الطلبات المرفوضة التي يمكن أن تغيّر الموقع: ${record.refused_requests.not_get}. الصور: ${pictures}. | Walls: ${walls}. Refused requests that could change the site: ${n}. Pictures: ${kept or deleted}. (`researchSummaryLines`, the summary's third line) |  |
+| 493 | `packages/checks/src/research/report.ts:697` | رُفض لأنه غير عام: ${notPublic} (not_public). رُفض لأنه موقع آخر: ${offScope} (off_scope). | Refused as not public: ${n} (not_public). Refused as another site: ${n} (off_scope). (`researchSummaryLines`, the summary's extra line when requests were refused) |  |
+| 494 | `packages/checks/src/research/report.ts:702` | كل ما سبق مُلاحَظ من صفحات عامة بزيارة آلية. | Every line above was observed from public pages by an automated visit. (`researchSummaryLines`, the summary's last line) |  |
+| 495 | `packages/checks/src/research/text.ts:107` | لا يوجد نموذج مسمّى: لا ملف مشروع فيه طبقة الذكاء الاصطناعي. لم يُرسَل شيء، والزيارة وتقريرها كاملان. | No model is named: there is no project config with the AI layer on. Nothing was sent, and the visit and its report are complete. (`storiesNoModel`, when there is no project config) |  |
+| 496 | `packages/checks/src/research/text.ts:111` | لا يوجد نموذج مسمّى: طبقة الذكاء الاصطناعي موقفة في ${configFile}. لم يُرسَل شيء، والزيارة وتقريرها كاملان. لتشغيلها: ai.enabled: true واسم نموذج في الملف. | No model is named: the AI layer is off in ${configFile}. Nothing was sent, and the visit and its report are complete. To turn it on: ai.enabled: true and a model named in the file. (`storiesNoModel`, when a config file exists) |  |
+| 497 | `packages/checks/src/research/text.ts:119` | المتغير ${env} الذي يسمّيه key_env غير موجود أو فارغ. لم يُرسَل شيء، والزيارة وتقريرها كاملان. | The variable ${env} named by key_env is not set or is empty. Nothing was sent, and the visit and its report are complete. (`storiesNoKey`) |  |
+| 498 | `packages/checks/src/research/text.ts:126` | تحتاج القصص إلى زيارة حفظت صورًا؛ هذه الزيارة لم تحفظ أي صورة، فلم يُرسَل شيء. | Stories need a visit that saved pictures; this visit saved none, so nothing was sent. (`STORIES_NEED_PICTURES`) |  |
+| 499 | `packages/checks/src/research/text.ts:133` | النموذج ${model} على ${host}: تُرسَل ${pictures} صورة من هذه الزيارة، صورًا فقط بلا نصّ الصفحات. | Model ${model} at ${host}: sending ${pictures} pictures of this visit, pictures only, no page text. (`storiesSendingLine`) |  |
+| 500 | `packages/checks/src/research/text.ts:140` | لم يصل جواب يمكن استخدامه من النموذج، فلم يُكتب ملف قصص، ولم يتغير شيء آخر. | No answer of the model could be used, so no stories file was written and nothing else changed. (`STORIES_NONE_USABLE`) |  |
+| 501 | `packages/checks/src/research/text.ts:146` | لم تُكتب القصص؛ لم يُرسَل شيء آخر ولم يتغير شيء في الزيارة. | The stories were not made; nothing else was sent and nothing of the visit changed. (`STORIES_NOT_MADE`) |  |
+| 502 | `packages/checks/src/research/text.ts:153` | كُتبت القصص في ${file}: ${items} بند. رأي نموذج، وليس نتيجة. | Stories written to ${file}: ${items} items. A model's opinion, not a result. (`storiesWrittenLine`) |  |
+| 503 | `packages/checks/src/research/text.ts:160` | على مسار الوكيل يقرأ الوكيل الصور بعد الزيارة، فلا تعمل القصص إلا مع --keep-pictures. لم يُرسَل شيء، وتُحذف الصور كالعادة. | On the agent route the agent reads the pictures after the visit, so stories work only with --keep-pictures. Nothing was sent, and the pictures are deleted as always. (`STORIES_AGENT_NEEDS_KEPT`) |  |
+| 504 | `packages/checks/src/research/text.ts:167` | لم يُرسَل شيء من معيار. يسرد ${file} الصور التي يجب أن يقرأها وكيلك، وما يكتبه الوكيل يبقى على حكمك أنت. | Meyar sent nothing. ${file} lists the pictures your agent must read; what the agent writes is yours to judge. (`storiesWorklistLine`) |  |
+| 505 | `packages/checks/src/research/text.ts:174` | مسار وكيل: لم يُرسل معيار شيئًا، ولا يمكنه التحقق مما قرأه الوكيل ولا أيّ نموذج قرأه. | An agent route: Meyar sent nothing and cannot check what the agent read or which model read it. (`AGENT_ROUTE_NOTE`, in the report in place of a stories section on the agent route) |  |
+| 506 | `packages/checks/src/research/report.ts:139` | النموذج | Model (`UI.model`, in the report's stories section) |  |
+| 507 | `packages/checks/src/research/report.ts:140` | بصمة التعليمات (sha256) | Instructions hash (sha256) (`UI.instructions`, in the report's stories section) |  |
+| 508 | `packages/checks/src/research/report.ts:141` | الصور التي أُرسِلت | Pictures sent (`UI.picturesSent`, in the report's stories section) |  |
+| 509 | `packages/checks/src/research/text.ts:186` | طبقة الذكاء الاصطناعي كانت سترسل صور هذه الزيارة إلى النموذج المسمّى في meyar.config.yaml. لا تبدأ الطبقة إلا بأمر المطوّر نفسه، لا بنداء أداة: شغّلها في طرفيتك: meyar research <address> --stories. لم تُفتح أي صفحة ولم يُرسَل شيء. | The AI layer would send this visit's pictures to the model named in meyar.config.yaml. The layer starts only from the developer's own command, never from a tool call: run it in your terminal: meyar research <address> --stories. No page was opened and nothing was sent. (`STORIES_NEED_TERMINAL`) |  |
+| 510 | `packages/checks/src/research/text.ts:192` | على مسار الوكيل يسرد ملف القصص الصور ليقرأها الوكيل بعد الزيارة، فتحتاج stories أيضًا إلى keep_pictures: true. لم تُفتح أي صفحة ولم يُرسَل شيء. | With interface: agent the worklist lists the pictures for an agent to read after the visit, so stories also need keep_pictures: true. No page was opened and nothing was sent. (`STORIES_TOOL_NEEDS_KEPT`) |  |
