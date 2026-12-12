@@ -38,3 +38,6 @@ xcuserdata/
 
 # A run's default report folder holds text and photos taken from a store; never commit it.
 meyar-report/
+
+# A research visit's folder holds text (and pictures only if asked) taken from a site that is not yours; never commit it.
+meyar-research/
