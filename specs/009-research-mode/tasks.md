@@ -303,12 +303,12 @@ cannot confirm, approve, press or skip a robots rule or a wall.
   per `contracts/agent-surfaces.md`; the policy table says neither may approve, confirm, press or ignore a wall; the server
   now lists sixteen tools. Update every test and doc that pins "fourteen": `grep -rn "fourteen\|14 tools\|\b14\b"
   packages/checks/tests README.md mcpb agents plugins` and change each hit that counts tools (not the others).
-- [ ] T031 [P] [US3] The skill `plugins/meyar/skills/research/SKILL.md` per `contracts/agent-surfaces.md`: description at
+- [X] T031 [P] [US3] The skill `plugins/meyar/skills/research/SKILL.md` per `contracts/agent-surfaces.md`: description at
   most 200 characters, the rules about confirming, untrusted text, no verdict and not committing the folder. Register it so
   `npx meyar skill install` and the packaged copy (`packages/checks/scripts/copy-assets.mjs`) carry it. **Test**
   `tests/agent-surfaces.test.ts` (extend): the skill exists, its front matter parses, its description is within the cap, the
   packaged copy matches after `copy-assets`, and its text forbids running `meyar research confirm` itself.
-- [ ] T032 [P] [US3] Paste mode: `agents/claude-project.md` and `agents/chatgpt.md` say that a chat cannot visit a site, that
+- [X] T032 [P] [US3] Paste mode: `agents/claude-project.md` and `agents/chatgpt.md` say that a chat cannot visit a site, that
   the user runs `meyar research` themselves, and that the chat reads the pasted summary (FR-021); `agents/README.md` lists
   the new surfaces. Keep the ChatGPT file under 8,000 characters. **Test** `tests/agent-tools.test.ts` (extend).
 - [X] T033 [US3] `mcpb/manifest.json` (depends on T030): add the two tools to `tools`, change the counts in

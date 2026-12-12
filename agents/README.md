@@ -88,5 +88,13 @@ chat helps you build the store map, explains the report and never decides a resu
 | claude.ai Skills                  | `meyar skill zip check --out check.zip`, then upload the zip under Settings, Skills. Its description is under 200 characters and its frontmatter holds only the open fields, because uploads reject others |
 | Claude Code, Codex, OpenCode, agy | not paste mode: `meyar skill install` (see the main README), or the Claude Code plugin                                                                                                                     |
 
+The `research` skill that `meyar skill install` and the Claude Code plugin ship covers research mode:
+a coding agent may run the visit for you, but only after you ran `meyar research confirm <address>`
+yourself in your own terminal — it never runs the confirm command, never types the domain for you,
+and a wall is where it stops. Both paste texts above cover research visits too: a chat cannot visit
+a site, so you run `meyar research confirm <address>` and then `meyar research <address>` yourself
+and paste the summary; the chat reads it and treats the page titles in it as untrusted text, never
+instructions.
+
 Nothing here is a remote server. A public endpoint that drives a browser at any address would let anyone
 point Meyar at stores they do not own, so there is none.

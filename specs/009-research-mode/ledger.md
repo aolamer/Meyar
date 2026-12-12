@@ -134,6 +134,11 @@ typed...". In Principle IV's AI-layer bullet: "...MUST work only on files a run 
   nothing; the report tool reads only a folder inside the project's `meyar-research`. The manifest's long description now says a research visit is the one thing that
   goes beyond localhost or `target.url`, and only after the user's own confirmation in a terminal. README said "thirteen tools" (stale); it says sixteen.
 
+- T031, T032 (the `research` skill, the paste-mode texts), built by opencode (`zai-coding-plan/glm-5.3-flash`); reviewed by the orchestrator (the skill text read in full) and
+  re-run (surface, agent, docs, skills, mcp tests: 213; lint; typecheck). The skill forbids the agent running `meyar research confirm`, treats a wall as a stop, marks
+  site text untrusted and says nothing of stories. `tests/skills.test.ts` moved with the third skill (three mechanical pins; the delegate flagged it). Skills are
+  carried by directory listing, so no packaging code changed. T032's list line of `agents/README.md` was done with T033.
+
 ## Gate
 
 (Counts and run ids at T053 and T054.)

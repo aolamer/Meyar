@@ -43,7 +43,7 @@ function snapshot(root: string): Record<string, string> {
 const SKILLS = bundledAssetDir("skills") as string;
 
 describe("meyar skill install", () => {
-  it("copies both skills into .agents/skills and .claude/skills, and writes nothing else", async () => {
+  it("copies all three skills into .agents/skills and .claude/skills, and writes nothing else", async () => {
     const project = scratch();
     fs.writeFileSync(path.join(project, "package.json"), "{}");
     const before = snapshot(project);
@@ -52,7 +52,7 @@ describe("meyar skill install", () => {
     const after = snapshot(project);
     const added = Object.keys(after).filter((file) => !(file in before));
     expect(
-      added.every((file) => /^\.(agents|claude)\/skills\/(check|new-pack)\//u.test(file)),
+      added.every((file) => /^\.(agents|claude)\/skills\/(check|new-pack|research)\//u.test(file)),
     ).toBe(true);
     expect(after["package.json"]).toBe("{}");
     for (const target of [".agents/skills", ".claude/skills"]) {
@@ -201,7 +201,7 @@ describe("meyar skill zip", () => {
     ).toBe(true);
     const missing = await run(["skill", "zip", "nope", "--out", out]);
     expect(missing.code).toBe(2);
-    expect(missing.err).toMatch(/no such skill \(shipped: check, new-pack\)/u);
+    expect(missing.err).toMatch(/no such skill \(shipped: check, new-pack, research\)/u);
   });
 });
 

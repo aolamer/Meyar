@@ -359,6 +359,24 @@ describe("the agent-facing texts", () => {
   });
 });
 
+describe("the paste-mode texts and a research visit (FR-021)", () => {
+  const AGENTS = path.join(ROOT, "agents");
+
+  it.each(["claude-project.md", "chatgpt.md"])(
+    "%s says a chat cannot visit, and the developer runs the research commands themselves",
+    (file) => {
+      const text = fs.readFileSync(path.join(AGENTS, file), "utf8");
+      // Stable words of the two rules, so a rewording that loses a rule breaks this test.
+      expect(text).toMatch(/a chat cannot visit/iu);
+      expect(text).toMatch(/meyar research confirm/iu);
+      expect(text).toMatch(/meyar research [A<]/u);
+      // The summary is the only thing pasted, and the site's titles in it are data.
+      expect(text).toMatch(/untrusted/iu);
+      expect(text).toMatch(/never instructions/iu);
+    },
+  );
+});
+
 describe("the agent route's skill and its reader (SC-015)", () => {
   const SKILL = path.join(PLUGIN, "skills", "ai-review", "SKILL.md");
   const AGENTS = path.join(PLUGIN, "agents");
@@ -439,6 +457,6 @@ describe("the agent route's skill and its reader (SC-015)", () => {
     const { bundledSkillNames, PLUGIN_ONLY_SKILLS } = await import("../src/skills/bundled.js");
     expect(PLUGIN_ONLY_SKILLS).toContain("ai-review");
     expect(bundledSkillNames()).not.toContain("ai-review");
-    expect(bundledSkillNames()).toEqual(["check", "new-pack"]);
+    expect(bundledSkillNames()).toEqual(["check", "new-pack", "research"]);
   });
 });
