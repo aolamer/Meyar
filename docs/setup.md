@@ -68,7 +68,7 @@ A run checks only what you choose. The choice is made in the command, or saved i
 - `meyar run --list` prints the areas and the journeys to choose from. It checks nothing.
 - `--area <id>` checks one area, such as `checkout`. Repeat it for more.
 - `--scenario <id>` walks one approved journey. `--rule <id>` checks one rule.
-- `--all` checks everything. It goes alone, without the other choices.
+- `--all` checks everything, also when the profile saves a smaller choice. It goes alone, without the other choices.
 
 Without a choice, a run uses the `scope` in `meyar.config.yaml`. The profile's scope is `all`, or the list of areas
 the interview saved. With neither, the run prints the list and checks nothing. A score marked `partial` covers only

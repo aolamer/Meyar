@@ -34,14 +34,14 @@ ${extra}`,
   return file;
 }
 
-async function run(args: string[]) {
+async function run(args: string[], choice: readonly string[] = ["--all"]) {
   let out = "";
   let err = "";
   const code = await main(
     [
       "run",
       ...args,
-      "--all",
+      ...choice,
       "--map",
       DEMO_MAP,
       "--scenarios",
@@ -109,23 +109,33 @@ describe("a run chosen by meyar.config.yaml", () => {
     expect(resultOf(report as RunReport, "checkout.vat")?.status).toBe("pass");
   });
 
-  it("a scope limits the run to the chosen groups and says so for the others", {
+  it("a saved scope limits a plain run to its groups, and names the other checks as not chosen", {
     timeout: TIMEOUT,
   }, async () => {
-    const { code, report } = await run([
-      "--config",
-      configFor(store.address, "scope: [payments]\n"),
-    ]);
+    const { code, report } = await run(
+      ["--config", configFor(store.address, "scope: [payments]\n")],
+      [],
+    );
     expect(code).toBe(0);
-    for (const result of (report as RunReport).results) {
-      if (result.ruleId.startsWith("payments.")) {
-        // The one group the project chose is still run.
-        expect(result.status).toBe("pass");
-        continue;
-      }
-      expect(result.status).toBe("not_applicable");
-      expect(result.reason).toBe("out_of_scope");
+    const { results, notChosen, choice } = report as RunReport;
+    expect(choice).toMatchObject({ kind: "part", source: "profile" });
+    expect(results.length).toBeGreaterThan(0);
+    for (const result of results) {
+      expect(result.ruleId).toMatch(/^payments\./u);
+      expect(result.status).toBe("pass");
     }
+    expect(notChosen).toContain("checkout.vat");
+  });
+
+  it("--all checks everything, also when the profile saves a scope", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const { report } = await run(["--config", configFor(store.address, "scope: [payments]\n")]);
+    const { results, notChosen } = report as RunReport;
+    expect(resultOf(report as RunReport, "checkout.vat")?.status).toBe("pass");
+    expect(resultOf(report as RunReport, "payments.mada")?.status).toBe("pass");
+    expect(results.some((result) => result.reason === "out_of_scope")).toBe(false);
+    expect(notChosen).toEqual([]);
   });
 
   it("a command-line flag adds to the config's flags", { timeout: TIMEOUT }, async () => {

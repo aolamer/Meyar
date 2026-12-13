@@ -10,7 +10,7 @@ chose, walks any scenario you approve, and can test an order to its end.
 - **`meyar run` checks only what you chose.** Give `--area`, `--scenario` or `--rule`, each as often as you need, or `--all`.
   Without a choice a run uses `scope` in `meyar.config.yaml`, or asks in a terminal. With neither, as in a CI job, it
   prints the list, checks nothing and exits 2. **To keep what 0.3.3 did, add `scope: all` to your profile, or `--all` to the
-  command.** `meyar run --list` prints the areas and their journeys.
+  command.** A choice in the command replaces the saved one, so `--all` is everything, also with a `scope` of some groups. `meyar run --list` prints the areas and their journeys.
 - A report of a part says `partial` beside its score and lists what was not chosen.
 - **Files written for this version may not load in 0.3.3.** The profile, the map, the journeys, the tracking plan and a pack
   have new optional fields, and 0.3.3 refuses a field it does not know. Every file of 0.3.3 loads here unchanged. When

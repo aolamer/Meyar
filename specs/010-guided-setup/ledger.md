@@ -304,6 +304,7 @@ the Arabic words of the map (twice, and the third agent said so beforehand), one
 - The doubled order event had no reason, and a total that could not be read was said to be missing.
 - The question of what to check could not be left open; now `later` is an answer.
 - **A saved choice of an area judged less than the area**: `checkout` skipped mada, and `calls` checked nothing.
+- With that fix, `--all` beside a saved list of groups means everything, as the documents say; until then it kept to the list. The gate found the test that still expected the old meaning (`config-run`). It now proves both: the saved choice limits a plain run, and `--all` is not limited.
 - The set-up list lost the word to search for; the explorer did not name what it was unsure of; the map check printed a count as money.
 - The set-up skill stopped before the second list, so the search and the checkout were "could not test" in the first report.
 - A draft whose first step opens no page was accepted, and could only end as a stale map. It is refused now, with what to write.
