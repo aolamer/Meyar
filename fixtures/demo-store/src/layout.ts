@@ -23,6 +23,13 @@ export interface LayoutOptions {
   readonly lang?: Lang;
   /** The language control in the header: the other language, and the page it returns to (T065). */
   readonly languageSwitch?: { readonly to: Lang; readonly back: string };
+  /** A control at the end of the header (spec 010, T068: `own-signin`). Empty or absent, the header is as it was. */
+  readonly signIn?: string;
+  /**
+   * False leaves the checkout out of the footer (spec 010, T068). A press that only an approved journey may make is
+   * refused while a control that leads to the checkout is visible, and a footer link is one, on every page.
+   */
+  readonly footerCheckout?: boolean;
 }
 
 /** Planted layout bugs: a strip wider than the screen, and a line cut off by a box too small for it. */
@@ -54,9 +61,9 @@ export function renderPage(content: PageContent, options: LayoutOptions): string
     "</head>",
     "<body>",
     options.showConsent ? cookieBanner(options.consentBanner ?? "plain") : "",
-    header(options.cartCount, lang, options.languageSwitch),
+    header(options.cartCount, lang, options.languageSwitch, options.signIn ?? ""),
     `<main class="content">${layoutBugs(bugs)}${content.body}</main>`,
-    footer(bugs, options.footerExtras ?? "", lang),
+    footer(bugs, options.footerExtras ?? "", lang, options.footerCheckout ?? true),
     // One element, so a page with no popups keeps its bytes: an empty entry adds no line.
     (options.tags === undefined ? "" : tagsMarkup(options.tags)) + (options.entry ?? ""),
     "</body>",
@@ -109,6 +116,7 @@ function header(
   cartCount: number,
   lang: Lang,
   languageSwitch: { readonly to: Lang; readonly back: string } | undefined,
+  signIn: string,
 ): string {
   const categoryLinks = CATEGORIES.map(
     (category) =>
@@ -130,19 +138,25 @@ function header(
     `<a href="/search">${word(lang, "headerSearch")}</a>`,
     `<a href="/cart">${word(lang, "cart")} (${cartCount})</a>`,
     languageLink,
+    signIn,
     "</nav>",
     "</header>",
   ].join("");
 }
 
-function footer(bugs: readonly string[], extras: string, lang: Lang): string {
+function footer(
+  bugs: readonly string[],
+  extras: string,
+  lang: Lang,
+  withCheckout: boolean,
+): string {
   return [
     '<footer class="site-footer">',
     `<nav aria-label="${word(lang, "footerMenu")}">`,
     `<a href="/">${word(lang, "home")}</a>`,
     `<a href="/search">${word(lang, "search")}</a>`,
     `<a href="/cart">${word(lang, "cart")}</a>`,
-    `<a href="/checkout">${word(lang, "checkout")}</a>`,
+    withCheckout ? `<a href="/checkout">${word(lang, "checkout")}</a>` : "",
     // The planted bug leaves the policy out of the footer, and nothing else links to it.
     bugs.includes("no-returns-policy")
       ? ""

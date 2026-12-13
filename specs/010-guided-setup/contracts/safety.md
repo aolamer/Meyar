@@ -36,7 +36,7 @@ This names a new permission, so it is a MINOR version: 10.1.0.
 | J-S1 | A journey runs only with the developer's approval in a terminal, which shows every step and the words of every control it presses | a drafted and an edited journey, zero presses |
 | J-S2 | Every new step passes the gate, the request filter and the payment latch, as every step today | the payment traps, reached by each new step |
 | J-S3 | `press`, `choose` and `open_item` refuse words that buy, order, pay, subscribe, sign in, delete or accept consent, and `press` a control with no words | `own-buy`, `own-subscribe`, `own-signin`, `own-nameless` |
-| J-S4 | `press` is refused where a control that leads to the checkout is visible (a closed mini-cart is not), and every new step but `back` from the checkout on. There the named steps must do | `own-beside-checkout`, a one-click order under a harmless name |
+| J-S4 | `press` is refused where a control that leads to the checkout is visible (a closed mini-cart is not), and so are `choose` and `open_item` when what they press is a button; and every new step but `back` from the checkout on. There the named steps must do | `own-beside-checkout`, a one-click order under a harmless name |
 | J-S5 | None sends a form with a field to type in, except `apply_coupon`, whose form holds the coupon field alone | `own-newsletter`, `coupon-with-phone` |
 | J-S6 | None leaves the store | `own-offsite`, `own-offsite-redirect` |
 | J-S7 | The named steps press only a control whose words fit the step | `quantity-mislabelled`, `remove-address` |

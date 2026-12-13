@@ -16,6 +16,11 @@ const BANNERS: readonly {
   { promotionId: "coffee-week", text: "bannerCoffeeWeek", href: "/product/arabic-coffee" },
 ];
 
+/** The banners as the journey's promotions (spec 010, T066): each id and its English name. */
+export function bannerPromotions(): readonly { readonly id: string; readonly name: string }[] {
+  return BANNERS.map((banner) => ({ id: banner.promotionId, name: word("en", banner.text) }));
+}
+
 function renderBanners(lang: Lang): string {
   const items = BANNERS.map(
     (banner) =>

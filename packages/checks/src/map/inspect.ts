@@ -19,6 +19,8 @@ export interface OutlineItem {
   readonly css: string;
   /** How many visible elements the selector matches on the page. */
   readonly matches: number;
+  /** The link's selector within the header or the footer, when `css` matches several and this matches one. Not printed. */
+  readonly place?: string;
   /** True for an amount the selector does not match (listed after the items, with role text). */
   readonly amount?: true;
   /** True when the amount is drawn with a line through it: the old price, not the price. */

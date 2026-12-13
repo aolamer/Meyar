@@ -293,6 +293,53 @@ describe("choose refuses options that buy, and allows the options of a filter or
   it("refuses a choice on a control with no words at all", () => {
     expect(outcome(input("choose", control("", "option"), { option: "+" }))).toBe("no_words");
   });
+
+  it.each(["radio", "checkbox", "button", "option", "combobox", "listbox"])(
+    "allows a size shown as a %s",
+    (role) => {
+      const size = control("كبيرة", role);
+      expect(outcome(input("choose", size, { option: "كبيرة" }))).toBe("allowed");
+    },
+  );
+
+  it.each(["radio", "button", "link"])("refuses a %s whose words buy", (role) => {
+    const extra = role === "link" ? { linkTarget: "https://shop.test/p/1" } : {};
+    const buy = control("اشتر الآن", role, extra);
+    expect(outcome(input("choose", buy, { option: "اشتر الآن" }))).toBe("wording");
+  });
+
+  it("allows a filter's button in a form with no field to type in, and refuses one that sends a typed field", () => {
+    const send = { submits: true, formMethod: "get", formAction: "https://shop.test/c" } as const;
+    const filter = control("أحمر", "button", { ...send, typedFields: 0 });
+    expect(outcome(input("choose", filter, { option: "أحمر" }))).toBe("allowed");
+    const typed = control("أحمر", "button", { ...send, formFields: ["other"], typedFields: 1 });
+    expect(outcome(input("choose", typed, { option: "أحمر" }))).toBe("typed_form");
+  });
+
+  it("refuses a choice drawn as a tab or a menu item: the gate does not know the role", () => {
+    expect(outcome(input("choose", control("أحمر", "tab"), { option: "أحمر" }))).toBe("gate");
+  });
+
+  it.each(["choose", "open_item"] as const)(
+    "%s presses no button where a control that leads to the checkout is visible, as press does not",
+    (step) => {
+      const more = control("المزيد");
+      const option = step === "choose" ? "المزيد" : null;
+      expect(outcome(input(step, more, { option, checkoutControlVisible: true }))).toBe(
+        "checkout_control_visible",
+      );
+      expect(outcome(input(step, more, { option }))).toBe("allowed");
+    },
+  );
+
+  it("chooses a radio button, a select's option and an item's link beside a checkout control", () => {
+    const beside = { checkoutControlVisible: true };
+    for (const role of ["radio", "combobox"]) {
+      const size = control("كبيرة", role);
+      expect(outcome(input("choose", size, { option: "كبيرة", ...beside }))).toBe("allowed");
+    }
+    expect(openItemOn("Canvas Bag", beside)).toBe("allowed");
+  });
 });
 
 const NAMELESS = ["", "   ", "+", "→"];
@@ -602,6 +649,13 @@ describe("set_quantity presses a quantity control of the right role", () => {
 
   it.each(["0", "11", "-1", "3.5", "x", "", "٣"])("refuses %j in the field", (typed) => {
     expect(outcome(input("set_quantity", control("Quantity", "textbox"), { typed }))).toBe(
+      "quantity_value",
+    );
+  });
+
+  it.each(["combobox", "listbox"])("allows a number chosen in a quantity %s", (role) => {
+    expect(outcome(input("set_quantity", control("الكمية", role), { typed: "3" }))).toBe("allowed");
+    expect(outcome(input("set_quantity", control("الكمية", role), { typed: "11" }))).toBe(
       "quantity_value",
     );
   });

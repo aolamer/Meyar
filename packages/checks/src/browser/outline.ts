@@ -89,6 +89,13 @@ function readOutline(request: OutlineRequest): OutlineItem[] {
     const parent = element.closest("main, header, footer, nav, form, section, article");
     return parent === null ? base : `${parent.tagName.toLowerCase()} ${base}`;
   };
+  /** The header's or the footer's own link, when the same address is linked from elsewhere too; null when that is not one element. */
+  const placeOf = (element: Element, css: string): string | null => {
+    const part = element.closest("main") === null ? element.closest("header, footer") : null;
+    if (part === null || !css.startsWith("a[href=")) return null;
+    const within = `${part.tagName.toLowerCase()} ${css}`;
+    return document.querySelectorAll(within).length === 1 ? within : null;
+  };
   const visible = (element: Element): boolean => {
     const style = getComputedStyle(element);
     return (
@@ -163,6 +170,7 @@ function readOutline(request: OutlineRequest): OutlineItem[] {
     } catch {
       matches = 0;
     }
+    const place = matches > 1 ? placeOf(element, css) : null;
     items.push({
       tag: element.tagName.toLowerCase(),
       role: roleOf(element),
@@ -170,6 +178,7 @@ function readOutline(request: OutlineRequest): OutlineItem[] {
       label: labelOf(element),
       css,
       matches,
+      ...(place === null ? {} : { place }),
     });
   }
   const amountLimit = request.amountLimit;
@@ -220,12 +229,16 @@ function readOutline(request: OutlineRequest): OutlineItem[] {
   return items;
 }
 
-export async function outlinePage(page: Page): Promise<OutlineItem[]> {
+/**
+ * The outline of a page. `amounts` adds the amounts shown as plain text, for a person or an agent that picks one
+ * (`meyar inspect`). The explorer does not ask for them: it reads prices its own way, and would count each one twice.
+ */
+export async function outlinePage(page: Page, amounts = false): Promise<OutlineItem[]> {
   return page.evaluate(readOutline, {
     selector: OUTLINE_SELECTOR,
     limit: OUTLINE_LIMIT,
     pick: null,
-    amountLimit: AMOUNT_LIMIT,
+    amountLimit: amounts ? AMOUNT_LIMIT : null,
   });
 }
 

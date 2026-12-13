@@ -45,6 +45,34 @@ describe("the bundled sa-commerce pack's tracking.yaml", () => {
   });
 });
 
+describe("the bundled sa-commerce pack's journey elements (spec 010, T067)", () => {
+  const TYPES: readonly [string, string][] = [
+    ["cart.open", "action"],
+    ["cart.quantity", "field"],
+    ["cart.quantity_update", "action"],
+    ["cart.quantity_more", "action"],
+    ["cart.quantity_fewer", "action"],
+    ["cart.remove", "action"],
+    ["cart.coupon_field", "field"],
+    ["cart.coupon_apply", "action"],
+    ["layout.language", "action"],
+    ["catalogue.items", "count"],
+  ];
+
+  it("names each new element with its type", () => {
+    const elements = loadPack(REAL_PACK).elements;
+    for (const [id, type] of TYPES) {
+      expect(elements.get(id)?.type, id).toBe(type);
+    }
+  });
+
+  it("passes meyar pack check, with no rule added", async () => {
+    const result = await run(["pack", "check", "sa-commerce"]);
+    expect(result.code).toBe(0);
+    expect(loadPack(REAL_PACK).rules).toHaveLength(17);
+  });
+});
+
 describe("the bundled sa-commerce pack's rules", () => {
   it("holds seventeen rules, the two signal rules among them, web only", () => {
     const pack = loadPack(REAL_PACK);

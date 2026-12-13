@@ -148,7 +148,7 @@ export async function inspectStore(options: InspectOptions): Promise<InspectRead
     }
     await surface.checkSafety();
     const covered = (await surface.cover()) !== null;
-    const items = await surface.outline();
+    const items = await surface.outline({ amounts: true });
     return { text: formatOutline(items, surface.currentPath()), covered };
   } finally {
     await surface.close();

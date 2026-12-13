@@ -247,6 +247,9 @@ const implementedBugs: ReadonlySet<string> = new Set<string>([
   "call-bad-shape",
   "console-error",
   ...TRACK_BUG_IDS,
+  // Spec 010 (T066): the journey faults of the `lists` variant. Without that variant they change nothing, as the
+  // tags and pages they change are only there with it on.
+  ...JOURNEY_BUG_IDS,
 ]);
 // The variants that work today. Every other variant id is known but refused until it is built.
 const implementedVariants: ReadonlySet<string> = new Set<string>([
@@ -282,6 +285,8 @@ const implementedTraps: ReadonlySet<string> = new Set<string>([
   "bot-wall",
   // Spec 010 (T042): the entry traps, on the popups the entry variants below put on the pages.
   ...ENTRY_TRAP_IDS,
+  // Spec 010 (T068): the journey traps, built in own-trap.ts. payment-third-site is a later task.
+  ...JOURNEY_TRAP_IDS.filter((id) => id !== "payment-third-site"),
 ]);
 
 export class SwitchError extends Error {

@@ -56,6 +56,18 @@ elements:
   checkout.city: { page: checkout_address }
   checkout.postal_code: { page: checkout_address }
   checkout.additional_number: { page: checkout_address }
+  # The header's cart link and language control are on every page; the home page is read for them.
+  cart.open: { page: home }
+  layout.language: { page: home }
+  # The cart's controls, read on the cart page: the line's quantity, its update, plus and minus, removal, and the coupon.
+  cart.quantity: { page: cart }
+  cart.quantity_update: { page: cart }
+  cart.quantity_more: { page: cart }
+  cart.quantity_fewer: { page: cart }
+  cart.remove: { page: cart }
+  cart.coupon_field: { page: cart }
+  cart.coupon_apply: { page: cart }
+  catalogue.items: { page: category }
 # Query parameters that only sort, page or filter a listing. A listing that differs only by them is one page.
 variant_params: [sort, order, orderby, page, p, filter, price_min, price_max, in_stock, on_sale]
 # Words added to the engine's action-link words. A pack can add words here, never remove an engine word.

@@ -337,8 +337,8 @@ export class WebSurface implements Surface {
     }
   }
 
-  async outline(): Promise<OutlineItem[]> {
-    return outlinePage(this.#page);
+  async outline(options: { readonly amounts?: boolean } = {}): Promise<OutlineItem[]> {
+    return outlinePage(this.#page, options.amounts === true);
   }
 
   /** Reads the cover question in the page; null when the page could not be asked. Never throws. */

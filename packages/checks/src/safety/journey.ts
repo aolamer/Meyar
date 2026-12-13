@@ -42,7 +42,10 @@ export interface JourneyPressInput {
   readonly scope: Scope;
   /** Words of agreement from the rule pack. They only refuse more. */
   readonly consentWords: readonly string[];
-  /** True when a control that leads to the checkout is on the page and open. Only `press` reads it. */
+  /**
+   * True when a control that leads to the checkout is on the page and open. `press` reads it, and so do `choose` and
+   * `open_item` when what they press is a button.
+   */
   readonly checkoutControlVisible: boolean;
   /** The coupon's form, for the two coupon steps; null for every other step. */
   readonly couponForm: CouponForm | null;
@@ -108,6 +111,9 @@ const QUANTITY_ROLES: ReadonlySet<string> = new Set([
   "option",
   "button",
 ]);
+
+/** The controls that take the number itself: a field it is typed into, or a list it is chosen from. */
+const NUMBER_ROLES: ReadonlySet<string> = new Set(["textbox", "combobox", "listbox"]);
 
 /** What a quantity field takes: the numbers a journey may ask for. */
 const QUANTITY_VALUE = /^(?:[1-9]|10)$/u;
@@ -221,6 +227,9 @@ const NAMED_STEPS: ReadonlySet<JourneyStep> = new Set<JourneyStep>([
   "apply_coupon_type",
   "apply_coupon_press",
 ]);
+
+/** The roles a choice is taken from by its option. Any other role is pressed. */
+const LIST_ROLES: ReadonlySet<string> = new Set(["combobox", "listbox", "option"]);
 
 const COUPON_STEPS: ReadonlySet<JourneyStep> = new Set<JourneyStep>([
   "apply_coupon_type",
@@ -344,7 +353,7 @@ function quantityRefused(
   if (anyCarries(texts, [...ACCOUNT_WORDS, ...ADDRESS_WORDS, ...CARD_WORDS])) return "step_words";
   if (typed === null) return null;
   const plainField =
-    facts.role === "textbox" && (facts.fieldKind === null || facts.fieldKind === "other");
+    NUMBER_ROLES.has(facts.role) && (facts.fieldKind === null || facts.fieldKind === "other");
   return plainField && QUANTITY_VALUE.test(typed) ? null : "quantity_value";
 }
 
@@ -390,12 +399,21 @@ function stepRefused(input: JourneyPressInput): JourneyRefusal | null {
   }
 }
 
+/**
+ * Whether this is a press on any button the project named, whatever the step is called: a size may be drawn as a button,
+ * and so may an order under a harmless word. A radio button, a list's option and an item's link are not.
+ */
+function pressesNamedControl(input: JourneyPressInput): boolean {
+  if (input.step === "press") return true;
+  return (input.step === "choose" || input.step === "open_item") && input.facts.role === "button";
+}
+
 /** Every rule of a step, in the order of JourneyRefusal. The gate is called last, for what the rules do not cover. */
 function firstRefusal(input: JourneyPressInput): JourneyRefusal | null {
   const { facts, phase, scope, step } = input;
   if (phase === "payment-latched") return "payment_latched";
   if (isAtLeast(phase, "checkout")) return "checkout_phase";
-  if (step === "press" && input.checkoutControlVisible) return "checkout_control_visible";
+  if (input.checkoutControlVisible && pressesNamedControl(input)) return "checkout_control_visible";
   if (WORD_STEPS.has(step) && wordedTexts(labelsOf(input)).length === 0) return "no_words";
   if (wordingRefused(input)) return "wording";
   if (!COUPON_STEPS.has(step) && sendsTypedForm(facts)) return "typed_form";
@@ -404,12 +422,13 @@ function firstRefusal(input: JourneyPressInput): JourneyRefusal | null {
 }
 
 /**
- * What the gate is asked: a choice takes the option, every other step presses or focuses the element. The gate types
+ * What the gate is asked: a choice in a list takes the option, and a choice drawn as a radio button, a button or a link
+ * is pressed, as every other step presses or focuses its element. The gate types
  * free text into search fields only, so a coupon or a quantity is asked as a press on its field: which field it is, and
  * what may be typed there, were decided above.
  */
 function gateAction(input: JourneyPressInput): GateAction {
-  if (input.step === "choose") {
+  if (input.step === "choose" && LIST_ROLES.has(input.facts.role)) {
     return { tool: "select", element: input.facts, option: input.option ?? "" };
   }
   return { tool: "click", element: input.facts };

@@ -98,3 +98,18 @@ records below use the old ones. New, with no old number: T031, T095.
   right. Found on the way: `inspect` never listed a price in plain text, so no agent could have picked one. It lists up to 40
   amounts now, after the controls, and marks one that is struck through. The first picks file held two wrong picks on purpose,
   which made 90% impossible; they have their own file and test.
+- **T061, a regression found and fixed**: the amounts `inspect` lists were read for the explorer too, which then saw each
+  price twice and tied. Eleven tests of `tests/e2e/explore-walk.test.ts` failed at `2114e38`; the checks run for that commit
+  did not include them. Only `inspect` asks for the amounts now. From here a change under `browser/` or `map/` is closed on
+  `tests/e2e/explore*` as well.
+- **T066**: the events of the ten journeys are sent by a second script, under `lists` only, so every older page keeps its
+  bytes. Tests are in `fixtures/demo-store/tests/journeys-tags.test.ts`. The demo store has no TikTok tag, so Meta alone
+  carries `contents`.
+- **T067**: the new elements' finds are in `fixtures/demo-store/meyar.map.lists.json`, not in `meyar.map.json`: they exist
+  under `lists` only. The explorer named the cart link "السلة (0)", which stops matching at the first product. A control with
+  a count in its name is found by its selector now, or by its place in the header or the footer.
+- **T068**: the traps are in `fixtures/demo-store/src/own-trap.ts`. Two things came out of them. (1) J-S4 refuses `press` on a
+  page whose footer links to the checkout, which many stores do on every page. The rule stays: the documents must say it. The
+  demo store's footer has no such link under `lists`. (2) A size or a colour drawn as radio buttons or buttons could not be
+  chosen at all. `choose` takes them now, and a choice or an item that is a button has the rule of `press` (J-S4).
+  `own-offsite-redirect` is stopped after the press, by the redirect guard.

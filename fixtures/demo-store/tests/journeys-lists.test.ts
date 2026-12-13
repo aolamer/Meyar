@@ -289,7 +289,11 @@ describe("with the lists variant", () => {
     });
     await withLists(async ({ address }) => {
       const cart = await (await get(address, "/cart", oldCookie)).text();
-      expect(normalise(withoutCartControls(cart))).toBe(normalise(plainCart));
+      // Under `lists` the footer leaves the checkout out (T068), so a journey may press a control of the page.
+      expect(cart.slice(cart.indexOf('<footer class="site-footer">'))).not.toContain('"/checkout"');
+      expect(normalise(withoutCartControls(cart))).toBe(
+        normalise(withoutFooterCheckout(plainCart)),
+      );
       const added = await post(
         address,
         "/cart",
@@ -408,12 +412,43 @@ function linesOf(cookie: string): unknown {
   return JSON.parse(decodeURIComponent(cookie.slice("cart=".length)));
 }
 
-/** The cart page without what T065 added to it under `lists`: the plus and minus buttons, the coupon and the language. */
+/**
+ * The cart page without what T065 and T066 added to it under `lists`: the plus and minus buttons, the coupon and the
+ * language, and the journey plan (the `journey` key of the tag plan) with the journey script's tag (spec 010, T066).
+ * Each of the T066 parts must be there exactly once, so this removes nothing else.
+ */
 function withoutCartControls(html: string): string {
-  return html
+  const withoutControls = html
     .replace(/<form [^>]*class="quantity-buttons">.*?<\/form>/gs, "")
     .replace(/<form [^>]*class="coupon-form">.*?<\/form>/gs, "")
     .replace(/<a href="\/lang\?[^"]*">[^<]*<\/a>/g, "");
+  const journeyTag = '<script src="/assets/journey.js" defer></script>';
+  expect(withoutControls.split(journeyTag).length - 1).toBe(1);
+  const island = /<script type="application\/json" id="meyar-tags">([\s\S]*?)<\/script>/.exec(
+    withoutControls,
+  );
+  expect(island).not.toBeNull();
+  const plan = JSON.parse(island?.[1] ?? "null") as Record<string, unknown>;
+  expect(Object.keys(plan).filter((key) => key === "journey")).toHaveLength(1);
+  delete plan.journey;
+  // The plan is written as the store writes it: `<`, `>`, `&` and the line separators escaped.
+  const escaped = JSON.stringify(plan).replace(
+    /[<>&\u2028\u2029]/gu,
+    (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+  const plainIsland = `<script type="application/json" id="meyar-tags">${escaped}</script>`;
+  return withoutControls
+    .replace(island?.[0] ?? "", () => plainIsland)
+    .replace(journeyTag, () => "");
+}
+
+/** The page without its footer's checkout link, which must be there exactly once (T068). */
+function withoutFooterCheckout(html: string): string {
+  const at = html.indexOf('<footer class="site-footer">');
+  expect(at).toBeGreaterThan(-1);
+  const links = html.slice(at).match(/<a href="\/checkout">[^<]*<\/a>/gu) ?? [];
+  expect(links).toHaveLength(1);
+  return html.slice(0, at) + html.slice(at).replace(links[0] ?? "", "");
 }
 
 /** A store's port differs between runs, so the comparison leaves it out. */

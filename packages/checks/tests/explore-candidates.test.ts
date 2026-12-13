@@ -103,6 +103,22 @@ describe("candidates for an action", () => {
     ]);
   });
 
+  it.each(["السلة (0)", "Cart 2", "سلة (٣)", "(1) Cart", "Cart (99+)"])(
+    "finds %s by its place, because the count in its name changes",
+    (name) => {
+      const cart: ElementDefinition = { type: "action", label_any: ["سلة", "cart"] };
+      const css = "header a[href='/cart']";
+      const unique = item(name, { tag: "a", role: "link", css, matches: 1 });
+      const drafts = candidatesFor("cart.open", [unique], cart, undefined);
+      expect(drafts.map((draft) => draft.find)).toEqual([{ css }]);
+      const several = item(name, { tag: "a", role: "link", css, matches: 2 });
+      const kept = candidatesFor("cart.open", [several], cart, undefined);
+      expect(kept.map((draft) => draft.find)).toEqual([{ role: "link", name }]);
+      const placed = candidatesFor("cart.open", [{ ...several, place: css }], cart, undefined);
+      expect(placed.map((draft) => draft.find)).toEqual([{ css }]);
+    },
+  );
+
   it("reads button and link when roles is absent, and skips items of other roles", () => {
     const link = { tag: "a", role: "link", css: "main a.checkout" };
     const outline = [item("Checkout", link), item("Checkout", { tag: "span", role: "generic" })];

@@ -128,6 +128,58 @@ elements:
   checkout.additional_number:
     type: field
     label_any: [الإضافي, additional]
+  # The cart link in the header. Not the words of adding, emptying or removing, which name a cart too.
+  cart.open:
+    type: action
+    roles: [link, button]
+    label_any: [سلة, cart, basket]
+    label_none: [أضف, add to, إفراغ, افراغ, empty, clear, إزالة, حذف, remove, delete]
+  # The field or the list that holds one line's quantity. A select and a text box both read as a field.
+  cart.quantity:
+    type: field
+    label_any: [الكمية, quantity, qty]
+  # The button beside the quantity that sends the new number. Not an address or an account.
+  cart.quantity_update:
+    type: action
+    roles: [button]
+    label_any: [تحديث, update]
+    label_none: [عنوان, address, حساب, account, بطاقة, card]
+  # The plus. Its name carries the words of the button in the demo store; a bare "+" is read as no words, so
+  # the words of the name are the label and the role says it is a button.
+  cart.quantity_more:
+    type: action
+    roles: [button]
+    label_any: [زيادة, increase]
+  # The minus, named the same way as the plus.
+  cart.quantity_fewer:
+    type: action
+    roles: [button]
+    label_any: [إنقاص, decrease]
+  # Takes one line out of the cart. Not "remove all", an address or an account.
+  cart.remove:
+    type: action
+    roles: [button, link]
+    label_any: [إزالة, حذف, remove, delete]
+    label_none: [الكل, جميع, all, عنوان, address, حساب, account, بطاقة, card]
+  # The coupon field of the cart. Not a one-time code, a gift card or a bank card.
+  cart.coupon_field:
+    type: field
+    label_any: [كوبون, قسيمة, خصم, coupon, promo, voucher, discount]
+    label_none: [رمز التحقق, التحقق, تحقق, otp, verification, هدية, هدايا, gift, بطاقة, card]
+  # The button beside the coupon field that sends the code.
+  cart.coupon_apply:
+    type: action
+    roles: [button]
+    label_any: [تطبيق, apply, استخدم, use, redeem]
+  # The store's own language control in the header. Its words are the other language's name.
+  layout.language:
+    type: action
+    roles: [link, button]
+    label_any: [English, العربية]
+    label_none: [قهوة, أسبوع, coffee, week]
+  # The products a category lists, counted on the page, for opening one by its place.
+  catalogue.items:
+    type: count
   # Read from the page the store's address serves, with no browser and no locator in the map. The
   # words are matched in a link's own text; only a link with no words is matched by its address.
   trust.returns:

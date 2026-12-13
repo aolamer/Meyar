@@ -281,13 +281,20 @@ describe("story 3, scenario 3 and S11: --cart no walks no cart journey", () => {
     expect(exploration.presses.add_to_cart).toBe(0);
     expect(loadsOf(store.state.requestCounts, "/cart")).toBe(0);
 
+    // The header's cart link is read on the home page, so it is proposed with no cart opened.
     const cartAndCheckout = exploration.elements.filter(
       (entry) =>
-        entry.element.startsWith("cart.") ||
+        (entry.element.startsWith("cart.") && entry.element !== "cart.open") ||
         entry.element.startsWith("checkout.") ||
         entry.element === "payments.mada",
     );
     expect(cartAndCheckout.length).toBeGreaterThan(0);
+    // Its name carries the number of items, so the map names its place and still finds it with a product in the cart.
+    const cartLink = exploration.elements.find((entry) => entry.element === "cart.open");
+    expect(cartLink).toMatchObject({
+      status: "proposed",
+      chosen: { find: { css: "header a[href='/cart']" } },
+    });
     for (const entry of cartAndCheckout) {
       expect(entry.status, entry.element).toBe("not_looked_for");
       if (entry.status === "not_looked_for") {

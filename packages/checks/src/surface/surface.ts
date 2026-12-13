@@ -182,7 +182,8 @@ export interface Surface {
    * element now. False when there is no such cover, and on any failure.
    */
   insideCover?(handle: Handle, over?: Handle): Promise<boolean>;
-  outline(): Promise<OutlineItem[]>;
+  /** What the screen holds. `amounts` adds the amounts shown as plain text, for `meyar inspect` (web only). */
+  outline(options?: { readonly amounts?: boolean }): Promise<OutlineItem[]>;
   environment(): Promise<Environment | null>;
   close(): Promise<void>;
 }

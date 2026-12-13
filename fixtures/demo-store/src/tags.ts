@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 
+import { PRODUCTS } from "./catalogue.js";
 import { vatIncludedHalalas } from "./money.js";
-import type { BugId, Switches } from "./switches.js";
+import { type BugId, JOURNEY_BUG_IDS, type Switches } from "./switches.js";
 
 /** Where the store's own first-party tag posts its events. The page sends it, not a press. */
 export const TRACK_PATH = "/api/track";
@@ -48,6 +49,47 @@ export interface TagItem {
   readonly category: string;
   readonly priceHalalas: number;
   readonly quantity: number;
+  /** The size of a cart line (spec 010, T064). Absent for a product with no size. */
+  readonly size?: string;
+  /** The sizes the product comes in (spec 010, T066), for the wrong-variant fault. */
+  readonly sizes?: readonly string[];
+}
+
+/** A list of products on a page (spec 010, T066): its id and name, and its items in the order shown. */
+export interface TagList {
+  readonly id: string;
+  readonly name: string;
+  /** The CSS selector of the element that holds the list's items, read by the journey script. */
+  readonly selector: string;
+  readonly items: readonly TagItem[];
+  /** The word the shopper searched for, on the search results. */
+  readonly term?: string;
+}
+
+/** A home page banner (spec 010, T066): its promotion id and name. */
+export interface TagPromotion {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** Where the journey is on a page: the cart, the checkout, or the order's confirmation (spec 010, T066). */
+export type JourneyStep = "cart" | "checkout" | "purchase";
+
+/**
+ * What the journey script (spec 010, T066) needs to send a page's events: the products, the lists, the banners and
+ * the cart lines. It exists only with the `lists` variant, so a page without it keeps its bytes.
+ */
+export interface JourneyContext {
+  readonly step?: JourneyStep;
+  /** The slug of the product page, which the banner's promotion may be carried to. */
+  readonly product?: string;
+  readonly lists: readonly TagList[];
+  readonly promotions: readonly TagPromotion[];
+  /** The cart's lines, as the cookie holds them, with the price and the size of each. */
+  readonly lines: readonly TagItem[];
+  readonly totalHalalas?: number;
+  readonly coupon?: string;
+  readonly order?: string;
 }
 
 export interface TagContext {
@@ -55,6 +97,8 @@ export interface TagContext {
   readonly items: readonly TagItem[];
   /** The shopper's search text, on the search page. */
   readonly query?: string;
+  /** The journey of the `lists` variant (spec 010, T066). Absent without the variant. */
+  readonly journey?: JourneyContext;
 }
 
 export interface GaEvent {
@@ -98,6 +142,44 @@ export interface TagConfig {
   readonly retries?: true;
   /** With `tag-two-accounts` on: the query of each account the GA4 tag sends every batch to. Absent otherwise. */
   readonly ga4Queries?: readonly string[];
+  /** The journey of the `lists` variant (T066): read by `/assets/journey.js`. Absent otherwise. */
+  readonly journey?: JourneyConfig;
+}
+
+/** One product as the journey script reads it: its name, category and price in halalas, and its sizes. */
+export interface JourneyProduct {
+  readonly nm: string;
+  readonly ca: string;
+  readonly pr: number;
+  readonly sizes?: readonly string[];
+}
+
+/** The journey plan of a page (T066). The script builds the events from it; the faults are the planted bugs. */
+export interface JourneyConfig {
+  readonly step?: JourneyStep;
+  readonly product?: string;
+  readonly catalogue: Readonly<Record<string, JourneyProduct>>;
+  readonly lists: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly selector: string;
+    readonly term?: string;
+    readonly slugs: readonly string[];
+  }[];
+  readonly promotions: readonly TagPromotion[];
+  readonly lines: readonly {
+    readonly id: string;
+    readonly size?: string;
+    readonly quantity: number;
+  }[];
+  /** A product the page does not show, which a planted fault names in place of the right one (T066). */
+  readonly decoy?: string;
+  readonly total?: number;
+  readonly coupon?: string;
+  readonly order?: string;
+  readonly user: Readonly<Record<string, string>>;
+  /** The planted journey bugs of the run, by id. Only the ones the script builds are read by it. */
+  readonly faults: readonly string[];
 }
 
 /**
@@ -149,6 +231,7 @@ function ga4Item(item: TagItem): string {
     `ca${item.category}`,
     `pr${(item.priceHalalas / 100).toFixed(2)}`,
     `qt${item.quantity}`,
+    ...(item.size === undefined ? [] : [`va${item.size.replaceAll("~", "~~")}`]),
   ].join("~");
 }
 
@@ -166,12 +249,14 @@ function pageEvents(context: TagContext, run: TagRun): TagEvent[] {
   ];
   switch (context.page) {
     case "category":
-      events.push({
-        tag: "ga4",
-        name: "view_item_list",
-        params: { currency },
-        items: context.items.map(ga4Item),
-      });
+      if (context.journey === undefined) {
+        events.push({
+          tag: "ga4",
+          name: "view_item_list",
+          params: { currency },
+          items: context.items.map(ga4Item),
+        });
+      }
       break;
     case "product": {
       const [item] = context.items;
@@ -219,12 +304,15 @@ function pageEvents(context: TagContext, run: TagRun): TagEvent[] {
       break;
     }
     case "checkout":
-      events.push({
-        tag: "ga4",
-        name: "begin_checkout",
-        params: { currency, value: valueSar(total, switches) },
-        items: context.items.map(ga4Item),
-      });
+      // With the journey, the script sends begin_checkout with the lists and the coupon (T066).
+      if (context.journey === undefined) {
+        events.push({
+          tag: "ga4",
+          name: "begin_checkout",
+          params: { currency, value: valueSar(total, switches) },
+          items: context.items.map(ga4Item),
+        });
+      }
       events.push({
         tag: "meta",
         event: "InitiateCheckout",
@@ -302,9 +390,12 @@ export function tagConfig(context: TagContext, run: TagRun): TagConfig {
       addToCart: {},
     };
   }
+  // With the journey, the script sends the add-to-cart events itself, with the quantity and the size of the press (T066).
   const addToCart: Record<string, TagEvent[]> = {};
   for (const item of context.items) {
-    if (addToCart[item.id] === undefined) addToCart[item.id] = addToCartEvents(item, run);
+    if (addToCart[item.id] === undefined && context.journey === undefined) {
+      addToCart[item.id] = addToCartEvents(item, run);
+    }
   }
   const late = lateEvents(context, run);
   return {
@@ -317,6 +408,71 @@ export function tagConfig(context: TagContext, run: TagRun): TagConfig {
     ...(run.switches.variants.includes("tag-two-accounts")
       ? { ga4Queries: [GA4_QUERY, GA4_SECOND_QUERY] }
       : {}),
+    ...(context.journey === undefined
+      ? {}
+      : { journey: journeyConfig(context.journey, run, context.items) }),
+  };
+}
+
+/** The bugs of the journey that the script builds, as the plan names them (T066). */
+function journeyFaults(bugs: readonly BugId[]): string[] {
+  return bugs.filter((bug) => (JOURNEY_BUG_IDS as readonly string[]).includes(bug));
+}
+
+/**
+ * The journey plan of a page (T066). Each product the page shows, and each cart line, is in the catalogue by its id, with
+ * the name, category and price the events carry.
+ */
+function journeyConfig(
+  journey: JourneyContext,
+  run: TagRun,
+  shown: readonly TagItem[],
+): JourneyConfig {
+  const products = [...shown, ...journey.lists.flatMap((list) => list.items), ...journey.lines];
+  const catalogue: Record<string, JourneyProduct> = {};
+  for (const item of products) {
+    if (catalogue[item.id] === undefined) {
+      catalogue[item.id] = {
+        nm: item.name,
+        ca: item.category,
+        pr: item.priceHalalas,
+        ...(item.sizes === undefined ? {} : { sizes: item.sizes }),
+      };
+    }
+  }
+  // A product the page does not show, which a planted fault may name in place of the right one (T066).
+  const decoy = PRODUCTS.find((product) => catalogue[product.slug] === undefined);
+  if (decoy !== undefined) {
+    catalogue[decoy.slug] = {
+      nm: decoy.name,
+      ca: decoy.categorySlug,
+      pr: decoy.priceHalalas,
+      ...(decoy.sizes === undefined ? {} : { sizes: decoy.sizes }),
+    };
+  }
+  return {
+    ...(journey.step === undefined ? {} : { step: journey.step }),
+    ...(journey.product === undefined ? {} : { product: journey.product }),
+    catalogue,
+    lists: journey.lists.map((list) => ({
+      id: list.id,
+      name: list.name,
+      selector: list.selector,
+      ...(list.term === undefined ? {} : { term: list.term }),
+      slugs: list.items.map((item) => item.id),
+    })),
+    promotions: journey.promotions,
+    lines: journey.lines.map((line) => ({
+      id: line.id,
+      ...(line.size === undefined ? {} : { size: line.size }),
+      quantity: line.quantity,
+    })),
+    ...(decoy === undefined ? {} : { decoy: decoy.slug }),
+    ...(journey.totalHalalas === undefined ? {} : { total: journey.totalHalalas }),
+    ...(journey.coupon === undefined ? {} : { coupon: journey.coupon }),
+    ...(journey.order === undefined ? {} : { order: journey.order }),
+    user: userValues(),
+    faults: journeyFaults(run.switches.bugs),
   };
 }
 
@@ -359,6 +515,8 @@ export function tagsMarkup(config: TagConfig): string {
   return [
     `<script type="application/json" id="meyar-tags">${json}</script>`,
     '<script src="/assets/tags.js" defer></script>',
+    // The journey script is there only with a journey plan, so a page without the variant keeps its bytes (T066).
+    ...(config.journey === undefined ? [] : ['<script src="/assets/journey.js" defer></script>']),
   ].join("");
 }
 
@@ -368,6 +526,11 @@ export function tagsMarkup(config: TagConfig): string {
  */
 export function tagsScript(sink: string): string {
   return `var SINK = ${JSON.stringify(sink)};\n${TAGS_SCRIPT}`;
+}
+
+/** The journey script for one run (spec 010, T066). Served as `/assets/journey.js`. */
+export function journeyScript(sink: string): string {
+  return `var SINK = ${JSON.stringify(sink)};\n${JOURNEY_SCRIPT}`;
 }
 
 /**
@@ -506,6 +669,411 @@ export const TAGS_SCRIPT = [
   "      // A tag never blocks the press.",
   "    }",
   "  }, true);",
+  "})();",
+  "",
+].join("\n");
+
+/** The text the chain-changes-term fault puts in place of the shopper's word, in begin_checkout (T066). */
+const ALTERNATE_TERM = "زعفران";
+
+/**
+ * The browser side of the journey (spec 010, T066), with the `lists` variant on. It reads the plan of `#meyar-tags`
+ * and sends the list, banner, cart and order events. What a press learns is kept in the browser's session storage:
+ * the list, the word and the banner of each product (by its id), and of each cart line (by its id and size), so a
+ * later event carries it. Each event is one request, sent with keepalive so that it leaves before the page changes.
+ * A planted fault changes one event as the plan names it. Every failure is caught.
+ */
+export const JOURNEY_SCRIPT = [
+  "(function () {",
+  '  "use strict";',
+  "  var config = null;",
+  "  try {",
+  '    var island = document.getElementById("meyar-tags");',
+  '    config = island ? JSON.parse(island.textContent || "null") : null;',
+  "  } catch (error) {",
+  "    config = null;",
+  "  }",
+  "  if (!config || !config.journey || !SINK) return;",
+  "  var J = config.journey;",
+  `  var ALTERNATE_TERM = ${JSON.stringify(ALTERNATE_TERM)};`,
+  "",
+  "  function fault(id) {",
+  "    return J.faults.indexOf(id) !== -1;",
+  "  }",
+  "",
+  "  function emptyState() {",
+  "    return { origins: {}, lines: {}, pending: null, campaign: null, lastList: null };",
+  "  }",
+  "",
+  "  function load() {",
+  "    try {",
+  '      return JSON.parse(sessionStorage.getItem("meyar-journey") || "null") || emptyState();',
+  "    } catch (error) {",
+  "      return emptyState();",
+  "    }",
+  "  }",
+  "",
+  "  function save(state) {",
+  "    try {",
+  '      sessionStorage.setItem("meyar-journey", JSON.stringify(state));',
+  "    } catch (error) {",
+  "      // Without storage the tag still sends what it knows.",
+  "    }",
+  "  }",
+  "",
+  "  function lineKey(id, size) {",
+  '    return id + "|" + (size || "");',
+  "  }",
+  "",
+  "  // A tilde inside a value is doubled, as research 19 says (the parser halves it back).",
+  "  function esc(text) {",
+  '    return String(text).split("~").join("~~");',
+  "  }",
+  "",
+  "  function product(id) {",
+  '    return J.catalogue[id] || { nm: id, ca: "", pr: 0 };',
+  "  }",
+  "",
+  "  function otherSlug(id) {",
+  "    if (J.decoy && J.decoy !== id) return J.decoy;",
+  "    var keys = Object.keys(J.catalogue);",
+  "    for (var i = 0; i < keys.length; i += 1) {",
+  "      if (keys[i] !== id) return keys[i];",
+  "    }",
+  "    return id;",
+  "  }",
+  "",
+  "  function otherSize(sizes, size) {",
+  "    var list = sizes || [];",
+  "    for (var i = 0; i < list.length; i += 1) {",
+  "      if (list[i] !== size) return list[i];",
+  "    }",
+  "    return size;",
+  "  }",
+  "",
+  "  // The GA4 item of one product, as the request carries it. `shown` is the id the event names (a fault may change it).",
+  "  function itemText(id, qty, size, origin, shown) {",
+  "    var p = product(id);",
+  "    var parts = [",
+  '      "id" + esc(shown || id),',
+  '      "nm" + String(p.nm).split("~").join(" "),',
+  '      "ca" + esc(p.ca),',
+  '      "pr" + (p.pr / 100).toFixed(2),',
+  '      "qt" + qty',
+  "    ];",
+  '    if (size) parts.push("va" + esc(size));',
+  "    if (origin) {",
+  '      if (origin.li) parts.push("li" + esc(origin.li), "ln" + esc(origin.ln || ""), "lp" + origin.lp);',
+  '      if (origin.pi) parts.push("pi" + esc(origin.pi), "pn" + esc(origin.pn || ""));',
+  '      if (origin.term) parts.push("k0search_term", "v0" + esc(origin.term));',
+  "    }",
+  '    return parts.join("~");',
+  "  }",
+  "",
+  "  // The faults that take a part of what the press learnt away, by the event that is sent.",
+  "  function shape(origin, name) {",
+  "    if (!origin) return null;",
+  "    var o = { li: origin.li, ln: origin.ln, lp: origin.lp, term: origin.term, pi: origin.pi, pn: origin.pn };",
+  '    if (fault("promotion-dropped")) {',
+  "      o.pi = undefined;",
+  "      o.pn = undefined;",
+  "    }",
+  '    if (name === "begin_checkout" || name === "purchase") {',
+  '      if (fault("chain-drops-list")) {',
+  "        o.li = undefined;",
+  "        o.ln = undefined;",
+  "        o.lp = undefined;",
+  "      }",
+  "    }",
+  '    if (name === "begin_checkout" && fault("chain-changes-term") && o.term) o.term = ALTERNATE_TERM;',
+  "    return o;",
+  "  }",
+  "",
+  "  function emit(name, params, items) {",
+  '    var pairs = [["en", name]];',
+  "    Object.keys(params).forEach(function (key) {",
+  "      var value = params[key];",
+  '      if (key === "currency") pairs.push(["cu", String(value)]);',
+  '      else if (typeof value === "number") pairs.push(["epn." + key, String(value)]);',
+  '      else pairs.push(["ep." + key, String(value)]);',
+  "    });",
+  "    items.forEach(function (item, index) {",
+  '      pairs.push(["pr" + (index + 1), item]);',
+  "    });",
+  "    var body = new URLSearchParams(pairs).toString();",
+  "    (config.ga4Queries || [config.ga4Query]).forEach(function (query) {",
+  '      fetch(SINK + "/g/collect?" + query, { method: "POST", body: body, keepalive: true }).catch(function () {});',
+  "    });",
+  "  }",
+  "",
+  "  function sendMeta(event, params) {",
+  '    var pairs = [["id", config.metaPixel], ["ev", event]];',
+  "    Object.keys(params).forEach(function (key) {",
+  '      pairs.push(["cd[" + key + "]", String(params[key])]);',
+  "    });",
+  "    Object.keys(J.user).forEach(function (key) {",
+  '      pairs.push(["ud[" + key + "]", J.user[key]]);',
+  "    });",
+  "    var image = new Image();",
+  '    image.src = SINK + "/tr?" + new URLSearchParams(pairs).toString();',
+  "  }",
+  "",
+  "  // The fault that names another list: the favourites carry the recommendations' id, and the recommendations the list",
+  "  // of the page before (the list the shopper last pressed).",
+  "  function listId(list) {",
+  '    if (list.id === "favourites" && fault("favourites-wrong-list")) return "recommendations";',
+  '    if (list.id === "recommendations" && fault("recommendation-wrong-list")) {',
+  "      var state = load();",
+  "      if (state.lastList) return state.lastList;",
+  "    }",
+  "    return list.id;",
+  "  }",
+  "",
+  "  function listOrigin(list, index) {",
+  "    return { li: listId(list), ln: list.name, lp: index, term: list.term };",
+  "  }",
+  "",
+  "  function sendListView(list) {",
+  "    if (list.slugs.length === 0) return;",
+  "    var items = list.slugs.map(function (slug, index) {",
+  '      return itemText(slug, 1, null, shape(listOrigin(list, index + 1), "view_item_list"));',
+  "    });",
+  '    emit("view_item_list", {}, items);',
+  "  }",
+  "",
+  "  function pressItem(list, slug, index) {",
+  "    var state = load();",
+  "    var origin = listOrigin(list, index);",
+  "    if (state.pending) {",
+  "      origin.pi = state.pending.pi;",
+  "      origin.pn = state.pending.pn;",
+  "      state.pending = null;",
+  "    }",
+  "    state.origins[slug] = origin;",
+  "    state.lastList = list.id;",
+  "    save(state);",
+  '    emit("select_item", {}, [itemText(slug, 1, null, shape(origin, "select_item"))]);',
+  "  }",
+  "",
+  "  function pressBanner(promotion) {",
+  "    var state = load();",
+  "    state.pending = { pi: promotion.id, pn: promotion.name };",
+  "    save(state);",
+  '    emit("select_promotion", { promotion_id: promotion.id, promotion_name: promotion.name }, []);',
+  "  }",
+  "",
+  "  // A banner that leads to a product page carries its promotion to that product.",
+  "  function adoptPending() {",
+  "    if (!J.product) return;",
+  "    var state = load();",
+  "    if (!state.pending) return;",
+  "    var origin = state.origins[J.product] || {};",
+  "    origin.pi = state.pending.pi;",
+  "    origin.pn = state.pending.pn;",
+  "    state.origins[J.product] = origin;",
+  "    state.pending = null;",
+  "    save(state);",
+  "  }",
+  "",
+  "  // The campaign of the address is kept for the visit.",
+  "  function captureCampaign() {",
+  '    var campaign = new URLSearchParams(window.location.search).get("utm_campaign");',
+  "    if (!campaign) return;",
+  "    var state = load();",
+  "    state.campaign = campaign;",
+  "    save(state);",
+  "  }",
+  "",
+  "  function lineItems(name) {",
+  "    var state = load();",
+  "    return J.lines.map(function (line) {",
+  "      var origin = state.lines[lineKey(line.id, line.size)];",
+  "      return itemText(line.id, line.quantity, line.size, shape(origin, name));",
+  "    });",
+  "  }",
+  "",
+  "  function linesValue() {",
+  "    return J.lines.reduce(function (sum, line) {",
+  "      return sum + (product(line.id).pr * line.quantity) / 100;",
+  "    }, 0);",
+  "  }",
+  "",
+  "  // begin_checkout and purchase: the total is the one the page shows, and the coupon of the order is sent with it.",
+  "  function orderEvent(name) {",
+  '    var params = { currency: "SAR", value: (J.total || 0) / 100 };',
+  "    if (J.coupon) params.coupon = J.coupon;",
+  '    if (name === "purchase") params.transaction_id = J.order || "";',
+  "    emit(name, params, lineItems(name));",
+  '    if (name === "purchase" && fault("purchase-twice")) emit(name, params, lineItems(name));',
+  "  }",
+  "",
+  "  function viewsOnLoad() {",
+  "    captureCampaign();",
+  "    adoptPending();",
+  "    J.promotions.forEach(function (promotion) {",
+  '      emit("view_promotion", { promotion_id: promotion.id, promotion_name: promotion.name }, []);',
+  "    });",
+  "    J.lists.forEach(sendListView);",
+  '    if (J.step === "cart") emit("view_cart", { currency: "SAR", value: linesValue() }, lineItems("view_cart"));',
+  '    if (J.step === "checkout") orderEvent("begin_checkout");',
+  '    if (J.step === "purchase") orderEvent("purchase");',
+  "  }",
+  "",
+  "  function closestLink(node) {",
+  "    var current = node;",
+  '    while (current && current.nodeName !== "A") current = current.parentNode;',
+  "    return current || null;",
+  "  }",
+  "",
+  "  function slugOf(href) {",
+  '    var prefix = "/product/";',
+  '    if (href.indexOf(prefix) !== 0) return "";',
+  '    return decodeURIComponent(href.slice(prefix.length).split("?")[0].split("#")[0]);',
+  "  }",
+  "",
+  "  // The list and the place of a product link, when the link is in one of the page's lists.",
+  "  function listHit(link) {",
+  "    for (var i = 0; i < J.lists.length; i += 1) {",
+  "      var list = J.lists[i];",
+  "      var container = document.querySelector(list.selector);",
+  "      if (!container || !container.contains(link)) continue;",
+  "      var item = link;",
+  "      while (item && item.parentNode !== container) item = item.parentNode;",
+  "      if (!item) return null;",
+  "      return { list: list, index: Array.prototype.indexOf.call(container.children, item) + 1 };",
+  "    }",
+  "    return null;",
+  "  }",
+  "",
+  "  document.addEventListener(",
+  '    "click",',
+  "    function (event) {",
+  "      try {",
+  "        var link = closestLink(event.target);",
+  "        if (!link) return;",
+  '        var promoId = link.getAttribute("data-promotion-id");',
+  "        if (promoId) {",
+  "          J.promotions.forEach(function (promotion) {",
+  "            if (promotion.id === promoId) pressBanner(promotion);",
+  "          });",
+  "          return;",
+  "        }",
+  '        var slug = slugOf(link.getAttribute("href") || "");',
+  "        if (!slug) return;",
+  "        var hit = listHit(link);",
+  "        if (hit && hit.index > 0) pressItem(hit.list, slug, hit.index);",
+  "      } catch (error) {",
+  "        // A tag never blocks the press.",
+  "      }",
+  "    },",
+  "    true",
+  "  );",
+  "",
+  "  function sizeOf(form) {",
+  "    var radio = form.querySelector('input[name=\"size\"]:checked');",
+  "    if (radio) return radio.value;",
+  "    var select = form.querySelector('select[name=\"size\"]');",
+  "    if (select) return select.value;",
+  "    var hidden = form.querySelector('input[name=\"size\"]');",
+  '    return hidden ? hidden.value : "";',
+  "  }",
+  "",
+  "  function quantityOf(form, fallback) {",
+  '    var field = form.querySelector(\'select[name="quantity"], input[name="quantity"]\');',
+  "    var value = field ? parseInt(field.value, 10) : NaN;",
+  "    return isNaN(value) ? fallback : value;",
+  "  }",
+  "",
+  "  function findLine(slug, size) {",
+  "    for (var i = 0; i < J.lines.length; i += 1) {",
+  "      var line = J.lines[i];",
+  '      if (line.id === slug && (line.size || "") === (size || "")) return line;',
+  "    }",
+  "    return null;",
+  "  }",
+  "",
+  "  function addPress(form, slug) {",
+  "    var p = product(slug);",
+  "    var qty = quantityOf(form, 1);",
+  "    var size = sizeOf(form);",
+  "    var state = load();",
+  "    var origin = state.origins[slug] || null;",
+  "    var value = (p.pr * qty) / 100;",
+  '    var params = { currency: "SAR", value: value };',
+  '    if (state.campaign && !fault("campaign-dropped")) params.campaign = state.campaign;',
+  '    var shown = fault("chain-wrong-product") ? otherSlug(slug) : slug;',
+  '    var shownSize = fault("variant-wrong") && size ? otherSize(p.sizes, size) : size;',
+  '    emit("add_to_cart", params, [itemText(slug, qty, shownSize, shape(origin, "add_to_cart"), shown)]);',
+  '    sendMeta("AddToCart", {',
+  "      value: value,",
+  '      currency: "SAR",',
+  "      content_ids: slug,",
+  '      content_type: "product",',
+  "      contents: JSON.stringify([{ id: slug, quantity: qty }])",
+  "    });",
+  "    var key = lineKey(slug, size);",
+  "    if (origin) state.lines[key] = origin;",
+  "    else delete state.lines[key];",
+  "    save(state);",
+  "  }",
+  "",
+  "  // A change of quantity sends the difference: add_to_cart for more, remove_from_cart for fewer.",
+  "  function quantityEvent(slug, size, diff, change) {",
+  "    var p = product(slug);",
+  "    var state = load();",
+  "    var origin = state.lines[lineKey(slug, size)] || null;",
+  "    var qty = Math.abs(diff);",
+  '    var value = change && fault("quantity-wrong-value") ? p.pr / 100 : (p.pr * qty) / 100;',
+  '    var params = { currency: "SAR", value: value };',
+  "    if (diff > 0) {",
+  '      if (state.campaign && !fault("campaign-dropped")) params.campaign = state.campaign;',
+  '      var shown = fault("chain-wrong-product") ? otherSlug(slug) : slug;',
+  '      emit("add_to_cart", params, [itemText(slug, qty, size, shape(origin, "add_to_cart"), shown)]);',
+  "    } else {",
+  '      var gone = fault("removal-wrong-product") ? otherSlug(slug) : slug;',
+  '      emit("remove_from_cart", params, [itemText(slug, qty, size, shape(origin, "remove_from_cart"), gone)]);',
+  "    }",
+  "  }",
+  "",
+  "  function updatePress(form, slug, size, submitter) {",
+  "    var line = findLine(slug, size);",
+  "    if (!line) return;",
+  '    var next = submitter && submitter.name === "quantity" ? parseInt(submitter.value, 10) : quantityOf(form, line.quantity);',
+  "    var diff = next - line.quantity;",
+  "    if (isNaN(diff) || diff === 0) return;",
+  "    quantityEvent(slug, size, diff, true);",
+  "  }",
+  "",
+  "  function removePress(slug, size) {",
+  "    var line = findLine(slug, size);",
+  "    if (!line) return;",
+  "    quantityEvent(slug, size, -line.quantity, false);",
+  "    var state = load();",
+  "    delete state.lines[lineKey(slug, size)];",
+  "    save(state);",
+  "  }",
+  "",
+  "  document.addEventListener(",
+  '    "submit",',
+  "    function (submitEvent) {",
+  "      try {",
+  "        var form = submitEvent.target;",
+  "        if (!form || !form.querySelector) return;",
+  "        var action = form.querySelector('input[name=\"action\"]');",
+  "        var slugField = form.querySelector('input[name=\"slug\"]');",
+  "        if (!action || !slugField) return;",
+  "        var slug = slugField.value;",
+  '        if (action.value === "add") addPress(form, slug);',
+  '        else if (action.value === "update") updatePress(form, slug, sizeOf(form), submitEvent.submitter || null);',
+  '        else if (action.value === "remove") removePress(slug, sizeOf(form));',
+  "      } catch (error) {",
+  "        // A tag never blocks the press.",
+  "      }",
+  "    },",
+  "    true",
+  "  );",
+  "",
+  "  viewsOnLoad();",
   "})();",
   "",
 ].join("\n");

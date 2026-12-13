@@ -67,6 +67,26 @@ describe("the outline names a field as a role find matches it (W1)", () => {
   });
 });
 
+describe("the outline tells a link of the header from the same link of the footer", () => {
+  it("names the part of the page when the address alone matches both, and only then", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const body = `<header><a href="/cart">Cart (0)</a><a href="/help">Help</a></header>
+      <main><a href="/p/1">Dates</a><a href="/p/1">Dates again</a></main>
+      <footer><a href="/cart">Cart</a></footer>`;
+    await withPage(body, async (page) => {
+      const links = (await outlinePage(page)).map((item) => [item.css, item.matches, item.place]);
+      expect(links).toEqual([
+        ["a[href='/cart']", 2, "header a[href='/cart']"],
+        ["a[href='/help']", 1, undefined],
+        ["main a[href='/p/1']", 2, undefined],
+        ["main a[href='/p/1']", 2, undefined],
+        ["a[href='/cart']", 2, "footer a[href='/cart']"],
+      ]);
+    });
+  });
+});
+
 describe("the types a page declares about itself", () => {
   it("reads schema.org JSON-LD types, in a graph and as full addresses, and og:type, in lower case", {
     timeout: TIMEOUT,

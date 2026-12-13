@@ -41,7 +41,7 @@ describe("the outline lists amounts the selector does not match", () => {
     await withPage(
       `<main><h1>Dates</h1><p class="price">99.00 <span>SAR</span></p></main>`,
       async (page) => {
-        const amounts = amountsOf(await outlinePage(page));
+        const amounts = amountsOf(await outlinePage(page, true));
         expect(amounts.map((item) => [item.tag, item.text, item.css])).toEqual([
           ["p", "99.00 SAR", "main p.price"],
         ]);
@@ -61,7 +61,7 @@ describe("the outline lists amounts the selector does not match", () => {
       <p class="f">8 ⃁</p>
     </main>`;
     await withPage(body, async (page) => {
-      const texts = amountsOf(await outlinePage(page)).map((item) => item.text);
+      const texts = amountsOf(await outlinePage(page, true)).map((item) => item.text);
       expect(texts).toEqual(["1,234.50 SAR", "٩٩٫٠٠ ر.س", "۴۵ ريال", "12 SR", "7 ﷼", "8 ⃁"]);
     });
   });
@@ -71,7 +71,7 @@ describe("the outline lists amounts the selector does not match", () => {
   }, async () => {
     const long = `The delivery cost is 15 SAR for every order that goes to the whole kingdom and more`;
     await withPage(`<main><p>${long}</p><p>5 items in the box</p></main>`, async (page) => {
-      expect(amountsOf(await outlinePage(page))).toEqual([]);
+      expect(amountsOf(await outlinePage(page, true))).toEqual([]);
     });
   });
 
@@ -84,7 +84,7 @@ describe("the outline lists amounts the selector does not match", () => {
       <p class="price">100.00 SAR</p>
     </main>`;
     await withPage(body, async (page) => {
-      const amounts = amountsOf(await outlinePage(page));
+      const amounts = amountsOf(await outlinePage(page, true));
       expect(amounts.map((item) => [item.text, item.struckThrough === true])).toEqual([
         ["120.00 SAR", true],
         ["110.00 SAR", true],
@@ -108,7 +108,7 @@ describe("the outline lists amounts the selector does not match", () => {
     const prices = Array.from({ length: 45 }, (_, index) => `<p class="x">${index + 1}.00 SAR</p>`);
     const body = `<main>${prices[0]}${links.join("")}${prices.slice(1).join("")}</main>`;
     await withPage(body, async (page) => {
-      const items = await outlinePage(page);
+      const items = await outlinePage(page, true);
       const listed = items.filter((item) => item.role !== "text");
       const amounts = amountsOf(items);
       expect(listed).toHaveLength(45);
@@ -125,12 +125,21 @@ describe("the outline lists amounts the selector does not match", () => {
     const body = `<main><p class="price">99.00&#10;&#x200F;&#x202E;SAR</p>
       <p class="line">Total:&#13;&#10;250.00 &#x2066;SAR&#x2069;</p></main>`;
     await withPage(body, async (page) => {
-      const amounts = amountsOf(await outlinePage(page));
+      const amounts = amountsOf(await outlinePage(page, true));
       expect(amounts.map((item) => item.text)).toEqual(["99.00 SAR", "Total: 250.00 SAR"]);
       const text = formatOutline(amounts, "/");
       const lines = text.split("\n");
       expect(lines.filter((line) => line.startsWith("[")).length).toBe(2);
       expect(text).not.toMatch(/[‪-‮⁦-⁩‏]/u);
+    });
+  });
+
+  it("is listed only when it is asked for: the explorer reads the outline without the amounts", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const body = `<main><a href="/a">Shop</a><p class="price">5.00 SAR</p></main>`;
+    await withPage(body, async (page) => {
+      expect((await outlinePage(page)).map((item) => item.text)).toEqual(["Shop"]);
     });
   });
 
@@ -152,7 +161,7 @@ describe("the outline lists amounts the selector does not match", () => {
     const body = `<main><div class="row"><p class="price">10.00 SAR</p></div>
       <div class="row"><p class="price">12.00 SAR</p></div></main>`;
     await withPage(body, async (page) => {
-      const amounts = amountsOf(await outlinePage(page));
+      const amounts = amountsOf(await outlinePage(page, true));
       expect(amounts.map((item) => [item.css, item.matches])).toEqual([
         ["main p.price", 2],
         ["main p.price", 2],

@@ -30,6 +30,10 @@ const NAMED_INPUT = /(?:^|\s)input\[name=/u;
 /** A selector that looks like a card or a product, which a repeated count prefers. */
 const CARD_LIKE = /card|product/iu;
 
+/** A name that ends or starts with a count, as "Cart (2)" does: it changes when the shopper adds a product. */
+const COUNTED_NAME =
+  /(?:^\s*[([]?\s*[0-9٠-٩۰-۹]{1,3}\s*[)\]]?\s)|(?:\s[([]?\s*[0-9٠-٩۰-۹]{1,3}\+?\s*[)\]]?\s*$)/u;
+
 type Words = readonly string[];
 
 /** The outline item as a draft; the text is cut to 80 characters, the find keeps the whole name. */
@@ -70,7 +74,9 @@ function byOrder(a: CandidateDraft, b: CandidateDraft): number {
 
 /**
  * An action: an item of one of the roles whose text matches the words. A sort control (sortDirection given) must pass
- * isSortControl and contain a direction word. A name that appears twice also gets the item's css when that is unique.
+ * isSortControl and contain a direction word. A name that appears twice also gets the item's css when that is unique. A
+ * name with a count in it gets the css alone, or its place in the header or footer, when that is unique: the name would
+ * stop matching at the next product.
  */
 function actionDrafts(
   outline: readonly OutlineItem[],
@@ -94,6 +100,11 @@ function actionDrafts(
     if (!wanted) continue;
     const lookAlike = isLookAlike(item, labelNone);
     const key = keyOf(item);
+    const steady = item.matches === 1 ? item.css : item.place;
+    if (COUNTED_NAME.test(item.text) && steady !== undefined) {
+      drafts.push(draft({ css: steady }, "css", item, index, lookAlike));
+      continue;
+    }
     if (!named.has(key)) {
       named.add(key);
       drafts.push(draft({ role: item.role, name: item.text }, "role", item, index, lookAlike));

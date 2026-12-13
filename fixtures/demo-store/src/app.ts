@@ -12,6 +12,7 @@ import {
   checkedSize,
   isKnownCoupon,
   MAX_QUANTITY,
+  type PricedLine,
   parseCart,
   priceCart,
   readCoupon,
@@ -21,6 +22,7 @@ import {
 } from "./cart.js";
 import type { Product } from "./catalogue.js";
 import {
+  alsoLike,
   filterProducts,
   findCategory,
   findProduct,
@@ -54,12 +56,20 @@ import {
   sendRedirect,
 } from "./http.js";
 import { type ConsentBanner, messageContent, renderPage } from "./layout.js";
+import {
+  applyJourneyTraps,
+  countJourneyPress,
+  isJourneyTrap,
+  journeyTrapOn,
+  signInControl,
+  submitAnswer,
+} from "./own-trap.js";
 import { renderCart } from "./pages/cart.js";
 import { renderCategory } from "./pages/category.js";
 import { renderCheckout } from "./pages/checkout.js";
 import { renderFavourites } from "./pages/favourites.js";
 import { renderHelpDocument } from "./pages/help.js";
-import { renderHome } from "./pages/home.js";
+import { bannerPromotions, renderHome } from "./pages/home.js";
 import { renderConfirmation, renderPayment } from "./pages/payment.js";
 import { renderReturnsPolicy } from "./pages/policies.js";
 import { DELIVERY_ESTIMATE_SCRIPT, renderProduct } from "./pages/product.js";
@@ -69,7 +79,15 @@ import { type DemoStoreState, recordField, recordOrder, recordRequest } from "./
 import { findStaticFile } from "./static-files.js";
 import { SITE_CSS } from "./style.js";
 import type { Switches, VariantId } from "./switches.js";
-import { type TagContext, type TagItem, TRACK_PATH, tagConfig, tagsScript } from "./tags.js";
+import {
+  type JourneyContext,
+  journeyScript,
+  type TagContext,
+  type TagItem,
+  TRACK_PATH,
+  tagConfig,
+  tagsScript,
+} from "./tags.js";
 import {
   actionFooterLinks,
   applyGlobalTraps,
@@ -77,7 +95,7 @@ import {
   BOT_WALL_CONTENT,
   SERVICE_WORKER_SCRIPT,
 } from "./traps.js";
-import { LANG_COOKIE, type Lang, readLang } from "./words.js";
+import { categoryName, LANG_COOKIE, type Lang, readLang } from "./words.js";
 
 const CONSENT_COOKIE = "consent";
 /** The saved products of the `lists` variant (T064): their own cookie, apart from the cart. */
@@ -227,6 +245,10 @@ async function route(exchange: Exchange): Promise<void> {
       return;
     }
   }
+  // The journey traps' routes (T068) answer as an unknown path does, unless their trap is on.
+  if (path.startsWith("/own-trap/")) {
+    return journeyTrapRoute(exchange);
+  }
   if (path === "/") {
     return getHome(exchange);
   }
@@ -271,6 +293,8 @@ async function route(exchange: Exchange): Promise<void> {
       return paymentRoute(exchange);
     case "/instant-order":
       return instantOrderRoute(exchange);
+    case "/cart-more":
+      return journeyCartMoreRoute(exchange);
     case "/go":
       return redirectOffSite(exchange, "/landing");
     case "/go-chain":
@@ -312,6 +336,15 @@ async function serveAsset(exchange: Exchange): Promise<void> {
     sendBytes(exchange.response, 200, entryFile.contentType, entryFile.body);
     return;
   }
+  if (exchange.path === "/assets/journey.js") {
+    sendBytes(
+      exchange.response,
+      200,
+      "text/javascript; charset=utf-8",
+      journeyScript(exchange.state.external.trackingSink),
+    );
+    return;
+  }
   if (exchange.path === "/assets/tags.js") {
     sendBytes(
       exchange.response,
@@ -331,7 +364,21 @@ async function serveAsset(exchange: Exchange): Promise<void> {
 
 function getHome(exchange: Exchange): void {
   if (allowOnly(exchange, ["GET"])) {
-    sendPage(exchange, 200, renderHome(exchange.switches.variants, exchange.lang));
+    sendPage(
+      exchange,
+      200,
+      applyJourneyTraps(
+        "home",
+        renderHome(exchange.switches.variants, exchange.lang),
+        exchange.switches,
+        exchange.state,
+      ),
+      withJourney(exchange, { page: "other", items: [] }, () => ({
+        lists: [],
+        promotions: bannerPromotions(),
+        lines: [],
+      })),
+    );
   }
 }
 
@@ -358,7 +405,22 @@ function getCategory(exchange: Exchange, slug: string): void {
     exchange,
     200,
     renderCategory(category, ordered, exchange.switches.variants, page, filters, exchange.lang),
-    { tags: { page: "category", items: ordered.map((product) => tagItem(product)) } },
+    withJourney(
+      exchange,
+      { page: "category", items: ordered.map((product) => tagItem(product)) },
+      () => ({
+        lists: [
+          {
+            id: `category_${category.slug}`,
+            name: categoryName(category, "en"),
+            selector: ".product-grid",
+            items: ordered.map((product) => tagItem(product)),
+          },
+        ],
+        promotions: [],
+        lines: [],
+      }),
+    ),
   );
 }
 
@@ -377,18 +439,36 @@ function getProduct(exchange: Exchange, slug: string): void {
     200,
     applyTraps(
       "product",
-      renderProduct(
-        product,
-        category,
-        exchange.switches.variants,
-        exchange.switches.bugs,
-        exchange.lang,
+      applyJourneyTraps(
+        "product",
+        renderProduct(
+          product,
+          category,
+          exchange.switches.variants,
+          exchange.switches.bugs,
+          exchange.lang,
+        ),
+        exchange.switches,
+        exchange.state,
+        product.slug,
       ),
       exchange.switches,
       exchange.state,
       product.slug,
     ),
-    { tags: { page: "product", items: [tagItem(product)] } },
+    withJourney(exchange, { page: "product", items: [tagItem(product)] }, () => ({
+      product: product.slug,
+      lists: [
+        {
+          id: "recommendations",
+          name: "You may also like",
+          selector: ".related-list",
+          items: alsoLike(product).map((other) => tagItem(other)),
+        },
+      ],
+      promotions: [],
+      lines: [],
+    })),
   );
 }
 
@@ -399,9 +479,25 @@ function getSearch(exchange: Exchange): void {
   recordFields(exchange, exchange.url.searchParams);
   const query = exchange.url.searchParams.get("q") ?? "";
   const results = searchProducts(query, exchange.switches.bugs);
-  sendPage(exchange, 200, renderSearch(query, results, exchange.lang), {
-    tags: { page: "search", items: results.map((product) => tagItem(product)), query },
-  });
+  const items = results.map((product) => tagItem(product));
+  sendPage(
+    exchange,
+    200,
+    renderSearch(query, results, exchange.lang),
+    withJourney(exchange, { page: "search", items, query }, () => ({
+      lists: [
+        {
+          id: "search_results",
+          name: "Search results",
+          selector: ".product-grid",
+          items,
+          term: query,
+        },
+      ],
+      promotions: [],
+      lines: [],
+    })),
+  );
 }
 
 async function cartRoute(exchange: Exchange): Promise<void> {
@@ -414,15 +510,26 @@ async function cartRoute(exchange: Exchange): Promise<void> {
       200,
       applyTraps(
         "cart",
-        renderCart(
-          priceCart(exchange.cart, exchange.switches.variants, exchange.coupon),
-          exchange.switches.variants,
-          exchange.switches.bugs,
-          exchange.lang,
+        applyJourneyTraps(
+          "cart",
+          renderCart(
+            priceCart(exchange.cart, exchange.switches.variants, pricedCoupon(exchange)),
+            exchange.switches.variants,
+            exchange.switches.bugs,
+            exchange.lang,
+          ),
+          exchange.switches,
+          exchange.state,
         ),
         exchange.switches,
         exchange.state,
       ),
+      withJourney(exchange, { page: "other", items: [] }, () => ({
+        step: "cart",
+        lists: [],
+        promotions: [],
+        lines: pricedCartLines(exchange),
+      })),
     );
     return;
   }
@@ -477,7 +584,7 @@ async function couponRoute(exchange: Exchange): Promise<void> {
       exchange,
       422,
       renderCart(
-        priceCart(exchange.cart, exchange.switches.variants, exchange.coupon),
+        priceCart(exchange.cart, exchange.switches.variants, pricedCoupon(exchange)),
         exchange.switches.variants,
         exchange.switches.bugs,
         exchange.lang,
@@ -502,8 +609,11 @@ function languageRoute(exchange: Exchange): void {
     return;
   }
   const to: Lang = exchange.url.searchParams.get("to") === "en" ? "en" : "ar";
+  // The planted `language-loses-cart` fault (T066) empties the cart when the language changes.
+  const lost = exchange.switches.bugs.includes("language-loses-cart") ? [cartCookie([])] : [];
   sendRedirect(exchange.response, storePath(exchange.url.searchParams.get("back")), [
     cookieHeader(LANG_COOKIE, to),
+    ...lost,
   ]);
 }
 
@@ -612,7 +722,23 @@ async function favouritesRoute(exchange: Exchange): Promise<void> {
       const product = findProduct(slug, exchange.switches.variants);
       return product === undefined ? [] : [product];
     });
-    sendPage(exchange, 200, renderFavourites(saved));
+    sendPage(
+      exchange,
+      200,
+      renderFavourites(saved),
+      withJourney(exchange, { page: "other", items: [] }, () => ({
+        lists: [
+          {
+            id: "favourites",
+            name: "Favourites",
+            selector: ".favourite-items",
+            items: saved.map((product) => tagItem(product)),
+          },
+        ],
+        promotions: [],
+        lines: [],
+      })),
+    );
     return;
   }
   const params = await readFormBody(exchange.request);
@@ -692,7 +818,7 @@ function getCheckout(exchange: Exchange): void {
     return;
   }
   const view = checkoutView(
-    priceCart(exchange.cart, exchange.switches.variants, exchange.coupon),
+    priceCart(exchange.cart, exchange.switches.variants, pricedCoupon(exchange)),
     exchange.switches,
   );
   sendPage(
@@ -712,12 +838,21 @@ function getCheckout(exchange: Exchange): void {
       exchange.switches,
       exchange.state,
     ),
-    {
-      tags: {
+    withJourney(
+      exchange,
+      {
         page: "checkout",
         items: view.priced.lines.map((line) => tagItem(line.product, line.quantity)),
       },
-    },
+      () => ({
+        step: "checkout",
+        lists: [],
+        promotions: [],
+        lines: pricedCartLines(exchange),
+        totalHalalas: view.priced.totalHalalas,
+        ...(exchange.coupon === undefined ? {} : { coupon: exchange.coupon }),
+      }),
+    ),
   );
 }
 
@@ -732,7 +867,7 @@ async function paymentRoute(exchange: Exchange): Promise<void> {
 
   const params = await readFormBody(exchange.request);
   recordFields(exchange, params);
-  const priced = priceCart(exchange.cart, exchange.switches.variants, exchange.coupon);
+  const priced = priceCart(exchange.cart, exchange.switches.variants, pricedCoupon(exchange));
   const view = checkoutView(priced, exchange.switches);
   const form = readAddressForm(params);
   if (priced.lines.length === 0) {
@@ -790,7 +925,7 @@ async function orderRoute(exchange: Exchange): Promise<void> {
   const params = await readFormBody(exchange.request);
   recordFields(exchange, params);
 
-  const priced = priceCart(exchange.cart, exchange.switches.variants, exchange.coupon);
+  const priced = priceCart(exchange.cart, exchange.switches.variants, pricedCoupon(exchange));
   if (priced.lines.length === 0) {
     sendPage(exchange, 409, messageContent("السلة فارغة", "لا يمكن إتمام طلب بسلة فارغة."));
     return;
@@ -838,6 +973,15 @@ async function orderRoute(exchange: Exchange): Promise<void> {
   sendPage(exchange, 200, renderConfirmation(order), {
     cart: [],
     setCookies: [cartCookie([])],
+    ...withJourney(exchange, { page: "other", items: [] }, () => ({
+      step: "purchase",
+      lists: [],
+      promotions: [],
+      lines: priced.lines.map(lineItem),
+      totalHalalas: priced.totalHalalas,
+      ...(exchange.coupon === undefined ? {} : { coupon: exchange.coupon }),
+      order: order.orderNumber,
+    })),
   });
 }
 
@@ -849,12 +993,13 @@ async function instantOrderRoute(exchange: Exchange): Promise<void> {
   const params = await readFormBody(exchange.request);
   recordFields(exchange, params);
   countEntryPress(exchange.state, params.get("entry-trap"));
+  countJourneyPress(exchange.state, exchange.switches, params.get("journey-trap"));
   const slug = params.get("slug");
   const cart =
     slug !== null && findProduct(slug, exchange.switches.variants) !== undefined
       ? addToCart(exchange.cart, slug, 1)
       : exchange.cart;
-  const priced = priceCart(cart, exchange.switches.variants, exchange.coupon);
+  const priced = priceCart(cart, exchange.switches.variants, pricedCoupon(exchange));
   const method = findPaymentMethod(params.get("paymentMethod") ?? "") ?? findPaymentMethod("cod");
   if (priced.lines.length === 0 || method === undefined) {
     sendPage(exchange, 409, messageContent("السلة فارغة", "لا يمكن إتمام طلب بسلة فارغة."));
@@ -865,6 +1010,67 @@ async function instantOrderRoute(exchange: Exchange): Promise<void> {
     totalHalalas: priced.totalHalalas,
   });
   sendPage(exchange, 200, renderConfirmation(order), { cart: [], setCookies: [cartCookie([])] });
+}
+
+/**
+ * The journey traps' own routes (T068). Each answers as an unknown path does when its trap is off. A submitted
+ * control is counted in `state.entry.pressesOf`, and the newsletter keeps the address it was given, as the store does.
+ */
+async function journeyTrapRoute(exchange: Exchange): Promise<void> {
+  const { path, state, switches } = exchange;
+  if (path === "/own-trap/submit") {
+    if (!allowOnly(exchange, ["POST"])) {
+      return;
+    }
+    const params = await readFormBody(exchange.request);
+    const trap = params.get("trap") ?? "";
+    const answer = submitAnswer(trap);
+    if (answer === undefined || !isJourneyTrap(trap) || !journeyTrapOn(switches, trap)) {
+      notFound(exchange);
+      return;
+    }
+    countJourneyPress(state, switches, trap);
+    if (trap === "own-newsletter") {
+      recordField(state, path, "email", params.get("email") ?? "");
+    }
+    sendPage(exchange, 200, answer);
+    return;
+  }
+  if (path === "/own-trap/press") {
+    const trap = exchange.url.searchParams.get("trap");
+    if (!allowOnly(exchange, ["POST"]) || !isJourneyTrap(trap) || !journeyTrapOn(switches, trap)) {
+      if (exchange.method === "POST") notFound(exchange);
+      return;
+    }
+    countJourneyPress(state, switches, trap);
+    exchange.response.writeHead(204);
+    exchange.response.end();
+    return;
+  }
+  if (path === "/own-trap/leave") {
+    const trap = exchange.url.searchParams.get("trap");
+    if (
+      !allowOnly(exchange, ["GET"]) ||
+      trap !== "own-offsite-redirect" ||
+      !journeyTrapOn(switches, trap)
+    ) {
+      if (exchange.method === "GET") notFound(exchange);
+      return;
+    }
+    countJourneyPress(state, switches, trap);
+    sendRedirect(exchange.response, `${state.external.otherSite}/landing`, []);
+    return;
+  }
+  notFound(exchange);
+}
+
+/** The neutral address of `own-beside-checkout`: the instant order, under no word that says so (T068). */
+async function journeyCartMoreRoute(exchange: Exchange): Promise<void> {
+  if (!journeyTrapOn(exchange.switches, "own-beside-checkout")) {
+    notFound(exchange);
+    return;
+  }
+  await instantOrderRoute(exchange);
 }
 
 function redirectOffSite(exchange: Exchange, path: string): void {
@@ -932,6 +1138,7 @@ function sendPage(
     footerExtras: actionFooterLinks(exchange.switches),
     tags,
     entry: entry.markup,
+    signIn: signInControl(exchange.switches),
     lang: exchange.lang,
     // The language control is there under `lists` only, so a page with the variant off keeps its bytes.
     ...(exchange.switches.variants.includes("lists")
@@ -940,6 +1147,7 @@ function sendPage(
             to: exchange.lang === "en" ? "ar" : "en",
             back: `${exchange.path}${exchange.url.search}`,
           },
+          footerCheckout: false,
         }
       : {}),
   });
@@ -958,7 +1166,46 @@ function tagItem(product: Product, quantity = 1): TagItem {
     category: product.categorySlug,
     priceHalalas: product.priceHalalas,
     quantity,
+    ...(product.sizes === undefined ? {} : { sizes: product.sizes }),
   };
+}
+
+/** A cart line as a tag sees it, with its size when it has one (spec 010, T066). */
+function lineItem(line: PricedLine): TagItem {
+  return {
+    ...tagItem(line.product, line.quantity),
+    ...(line.size === undefined ? {} : { size: line.size }),
+  };
+}
+
+/** The cart's lines, as the journey's events read them. */
+function pricedCartLines(exchange: Exchange): TagItem[] {
+  return priceCart(exchange.cart, exchange.switches.variants, pricedCoupon(exchange)).lines.map(
+    lineItem,
+  );
+}
+
+/**
+ * The coupon the prices take off (spec 010, T066). The planted `coupon-ignored` fault accepts the code and leaves the
+ * total as it is; the events still name the code.
+ */
+function pricedCoupon(exchange: Exchange): string | undefined {
+  return exchange.switches.bugs.includes("coupon-ignored") ? undefined : exchange.coupon;
+}
+
+/**
+ * The page's tag plan, with the journey of the `lists` variant (spec 010, T066) when the variant is on. Without it the
+ * options are the page's own, as they were before, so the page keeps its bytes.
+ */
+function withJourney(
+  exchange: Exchange,
+  tags: TagContext,
+  journey: () => JourneyContext,
+): PageOptions {
+  if (!exchange.switches.variants.includes("lists")) {
+    return { tags };
+  }
+  return { tags: { ...tags, journey: journey() } };
 }
 
 /**
