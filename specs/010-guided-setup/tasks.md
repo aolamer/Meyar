@@ -218,7 +218,7 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 
 **Independent test**: quickstart 36 to 38.
 
-- [ ] T106 [P] [US9] Measure in test mode, on a local page with a gateway's public test key (the owner has no UAT store to offer yet): whether the card fields of Moyasar, Tap, HyperPay and Paymob, the four the owner chose, are in a frame and can be filled, and how each shows test mode; write it with dates in `specs/010-guided-setup/research.md`, section 23. One without evidence stays for handover
+- [X] T106 [P] [US9] Measure in test mode, on a local page with a gateway's public test key (the owner has no UAT store to offer yet): whether the card fields of Moyasar, Tap, HyperPay and Paymob, the four the owner chose, are in a frame and can be filled, and how each shows test mode; write it with dates in `specs/010-guided-setup/research.md`, section 23. One without evidence stays for handover
 - [ ] T107 [US9] `packs/sa-commerce/gateways.yaml` and its schema in `pack/schema.ts`: evidence, published test cards and codes, each with source and date; `packages/checks/tests/pack-gateways.test.ts` refuses a number not marked as published (FR-076) (depends on T106)
 - [x] T108 [P] [US9] The demo store as a sandbox in a new `fixtures/demo-store/src/sandbox.ts`, `pages/payment.ts` and `payment-methods.ts`: the mark, a fake gateway with a test and a live key in its own frame, a 3-D Secure page on the one checkout site, a test account, store credit, a declined payment; tests in `fixtures/demo-store/tests/sandbox.test.ts`
 - [x] T109 [US9] The traps of O-S2 to O-S6 and O-S8 in `fixtures/demo-store/src/sandbox.ts`, each counting its orders (depends on T108)

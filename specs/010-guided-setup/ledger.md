@@ -167,3 +167,6 @@ records below use the old ones. New, with no old number: T031, T095.
 - **T108, T109**: built by Haiku, with 35 tests that read the pages as text. In a browser the card path did nothing: the store's own security policy blocked the gateway's frame and the payment
   page's script. The policy opens for a sandbox store only, and `sandbox-browser.test.ts` pays by card, passes the code page, is declined, and springs the traps in a real browser. The
   `another-product` trap added the product every test buys, so it could not be noticed; it adds another one now. The names are those registered in `switches.ts`.
+- **T106**: Haiku measured Moyasar and found nothing for the other three; its card list was then checked against the raw document. Tap was measured and Paymob's documents were read by the
+  orchestrator. Moyasar and Tap have what an order by Meyar needs. Paymob (form of its key not documented, fields not measured) and HyperPay (documents answer 503) stay for handover, as
+  the task says for a gateway without evidence. What would change it: a page in test mode of each, from the owner's UAT store.

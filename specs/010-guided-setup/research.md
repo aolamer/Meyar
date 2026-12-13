@@ -350,18 +350,21 @@ code, and cash on delivery has no ceiling and may ship.
 - *Permission in the profile.* An agent can write it.
 - *Live orders from CI.* The permission is a person's, on one machine.
 
-**Evidence of test mode**, read in the gateways' documents on 2026-12-13:
+**Evidence of test mode**, read in the gateways' own documents and measured on a local page on 2026-12-13 (T106):
 
-| Gateway | In the page | Test cards |
-|---|---|---|
-| Moyasar | `publishable_api_key` in the page's script: `pk_test_` or `pk_live_` | Published; "any card that is not listed below will result in a failed payment" |
-| Tap | `publicKey: 'pk_test_...'` in the page's script | Published |
-| HyperPay | Not known: its pages answered 503 | Not known |
-| Paymob (added by the owner on 2026-12-13) | Not read yet | Not read yet |
+| Gateway | In the page | Card fields | Test cards | For Meyar |
+|---|---|---|---|---|
+| Moyasar (form 1.14.0) | `publishable_api_key` in the page's script, `pk_test_` or `pk_live_`; the form refuses a key of another shape | In the store's own page, no frame (measured): `cc-number`, `cc-exp`, `cc-csc` | Published, declined ones too; "any card that is not listed below will result in a failed payment" | May be automated |
+| Tap (card form 1.0.2) | `publicKey` in the page's script, and in the address of its frame (measured) | In a frame, `https://sdk.tap.company/v2/card/index.html` (measured): `cc-number`, `cc-exp`, `cc-csc` | Published, with the cards that need no 3-D Secure; the result follows the expiry date | May be automated |
+| Paymob | A key for each mode; its public skill shows `pk_test_...`, and its documents do not give the form of the key | In a frame on Paymob's host, `ksa.checkout.paymob.com` for Saudi Arabia (read in its script 1.2.10). Not measured: the form needs a secret made by the store's server | Published, three that succeed, none that is declined | Handover |
+| HyperPay | Its documents answered 503 on two tries. Other sites name a test host, and they are not its own | Not known | Not read from its own documents | Handover |
 
-The key is read from the page's script and from the requests to the gateway, and both must agree. A live key anywhere refuses. The key
-itself is not written down. None of the documents says whether the card fields are in a frame, so T106 measures it, on pages in test
-mode only.
+Sources: `docs.moyasar.com` (test cards; test and live environments), `developers.tap.company/reference/testing-cards` (changed 2026-10-28) and
+`/docs/card-sdk-web-v2`, `developers.paymob.com/paymob-docs/need-help/setup-guides/test-credentials` (changed 2026-06-01) and `/checkout-experiences/pixel-embedded`. The measurement
+loaded each form with a test key that the gateway prints in its own documents; nothing was paid or sent.
+
+The key is read from the page's script or the gateway's frame and from the requests to the gateway, and all that are seen must agree. A live key anywhere refuses. The key
+itself is not written down. Tap's frame has a second, hidden number field with no `cc-number`, so a field is found by its `autocomplete`, and one that is not alone is refused.
 
 **3-D Secure in a sandbox**: both send the shopper away from the store to it. For an order by Meyar the gateway's host is the one
 checkout site the developer may name, and cards published as needing no 3-D Secure are tried first.
