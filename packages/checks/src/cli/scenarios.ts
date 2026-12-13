@@ -1,17 +1,34 @@
 import fs from "node:fs";
 import path from "node:path";
+import { FileError, parseStructured } from "../files.js";
 import { loadMap } from "../map/load.js";
 import type { MeyarMap } from "../map/schema.js";
 import { PLATFORMS } from "../profile.js";
-import { approvalStatus, journeyText, loadScenarios, type Scenario } from "../run/scenario.js";
+import {
+  approvalStatus,
+  journeyText,
+  loadScenarios,
+  parseScenarios,
+  type Scenario,
+} from "../run/scenario.js";
 import { RunError } from "../scan/errors.js";
 import { type Candidate, candidatesFor, writeApprovals } from "../scenarios/approve.js";
-import { proposeScenarios, renderProposals } from "../scenarios/propose.js";
-import type { ScenariosArgs } from "./args.js";
+import {
+  cannotText,
+  checkAgainstProject,
+  checkDraft,
+  knownPagesOf,
+  type Problem,
+  printable,
+  reviewLines,
+  reviewNotes,
+  reviewOf,
+  whySentence,
+} from "../scenarios/draft.js";
+import { type Proposal, proposeScenarios, renderProposals } from "../scenarios/propose.js";
+import { DEFAULT_PROPOSAL_FILE, type ScenariosArgs } from "./args.js";
 import type { Io } from "./io.js";
 import { resolveProject } from "./resolve.js";
-
-const DEFAULT_PROPOSAL_FILE = "meyar.scenarios.proposed.yaml";
 
 const STATUS_TEXT = {
   approved: "approved",
@@ -58,6 +75,21 @@ function slotsOf(
   return map.slots ?? {};
 }
 
+/** Every journey of a scenarios file, of every platform; none when the file is not there. */
+function allScenariosIn(file: string): Scenario[] {
+  if (!fs.existsSync(file)) return [];
+  return PLATFORMS.flatMap((name) => loadScenarios(file, name));
+}
+
+/** The map, or null when it is missing or cannot be read: the lines that need it then say so, and nothing else stops. */
+function mapOrNull(file: string): MeyarMap | null {
+  try {
+    return loadMap(path.resolve(file));
+  } catch {
+    return null;
+  }
+}
+
 function status(args: ScenariosArgs, io: Io): number {
   const scenarios = loadScenarios(path.resolve(args.scenarios), args.platform);
   if (args.json) {
@@ -92,6 +124,7 @@ function status(args: ScenariosArgs, io: Io): number {
 }
 
 function propose(args: ScenariosArgs, io: Io, today: string): number {
+  if (args.from !== null) return proposeDraft(args, io, today);
   const { pack, profile } = resolveProject({
     config: args.config,
     pack: args.pack,
@@ -126,12 +159,151 @@ function propose(args: ScenariosArgs, io: Io, today: string): number {
   return 0;
 }
 
+/**
+ * The journeys already in a proposal file, as they read, so that a new proposal keeps them. A file that
+ * cannot be read stops the command, and is left as it is.
+ */
+function keptProposals(file: string): Record<string, unknown>[] {
+  if (!fs.existsSync(file)) return [];
+  const text = fs.readFileSync(file, "utf8");
+  for (const name of PLATFORMS) parseScenarios(file, text, name, true);
+  const parsed = parseStructured(file, text);
+  const data: unknown = parsed.data;
+  if (typeof data !== "object" || data === null || !("scenarios" in data)) return [];
+  const list: unknown = data.scenarios;
+  if (!Array.isArray(list)) return [];
+  return list.filter(
+    (entry): entry is Record<string, unknown> =>
+      typeof entry === "object" && entry !== null && !Array.isArray(entry),
+  );
+}
+
+/** The problem lines, each with its file and line, as the other files name them. */
+function printProblems(io: Io, file: string, problems: readonly Problem[]): void {
+  io.err(`${problems.length} problem(s) in ${file}. Nothing was written.\n`);
+  for (const problem of problems) {
+    const where = problem.line > 0 ? `${file}:${problem.line}` : file;
+    io.err(`${where}: ${problem.message}\n`);
+  }
+}
+
+/**
+ * meyar scenarios propose --from <draft>: checks a drafted journey against the map, the pack and the
+ * project, opens nothing, and writes the proposal. Any problem refuses the whole draft, exit 2.
+ */
+function proposeDraft(args: ScenariosArgs, io: Io, today: string): number {
+  const draftFile = args.from ?? "";
+  let text: string;
+  try {
+    text = fs.readFileSync(path.resolve(draftFile), "utf8");
+  } catch {
+    throw new FileError({
+      file: draftFile,
+      line: 0,
+      message: "The draft cannot be read: check the path the command was given",
+    });
+  }
+  const { pack } = resolveProject({
+    config: args.config,
+    pack: args.pack,
+    countries: null,
+    stage: null,
+    flags: [],
+  });
+  // The checks need the map's elements: a missing or unreadable map stops the command here.
+  const map = loadMap(path.resolve(args.map));
+  const scenariosFile = path.resolve(args.scenarios);
+  const idSets = new Map(PLATFORMS.map((name) => [name, idsInFile(scenariosFile, name)] as const));
+  const check = checkDraft(draftFile, text, args.platform);
+  const problems = [
+    ...check.problems,
+    ...checkAgainstProject(check.draft, {
+      scenariosName: args.scenarios,
+      elements: new Set(pack.elements.keys()),
+      map,
+      existingOurs: (platform) => idSets.get(platform)?.ours ?? new Set<string>(),
+      existingTheirs: (platform) => idSets.get(platform)?.theirs ?? new Set<string>(),
+    }),
+  ];
+  if (problems.length > 0) {
+    printProblems(io, draftFile, problems);
+    return 2;
+  }
+
+  const known = knownPagesOf(map, allScenariosIn(scenariosFile));
+  const views = check.draft.journeys.map((journey) => reviewOf(journey, map, known, args.json));
+  const proposals: Proposal[] = check.draft.journeys.map((journey) => ({
+    id: journey.id,
+    title: journey.title,
+    from: journey.from,
+    platform: journey.platform,
+    language: journey.language,
+    steps: journey.steps,
+  }));
+  const out = args.out ?? DEFAULT_PROPOSAL_FILE;
+  const outPath = path.resolve(out);
+  let written: string | null = null;
+  if (proposals.length > 0) {
+    fs.writeFileSync(outPath, renderProposals(proposals, today, keptProposals(outPath)));
+    written = out;
+  }
+  const platformFlag = args.platform === "web" ? "" : ` --platform ${args.platform}`;
+  const approve = `meyar scenarios approve --from ${out}${platformFlag}`;
+  if (args.json) {
+    io.out(
+      `${JSON.stringify(
+        {
+          journeys: views.map((view) => ({
+            id: view.id,
+            title: printable(view.title),
+            platform: view.platform,
+            language: view.language,
+            journey: view.line,
+            steps: view.steps,
+            newPages: view.newPages,
+            notes: reviewNotes(view),
+          })),
+          cannot: check.draft.cannot.map((item) => ({
+            part: cannotText(item.part),
+            why: item.why,
+            sentence: whySentence(item.why),
+          })),
+          written,
+          approve: written === null ? null : approve,
+        },
+        null,
+        2,
+      )}\n`,
+    );
+    return 0;
+  }
+  if (views.length === 0) io.out("Nothing to propose.\n");
+  for (const view of views) {
+    for (const line of reviewLines(view, false)) io.out(`${line}\n`);
+    for (const note of reviewNotes(view)) io.out(`${note}\n`);
+  }
+  if (check.draft.cannot.length > 0) {
+    io.out("\nNo journey can do:\n");
+    for (const item of check.draft.cannot) {
+      io.out(`  ${cannotText(item.part)}: ${whySentence(item.why)}\n`);
+    }
+  }
+  if (written !== null) {
+    io.out(
+      `\nWrote ${written}. Nothing runs yet: read it, then approve in your own terminal with\n  ${approve}\n`,
+    );
+  }
+  return 0;
+}
+
 async function approve(args: ScenariosArgs, io: Io, today: string): Promise<number> {
   const scenariosFile = path.resolve(args.scenarios);
   const existing = fs.existsSync(scenariosFile) ? loadScenarios(scenariosFile, args.platform) : [];
   const proposed =
     args.from === null ? null : loadScenarios(path.resolve(args.from), args.platform);
   const candidates = candidatesFor(existing, proposed);
+  // What a journey does and which controls it presses, read from the map before each question (FR-070).
+  const map = mapOrNull(args.map);
 
   for (const id of args.ids) {
     if (!candidates.some((candidate) => candidate.scenario.id === id)) {
@@ -144,6 +316,12 @@ async function approve(args: ScenariosArgs, io: Io, today: string): Promise<numb
     named.size > 0
       ? named.has(candidate.scenario.id)
       : candidate.kind === "new" || candidate.kind === "stamp";
+  const showDetail = (scenario: Scenario): void => {
+    const others = allScenariosIn(scenariosFile).filter((other) => other.id !== scenario.id);
+    const view = reviewOf(scenario, map, knownPagesOf(map, others), false);
+    for (const line of reviewLines(view, true)) io.out(`${line}\n`);
+    for (const note of reviewNotes(view)) io.out(`${note}\n`);
+  };
 
   const chosen: Candidate[] = [];
   const left: Candidate[] = [];
@@ -154,6 +332,7 @@ async function approve(args: ScenariosArgs, io: Io, today: string): Promise<numb
     }
     const line = `${candidate.scenario.id}  ${journeyLine(candidate.scenario)}`;
     if (named.size > 0 || args.yes) {
+      showDetail(candidate.scenario);
       chosen.push(candidate);
     } else if (io.ask === undefined) {
       throw new RunError(
@@ -161,6 +340,7 @@ async function approve(args: ScenariosArgs, io: Io, today: string): Promise<numb
         "Nobody can be asked: name the scenarios to approve, or give --yes to approve every new one.",
       );
     } else {
+      showDetail(candidate.scenario);
       const reply = await io.ask(`Approve ${line}? (yes/no) [no]: `);
       (["yes", "y", "نعم"].includes((reply ?? "").trim().toLowerCase()) ? chosen : left).push(
         candidate,

@@ -220,7 +220,13 @@ describe("meyar scenarios approve --platform ios", () => {
       file,
     ]);
     expect(result).toMatchObject({ code: 0, err: "" });
-    expect(result.out).toBe("Approved: ios-one\nNot approved: ios-two (not named)\n");
+    // The journey's steps are shown before the approval is written (spec 010, FR-070), and only the named one's.
+    expect(result.out).toMatch(/^ios-one {2}open /u);
+    expect(result.out).not.toContain("note: page");
+    expect(result.out).not.toMatch(/^ios-two/mu);
+    expect(result.out.endsWith("\nApproved: ios-one\nNot approved: ios-two (not named)\n")).toBe(
+      true,
+    );
     const after = fs.readFileSync(file, "utf8");
     expect(after).not.toBe(before);
     // The web journey and the Android journey are the same text as before.

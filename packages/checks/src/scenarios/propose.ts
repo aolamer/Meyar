@@ -9,8 +9,11 @@ export const MAX_PROPOSALS = 8;
 export interface Proposal {
   readonly id: string;
   readonly title: string;
-  readonly from: string;
+  /** The pack template the journey was proposed from; null for a journey drafted by an agent. */
+  readonly from: string | null;
   readonly platform: Platform;
+  /** The journey's language when the draft names one; absent otherwise. */
+  readonly language?: string | null;
   readonly steps: readonly RawStep[];
 }
 
@@ -98,15 +101,35 @@ const HEADER = (date: string): string =>
 # Approved scenarios are copied into meyar.scenarios.yaml with the date and a fingerprint.
 `;
 
-/** The text of a proposal file: the same format as meyar.scenarios.yaml, with no approval. */
-export function renderProposals(proposals: readonly Proposal[], date: string): string {
-  const scenarios = proposals.map((proposal) => ({
+/** One proposed journey in the shape of a scenarios file, with no approval. */
+function fileFormOf(proposal: Proposal): Record<string, unknown> {
+  return {
     id: proposal.id,
     title: proposal.title,
-    from: proposal.from,
+    ...(proposal.from === null ? {} : { from: proposal.from }),
     // Every app journey names its platform, so that it loads as an app journey and not as a web one.
     ...(proposal.platform === "web" ? {} : { platform: proposal.platform }),
+    ...(proposal.language ? { language: proposal.language } : {}),
     steps: proposal.steps.map(stepToFile),
-  }));
+  };
+}
+
+/**
+ * The text of a proposal file: the same format as meyar.scenarios.yaml, with no approval. `kept` holds
+ * the journeys already in the file, as they read: one with the id of a new proposal is replaced in its
+ * place, every other stays as it is, and the new ones follow.
+ */
+export function renderProposals(
+  proposals: readonly Proposal[],
+  date: string,
+  kept: readonly Record<string, unknown>[] = [],
+): string {
+  const fresh = new Map(proposals.map((proposal) => [proposal.id, fileFormOf(proposal)]));
+  const keptIds = new Set(kept.map((entry) => entry.id));
+  const inPlace = kept.map((entry) => fresh.get(String(entry.id)) ?? entry);
+  const added = proposals
+    .filter((proposal) => !keptIds.has(proposal.id))
+    .map((proposal) => fileFormOf(proposal));
+  const scenarios = [...inPlace, ...added];
   return `${HEADER(date)}${stringify({ version: 1, scenarios }, { lineWidth: 0 })}`;
 }

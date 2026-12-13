@@ -1,3 +1,4 @@
+import path from "node:path";
 import { parseArgs } from "node:util";
 import type { AppAnswer, ScopeAnswer } from "../config/init.js";
 import { DEFAULT_CONFIG_FILE } from "../config/load.js";
@@ -610,7 +611,7 @@ export const COMMAND_OPTIONS = {
     ...(["country", "customer", "language", "payment", "stage"] as const),
     ...(["vat-registered", "apps", "scope", "questions", "json"] as const),
   ],
-  "scenarios propose": [...FILE_OPTIONS, "platform", "out"],
+  "scenarios propose": [...FILE_OPTIONS, "platform", "out", "from", "json"],
   "scenarios approve": [...FILE_OPTIONS, "platform", "from", "yes"],
   "scenarios status": [...FILE_OPTIONS, "platform", "json"],
   "skill install": ["dir", "target", "force", "json"],
@@ -787,9 +788,9 @@ function parseOperands(values: ParsedValues, positionals: readonly string[]): Pa
   }
   if (first === "scenarios") return parseScenarios(values, rest);
   if (first === "setup") return parseSetup(values, rest);
-  // --from is read by scenarios approve, map accept and setup propose alone; every other command refuses it.
+  // --from is read by scenarios propose and approve, map accept and setup propose; every other command refuses it.
   if (values.from !== undefined) {
-    return fail("--from goes with scenarios approve, map accept and setup propose.");
+    return fail("--from goes with scenarios propose and approve, map accept and setup propose.");
   }
   // --except and --chat are read by setup accept alone.
   if (values.except !== undefined || values.chat !== undefined) {
@@ -1851,6 +1852,9 @@ function parseHelper(operands: readonly string[]): ParsedCommand {
   return { command: "helper-build" };
 }
 
+/** Where scenarios propose writes when --out is not given. */
+export const DEFAULT_PROPOSAL_FILE = "meyar.scenarios.proposed.yaml";
+
 function parseScenarios(values: ParsedValues, operands: readonly string[]): ParsedCommand {
   const [action, ...ids] = operands;
   if (!(SCENARIO_ACTIONS as readonly (string | undefined)[]).includes(action)) {
@@ -1867,8 +1871,27 @@ function parseScenarios(values: ParsedValues, operands: readonly string[]): Pars
     return fail("A scenario id is lower-case words joined by hyphens.");
   }
   if (action !== "propose" && values.out !== undefined) return fail("--out goes with propose.");
-  if (action !== "approve" && (values.from !== undefined || values.yes === true)) {
-    return fail("--from and --yes go with approve.");
+  if (action !== "approve" && values.yes === true)
+    return fail("--yes goes with scenarios approve.");
+  if (action === "status" && values.from !== undefined) {
+    return fail("--from goes with scenarios propose and approve.");
+  }
+  if (action === "propose" && values.json === true && values.from === undefined) {
+    return fail("--json goes with scenarios status, and with scenarios propose --from.");
+  }
+  const scenariosFile = values.scenarios ?? "meyar.scenarios.yaml";
+  if (values.from !== undefined && path.resolve(values.from) === path.resolve(scenariosFile)) {
+    return fail("--from and --scenarios cannot be the same file.");
+  }
+  if (action === "propose") {
+    // A proposal is written over: never the approved journeys, and never the draft it is read from.
+    const out = path.resolve(values.out ?? DEFAULT_PROPOSAL_FILE);
+    if (out === path.resolve(scenariosFile)) {
+      return fail("--out and --scenarios cannot be the same file.");
+    }
+    if (values.from !== undefined && path.resolve(values.from) === out) {
+      return fail("--from and --out cannot be the same file.");
+    }
   }
   return {
     command: "scenarios",
@@ -1879,7 +1902,7 @@ function parseScenarios(values: ParsedValues, operands: readonly string[]): Pars
       config: values.config ?? null,
       pack: values.pack ?? null,
       map: values.map ?? "meyar.map.json",
-      scenarios: values.scenarios ?? "meyar.scenarios.yaml",
+      scenarios: scenariosFile,
       out: values.out ?? null,
       from: values.from ?? null,
       yes: values.yes === true,
@@ -2054,7 +2077,10 @@ Tracking propose options (meyar tracking propose <folder>; the folder is a repor
                         meyar.tracking.yaml, and an existing file is not overwritten; exit 2 when refused
 
 Scenario options:
-  --from <file>         approve: take scenarios from a proposal file
+  --from <file>         propose: check a drafted journey, a file an agent writes from your words,
+                        and write its proposal; nothing is opened or pressed
+                        approve: take scenarios from a proposal file
+  --json                propose --from: print the checked journeys as one object, for an agent
   --yes                 approve: approve every new or unapproved scenario without asking
                         (a scenario that changed after approval needs its id named)
   --out <file>          propose: where the proposal goes (default meyar.scenarios.proposed.yaml)
