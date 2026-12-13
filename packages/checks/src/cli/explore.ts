@@ -143,6 +143,13 @@ export function formatExploreSummary(outcome: ExploreOutcome): string {
   }
   const count = (status: string): number =>
     exploration.elements.filter((element) => element.status === status).length;
+  // Named here, so an agent that reads only the terminal knows what to pick (FR-017). The names are the pack's.
+  const named = (status: string): string => {
+    const ids = exploration.elements
+      .filter((element) => element.status === status)
+      .map((element) => element.element);
+    return ids.length === 0 ? "0" : `${ids.length} (${ids.join(", ")})`;
+  };
   const leftOut = exploration.elements.flatMap((element) =>
     element.status === "not_looked_for" ? [element.why] : [],
   );
@@ -163,9 +170,9 @@ export function formatExploreSummary(outcome: ExploreOutcome): string {
       Object.keys(exploration.slots).length,
       "slot",
       "slots",
-    )}, ${plural(exploration.journeys.proposed.length, "journey", "journeys")}. Ties: ${count(
+    )}, ${plural(exploration.journeys.proposed.length, "journey", "journeys")}. Ties: ${named(
       "tie",
-    )}. Not found: ${count("not_found")}. Not looked for: ${leftOut.length}${leftOutText}.`,
+    )}. Not found: ${named("not_found")}. Not looked for: ${leftOut.length}${leftOutText}.`,
     `Map: ${files.map}   Journeys: ${files.journeys}   Report: ${files.report}`,
     `Next: read the report, then \`meyar map accept --all${acceptFiles(files)}\` and \`meyar scenarios approve --from ${files.journeys}\`.`,
   );

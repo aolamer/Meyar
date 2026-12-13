@@ -38,7 +38,7 @@ import {
   type Visit,
 } from "./propose-context.js";
 import { entryLine } from "./propose-entry.js";
-import { pageLines, slotPaths } from "./propose-pages.js";
+import { pageLines, slotPaths, wordLines } from "./propose-pages.js";
 
 export type { SetupInput } from "./propose-context.js";
 
@@ -510,7 +510,7 @@ export async function proposeSetup(input: SetupInput): Promise<SetupProposal> {
   }
   const lines: SetupLine[] = [];
   for (const plan of plans) lines.push(...elementLines(ctx, plan));
-  lines.push(...pageLines(ctx));
+  lines.push(...pageLines(ctx), ...wordLines(ctx));
   for (const pick of picks.entry) lines.push(await entryLine(ctx, pick));
   return makeProposal(input.storeUrl, made, lines);
 }

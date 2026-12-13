@@ -35,3 +35,17 @@ export function areaOfRule(areas: readonly Area[], ruleId: string): string {
   const prefix = prefixOf(ruleId);
   return areas.find((area) => area.rules.includes(prefix))?.id ?? prefix;
 }
+
+/**
+ * The rule prefixes that names of a profile's `scope` stand for. An area id gives the prefixes of its area, and any other
+ * name is a prefix itself, as 0.3.3 took it. An area and a prefix may share a name: checkout holds payments too.
+ */
+export function prefixesOfScope(
+  scope: readonly string[],
+  pack: Pick<LoadedPack, "areas" | "rules">,
+): string[] {
+  const areas = areasOf(pack);
+  return [
+    ...new Set(scope.flatMap((name) => areas.find((area) => area.id === name)?.rules ?? [name])),
+  ];
+}

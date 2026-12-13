@@ -428,7 +428,7 @@ describe("formatExploreSummary", () => {
     expect(lines[0]).not.toContain("kind_full");
     expect(lines[1]).toBe("Presses: none.");
     expect(lines[2]).toBe(
-      "Proposed: 2 elements, 2 slots, 2 journeys. Ties: 1. Not found: 1. Not looked for: 2 (cart not allowed).",
+      "Proposed: 2 elements, 2 slots, 2 journeys. Ties: 1 (catalogue.sort_price_asc). Not found: 1 (search.input). Not looked for: 2 (cart not allowed).",
     );
     expect(lines[3]).toBe(
       "Map: meyar.map.proposed.json   Journeys: meyar.scenarios.proposed.yaml   Report: meyar-explore/explore.html",

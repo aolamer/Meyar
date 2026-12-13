@@ -4,7 +4,7 @@
 import { looksLikeKind } from "../explore/classify.js";
 import { PAGE_KINDS, type PageKind } from "../explore/hints.js";
 import { isStorePath } from "../store-path.js";
-import { type LineCode, type PageLine, storeText } from "./proposal.js";
+import { type LineCode, type PageLine, storeText, type WordLine } from "./proposal.js";
 import { type Ctx, explorerPageAt, pageHints, urlOf } from "./propose-context.js";
 
 /** The page slots to read: the picks' and the explorer's store paths; a pick wins a name. */
@@ -86,4 +86,30 @@ export function pageLines(ctx: Ctx): PageLine[] {
     });
   }
   return lines;
+}
+
+/**
+ * The word lines: each slot the explorer filled with a word it read on the store, such as the word to search for. Without
+ * them the journeys that need the word cannot be proposed. The map's own word stays (FR-020).
+ */
+export function wordLines(ctx: Ctx): WordLine[] {
+  const picked = new Set(ctx.picks.slots.map((pick) => pick.name));
+  return Object.entries(ctx.exploration?.slots ?? {})
+    .filter(([name, word]) => !isStorePath(word) && !picked.has(name) && storeText(word) !== "")
+    .map(([name, found]) => {
+      const own = ctx.map?.slots?.[name];
+      const word = storeText(own ?? found);
+      return {
+        kind: "word",
+        id: name,
+        word,
+        origin: own === undefined ? "explorer" : "developer",
+        state: own === undefined ? "new" : "same",
+        certain: true,
+        codes: [],
+        reason: null,
+        photo: null,
+        text: word,
+      };
+    });
 }

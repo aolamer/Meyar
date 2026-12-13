@@ -44,7 +44,9 @@ question in the chat, with its suggestion. Then run `meyar init` with the answer
 meyar init --country SA --language ar --payment mada --vat-registered yes --stage pre_launch --url <address>
 ```
 
-The values above are an example, not defaults: use only what the developer said. For an address that is not
+The values above are an example, not defaults: use only what the developer said. Give the languages with the store's main
+one first. A developer who wants to choose later what to check says so with `--scope later`; every other question needs
+an answer. For an address that is not
 `localhost` the mode is audit, and its permission is theirs. Leave `--confirm-permission` out of your command, and
 ask them to run the same line in their terminal with that permission added, once they have read what it means.
 
@@ -62,9 +64,11 @@ It outlines only the cover and presses nothing. Then propose an entry step: clos
 language or a store from the options shown. For each step say what it expects to see, the control it presses, and on
 which pages it may act.
 
-- Take the country and the language from the profile. Ask when the profile does not settle the choice, or when more
-  than one option fits.
-- Always ask for a store or a city.
+- Take the country and the language from the profile. One country in the profile settles the country; with several, ask.
+  The language is the profile's first one, because the interview asks for the main one first; ask when `unconfirmed`
+  names the languages. Say in the reason what you took and why: the developer sees it in the list. Ask when the profile
+  does not settle the choice, or when more than one option still fits.
+- When the cover offers a store or a city to choose, always ask which one. When it offers none, do not ask about one.
 - A cover inside a frame of another site cannot be pressed. Tell the developer what that means: the checks it kept from
   being measured end as "could not test", and the report names the cover. That is not a failure of the store.
 
@@ -72,8 +76,9 @@ Entry steps are approved only with the list in step 5.
 
 ### 4. Picks
 
-For each element the explorer left tied or missing, inspect the page, pick one candidate, and give the reason. Say that
-it is your pick. Write the picks in a file, `meyar.picks.yaml`, in this form (one pick, which `meyar` accepts):
+For each element the explorer left tied or missing (its summary names them after `Ties` and `Not found`), inspect the
+page, pick one candidate, and give the reason. Say that it is your pick. Write the picks in a file, `meyar.picks.yaml`,
+in this form (one pick and one entry step, which `meyar` accepts):
 
 ```yaml
 version: 1
@@ -84,10 +89,20 @@ elements:
       role: button
       name: Add to cart
     reason: The only button on the product page whose name says add to cart.
+entry:
+  - id: choose-saudi-arabia
+    kind: country
+    value: SA
+    pages: any
+    expect: { role: dialog, name: Choose your country }
+    do:
+      - press: { role: button, name: Saudi Arabia }
+    reason: Saudi Arabia is the only country in the profile.
 ```
 
-Each reason is one line of at most 200 characters, in plain words. Entry steps go in the same file under `entry`, each
-with its reason. Then run:
+Each reason is one line of at most 200 characters, in plain words. Write your pick into the list and let the one yes
+cover it; do not ask about each pick. An entry step's `kind` is `close`, `country`, `language` or `store`, and every
+kind but `close` has a `value`. Copy the names exactly as the outline shows them. Then run:
 
 ```
 meyar setup propose <address> --from meyar.picks.yaml
@@ -100,7 +115,9 @@ Code decides whether a line is certain. A line that is not certain is shown firs
 ### 5. Show the list once
 
 Show the list in the chat, once: the uncertain lines first, and the photos' page for the developer to open. Ask for
-one yes, or for corrections. A correction changes its line; a changed list is shown again.
+one yes, or for corrections. An uncertain line is part of the list, not a question of its own: the yes covers it, and
+the developer corrects what is wrong. Drop a pick that did not resolve, say so in one line, and propose the list again
+before you show it. A correction changes its line; a changed list is shown again.
 
 ### 6. Record the yes
 
@@ -114,7 +131,7 @@ It writes the map and the entry file, and records the date, the fact that the ye
 fingerprint. To leave one line out, add `--except <key>`; the key is shown in the list. The command refuses a list that
 changed since it was shown. Then show the list again.
 
-### 7. Journeys, and the first run
+### 7. Journeys
 
 Read each proposed journey back in plain words: open a page, add to the cart, go to checkout, type the test phone, and
 so on. Ask whether to approve it. Only after the developer's yes, they run this in their own terminal:
@@ -123,4 +140,15 @@ so on. Ask whether to approve it. Only after the developer's yes, they run this 
 meyar scenarios approve --from meyar.scenarios.proposed.yaml
 ```
 
-It asks about each journey. You never approve. Then hand over to the `check` skill: it asks what to check, and runs it.
+It asks about each journey. You never approve.
+
+### 8. What only a journey reaches, and the first run
+
+The search results, the cart and the checkout open only after a press, so the first list cannot hold them, and a rule
+about them would end as "could not test". Once the journeys are approved, run `meyar explore <address>` again: it walks
+them. Then run `meyar setup propose <address>`, with `--from meyar.picks.yaml` when there are still elements to pick, and
+show the new lines as in step 5: one short list, one yes, `meyar setup accept --chat <fingerprint>`. For an element
+behind a journey, outline its page with `meyar inspect <address> --scenario <approved-id> --steps <n>`. Do not ask the
+developer for a class or an id before you have done this.
+
+Then hand over to the `check` skill: it asks what to check, unless the developer already said, and runs it.

@@ -100,7 +100,7 @@ one that does is refused.
 
 ## Setup proposal: `meyar.setup.proposed.yaml` (new, written by the tool)
 
-Per line: the id, its kind (`element`, `page`, `entry`), the content, `origin` (`developer`, `explorer`, `agent`), `certain`
+Per line: the id, its kind (`element`, `page`, `word`, `entry`), the content, `origin` (`developer`, `explorer`, `agent`), `certain`
 with the reason codes when not, the photo's name, the reason, other candidates, and `state` (`new`, `differs`, `same`,
 `not found`, `refused` with its code). Then `fingerprint` over all lines that can be accepted.
 

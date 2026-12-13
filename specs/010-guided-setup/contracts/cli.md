@@ -10,7 +10,7 @@ Exit codes as everywhere: 0 nothing failed, 1 a rule failed, 2 could not start.
 | `--defaults` | Writes, and lists the defaults taken under `unconfirmed` |
 | Input ends before the last answer | Writes nothing, exit 2, prints the open questions with the option that answers each |
 | `--questions [--json]` | Writes nothing, exit 0, prints all questions, their choices and detected suggestions |
-| `--scope <all or areas>` | Answers the new question "What should a plain run check?" |
+| `--scope <all, later or areas>` | Answers the new question "What should a plain run check?" `later` writes no scope, so each run asks |
 
 The modes offered are those a run supports. `--json` with open questions:
 

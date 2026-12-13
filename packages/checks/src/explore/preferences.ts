@@ -1,3 +1,4 @@
+import { prefixesOfScope } from "../pack/areas.js";
 import type { LoadedPack } from "../pack/load.js";
 import { groupOf, type Profile } from "../profile.js";
 import type { ExplorePreferences } from "../report/explore-file.js";
@@ -56,7 +57,7 @@ function pickList(
 
 /**
  * The preferences one exploration uses, with where each came from: an option beats a kept answer, and a kept answer
- * beats the default. Interests default to the profile's scope, else every group of the pack; a group the pack does
+ * beats the default. Interests default to the rule groups of the profile's scope, else every group of the pack; a group the pack does
  * not have is refused. The cart defaults to no on a live store or in audit mode.
  */
 export function resolvePreferences(
@@ -66,7 +67,18 @@ export function resolvePreferences(
   pack: LoadedPack,
 ): ExplorePreferences {
   const groups = packGroups(pack);
-  const interests = pickList(options.interests, kept?.interests, profile.scope ?? groups);
+  const scoped =
+    profile.scope === null
+      ? groups
+      : prefixesOfScope(profile.scope, pack).filter(
+          // The tracking area reads the plan's events and holds no rule to look for.
+          (group) => group !== "tracking" || groups.includes(group),
+        );
+  const interests = pickList(
+    options.interests,
+    kept?.interests,
+    scoped.length > 0 ? scoped : groups,
+  );
   const unknown = interests.value.find((group) => !groups.includes(group));
   if (unknown !== undefined) {
     throw new RunError(

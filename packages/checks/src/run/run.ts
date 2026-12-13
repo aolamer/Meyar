@@ -12,7 +12,7 @@ import { approvedEntrySteps, type EntryStep } from "../entry/load.js";
 import { namesIn } from "../expr/expr.js";
 import { checkPageElements } from "../map/check.js";
 import { isAbsent, type MeyarMap } from "../map/schema.js";
-import { prefixOf } from "../pack/areas.js";
+import { areaOfRule, areasOf, prefixesOfScope } from "../pack/areas.js";
 import type { LoadedPack, LoadedRule } from "../pack/load.js";
 import { PRODUCT_NAME } from "../product.js";
 import {
@@ -237,15 +237,14 @@ function unconfirmedIn(
     return unconfirmed === null ? { unconfirmed } : {};
   }
   const part = choice?.choice.kind === "part" ? choice.choice : null;
+  const areas = areasOf(pack);
   const rules =
     part === null
       ? pack.rules
       : pack.rules.filter(
-          (rule) => part.areas.includes(prefixOf(rule.id)) || part.rules.includes(rule.id),
+          (rule) => part.areas.includes(areaOfRule(areas, rule.id)) || part.rules.includes(rule.id),
         );
-  // With a choice the profile's scope decides nothing (as for the rules the run reads).
-  const read = choice === undefined ? profile : { ...profile, scope: null };
-  return { unconfirmed: unconfirmedFacts(unconfirmed, rules, read) };
+  return { unconfirmed: unconfirmedFacts(unconfirmed, rules, profile) };
 }
 
 /** The journeys a run walks: the choice's, or every journey the run was given when there is no choice. */
@@ -477,6 +476,15 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
   // A part that walks no journey opens no browser and no device: the preflight below is skipped for it. Everything is
   // checked as it was before there was a choice, so a project with no journey still learns what its device lacks.
   const choice = options.choice;
+  // The profile the rules and events are judged by. With a choice the profile's scope decides nothing: it was read when
+  // the choice was made. Without one its names, which are areas, are read as the groups of their rules.
+  const judgedProfile: Profile = {
+    ...profile,
+    scope:
+      choice !== undefined || profile.scope === null
+        ? null
+        : prefixesOfScope(profile.scope, options.pack),
+  };
   const journeys = walkedOf(options);
   const walksNothing = choice?.choice.kind === "part" && choice.walk.length === 0;
   // The options are checked before anything touches a device or the network.
@@ -626,7 +634,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
   // With a choice, the rules the choice names are the ones read; the profile's scope decides nothing then.
   const applicable = options.pack.rules.filter(
     (rule) =>
-      (choice === undefined ? inScope(rule.id, profile) : choice.rules.has(rule.id)) &&
+      (choice === undefined ? inScope(rule.id, judgedProfile) : choice.rules.has(rule.id)) &&
       appliesTo(rule.appliesTo, profile),
   );
   const needs = needsByPage(applicable, elementsOfPlan(plan, options.pack), map);
@@ -814,7 +822,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           rule,
           evaluateRuleByJourney(
             rule,
-            { map: map, constants: options.pack.constants, profile, blocking },
+            { map: map, constants: options.pack.constants, profile: judgedProfile, blocking },
             journeyObservations,
             observations,
           ),
@@ -823,7 +831,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
       const result = evaluateRule(rule, {
         map: map,
         constants: options.pack.constants,
-        profile,
+        profile: judgedProfile,
         observations,
         blocking,
       });
@@ -838,7 +846,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
       ? null
       : judgeTracking({
           plan,
-          profile,
+          profile: judgedProfile,
           endpoints: [...(options.pack.tracking?.endpoints ?? []), ...plan.endpoints],
           reachability: reachability(plan, options.pack, journeys, platform, {
             walked: true,
@@ -865,7 +873,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
       ? []
       : judgeChains({
           plan: { ...wholePlan, chains: judgedChains },
-          profile,
+          profile: judgedProfile,
           endpoints: [...(options.pack.tracking?.endpoints ?? []), ...wholePlan.endpoints],
           reachability: chainReachability(wholePlan, options.pack, platform),
           visits,
@@ -880,7 +888,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           .judge({
             plan: { ...wholePlan, chains: judgedChains },
             pack: options.pack,
-            profile,
+            profile: judgedProfile,
             journeys,
             visits,
             steps: journeys.flatMap((scenario) => journeySteps(scenario, steps, timedOut)),
@@ -929,7 +937,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
       : journeysNothingJudges(
           {
             pack: options.pack,
-            profile,
+            profile: judgedProfile,
             map,
             scenarios: options.scenarios,
             plan: tracking?.plan ?? null,
@@ -993,7 +1001,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
     ...(trackingBlock === null ? {} : { tracking: trackingBlock }),
     ...(choice === undefined ? {} : { choice: choice.choice, notChosen: choice.notChosen }),
     ...(nothingChecked.length === 0 ? {} : { nothingChecked }),
-    ...unconfirmedIn(options, profile),
+    ...unconfirmedIn(options, judgedProfile),
     ...approvalsIn(options),
     ...(orders === undefined ? {} : { orders: orderList }),
     ...(orders === undefined || orders.orderFields().length === 0

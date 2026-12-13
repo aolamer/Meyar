@@ -148,7 +148,7 @@ export const QUESTIONS: readonly Question[] = [
   {
     id: "languages",
     option: "--language <code>",
-    prompt: "Which languages does the store speak? (two-letter codes)",
+    prompt: "Which languages does the store speak, the main one first? (two-letter codes)",
     defaultText: (detected) =>
       detected.languages.length > 0 ? detected.languages.join(" ") : "ar en",
     parse: (text) => {
@@ -219,7 +219,10 @@ const EVIDENCE_OF: Partial<Record<AnswerKey, string>> = {
   vatRegistered: "vat",
 };
 
-const SCOPE_OPTION = "--scope <all|area ...>";
+const SCOPE_OPTION = "--scope <all|later|area ...>";
+
+/** The answer that leaves the choice open: the profile gets no scope, and each run asks or lists. */
+const SCOPE_LATER = "later";
 
 const SCOPE_NONE = "none: answer all";
 
@@ -228,20 +231,24 @@ const SCOPE_NONE = "none: answer all";
  * that serve them. It has no default: an empty line asks again, as the app question does.
  */
 function scopePrompt(areas: readonly Area[]): string {
-  if (areas.length === 0) return "What should a plain meyar run check? all";
+  if (areas.length === 0) return "What should a plain meyar run check? all, or later";
   const named = areas.map((area) => `${area.id} (${area.title.en})`).join(", ");
-  return `What should a plain meyar run check? all, or some areas: ${named}`;
+  return `What should a plain meyar run check? all, later (each run then asks), or some areas: ${named}`;
 }
 
-/** Reads the answer to scope: all, or one or more area ids. An unknown id is named with the known ones. */
+/** Reads the answer to scope: all, later (null), or one or more area ids. An unknown id is named with the known ones. */
 function parseScope(areas: readonly Area[]) {
   const known = areas.map((area) => area.id);
-  return (text: string): { value: ScopeAnswer } | { error: string } => {
+  return (text: string): { value: ScopeAnswer | null } | { error: string } => {
     const ids = list(text).map((id) => id.toLowerCase());
     const knownText = known.length > 0 ? known.join(", ") : SCOPE_NONE;
-    if (ids.length === 0) return { error: `Give all, or one or more area ids: ${knownText}.` };
+    if (ids.length === 0)
+      return { error: `Give all, later, or one or more area ids: ${knownText}.` };
     if (ids.includes("all")) {
       return ids.length === 1 ? { value: "all" } : { error: "all goes alone, with no area." };
+    }
+    if (ids.includes(SCOPE_LATER)) {
+      return ids.length === 1 ? { value: null } : { error: "later goes alone, with no area." };
     }
     const unknown = ids.filter((id) => !known.includes(id));
     if (unknown.length > 0) {
@@ -252,7 +259,7 @@ function parseScope(areas: readonly Area[]) {
 }
 
 /** A scope given as an option is checked as an answer is, before anything is asked. */
-function checkedScope(given: ScopeAnswer, areas: readonly Area[]): ScopeAnswer {
+function checkedScope(given: ScopeAnswer, areas: readonly Area[]): ScopeAnswer | null {
   const parsed = parseScope(areas)(given === "all" ? "all" : given.join(" "));
   if ("error" in parsed) throw new RunError("invalid_options", `--scope: ${parsed.error}`);
   return parsed.value;
@@ -365,7 +372,7 @@ function describeOpen(
     open.push({
       id: "scope",
       question: scopePrompt(areas),
-      choices: ["all", ...areas.map((area) => area.id)],
+      choices: ["all", SCOPE_LATER, ...areas.map((area) => area.id)],
       suggestion: null,
       why: null,
       option: SCOPE_OPTION,
@@ -383,7 +390,8 @@ function describeOpen(
       when: null,
     });
   }
-  if (!given("permissionConfirmed")) {
+  // The permission is an audit's. Once the mode is known to be another, it is no open question.
+  if (!given("permissionConfirmed") && (preset.mode === undefined || preset.mode === "audit")) {
     open.push({
       id: "permissionConfirmed",
       question: `${AUDIT_QUESTION} Only the developer can give this; an agent must not answer it.`,

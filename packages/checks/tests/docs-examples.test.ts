@@ -80,6 +80,7 @@ const PLACEHOLDERS: Readonly<Record<string, string>> = {
   "05XXXXXXXX": "0512345678",
 };
 const CONFIG_KEYS = [
+  "target",
   "explore",
   "android",
   "ios",

@@ -300,6 +300,11 @@ export function lineText(line: SetupLine): Bilingual {
           en: `Page "${line.id}", at the store path "${line.path}".`,
           ar: `الصفحة "${line.id}"، على المسار "${line.path}".`,
         };
+      case "word":
+        return {
+          en: `Word "${line.word}", for "${line.id}": the journeys type it.`,
+          ar: `الكلمة "${line.word}" لـ "${line.id}": تكتبها الرحلات.`,
+        };
       case "entry": {
         const pages = pagesText(line);
         const step = entryStepText(line.step);

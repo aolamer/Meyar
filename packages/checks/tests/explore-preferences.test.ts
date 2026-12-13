@@ -1,6 +1,7 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ConfigFileSchema } from "../src/config/schema.js";
+import { notLookedFor } from "../src/explore/explore.js";
 import {
   type KeptPreferences,
   type PreferenceOptions,
@@ -93,6 +94,30 @@ describe("resolvePreferences: the defaults", () => {
       value: ["arabic", "search"],
       source: "default",
     });
+  });
+});
+
+describe("resolvePreferences: the profile's scope holds areas, and the interests are rule groups (T132)", () => {
+  const interests = (scope: readonly string[]) =>
+    resolvePreferences(null, profile({ scope }), NONE, PACK).interests.value;
+
+  it("reads the calls area as its group, which has another name", () => {
+    expect(interests(["calls"])).toEqual(["signals"]);
+  });
+
+  it("reads the checkout area as both of its groups", () => {
+    expect(interests(["search", "checkout"])).toEqual(["search", "checkout", "payments"]);
+  });
+
+  it("looks for everything when the scope is the tracking plan alone", () => {
+    expect(interests(["tracking"])).toEqual(packGroups(PACK));
+  });
+
+  it("looks for what the steps of a fed journey press, such as the list of search-to-cart", () => {
+    const preferences = resolvePreferences(null, profile({ scope: ["search"] }), NONE, PACK);
+    const left = notLookedFor(PACK, preferences, () => undefined);
+    expect(left.has("catalogue.items")).toBe(false);
+    expect(left.has("catalogue.sort_price_asc")).toBe(true);
   });
 });
 

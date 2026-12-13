@@ -35,6 +35,9 @@ Any option you give is not asked about. For example:
 meyar init --mode builder --url https://your-store.example --country SA --language ar --payment mada --vat-registered yes --stage pre_launch --customer b2c --scope all
 ```
 
+Give the languages with the store's main one first. `--scope later` leaves the choice of what to check open: the profile
+gets no `scope`, and each run asks.
+
 ### How an agent asks the questions in the chat
 
 A coding agent does not answer for you. It asks each question in the chat, in your language, with the suggestion
@@ -120,13 +123,18 @@ not a failure of your store.
 1. `meyar setup propose <address> --from meyar.picks.yaml` opens your pages and checks each pick against the live
    page. It merges what the explorer found, and prints one list with a fingerprint (`sha256:...`). It writes
    `meyar.setup.proposed.yaml`, and a page of photos in `meyar-setup/`. Lines Meyar can confirm are marked certain.
-   You cannot mark a line certain yourself.
+   You cannot mark a line certain yourself. A `word:` line is a word of the store that the journeys type, such as the
+   word to search for; to use another one, leave it out and write yours in the map's `slots`.
 2. You read the list, and say yes, or say what to change. A changed list is shown again.
 3. A yes is recorded in one of two ways. In your terminal, `meyar setup accept` asks you. In the chat, the agent runs
    `meyar setup accept --chat <fingerprint>` once you have said yes there. Either way it writes the map and the entry
    file, and records the date, how the yes was given, and the fingerprint.
 4. To leave one line out, add `--except <key>`. The key is shown in the list. The command refuses a list that changed
    since it was shown.
+
+Expect two lists. The first holds what the pages show without a press. The search results, the cart and the checkout open
+only after one, so once you have approved the journeys, run `meyar explore` again: it walks them, and
+`meyar setup propose` then lists what it found there.
 
 `meyar setup status` says what is found, what is missing or not yet approved, and the next command.
 

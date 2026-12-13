@@ -10,7 +10,6 @@ import {
   type ElementLine,
   type EntryLine,
   lineKey,
-  type PageLine,
   type SetupLine,
   type SetupProposal,
 } from "./proposal.js";
@@ -96,10 +95,10 @@ function judgeElement(line: ElementLine, map: MeyarMap): Judgement {
   return same ? "same" : "differs";
 }
 
-function judgePage(line: PageLine, map: MeyarMap): Judgement {
-  const current: string | undefined = map.slots?.[line.id];
+function judgeSlot(name: string, value: string, map: MeyarMap): Judgement {
+  const current: string | undefined = map.slots?.[name];
   if (current === undefined) return "new";
-  return current === line.path ? "same" : "differs";
+  return current === value ? "same" : "differs";
 }
 
 function judgeEntry(line: EntryLine, steps: ReadonlyMap<string, EntryStep>): Judgement {
@@ -113,7 +112,8 @@ function judge(line: SetupLine, map: MeyarMap, steps: ReadonlyMap<string, EntryS
   // A line the check could not find or refused cannot be accepted, whatever the files hold.
   if (line.state === "not_found" || line.state === "refused") return "cannot";
   if (line.kind === "element") return judgeElement(line, map);
-  if (line.kind === "page") return judgePage(line, map);
+  if (line.kind === "page") return judgeSlot(line.id, line.path, map);
+  if (line.kind === "word") return judgeSlot(line.id, line.word, map);
   return judgeEntry(line, steps);
 }
 
@@ -246,6 +246,7 @@ export function planAccept(input: {
     if (!isChanged(outcome)) continue;
     if (line.kind === "element") elements[line.id] = { page: line.page, find: line.find };
     else if (line.kind === "page") slots[line.id] = line.path;
+    else if (line.kind === "word") slots[line.id] = line.word;
     else entries.push(line.step);
   }
 

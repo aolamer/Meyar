@@ -275,9 +275,7 @@ async function mapCheckOnAndroid(args: AppToolArgs, io: Io, deps: MainDeps): Pro
     outDir: args.out,
     maxMinutes: args.maxMinutes ?? undefined,
   });
-  io.out(
-    args.json ? `${JSON.stringify(checks, null, 2)}\n` : formatMapCheck(checks, pack.currency),
-  );
+  io.out(args.json ? `${JSON.stringify(checks, null, 2)}\n` : formatMapCheck(checks, pack));
   return checks.some((check) => check.status === "stale") ? 1 : 0;
 }
 
@@ -371,9 +369,7 @@ async function mapCheckOnIos(args: AppToolArgs, io: Io, deps: MainDeps): Promise
     outDir: args.out,
     maxMinutes: args.maxMinutes ?? undefined,
   });
-  io.out(
-    args.json ? `${JSON.stringify(checks, null, 2)}\n` : formatMapCheck(checks, pack.currency),
-  );
+  io.out(args.json ? `${JSON.stringify(checks, null, 2)}\n` : formatMapCheck(checks, pack));
   return checks.some((check) => check.status === "stale") ? 1 : 0;
 }
 
@@ -467,9 +463,7 @@ async function mapCheck(args: MapCheckArgs, io: Io): Promise<number> {
     outDir: args.out,
     entry,
   });
-  io.out(
-    args.json ? `${JSON.stringify(checks, null, 2)}\n` : formatMapCheck(checks, pack.currency),
-  );
+  io.out(args.json ? `${JSON.stringify(checks, null, 2)}\n` : formatMapCheck(checks, pack));
   return checks.some((check) => check.status === "stale") ? 1 : 0;
 }
 

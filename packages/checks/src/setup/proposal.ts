@@ -9,7 +9,7 @@ import { writeFileAtomic } from "../report/files.js";
 import { isStorePath } from "../store-path.js";
 
 /*
- * The one list the developer says yes to (spec 010, data-model.md "Setup proposal"): elements, pages and entry steps, each
+ * The one list the developer says yes to (spec 010, data-model.md "Setup proposal"): elements, pages, words and entry steps, each
  * checked on the live store by code. The tool writes the file; nobody edits it, and one that was edited is refused.
  */
 
@@ -102,6 +102,19 @@ const PageLine = z.strictObject({
   ...Shared,
 });
 
+/** A slot that holds a word to type and not a path, such as the word the search journeys look for. */
+const WordLine = z.strictObject({
+  kind: z.literal("word"),
+  id: z.string().regex(SLOT_NAME, { message: "a slot's name is one lower-case word" }),
+  word: z
+    .string()
+    .min(1)
+    .refine((word) => storeText(word) === word && !isStorePath(word), {
+      message: "a word is one line of at most 80 characters, and not a path",
+    }),
+  ...Shared,
+});
+
 const EntryLine = z.strictObject({
   kind: z.literal("entry"),
   id: z.string().max(60),
@@ -112,7 +125,7 @@ const EntryLine = z.strictObject({
 });
 
 const LineSchema = z
-  .discriminatedUnion("kind", [ElementLine, PageLine, EntryLine])
+  .discriminatedUnion("kind", [ElementLine, PageLine, WordLine, EntryLine])
   .refine((line) => !line.certain || line.codes.length === 0, {
     message: "a certain line has no codes",
   })
@@ -134,10 +147,11 @@ const ProposalSchema = z.strictObject({
 export type SetupLine = z.infer<typeof LineSchema>;
 export type ElementLine = Extract<SetupLine, { kind: "element" }>;
 export type PageLine = Extract<SetupLine, { kind: "page" }>;
+export type WordLine = Extract<SetupLine, { kind: "word" }>;
 export type EntryLine = Extract<SetupLine, { kind: "entry" }>;
 export type SetupProposal = z.infer<typeof ProposalSchema>;
 
-/** The key a developer names a line by: unique in a proposal, since the three kinds can share an id. */
+/** The key a developer names a line by: unique in a proposal, since the kinds can share an id. */
 export function lineKey(line: SetupLine): string {
   return line.kind === "element" ? line.id : `${line.kind}:${line.id}`;
 }

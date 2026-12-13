@@ -8,6 +8,9 @@ import { acceptProposal } from "../src/map/accept.js";
 import { callChecks } from "../src/map/check.js";
 import { loadMap } from "../src/map/load.js";
 import { MapFileSchema, type MeyarMap } from "../src/map/schema.js";
+import { loadPack } from "../src/pack/load.js";
+
+const PACK = loadPack(path.resolve(import.meta.dirname, "../../../packs/sa-commerce"));
 
 const created: string[] = [];
 afterEach(() => {
@@ -105,11 +108,23 @@ describe("loading a shape path", () => {
   });
 });
 
+describe("what a mapped element reads (T132)", () => {
+  it("writes an amount with the currency and a count as a plain number", () => {
+    const read = (element: string, value: number) =>
+      formatMapCheck(
+        [{ element, page: "p", status: "ok", why: null, value, screenshot: null }],
+        PACK,
+      );
+    expect(read("checkout.vat", 14.35)).toContain("reads 14.35 SAR");
+    expect(read("search.results", 3)).toMatch(/reads 3$/mu);
+  });
+});
+
 describe("map check lists named calls", () => {
   const map: MeyarMap = MapFileSchema.parse(WEB_WITH_CALLS);
 
   it("gives one line per call, saying it is checked when a run reaches the page, and no photo", () => {
-    const text = formatMapCheck(callChecks(map), "SAR");
+    const text = formatMapCheck(callChecks(map), PACK);
     const lines = text.split("\n").filter((line) => line.includes("call."));
     expect(lines).toHaveLength(2);
     for (const line of lines) {

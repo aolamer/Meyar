@@ -668,6 +668,33 @@ describe("setup propose: the faults of the review", () => {
   );
 
   it(
+    "lists the word the explorer found to search for, and keeps the map's own word (T132)",
+    async () => {
+      setPages({ "/product/a": ADD_PAGE });
+      const exploration = explorationOf({
+        pages: [{ address: "/product/a", kind: "product" }],
+        slots: { product: "/product/a", search_term: "قهوة" },
+      });
+      const wordOf = async (map: Parameters<typeof propose>[0]["map"]) =>
+        (await propose({ picks: null, exploration, map })).lines.find(
+          (line) => line.kind === "word",
+        );
+      expect(await wordOf(null)).toMatchObject({
+        id: "search_term",
+        word: "قهوة",
+        state: "new",
+        origin: "explorer",
+      });
+      expect(await wordOf(mapOf({}, { search_term: "تمر" }))).toMatchObject({
+        word: "تمر",
+        state: "same",
+        origin: "developer",
+      });
+    },
+    TIMEOUT,
+  );
+
+  it(
     "fault 4: the map's path with a wall is differs with map_stale, on the explorer's path",
     async () => {
       setPages({ "/product/a": ADD_PAGE, "/product/b": "<h1>Verify you are human</h1>" });

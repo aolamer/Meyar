@@ -22,6 +22,7 @@ import {
   parseExplorationFile,
 } from "../report/explore-file.js";
 import { writeFileAtomic } from "../report/files.js";
+import { elementsOfStep } from "../run/choice.js";
 import { PathRecorder } from "../run/path.js";
 import { loadScenarios } from "../run/scenario.js";
 import type { ElementFacts } from "../safety/gate.js";
@@ -141,6 +142,8 @@ export function notLookedFor(
     for (const step of template.steps) {
       const page = stepPageOf(step);
       if (page !== null) walked.add(page);
+      // A journey is proposed whole, so what its steps press or read is looked for too.
+      for (const id of elementsOfStep(step)) fed.add(id);
     }
   }
   // Interests that cover every group of the pack narrow nothing: every element is looked for.

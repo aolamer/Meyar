@@ -12,7 +12,12 @@ import {
   requireFingerprint,
   writeAccepted,
 } from "../src/setup/accept.js";
-import { makeProposal, type SetupLine, type SetupProposal } from "../src/setup/proposal.js";
+import {
+  makeProposal,
+  type PageLine,
+  type SetupLine,
+  type SetupProposal,
+} from "../src/setup/proposal.js";
 
 const created: string[] = [];
 afterEach(() => {
@@ -157,6 +162,17 @@ describe("setup accept (spec 010, FR-019, FR-020, FR-022, FR-027)", () => {
     expect(result.map.elements["product.buy"]).toEqual({ page: "product", find: { css: ".buy" } });
     expect(result.map.elements["checkout.vat"]).toBeUndefined();
     expect(result.entryText).toBeNull();
+  });
+
+  it("writes an accepted word as the map's slot, and leaves another word of the map alone (T132)", () => {
+    const { path: _path, ...rest } = page("search_term", "قهوة") as PageLine;
+    const word: SetupLine = { ...rest, kind: "word", word: "قهوة" };
+    const own = { ...MAP, slots: { search_term: "تمر" } };
+    const proposal = proposalOf([word]);
+    expect(plan(NONE, { proposal }).map.slots).toEqual({ search_term: "قهوة" });
+    const kept = plan(NONE, { proposal, map: own });
+    expect(outcomes(kept.lines)).toEqual({ "word:search_term": "left_different" });
+    expect(kept.map.slots).toEqual({ search_term: "تمر" });
   });
 
   it("takes an excepted new line out", () => {

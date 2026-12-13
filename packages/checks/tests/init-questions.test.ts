@@ -77,7 +77,7 @@ describe("meyar init --questions", () => {
     expect(result.code).toBe(0);
     expect(result.err).toBe("");
     expect(result.out).toContain("--mode <builder|audit>");
-    expect(result.out).toContain("--scope <all|area ...>");
+    expect(result.out).toContain("--scope <all|later|area ...>");
     expect(result.out).toContain("--confirm-permission");
     expect(fs.readFileSync(path.join(dir, "meyar.config.yaml"), "utf8")).toBe("version: 1\n");
   });
@@ -208,6 +208,23 @@ describe("meyar init --defaults", () => {
     expect(result.err).toContain("no-such-area");
   });
 
+  it("takes later as an answer: the file has no scope, and nothing counts as taken by default (SC-001)", async () => {
+    const dir = tempProject();
+    const given =
+      "--mode builder --url http://127.0.0.1:4100 --country SA --customer b2c --language ar --payment mada --stage pre_launch --vat-registered yes";
+    const result = await run(["init", ...given.split(" "), "--scope", "later"], dir);
+    expect(result.code, result.err).toBe(0);
+    const file = fs.readFileSync(path.join(dir, "meyar.config.yaml"), "utf8");
+    expect(file).not.toContain("scope:");
+    expect(file).toContain("unconfirmed: []");
+  });
+
+  it("does not name the audit permission as open once the mode is builder", async () => {
+    const result = await run(["init", "--mode", "builder", "--country", "SA"], tempProject());
+    expect(result.code).toBe(2);
+    expect(`${result.out}${result.err}`).not.toContain("--confirm-permission");
+  });
+
   it("refuses all with an area", async () => {
     const result = await run(
       ["init", "--defaults", "--scope", "all", "--scope", "search"],
@@ -295,7 +312,7 @@ describe("interview questions", () => {
   it("names the scope option when the input ends before it", async () => {
     await expect(
       interview(detectProject(tempProject()), {}, scripted(EIGHT), areasOf),
-    ).rejects.toThrow("--scope <all|area ...>");
+    ).rejects.toThrow("--scope <all|later|area ...>");
   });
 
   it("keeps every question within MAX_QUESTIONS, the app question counted, the audit consent not", () => {

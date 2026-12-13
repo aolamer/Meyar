@@ -1,4 +1,5 @@
 import type { ElementCheck } from "../map/check.js";
+import type { LoadedPack } from "../pack/load.js";
 import {
   androidRows,
   androidWarnings,
@@ -10,6 +11,7 @@ import { type DiffEntry, groupDiffEntries, type ReportDiff } from "../report/dif
 import { iosHelperLine, iosWalls, iosWarnings } from "../report/ios.js";
 import {
   ANDROID_TEXT,
+  amountText,
   approvalSentences,
   chainLineText,
   describeResult,
@@ -21,6 +23,7 @@ import {
   NOT_LEGAL_ADVICE,
   NOTHING_CHECKED_TEXT,
   notComparedText,
+  numberText,
   ordersSection,
   PERSONA_LABEL,
   partialText,
@@ -308,14 +311,19 @@ const CHECK_LABEL = {
 } as const;
 
 /** One line per mapped element; the photo shows the element outlined. Numbers and ids only. */
-export function formatMapCheck(checks: readonly ElementCheck[], currency: string): string {
+export function formatMapCheck(
+  checks: readonly ElementCheck[],
+  pack: Pick<LoadedPack, "currency" | "elements">,
+): string {
+  // Only an amount of money has the currency: a count of search results is a plain number.
+  const reading = (check: ElementCheck, value: number): string =>
+    pack.elements.get(check.element)?.type === "money"
+      ? amountText(value, pack.currency, "en")
+      : numberText(value, "en");
   const lines = checks.map((check) => {
     const detail =
       check.status === "ok"
-        ? [
-            check.value === null ? null : `reads ${check.value.toFixed(2)} ${currency}`,
-            check.screenshot,
-          ]
+        ? [check.value === null ? null : `reads ${reading(check, check.value)}`, check.screenshot]
         : [
             check.why === null
               ? null

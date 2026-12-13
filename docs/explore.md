@@ -165,7 +165,7 @@ The command prints a summary like this:
 ```text
 Explored https://your-store.example in 1m 42s: 14 pages opened (budget 30), 37 links not followed (action 6, robots 2, variant 21, kind full 8).
 Presses: none.
-Proposed: 15 elements, 6 slots, 4 journeys. Ties: 1. Not found: 2. Not looked for: 6 (cart not allowed).
+Proposed: 15 elements, 6 slots, 4 journeys. Ties: 1 (catalogue.sort_price_asc). Not found: 2 (product.price, catalogue.items). Not looked for: 6 (cart not allowed).
 Map: meyar.map.proposed.json   Journeys: meyar.scenarios.proposed.yaml   Report: meyar-explore/explore.html
 Next: read the report, then `meyar map accept --all` and `meyar scenarios approve --from meyar.scenarios.proposed.yaml`.
 ```

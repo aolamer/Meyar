@@ -7,18 +7,22 @@ Changed steps:
 1. **Profile missing**: run `init --questions --json`, ask the developer each open question in the chat in their language with
    the suggestion, then run `init` with the options. Never answer for them, never use `--defaults` unless they ask for it.
 2. **What to check**: ask, or take it from their words ("check the search"). Never use `--all` unless they said everything.
-3. **Explore.** If the page is covered, run `inspect --cover` and propose an entry step: country and language from the profile;
-   ask when it does not settle the choice, and always for a store or a city.
+3. **Explore.** If the page is covered, run `inspect --cover` and propose an entry step: country and language from the profile
+   (its one country; its first language, which the interview asks as the main one); ask when it does not settle the choice,
+   and always when the cover offers a store or a city.
 4. **Picks**: for each tied or missing element, inspect, pick, give a reason, write the picks file, run `setup propose`.
 5. **Show the list once**: uncertain lines first, with the photos' page. Ask for one yes or corrections.
 6. After a yes to that list in this conversation, run `setup accept --chat <fingerprint>`. A yes to something else, or silence,
    is not one. A changed list is shown again.
 7. Journeys: as today, the developer approves in their own terminal.
+8. **What only a journey reaches** (added 2026-12-13, the walk of T132): explore again, so the approved journeys are walked, then
+   one more short list with only the new lines, accepted as in 5 and 6. Without it the search, cart and checkout rules end as
+   "could not test", since nothing behind a press can be found before the journeys are approved.
 
 Ground rules changed: "do not pick between candidates" becomes "pick, and say it is your pick"; the files it may write gain
 the picks file. All others stay.
 
-A short second skill, `setup`, is the name a new user finds (FR-004). It holds steps 1 to 7 up to the first run and then hands
+A short second skill, `setup`, is the name a new user finds (FR-004). It holds steps 1 to 8 up to the first run and then hands
 over to `check`. Skills carry no command that approves a journey.
 
 ## Claude Desktop tools

@@ -94,7 +94,7 @@ export interface InitArgs {
   readonly vatRegistered: boolean | null;
   /** Presets the app question's answer, so it is never asked; `test` is written to the config as none. */
   readonly apps: AppAnswer | null;
-  /** Presets what a plain run checks: all, or area ids. Null when --scope is absent. */
+  /** Presets what a plain run checks: all, area ids, or "later" as the one word of the list. Null when absent. */
   readonly scope: ScopeAnswer | null;
   /** Lists the open questions and writes nothing; goes with --json for the JSON form. */
   readonly questions: boolean;
@@ -2186,13 +2186,13 @@ function parseInit(values: ParsedValues, operands: readonly string[]): ParsedCom
     .flatMap((value) => value.toLowerCase().split(/[\s,]+/u))
     .filter((word) => word !== "");
   if (values.scope !== undefined && scopeWords.length === 0) {
-    return fail("--scope takes all, or one or more area ids such as checkout.");
+    return fail("--scope takes all, later, or one or more area ids such as checkout.");
   }
   if (scopeWords.includes("all") && scopeWords.length > 1) {
     return fail("--scope all goes alone: give all, or the ids of areas.");
   }
   if (!scopeWords.every((word) => /^[a-z][a-z0-9_-]*$/u.test(word))) {
-    return fail("--scope takes all, or area ids such as checkout.");
+    return fail("--scope takes all, later, or area ids such as checkout.");
   }
   const scope: ScopeAnswer | null =
     values.scope === undefined
@@ -2407,7 +2407,7 @@ Init options (a given option is not asked about; --defaults asks nothing):
   --apps <choice>       which backend a mobile-app run may use: test, read_only or full; asked
                         only when the project holds an android/ or ios/ folder
   --confirm-permission  audit mode: you own the store or may test it
-  --scope <all|area>    what a plain run checks: all, or area ids (repeatable); asked last
+  --scope <all|area>    what a plain run checks: all, area ids (repeatable), or later: each run asks
   --questions           write nothing: list every question still open, with its choices, the
                         suggestion, why it is suggested and the option that answers it
   --json                with --questions: print the open questions as JSON for an agent

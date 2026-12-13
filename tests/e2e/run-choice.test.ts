@@ -274,6 +274,29 @@ describe("choosing what to check on the demo store", () => {
     expect(pairs(scope.results)).toEqual(pairs(golden.results));
   });
 
+  it("a saved scope of areas judges every rule of those areas, as --area does (T132)", {
+    timeout: TIMEOUT,
+  }, async () => {
+    // Two areas whose rules are not all in a group of the same name: calls holds signals.*, checkout holds payments.* too.
+    const text = fs.readFileSync(DEMO_CONFIG_FILE, "utf8");
+    const config = path.join(scratchDir(), "meyar.config.yaml");
+    fs.writeFileSync(config, text.replace(/^scope:.*\n/mu, "scope: [calls, checkout]\n"));
+    const fromScope = scratchDir();
+    const scopeCli = await meyar(clean.address, { config, extra: ["--report-dir", fromScope] });
+    expect(scopeCli.code, scopeCli.err).toBe(0);
+    const fromAreas = scratchDir();
+    const areas = ["--area", "calls", "--area", "checkout", "--report-dir", fromAreas];
+    expect((await meyar(clean.address, { extra: areas })).code).toBe(0);
+    const statuses = (dir: string) =>
+      Object.fromEntries(readReport(dir).results.map((result) => [result.ruleId, result.status]));
+    expect(statuses(fromScope)).toEqual(statuses(fromAreas));
+    expect(statuses(fromScope)).toMatchObject({
+      "payments.mada": "pass",
+      "signals.console-errors": "pass",
+      "signals.failed-calls": "pass",
+    });
+  });
+
   it("with no option, no saved scope and no terminal, it lists and checks nothing", {
     timeout: TIMEOUT,
   }, async () => {
