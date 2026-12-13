@@ -10,6 +10,7 @@ import {
   PAYMENT_METHOD_ID,
   STAGES,
 } from "../profile.js";
+import { isRealIsoDate, watchRefusal } from "./watch.js";
 
 /** Payment methods Meyar knows by name. A config may list others, in the same lower-case form. */
 export const KNOWN_PAYMENT_METHODS = [
@@ -237,6 +238,26 @@ export const UNCONFIRMED_FIELDS = [
 
 export type UnconfirmedField = (typeof UNCONFIRMED_FIELDS)[number];
 
+/**
+ * The watch block: a dated confirmation, checked for its age when a watched window starts (see
+ * watch.ts). This schema refuses it on a store where no window may open, whatever the date.
+ */
+const WatchSchema = z
+  .object({
+    confirmed_test_orders: z.string().refine(isRealIsoDate, {
+      message: "a real date such as 2026-12-06",
+    }),
+  })
+  .strict();
+
+const WATCH_REFUSALS = {
+  live: "a watch block is refused on a live store: no watched window opens on one, so remove the block",
+  audit:
+    "a watch block is refused in audit mode: a watched window is for a store you may test, so remove the block",
+  research:
+    "a watch block is refused in research mode: research presses nothing, so remove the block",
+} as const;
+
 export const ConfigFileSchema = z
   .object({
     version: z.literal(1),
@@ -284,6 +305,8 @@ export const ConfigFileSchema = z
     ios: IosSchema.optional(),
     /** Audit mode: the developer confirmed they own the store or may test it, on this date. */
     permission: z.object({ confirmed: IsoDate }).strict().optional(),
+    /** The developer's dated confirmation that the store takes test orders only (spec 010, FR-059). */
+    watch: WatchSchema.optional(),
     /** The answers `meyar explore` keeps (spec 007). A run never reads them. */
     explore: ExploreSchema.optional(),
     /** Tracking requests a run may send, and the plan it checks (spec 008). Absent means the defaults. */
@@ -302,6 +325,16 @@ export const ConfigFileSchema = z
       })
       .optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((config, ctx) => {
+    const reason = config.watch === undefined ? null : watchRefusal(config);
+    if (reason !== null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["watch"],
+        message: WATCH_REFUSALS[reason],
+      });
+    }
+  });
 
 export type ConfigFile = z.infer<typeof ConfigFileSchema>;

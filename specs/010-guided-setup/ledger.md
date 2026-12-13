@@ -147,3 +147,4 @@ records below use the old ones. New, with no old number: T031, T095.
 - **T081, templates**: two of the general examples are templates, not three. A proposal holds eight journeys, and a ninth template
   pushed `two-products-to-checkout` out of it. Taking a product out of the cart stays an example.
 - **T075, goldens**: the four golden reports were written again. The only change in them is `page` on a done step (46 lines).
+- **T093**: built by Haiku, accepted as written. An expired date still loads, so no other command stops for it; only the order commands will read its age.

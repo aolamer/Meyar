@@ -11,6 +11,7 @@ import {
   renderConfig,
 } from "../src/config/init.js";
 import { androidOf, iosOf, loadConfig, profileOf } from "../src/config/load.js";
+import { TEST_ORDER_DAYS, testOrderConfirmation } from "../src/config/watch.js";
 import { FileError } from "../src/files.js";
 
 const created: string[] = [];
@@ -571,5 +572,149 @@ ${IOS}`;
       `${BASE}${IOS}  url_schemes: [meyardemo, meyardemo]\n`,
     );
     expect(() => loadConfig(file)).toThrow(/each scheme once/u);
+  });
+});
+
+describe("meyar.config.yaml: the watch block", () => {
+  it("reads the confirmed test-order date when it is given", () => {
+    const file = write(
+      scratch(),
+      "meyar.config.yaml",
+      `${BASE}stage: pre_launch\nwatch: { confirmed_test_orders: 2026-12-06 }\n`,
+    );
+    expect(loadConfig(file).watch?.confirmed_test_orders).toBe("2026-12-06");
+  });
+
+  it("refuses a date that is not a real calendar day, and a date in another form", () => {
+    const dir = scratch();
+    const feb = write(dir, "a.yaml", `${BASE}watch: { confirmed_test_orders: 2026-02-30 }\n`);
+    expect(() => loadConfig(feb)).toThrow(/real date/u);
+    const form = write(dir, "b.yaml", `${BASE}watch: { confirmed_test_orders: 06/12/2026 }\n`);
+    expect(() => loadConfig(form)).toThrow(/real date/u);
+  });
+
+  it("refuses an unknown key inside the block, naming its line", () => {
+    const file = write(
+      scratch(),
+      "meyar.config.yaml",
+      `${BASE}watch: { confirmed_test_orders: 2026-12-06, card: 1 }\n`,
+    );
+    expect(() => loadConfig(file)).toThrow(FileError);
+  });
+
+  it("refuses the block on a live stage, and says why", () => {
+    const file = write(
+      scratch(),
+      "meyar.config.yaml",
+      `${BASE}stage: live\nwatch: { confirmed_test_orders: 2026-12-06 }\n`,
+    );
+    expect(() => loadConfig(file)).toThrow(/watch: .*live/u);
+  });
+
+  it("refuses the block in audit mode, and in research mode", () => {
+    const dir = scratch();
+    const audit = write(
+      dir,
+      "a.yaml",
+      `version: 1\nmode: audit\ncountries: [SA]\ntarget: { url: "http://localhost:3000", environment: local }\nwatch: { confirmed_test_orders: 2026-12-06 }\n`,
+    );
+    expect(() => loadConfig(audit)).toThrow(/watch: .*audit/u);
+    const research = write(
+      dir,
+      "b.yaml",
+      `version: 1\nmode: research\ncountries: [SA]\nwatch: { confirmed_test_orders: 2026-12-06 }\n`,
+    );
+    expect(() => loadConfig(research)).toThrow(/watch: .*research/u);
+  });
+
+  it("does not check today's date: an old date still loads, so every other command goes on", () => {
+    const file = write(
+      scratch(),
+      "meyar.config.yaml",
+      `${BASE}watch: { confirmed_test_orders: 2020-01-01 }\n`,
+    );
+    expect(() => profileOf(loadConfig(file))).not.toThrow();
+  });
+});
+
+describe("testOrderConfirmation", () => {
+  const dated = (date: string) => ({
+    mode: "builder" as const,
+    watch: { confirmed_test_orders: date },
+  });
+  const today = "2026-12-13";
+
+  it("is missing when the profile has no watch block", () => {
+    expect(testOrderConfirmation({ mode: "builder" }, today)).toEqual({ state: "missing" });
+  });
+
+  it("is confirmed with its date and the days it has been, today included", () => {
+    expect(testOrderConfirmation(dated("2026-12-06"), today)).toEqual({
+      state: "confirmed",
+      date: "2026-12-06",
+      days: 7,
+    });
+    expect(testOrderConfirmation(dated(today), today)).toMatchObject({
+      state: "confirmed",
+      days: 0,
+    });
+  });
+
+  it("is in the future for a date after today", () => {
+    expect(testOrderConfirmation(dated("2026-12-14"), today)).toEqual({
+      state: "future",
+      date: "2026-12-14",
+    });
+  });
+
+  it("is refused on a live stage, in audit mode and in research mode", () => {
+    expect(testOrderConfirmation({ ...dated("2026-12-06"), stage: "live" }, today)).toEqual({
+      state: "refused",
+      reason: "live",
+    });
+    expect(testOrderConfirmation({ ...dated("2026-12-06"), mode: "audit" }, today)).toEqual({
+      state: "refused",
+      reason: "audit",
+    });
+    expect(testOrderConfirmation({ ...dated("2026-12-06"), mode: "research" }, today)).toEqual({
+      state: "refused",
+      reason: "research",
+    });
+  });
+
+  it("counts calendar days at the edge: 89 and 90 are confirmed, 91 is expired", () => {
+    expect(TEST_ORDER_DAYS).toBe(90);
+    expect(testOrderConfirmation(dated("2026-09-15"), today)).toMatchObject({
+      state: "confirmed",
+      days: 89,
+    });
+    expect(testOrderConfirmation(dated("2026-09-14"), today)).toMatchObject({
+      state: "confirmed",
+      days: 90,
+    });
+    expect(testOrderConfirmation(dated("2026-09-13"), today)).toEqual({
+      state: "expired",
+      date: "2026-09-13",
+    });
+  });
+
+  it("counts across a change of month and of year", () => {
+    expect(testOrderConfirmation(dated("2026-10-04"), "2027-01-02")).toMatchObject({
+      state: "confirmed",
+      days: 90,
+    });
+    expect(testOrderConfirmation(dated("2026-10-03"), "2027-01-02")).toMatchObject({
+      state: "expired",
+    });
+  });
+
+  it("counts across a leap day", () => {
+    expect(testOrderConfirmation(dated("2027-12-02"), "2028-03-01")).toMatchObject({
+      state: "confirmed",
+      days: 90,
+    });
+    expect(testOrderConfirmation(dated("2027-12-01"), "2028-03-01")).toMatchObject({
+      state: "expired",
+    });
   });
 });
