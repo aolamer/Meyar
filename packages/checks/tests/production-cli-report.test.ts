@@ -117,6 +117,7 @@ async function runCli(reportDir: string, extra: readonly string[] = []): Promise
       path.join(dir, "meyar.scenarios.yaml"),
       "--report-dir",
       reportDir,
+      "--all",
       ...extra,
     ],
     io,
@@ -131,7 +132,8 @@ describe("a confirmed read-only production run of an open-only journey", () => {
     write("meyar.scenarios.yaml", journeyFile());
     const reportDir = path.join(dir, "report");
     const result = await runCli(reportDir, ["--confirm-production"]);
-    expect(result.err).toBe("");
+    // The one line that says what is checked, and nothing else.
+    expect(result.err).toMatch(/^Checking everything, chosen by [^\n]*\n$/u);
     expect(result.code).not.toBe(2);
     expect(result.out.split("\n")[0]).toBe(
       `Backend: PRODUCTION (read-only), confirmed ${CONFIRMED}`,
@@ -171,7 +173,8 @@ describe("the same project on a test backend", () => {
     write("meyar.scenarios.yaml", journeyFile());
     const reportDir = path.join(dir, "report");
     const result = await runCli(reportDir);
-    expect(result.err).toBe("");
+    // The one line that says what is checked, and nothing else.
+    expect(result.err).toMatch(/^Checking everything, chosen by [^\n]*\n$/u);
     expect(result.code).not.toBe(2);
     expect(result.out.split("\n")[0]).not.toContain("PRODUCTION");
 

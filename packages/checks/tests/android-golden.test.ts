@@ -294,8 +294,13 @@ describe("the golden report of the android path on the fake device", () => {
         const { code, report, junit } = await commandLineReport(device);
         expectNoDisallowedCalls(device);
         expect(code).toBe(EXIT_CODES[testCase.stem]);
+        // The goldens are 0.3.3's, which recorded no choice and no unconfirmed facts (spec 010).
+        const { choice, notChosen, unconfirmed, ...before } = report as Record<string, unknown>;
+        expect(choice).toMatchObject({ kind: "all", source: "profile" });
+        expect(notChosen ?? []).toEqual([]);
+        expect(unconfirmed ?? null).toBeNull();
         expectGolden(
-          report,
+          before,
           `${testCase.stem}.json`,
           `The command line report for ${testCase.name}`,
         );

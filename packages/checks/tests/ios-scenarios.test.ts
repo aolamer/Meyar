@@ -271,7 +271,26 @@ describe("meyar run --platform ios: the journeys that may run", () => {
 
   function runArgs(dir: string, scenarios: string): string[] {
     const { config, map } = configAndMap(dir);
-    return ["run", "--platform", "ios", "--config", config, "--map", map, "--scenarios", scenarios];
+    return [
+      "run",
+      "--platform",
+      "ios",
+      "--config",
+      config,
+      "--map",
+      map,
+      "--scenarios",
+      scenarios,
+      "--all",
+      "--no-report",
+    ];
+  }
+
+  /** The run first says in one line what it checks; the rest is what these tests are about. */
+  function withoutChoiceLine(err: string): string {
+    const line = /^Checking everything, chosen by [^\n]*\n/u;
+    expect(err).toMatch(line);
+    return err.replace(line, "");
   }
 
   it("refuses an approved journey that was edited, naming it, before the Simulator is touched", async () => {
@@ -282,7 +301,7 @@ describe("meyar run --platform ios: the journeys that may run", () => {
     const result = await cli(runArgs(dir, scenarios));
     expect(result.code).toBe(2);
     expect(result.out).toBe("");
-    expect(result.err).toBe(
+    expect(withoutChoiceLine(result.err)).toBe(
       "Journey product-to-checkout was changed after it was approved. Run: meyar scenarios approve product-to-checkout --platform ios\n",
     );
     expect(result.sim.calls).toEqual([]);
@@ -312,7 +331,7 @@ describe("meyar run --platform ios: the journeys that may run", () => {
     );
     const result = await cli(runArgs(dir, scenarios));
     expect(result.code).toBe(2);
-    expect(result.err).toBe(
+    expect(withoutChoiceLine(result.err)).toBe(
       "Journey product-to-checkout is not approved. Run: meyar scenarios approve product-to-checkout --platform ios\n",
     );
     expect(result.sim.calls).toEqual([]);
@@ -338,7 +357,11 @@ describe("meyar run --platform ios: the journeys that may run", () => {
     expect(approved.code).toBe(0);
     const beforeRun = fs.readFileSync(scenarios, "utf8");
     const result = await cli(runArgs(dir, scenarios), loadIosGraph(path.join(JOURNEY, "clean")));
-    expect(result.err).toBe("");
+    // This fixture's map lacks two elements, and the run says so; only the iOS journey may be named.
+    const said = withoutChoiceLine(result.err)
+      .split("\n")
+      .filter((line) => line !== "");
+    expect(said.filter((line) => !line.startsWith("journey ios-one, step "))).toEqual([]);
     // The only link the Simulator is asked to open is the iOS journey's; the web and Android paths never reach it.
     const links = result.sim.calls
       .filter((call) => call.operation === "openLink")

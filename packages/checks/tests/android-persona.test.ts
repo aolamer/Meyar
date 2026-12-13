@@ -419,6 +419,7 @@ describe("meyar run --platform android --persona through the CLI", () => {
       path.join(root, "meyar.scenarios.yaml"),
       "--persona",
       "plain-phone",
+      "--all",
     ];
   }
 
