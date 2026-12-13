@@ -166,7 +166,8 @@ The visit refuses before any request is made, and says which of these it was:
 - the address is not public: your own machine, a private network address, a link-local address, an internal name, an
   address with credentials in it, or a scheme other than `http` or `https`;
 - there is no valid confirmation for the site: none, one that lapsed, or one for another site;
-- the site's robots file closes the start address.
+- the site's robots file closes the start address, or cannot be read: some sites answer the request for it with a bot
+  check.
 
 The exit codes:
 

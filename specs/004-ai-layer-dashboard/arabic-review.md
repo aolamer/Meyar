@@ -501,7 +501,7 @@ A later correction is sent as `row: new wording`.
 | 405 | `packages/checks/src/research/text.ts:293` | الإقرار المحفوظ لموقع آخر. | The saved confirmation is for another site. (`REFUSAL`, `confirmation_other_site`) | ok |
 | 406 | `packages/checks/src/research/text.ts:297` | القيمة أعلى من الحد الأقصى المسموح، فتُرفض ولا تُخفَّض تلقائيًا. | The value is above the ceiling; it is refused, not lowered for you. (`REFUSAL`, `over_ceiling`) | ok |
 | 407 | `packages/checks/src/research/text.ts:301` | لا يعطي الإقرار إلا شخص، في طرفية. | A confirmation can only be given by a person, in a terminal. (`REFUSAL`, `not_a_terminal`) | ok |
-| 408 | `packages/checks/src/research/text.ts:305` | ملف robots يغلق صفحة البداية، فلم تُفتح أي صفحة. | The robots file closes the start page, so no page was opened. (`REFUSAL`, `robots_closes_start`) | ok |
+| 408 | `packages/checks/src/research/text.ts:305` | لم يُعطِ الموقع ملف robots يمكن قراءته (قد يكون ردّ بفحص ضد البرامج الآلية)، فلم تُفتح أي صفحة. | The site gave no robots file that can be read (it may have answered with a bot check), so no page was opened. (`REFUSAL`, `robots_closes_start`) |  |
 | 409 | `packages/checks/src/research/text.ts:309` | رفض الموقع الزيارة. | The site refused the visit. (`REFUSAL`, `site_refused`) | ok |
 | 410 | `packages/checks/src/research/text.ts:313` | صفحة البداية حاجز (تسجيل دخول أو تحقق)، فانتهت الزيارة. | The start page is a wall (a login or a check), so the visit ended. (`REFUSAL`, `start_is_wall`) | ok |
 | 411 | `packages/checks/src/research/text.ts:317` | لم تُجب صفحة البداية في الوقت المحدد. | The start page did not answer in time. (`REFUSAL`, `start_timeout`) | ok |

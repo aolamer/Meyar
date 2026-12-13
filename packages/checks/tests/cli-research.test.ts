@@ -346,7 +346,7 @@ describe("meyar research: exit codes and messages", () => {
       depsWith({ policy: ALLOW_ALL, stateDir: confirmedState(), run }),
     );
     expect(code).toBe(2);
-    expect(result().err).toContain("The robots file closes the start page");
+    expect(result().err).toContain("The site gave no robots file that can be read");
     expect(result().err).toContain("(robots_unreadable)");
     expect(probe.calls).toBe(1);
   });

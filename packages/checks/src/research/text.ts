@@ -302,8 +302,8 @@ export const REFUSAL: Record<RefusalCode, Bilingual> = {
     en: "A confirmation can only be given by a person, in a terminal.",
   },
   robots_closes_start: {
-    ar: "ملف robots يغلق صفحة البداية، فلم تُفتح أي صفحة.",
-    en: "The robots file closes the start page, so no page was opened.",
+    ar: "لم يُعطِ الموقع ملف robots يمكن قراءته (قد يكون ردّ بفحص ضد البرامج الآلية)، فلم تُفتح أي صفحة.",
+    en: "The site gave no robots file that can be read (it may have answered with a bot check), so no page was opened.",
   },
   site_refused: {
     ar: "رفض الموقع الزيارة.",
