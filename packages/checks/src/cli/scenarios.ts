@@ -1,9 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
+import type { OrdersConfig } from "../config/orders.js";
 import { FileError } from "../files.js";
 import { loadMap } from "../map/load.js";
 import type { MeyarMap } from "../map/schema.js";
-import { approvalStatus, journeyText, loadScenarios, type Scenario } from "../run/scenario.js";
+import {
+  approvalStatus,
+  hasOrderSteps,
+  journeyText,
+  loadScenarios,
+  type Scenario,
+} from "../run/scenario.js";
 import { RunError } from "../scan/errors.js";
 import { type Candidate, candidatesFor, writeApprovals } from "../scenarios/approve.js";
 import {
@@ -26,6 +33,51 @@ import {
 import { DEFAULT_PROPOSAL_FILE, type ScenariosArgs } from "./args.js";
 import type { Io } from "./io.js";
 import { resolveProject } from "./resolve.js";
+
+/**
+ * What an order step does, in words, before the developer says yes (spec 010, FR-084): where, with what, and that it is an
+ * order. The addresses are the profile's own; no account, and no name of one, is shown.
+ */
+function orderLines(scenario: Scenario, orders: OrdersConfig | undefined): string[] {
+  if (!hasOrderSteps(scenario)) return [];
+  const lines: string[] = [];
+  if (scenario.steps.some((step) => step.verb === "sign_in")) {
+    lines.push("SIGNS IN with the test account of the profile, on the store's own sign-in page.");
+  }
+  const order = scenario.steps.find((step) => step.verb === "place_order");
+  if (order !== undefined) {
+    const declined = order.expect === "declined";
+    lines.push(
+      declined
+        ? `PLACES AN ORDER with ${order.target}, with a test card that the gateway should refuse.`
+        : `PLACES AN ORDER with ${order.target}.`,
+    );
+    const { sandbox, live } = orders ?? {};
+    if (sandbox !== undefined) {
+      lines.push(`  With meyar orders run --on sandbox: at ${sandbox.address}, a test store.`);
+    }
+    if (live !== undefined && !declined) {
+      lines.push(`  With meyar orders run --on live: at ${live.address}. That order is REAL.`);
+    }
+  }
+  if (orders === undefined) {
+    lines.push("The profile has no orders block yet: add one before this journey can run.");
+  } else {
+    lines.push("  No other command takes this journey.");
+  }
+  return lines;
+}
+
+/** The project's orders block, read only when a journey asks for it. */
+function ordersOf(args: ScenariosArgs): OrdersConfig | undefined {
+  return resolveProject({
+    config: args.config,
+    pack: args.pack,
+    countries: null,
+    stage: null,
+    flags: [],
+  }).config?.orders;
+}
 
 const STATUS_TEXT = {
   approved: "approved",
@@ -150,7 +202,7 @@ function proposeFromDraft(args: ScenariosArgs, io: Io, today: string): number {
       message: "The draft cannot be read: check the path the command was given",
     });
   }
-  const { pack } = resolveProject({
+  const { pack, config } = resolveProject({
     config: args.config,
     pack: args.pack,
     countries: null,
@@ -165,6 +217,7 @@ function proposeFromDraft(args: ScenariosArgs, io: Io, today: string): number {
     platform: args.platform,
     elements: new Set(pack.elements.keys()),
     map,
+    ordersSet: config?.orders !== undefined,
     scenariosName: args.scenarios,
     scenariosFile: path.resolve(args.scenarios),
     outName: args.out ?? DEFAULT_PROPOSAL_FILE,
@@ -220,11 +273,15 @@ async function approve(args: ScenariosArgs, io: Io, today: string): Promise<numb
     named.size > 0
       ? named.has(candidate.scenario.id)
       : candidate.kind === "new" || candidate.kind === "stamp";
+  const orders = candidates.some((candidate) => hasOrderSteps(candidate.scenario))
+    ? ordersOf(args)
+    : undefined;
   const showDetail = (scenario: Scenario): void => {
     const others = allScenariosIn(scenariosFile).filter((other) => other.id !== scenario.id);
     const view = reviewOf(scenario, map, knownPagesOf(map, others), false);
     for (const line of reviewLines(view, true)) io.out(`${line}\n`);
     for (const note of reviewNotes(view)) io.out(`${note}\n`);
+    for (const line of orderLines(scenario, orders)) io.out(`${line}\n`);
   };
 
   const chosen: Candidate[] = [];

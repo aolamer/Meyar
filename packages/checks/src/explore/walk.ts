@@ -9,7 +9,7 @@ import type { LoadedPack } from "../pack/load.js";
 import { type JourneyWalk, type PageFound, REASON_CODES } from "../report/explore-file.js";
 import { type PathRecorder, pictureSize } from "../run/path.js";
 import { runScenario } from "../run/runner.js";
-import { approvalStatus, type Scenario } from "../run/scenario.js";
+import { approvalStatus, isRunnable, type Scenario } from "../run/scenario.js";
 import type { StepRecord } from "../run/types.js";
 import { chooseCandidate } from "./choose.js";
 import type { ExploreHints } from "./hints.js";
@@ -162,6 +162,11 @@ export async function walkApproved(input: WalkInput): Promise<Walked> {
   let timedOut = false;
 
   for (const scenario of input.scenarios) {
+    // Only `meyar orders run` takes a journey with an order step (spec 010, O-S1).
+    if (!isRunnable(scenario)) {
+      walks.push(walkRecord(scenario, "places_order"));
+      continue;
+    }
     if (approvalStatus(scenario) !== "approved") {
       walks.push(walkRecord(scenario, "not_approved"));
       continue;

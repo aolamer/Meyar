@@ -7,6 +7,8 @@ import { elementsOfStep } from "../run/choice.js";
 import {
   ALL_VERBS,
   journeyText,
+  ORDER_VERBS,
+  orderStepProblem,
   type RawStep,
   SCENARIO_ID,
   StepSchema,
@@ -139,7 +141,8 @@ function checkStep(
       message: `unknown step "${printable(name)}".${hint} The steps of ${APP_NAMES[platform]}: ${verbsOf(platform).join(", ")}.`,
     };
   }
-  const allowed = verbsOf(platform) as readonly string[];
+  const allowed: readonly string[] =
+    platform === "web" ? [...verbsOf(platform), ...ORDER_VERBS] : verbsOf(platform);
   if (!allowed.includes(name)) {
     return {
       message:
@@ -291,6 +294,10 @@ function readJourney(
       steps.push(checked.step);
       stepLines.push(stepLine);
     });
+    const broken = problems.length > before ? null : orderStepProblem(id, steps, platform);
+    if (broken !== null) {
+      problems.push({ line: stepLines[broken.index] ?? line, message: broken.message });
+    }
   }
   if (
     problems.length > before ||

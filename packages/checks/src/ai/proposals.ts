@@ -10,7 +10,13 @@ import { LANGUAGES, PERSONAS_FILE, TEXT_SIZES } from "../personas/schema.js";
 import { SCREEN_PRESETS } from "../personas/screens.js";
 import { writeFileAtomic } from "../report/files.js";
 import { readProposalSummaries } from "../report/proposals-read.js";
-import { CONTACT_PARTS, parseScenarios, SORT_ORDERS, stepToFile } from "../run/scenario.js";
+import {
+  CONTACT_PARTS,
+  hasOrderSteps,
+  parseScenarios,
+  SORT_ORDERS,
+  stepToFile,
+} from "../run/scenario.js";
 import { isStorePath } from "../store-path.js";
 import { cleanNote } from "./clean.js";
 import type { ProjectView } from "./project-view.js";
@@ -297,7 +303,9 @@ function parseOne(
 ): ScenarioOf | null {
   try {
     const found = parseScenarios(file, stringify({ version: 1, scenarios: [scenario] }), platform);
-    return found.length === 1 ? (found[0] ?? null) : null;
+    const [only] = found;
+    // No model proposes a sign-in or an order (spec 010, O-S1).
+    return found.length === 1 && only !== undefined && !hasOrderSteps(only) ? only : null;
   } catch {
     return null;
   }

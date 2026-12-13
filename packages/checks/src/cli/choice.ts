@@ -9,6 +9,8 @@ import {
   type ResolvedChoice,
   resolveChoice,
 } from "../run/choice.js";
+import { orderRefusal, orderSteps, withoutOrderJourneys } from "../run/scenario.js";
+import { RunError } from "../scan/errors.js";
 import type { RunArgs } from "./args.js";
 import type { Io } from "./io.js";
 
@@ -106,6 +108,20 @@ async function askForChoice(
   return null;
 }
 
+/**
+ * The walked journeys without an order step (spec 010, O-S1). A journey the developer named with an order step is
+ * refused, before any browser starts; one the choice walked without naming it is left out, with one line that says why.
+ */
+function withoutOrders(resolved: ResolvedChoice, io: Io): ResolvedChoice {
+  const refs = orderSteps(resolved.walk);
+  const named = new Set(resolved.choice.scenarios);
+  const refused = refs.find((ref) => named.has(ref.id));
+  if (refused !== undefined) throw new RunError("invalid_options", orderRefusal(refused));
+  const { walk, left } = withoutOrderJourneys(resolved.walk);
+  for (const line of left) io.err(`${line}\n`);
+  return left.length === 0 ? resolved : { ...resolved, walk };
+}
+
 /** Where a run's choice comes from, as one line of the output says it. */
 function describe(resolved: ResolvedChoice, configFile: string | null): string {
   const source: Record<Choice["source"], string> = {
@@ -164,7 +180,7 @@ export async function chooseForRun(
     list();
     return { stop: 2 };
   }
-  const resolved = resolveChoice(request, source, input);
+  const resolved = withoutOrders(resolveChoice(request, source, input), io);
   io.err(`${describe(resolved, configFile)}\n`);
   if (source === "asked") {
     io.err("This choice is not saved. To save it, write scope in meyar.config.yaml.\n");

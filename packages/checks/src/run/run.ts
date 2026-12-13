@@ -74,6 +74,7 @@ import {
   landingPageOf,
   readOnlyRefusal,
   readOnlyViolations,
+  requireRunnable,
   type Scenario,
 } from "./scenario.js";
 import {
@@ -418,6 +419,8 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
     const first = readOnlyViolations(journeys)[0];
     if (first !== undefined) throw new RunError("invalid_options", readOnlyRefusal(first));
   }
+  // An order step is taken by `meyar orders run` only (spec 010, O-S1): refused before any device or browser is touched.
+  const walkable = requireRunnable(journeys);
   // An app run names its app, not an address: the preflight below is the first thing that touches the device.
   const preflight =
     android && options.android !== undefined && !walksNothing
@@ -585,7 +588,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           () => "unknown" as const,
         );
       }
-      for (const scenario of journeys) {
+      for (const scenario of walkable) {
         recorder.beginScenario(scenario.id);
         const opened = await openSurfaceFor(
           options,

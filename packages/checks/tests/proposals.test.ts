@@ -97,6 +97,14 @@ function filesUnder(root: string, rel = ""): string[] {
 }
 
 describe("journeyProposal: a draft is checked, and only its id, reason and steps are read", () => {
+  it.each(["sign_in", "place_order"])("never takes %s from a model (spec 010, O-S1)", (verb) => {
+    const steps = [
+      { verb: "checkout", target: "", page: "" },
+      { verb, target: verb === "sign_in" ? "test_account" : "card", page: "" },
+    ];
+    expect(journeyProposal(draft(steps), ctx()).ok).toBe(false);
+  });
+
   it("builds a journey proposal, and copies no key of the draft but its id, reason and steps", () => {
     const result = journeyProposal(
       draft(

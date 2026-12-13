@@ -5,7 +5,7 @@ import { FileError, parseStructured, validateFile } from "../files.js";
 import { SLOT_NAME } from "../map/schema.js";
 import { AppliesToSchema, toAppliesTo } from "../pack/schema.js";
 import type { AppliesTo } from "../profile.js";
-import { type RawStep, SCENARIO_ID, StepSchema, toStep } from "../run/scenario.js";
+import { type RawStep, RegularStepSchema, SCENARIO_ID, toStep } from "../run/scenario.js";
 
 const PLACEHOLDER = /\{([^{}]*)\}/gu;
 
@@ -16,7 +16,7 @@ const TemplateFileSchema = z
     applies_to: AppliesToSchema.optional(),
     /** The store-specific paths the steps use, written as {name} and given by `slots` in the map. */
     slots: z.array(z.string().regex(SLOT_NAME)).max(10).optional(),
-    steps: z.array(StepSchema).min(1).max(40),
+    steps: z.array(RegularStepSchema).min(1).max(40),
   })
   .strict();
 

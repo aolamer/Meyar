@@ -74,7 +74,7 @@ const LIMIT_FIELDS = ["per_order", "per_day", "orders_per_day"] as const;
 const TOP_FIELDS = ["sandbox", "live"] as const;
 
 /** A name such as store_credit: lower case, digits and underscores. A card number or a password does not fit it. */
-const METHOD_NAME = /^[a-z][a-z0-9_]{0,39}$/u;
+export const METHOD_NAME = /^[a-z][a-z0-9_]{0,39}$/u;
 /** The name of an environment variable such as MEYAR_UAT_USER. */
 const ENV_NAME = /^[A-Z][A-Z0-9_]*$/u;
 /** A field name as the block spells it. Only a name of this form is shown back in a message. */

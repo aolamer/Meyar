@@ -2,12 +2,13 @@ import fs from "node:fs";
 import { parseStructured } from "../files.js";
 import type { MeyarMap } from "../map/schema.js";
 import { PLATFORMS, type Platform } from "../profile.js";
-import { loadScenarios, parseScenarios, type Scenario } from "../run/scenario.js";
+import { isOrderVerb, loadScenarios, parseScenarios, type Scenario } from "../run/scenario.js";
 import {
   cannotText,
   checkAgainstProject,
   checkDraft,
   type DraftCannot,
+  type DraftJourney,
   type JourneyView,
   knownPagesOf,
   type Problem,
@@ -72,6 +73,8 @@ export interface DraftRequest {
   /** The element ids the pack and the project define. */
   readonly elements: ReadonlySet<string>;
   readonly map: MeyarMap;
+  /** The profile has an `orders` block: without one, a journey that signs in or orders is refused. */
+  readonly ordersSet: boolean;
   /** The scenarios file, as the developer named it, and its path. */
   readonly scenariosName: string;
   readonly scenariosFile: string;
@@ -96,6 +99,20 @@ export type DraftOutcome =
   | { readonly refused: true; readonly problems: readonly Problem[] }
   | { readonly refused: false; readonly report: DraftReport };
 
+/** Each journey that signs in or orders, at its first such step, in a project that says nothing of orders yet. */
+function ordersMissing(journeys: readonly DraftJourney[]): Problem[] {
+  return journeys.flatMap((journey) => {
+    const at = journey.steps.findIndex((step) => isOrderVerb(step.verb));
+    if (at < 0) return [];
+    return [
+      {
+        line: journey.stepLines[at] ?? journey.line,
+        message: `Journey ${journey.id} uses ${journey.steps[at]?.verb}, and the profile has no orders block. Add an orders block first, then propose again.`,
+      },
+    ];
+  });
+}
+
 /**
  * Checks a draft against the file, the map and the project. Any problem refuses the whole draft and writes
  * nothing. Otherwise the proposal is written, keeping the journeys it already holds.
@@ -107,6 +124,7 @@ export function proposeDraft(request: DraftRequest): DraftOutcome {
   const check = checkDraft(request.draftName, request.text, request.platform);
   const problems = [
     ...check.problems,
+    ...(request.ordersSet ? [] : ordersMissing(check.draft.journeys)),
     ...checkAgainstProject(check.draft, {
       scenariosName: request.scenariosName,
       elements: request.elements,

@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { z } from "zod";
+import { METHOD_NAME } from "../config/orders.js";
 import { FileError, type ParsedFile, parseStructured, validateFile } from "../files.js";
 import { ElementIdSchema } from "../map/schema.js";
 import { LANGUAGE_CODE, PLATFORMS, type Platform } from "../profile.js";
 import { RunError } from "../scan/errors.js";
 
-/** The verbs a scenario may use. None of them pays or places an order, and none ever will. */
+/** Every verb a journey file may hold. Only the last two order, and no command but `meyar orders run` takes those. */
 export const ALL_VERBS = [
   "open",
   "search",
@@ -24,7 +25,17 @@ export const ALL_VERBS = [
   "fill_contact",
   "switch_language",
   "consent",
+  // Order verbs (spec 010, contracts/orders.md): a sign-in and an order. They are never a `Verb`: the runner cannot hold them.
+  "sign_in",
+  "place_order",
 ] as const;
+
+/** The verbs only `meyar orders run` may take: a sign-in and the order itself. Refused by every other command. */
+export const ORDER_VERBS = ["sign_in", "place_order"] as const;
+export type OrderVerb = (typeof ORDER_VERBS)[number];
+
+/** The one thing every other command says when a journey has an order step. */
+export const ORDER_REFUSAL = "only meyar orders run places an order";
 
 /**
  * The consent step (spec 008): presses the banner's accept element. The web runs it; an app does not, so it is listed
@@ -120,7 +131,7 @@ const OBJECT_VERBS = [
   "switch_language",
 ] as const;
 /** A bare verb takes no target; the consent step needs its object (`consent: accept`), so it is never bare. */
-const BareStep = VerbName.exclude([...OBJECT_VERBS]);
+const BareStep = VerbName.exclude([...OBJECT_VERBS, ...ORDER_VERBS]);
 const OpenStep = z.object({ open: z.string().min(1).max(500), page: PageName }).strict();
 const AddToCartStep = z.object({ add_to_cart: z.literal(true), page: PageName }).strict();
 const CheckoutStep = z.object({ checkout: z.literal(true), page: PageName }).strict();
@@ -186,7 +197,36 @@ const BackStep = z.object({ back: z.literal(true), page: PageName }).strict();
 const NO_SHAPE =
   "The step is not written in a shape a verb takes: check the verb's spelling, its value and its page.";
 
-export const StepSchema = z.union(
+const MethodName = z.string().regex(METHOD_NAME, {
+  message: "a payment method name such as card, lower case with underscores",
+});
+/** Types the test account of the profile on the store's sign-in page: the only value it takes. */
+const SignInStep = z
+  .object({
+    sign_in: z.literal("test_account", {
+      message: "the only account a sign_in takes is test_account",
+    }),
+  })
+  .strict();
+/** Places the order with a method. `expect: declined` (sandbox only) expects the payment to be refused. */
+const PlaceOrderStep = z
+  .object({
+    place_order: z.union([
+      MethodName,
+      z
+        .object({
+          method: MethodName,
+          expect: z.literal("declined", {
+            message: "the only expect a place_order takes is declined",
+          }),
+        })
+        .strict(),
+    ]),
+  })
+  .strict();
+
+/** The steps a verb of the runner takes. The order steps are kept apart: see StepSchema. */
+export const RegularStepSchema = z.union(
   [
     BareStep,
     OpenStep,
@@ -208,6 +248,10 @@ export const StepSchema = z.union(
   ],
   { message: NO_SHAPE },
 );
+
+export const StepSchema = z.union([RegularStepSchema, SignInStep, PlaceOrderStep], {
+  message: NO_SHAPE,
+});
 
 const ScenarioFileSchema = z
   .object({
@@ -250,6 +294,24 @@ export interface RawStep {
   readonly place?: number;
   /** The option a `choose` step takes, as the page shows it. */
   readonly option?: string;
+  /** What a `place_order` step expects: `declined`, a payment the gateway refuses (sandbox only). */
+  readonly expect?: "declined";
+}
+
+/**
+ * An order step (spec 010, contracts/orders.md). Its `target` is the method a place_order pays with, or the account of
+ * a sign_in. It is a step of the journey's own list, and no `Step`: the runner's verbs do not hold it.
+ */
+export interface OrderStep extends RawStep {
+  readonly verb: OrderVerb;
+}
+
+/** A step of a journey as the file gives it: a runner's step or an order step, in the order written. */
+export type JourneyStep = Step | OrderStep;
+
+/** Whether a verb is one of the order verbs. */
+export function isOrderVerb(verb: AnyVerb): verb is OrderVerb {
+  return (ORDER_VERBS as readonly string[]).includes(verb);
 }
 
 export interface Step extends RawStep {
@@ -279,7 +341,7 @@ export interface Scenario {
   readonly id: string;
   readonly title: string;
   readonly from: string | null;
-  readonly steps: readonly Step[];
+  readonly steps: readonly JourneyStep[];
   readonly approval: Approval | null;
   readonly platform: Platform;
   /**
@@ -289,8 +351,18 @@ export interface Scenario {
   readonly language?: string | null;
 }
 
-export function toStep(raw: z.infer<typeof StepSchema>): RawStep {
+/** A step as the file holds it: a runner's step, or an order step. */
+type RawJourneyStep = z.infer<typeof StepSchema>;
+type OrderRaw = z.infer<typeof SignInStep> | z.infer<typeof PlaceOrderStep>;
+
+/** The order steps of a file, as the schema reads them. */
+export function isOrderRaw(raw: RawJourneyStep): raw is OrderRaw {
+  return typeof raw === "object" && ("sign_in" in raw || "place_order" in raw);
+}
+
+export function toStep(raw: RawJourneyStep): RawStep {
   if (typeof raw === "string") return { verb: raw, target: null, page: null, variant: null };
+  if (isOrderRaw(raw)) return orderStepOf(raw);
   if ("open" in raw) return { verb: "open", target: raw.open, page: raw.page, variant: null };
   if ("open_item" in raw) {
     return {
@@ -442,6 +514,79 @@ function refuseTemplateOnly(file: string, parsed: ParsedFile, journeyFile: boole
   }
 }
 
+/** The order step a file's line gives, with the method (or the expectation) it names. */
+function orderStepOf(raw: OrderRaw): OrderStep {
+  if ("sign_in" in raw) return { verb: "sign_in", target: raw.sign_in, page: null, variant: null };
+  const place = raw.place_order;
+  if (typeof place === "string") {
+    return { verb: "place_order", target: place, page: null, variant: null };
+  }
+  return {
+    verb: "place_order",
+    target: place.method,
+    page: null,
+    variant: null,
+    ...(place.expect === undefined ? {} : { expect: place.expect }),
+  };
+}
+
+/**
+ * The first rule a journey's order steps break (spec 010, contracts/orders.md), with the step that breaks it; null when
+ * they break none. The journey file and a draft are held to the same rules.
+ */
+export function orderStepProblem(
+  id: string,
+  steps: readonly RawStep[],
+  platform: Platform,
+): { readonly index: number; readonly message: string } | null {
+  const at = (verb: AnyVerb): number[] =>
+    steps.flatMap((step, index) => (step.verb === verb ? [index] : []));
+  const [sign, secondSign] = at("sign_in");
+  const [place, secondPlace] = at("place_order");
+  const [checkout] = at("checkout");
+  const first = sign ?? place;
+  if (first === undefined) return null;
+  if (platform !== "web") {
+    const verb = steps[first]?.verb ?? "sign_in";
+    return {
+      index: first,
+      message: `Journey ${id} uses ${verb}, which runs on the web only, not on ${APP_NAMES[platform]}. Remove it.`,
+    };
+  }
+  if (secondSign !== undefined) {
+    return {
+      index: secondSign,
+      message: "A journey signs in once: remove this sign_in step.",
+    };
+  }
+  if (secondPlace !== undefined) {
+    return {
+      index: secondPlace,
+      message: "A journey places at most one order: remove this place_order step.",
+    };
+  }
+  if (sign !== undefined && checkout !== undefined && checkout < sign) {
+    return {
+      index: sign,
+      message: "sign_in comes before checkout: move it to an earlier place in the journey.",
+    };
+  }
+  if (place === undefined) return null;
+  if (place !== steps.length - 1) {
+    return {
+      index: place,
+      message: "place_order is the last step: move it to the end of the journey.",
+    };
+  }
+  if (checkout === undefined) {
+    return {
+      index: place,
+      message: "place_order needs a checkout step before it: the order is placed from there.",
+    };
+  }
+  return null;
+}
+
 /** The scenarios of a file's text, checked exactly as loadScenarios checks a file; `file` only names it in a message. */
 export function parseScenarios(
   file: string,
@@ -462,7 +607,8 @@ export function parseScenarios(
       });
     }
     seen.add(scenario.id);
-    const steps = scenario.steps.map((raw, stepIndex): Step => {
+    const steps = scenario.steps.map((raw, stepIndex): JourneyStep => {
+      if (isOrderRaw(raw)) return orderStepOf(raw);
       const step = toStep(raw);
       if (!(AVAILABLE_VERBS as readonly string[]).includes(step.verb)) {
         throw new FileError({
@@ -481,6 +627,14 @@ export function parseScenarios(
       return { ...step, verb: step.verb as Verb };
     });
     const journeyPlatform = scenario.platform ?? "web";
+    const broken = orderStepProblem(scenario.id, steps, journeyPlatform);
+    if (broken !== null) {
+      throw new FileError({
+        file,
+        line: parsed.lineOf(["scenarios", scenarioIndex, "steps", broken.index]),
+        message: broken.message,
+      });
+    }
     if (journeyPlatform !== "web") {
       const unavailable = verbsUnavailableOn(journeyPlatform, steps);
       if (unavailable.length > 0) {
@@ -526,6 +680,8 @@ export function scenarioHash(
         : [step.verb, step.target, step.page, step.variant];
     if (step.place !== undefined) shape.push({ place: step.place });
     if (step.option !== undefined) shape.push({ option: step.option });
+    // An order step's expectation, as one object, only when it has one: no earlier approval changes.
+    if (step.expect !== undefined) shape.push({ expect: step.expect });
     return shape;
   });
   const languagePart = language === null ? [] : [{ language }];
@@ -567,6 +723,13 @@ export function stepToFile(step: RawStep): string | Record<string, unknown> {
   if (step.verb === "apply_coupon" || step.verb === "switch_language") {
     return { [step.verb]: step.target, ...pageOf(step.page) };
   }
+  if (step.verb === "sign_in") return { sign_in: step.target ?? "" };
+  if (step.verb === "place_order") {
+    const method = step.target ?? "";
+    return step.expect === undefined
+      ? { place_order: method }
+      : { place_order: { method, expect: step.expect } };
+  }
   if (step.verb === "open_cart" || step.verb === "remove_from_cart" || step.verb === "back") {
     return step.page === null ? step.verb : { [step.verb]: true, page: step.page };
   }
@@ -601,6 +764,11 @@ export function journeyText(steps: readonly RawStep[]): string {
       if (step.verb === "set_quantity") return `set quantity ${step.target}`;
       if (step.verb === "apply_coupon") return `apply coupon ${step.target}`;
       if (step.verb === "switch_language") return `switch language ${step.target}`;
+      if (step.verb === "sign_in") return "sign in with the test account";
+      if (step.verb === "place_order") {
+        const declined = step.expect === undefined ? "" : ", expecting the payment to be declined";
+        return `place an order with ${step.target}${declined}`;
+      }
       if (step.verb === "search") {
         return `search "${step.target}"${step.variant === null ? "" : ` (${step.variant})`}`;
       }
@@ -716,4 +884,76 @@ export function loadApprovedScenarios(file: string, platform: Platform = "web"):
   const scenarios = loadScenarios(file, platform);
   requireApproved(scenarios, file, platform);
   return scenarios;
+}
+
+/** Whether a journey holds an order step, sign_in or place_order (spec 010, O-S1). */
+export function hasOrderSteps(scenario: Pick<Scenario, "steps">): boolean {
+  return scenario.steps.some((step) => isOrderVerb(step.verb));
+}
+
+/** One order step of a journey: the journey, its 1-based step number and its verb. */
+export interface OrderStepRef {
+  readonly id: string;
+  readonly step: number;
+  readonly verb: OrderVerb;
+}
+
+/**
+ * Every order step of the journeys, in the order of the journeys and their steps. Pure: the caller refuses, or leaves
+ * the journey out, before any device or browser is touched.
+ */
+export function orderSteps(journeys: readonly Scenario[]): OrderStepRef[] {
+  return journeys.flatMap((scenario) =>
+    scenario.steps.flatMap((step, index) =>
+      isOrderVerb(step.verb) ? [{ id: scenario.id, step: index + 1, verb: step.verb }] : [],
+    ),
+  );
+}
+
+/** The refusal of a command that takes a journey with an order step: the journey, the step, and what does run it. */
+export function orderRefusal(ref: OrderStepRef): string {
+  return (
+    `Journey ${ref.id} has a ${ref.verb} step, at step ${ref.step}: ${ORDER_REFUSAL}. ` +
+    "This command does not take that step, so nothing was run."
+  );
+}
+
+/** The line a command prints for a journey it leaves out because of an order step, when the developer did not name it. */
+export function orderLeftOut(ref: OrderStepRef): string {
+  return (
+    `Journey ${ref.id} is left out: it has a ${ref.verb} step at step ${ref.step}, and ` +
+    `${ORDER_REFUSAL}.`
+  );
+}
+
+/** A journey the runner may walk: one with no order step. The type says so, so the runner is never handed an order. */
+export interface RunnableScenario extends Scenario {
+  readonly steps: readonly Step[];
+}
+
+/** Narrows a journey to a runnable one: true when it holds no order step. */
+export function isRunnable(scenario: Scenario): scenario is RunnableScenario {
+  return !hasOrderSteps(scenario);
+}
+
+/**
+ * The journeys as the runner takes them. One with an order step is refused, so a command must leave it out, or refuse it,
+ * before it opens a store (spec 010, O-S1).
+ */
+export function requireRunnable(journeys: readonly Scenario[]): readonly RunnableScenario[] {
+  const first = orderSteps(journeys)[0];
+  if (first !== undefined) throw new RunError("invalid_options", orderRefusal(first));
+  return journeys.filter(isRunnable);
+}
+
+/** The journeys without an order step, and the line that says why each other one is left out. */
+export function withoutOrderJourneys(journeys: readonly Scenario[]): {
+  readonly walk: readonly RunnableScenario[];
+  readonly left: readonly string[];
+} {
+  const left = journeys.flatMap((scenario) => {
+    const first = orderSteps([scenario])[0];
+    return first === undefined ? [] : [orderLeftOut(first)];
+  });
+  return { walk: journeys.filter(isRunnable), left };
 }

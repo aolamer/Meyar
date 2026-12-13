@@ -4,7 +4,7 @@ import type { MeyarMap } from "../src/map/schema.js";
 import { type LoadedPack, loadPack } from "../src/pack/load.js";
 import type { ElementDefinition } from "../src/pack/schema.js";
 import { type RunnerInput, runScenario } from "../src/run/runner.js";
-import type { Scenario } from "../src/run/scenario.js";
+import type { RunnableScenario } from "../src/run/scenario.js";
 import type { ElementFacts } from "../src/safety/gate.js";
 import { PhaseController } from "../src/safety/phases.js";
 import { SignalRecorder } from "../src/signals/recorder.js";
@@ -46,7 +46,7 @@ const MAP = {
 
 const NO_MAP = { elements: {} } as unknown as MeyarMap;
 
-const SCENARIO: Scenario = {
+const SCENARIO: RunnableScenario = {
   id: "consented",
   title: "After the banner",
   from: null,
@@ -118,7 +118,7 @@ function inputFor(
   surface: Surface,
   map: MeyarMap,
   pack: LoadedPack,
-  scenario: Scenario = SCENARIO,
+  scenario: RunnableScenario = SCENARIO,
 ): RunnerInput {
   return {
     surface,

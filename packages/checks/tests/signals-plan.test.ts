@@ -515,7 +515,7 @@ describe("reachability says which events the run can reach", () => {
     params_field: data
 `,
     );
-    const unapproved = [journey("browse", SHOP[0]?.steps ?? [], { approved: false })];
+    const unapproved = SHOP.map((scenario) => ({ ...scenario, approval: null }));
     expect(reach(text, "web", unapproved)).toEqual([
       { id: "search-event", state: "out_of_reach", reason: "no_occurrence" },
       { id: "page-event", state: "out_of_reach", reason: "no_occurrence" },

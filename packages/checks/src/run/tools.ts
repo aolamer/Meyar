@@ -24,7 +24,7 @@ import {
   preflightAndroid,
 } from "./android.js";
 import { runScenario } from "./runner.js";
-import type { Scenario } from "./scenario.js";
+import { requireRunnable, type Scenario } from "./scenario.js";
 
 interface ToolOptions {
   readonly storeUrl: string;
@@ -118,11 +118,14 @@ async function clearEntry(
 
 /** The outline of one page of the store, for building the map. Presses nothing unless an approved entry step fits. */
 export async function inspectStore(options: InspectOptions): Promise<InspectReading> {
+  // An order step is taken by `meyar orders run` only (spec 010, O-S1): refused before the browser opens.
+  const [journey] =
+    options.journey === undefined ? [] : requireRunnable([options.journey.scenario]);
   const url = parseStore(options.storeUrl);
   const surface = await openWeb(options, url);
   const deadline = deadlineOf(options.maxMinutes);
   try {
-    if (options.journey === undefined) {
+    if (options.journey === undefined || journey === undefined) {
       if ((await surface.open(url.href)) !== "opened") {
         throw new RunError(
           "store_unreachable",
@@ -136,7 +139,7 @@ export async function inspectStore(options: InspectOptions): Promise<InspectRead
     } else {
       await runScenario({
         surface,
-        scenario: options.journey.scenario,
+        scenario: journey,
         pack: options.journey.pack,
         map: options.journey.map,
         needsByPage: new Map(),
@@ -201,12 +204,13 @@ export interface MapCheckOptions extends ToolOptions {
 
 /** Walks the scenarios and checks every mapped element on the pages reached, with an outlined photo of each. */
 export async function checkMap(options: MapCheckOptions): Promise<ElementCheck[]> {
+  const scenarios = requireRunnable(options.scenarios);
   const url = parseStore(options.storeUrl);
   const saver = new ScreenshotSaver(path.resolve(options.outDir));
   const checks: ElementCheck[] = [];
   // One time cap for the whole check, not one for each scenario.
   const deadline = deadlineOf(options.maxMinutes);
-  for (const scenario of options.scenarios) {
+  for (const scenario of scenarios) {
     const surface = await openWeb(options, url);
     try {
       await runScenario({
@@ -328,13 +332,14 @@ export interface AndroidMapCheckOptions {
 
 /** The Android map check: the approved journeys walk, every mapped element on a page reached is photographed outlined. */
 export async function checkAndroidMap(options: AndroidMapCheckOptions): Promise<ElementCheck[]> {
+  const scenarios = requireRunnable(options.scenarios);
   const preflight = await preflightAndroid(options.android);
   const map = androidMapView(options.map);
   const saver = new ScreenshotSaver(path.resolve(options.outDir));
   const checks: ElementCheck[] = [];
   const deadline = Date.now() + (options.maxMinutes ?? DEFAULT_ANDROID_MAX_MINUTES) * 60_000;
   const storeUrl = new URL(`android-app://${preflight.app.id}`);
-  for (const scenario of options.scenarios) {
+  for (const scenario of scenarios) {
     const surface = await openAndroidSurface(preflight, {
       restartLink: options.android.restartLink ?? null,
     });

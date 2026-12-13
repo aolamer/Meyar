@@ -13,7 +13,7 @@ import { androidMapView } from "../src/run/android.js";
 import { evaluateRule } from "../src/run/evaluate.js";
 import { resolveElement } from "../src/run/resolve.js";
 import { runScenario, type ScenarioOutcome } from "../src/run/runner.js";
-import { loadScenarios, type Scenario } from "../src/run/scenario.js";
+import { loadScenarios, type RunnableScenario, requireRunnable } from "../src/run/scenario.js";
 import type { Surface } from "../src/surface/surface.js";
 import { createFakeDevice, expectNoDisallowedCalls, type FakeDevice } from "./support/fake-adb.js";
 import { type Graph, loadGraph } from "./support/screens.js";
@@ -40,8 +40,8 @@ const profile = normalizeProfile({
   platform: "android",
 });
 
-function scenario(id: string): Scenario {
-  const found = scenarios.find((candidate) => candidate.id === id);
+function scenario(id: string): RunnableScenario {
+  const found = requireRunnable(scenarios).find((candidate) => candidate.id === id);
   if (found === undefined) throw new Error(`the runner scenarios have no ${id}`);
   return found;
 }

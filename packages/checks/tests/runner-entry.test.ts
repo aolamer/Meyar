@@ -14,7 +14,7 @@ import { normalizeProfile } from "../src/profile.js";
 import { evaluateRule } from "../src/run/evaluate.js";
 import { runChecks } from "../src/run/run.js";
 import { type RunnerInput, runScenario, type ScenarioOutcome } from "../src/run/runner.js";
-import type { Scenario, Step } from "../src/run/scenario.js";
+import type { RunnableScenario, Step } from "../src/run/scenario.js";
 import { createSiteScope } from "../src/safety/scope.js";
 import { WebSurface } from "../src/surface/web.js";
 import { type Handler, html, type Site, startSite } from "./test-servers.js";
@@ -34,7 +34,7 @@ const MAP = {
 
 const BUTTON = `<button id="add" onclick="window.presses=(window.presses||0)+1">Add to cart</button>`;
 
-const SCENARIO: Scenario = {
+const SCENARIO: RunnableScenario = {
   id: "shopper",
   title: "Adds one thing to the cart",
   from: null,

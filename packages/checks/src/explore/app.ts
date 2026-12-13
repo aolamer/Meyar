@@ -43,6 +43,7 @@ import { PathRecorder } from "../run/path.js";
 import { runScenario } from "../run/runner.js";
 import {
   approvalStatus,
+  isRunnable,
   loadScenarios,
   READ_ONLY_VERBS,
   type Scenario,
@@ -556,6 +557,11 @@ async function exploreSession(
   let timedOut = false;
   if (proposing) {
     for (const scenario of scenarios) {
+      // Only `meyar orders run` takes a journey with an order step (spec 010, O-S1).
+      if (!isRunnable(scenario)) {
+        walks.push(walkRecord(scenario, "places_order"));
+        continue;
+      }
       if (approvalStatus(scenario) !== "approved") {
         walks.push(walkRecord(scenario, "not_approved"));
         continue;

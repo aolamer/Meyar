@@ -67,6 +67,8 @@ import {
   readOnlyLeftOut,
   readOnlyWalk,
   requireApproved,
+  requireRunnable,
+  withoutOrderJourneys,
 } from "../run/scenario.js";
 import {
   checkAndroidMap,
@@ -400,6 +402,7 @@ async function checkIosMap(options: {
   readonly outDir: string;
   readonly maxMinutes?: number;
 }): Promise<ElementCheck[]> {
+  const scenarios = requireRunnable(options.scenarios);
   const preflight = await preflightIos(options.ios);
   const map = iosMapView(options.map);
   const saver = new ScreenshotSaver(path.resolve(options.outDir));
@@ -414,7 +417,7 @@ async function checkIosMap(options: {
     throw error;
   }
   try {
-    for (const scenario of options.scenarios) {
+    for (const scenario of scenarios) {
       const surface = await openIosSurface(preflight);
       try {
         await runScenario({
@@ -460,7 +463,11 @@ async function checkIosMap(options: {
 async function mapCheck(args: MapCheckArgs, io: Io): Promise<number> {
   const pack = packOf(args);
   const map = loadMap(path.resolve(args.map));
-  const scenarios = loadApprovedScenarios(path.resolve(args.scenarios));
+  // A journey that places an order is never walked here: it is left out, with the line that says so (spec 010, O-S1).
+  const { walk: scenarios, left } = withoutOrderJourneys(
+    loadApprovedScenarios(path.resolve(args.scenarios)),
+  );
+  for (const line of left) io.err(`${line}\n`);
   const entry = entryPlanOf(args);
   const checks = await checkMap({
     storeUrl: args.url,

@@ -346,6 +346,23 @@ describe("walking the approved journeys through a fake surface", () => {
     expect(surfaceSet.made.map((surface) => surface.closes)).toEqual([1, 1]);
   });
 
+  it("never walks a journey with an order step, approved or not, and says which command takes it", async () => {
+    const fake = fakeRunner();
+    const surfaceSet = surfaces();
+    const order = journey("order", [
+      step("checkout", "checkout"),
+      { verb: "place_order", target: "card", page: null, variant: null } as never,
+    ]);
+    const walked = await walkApproved(
+      inputFor(surfaceSet.open, [order], { runScenario: fake.run }),
+    );
+    expect(fake.ran).toEqual([]);
+    expect(surfaceSet.made).toEqual([]);
+    expect(walked.walks).toEqual([
+      expect.objectContaining({ journey: "order", walked: false, why_not: "places_order" }),
+    ]);
+  });
+
   it("does not walk a journey that adds to the cart unless the cart is allowed", async () => {
     const buy = journey("buy-one", [
       step("open", "home", "/"),

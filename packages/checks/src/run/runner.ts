@@ -24,7 +24,13 @@ import { ADDRESS_PARTS, saudiMobileForms, spellingVariant } from "./forms.js";
 import { cartStep, chooseStep, JourneyTrail, openItemStep, pageStep } from "./journey-steps.js";
 import type { PathRecorder } from "./path.js";
 import { type Resolved, resolveElement } from "./resolve.js";
-import { CONSENT_VERB, landingPageOf, type Scenario, type Step } from "./scenario.js";
+import {
+  CONSENT_VERB,
+  landingPageOf,
+  type RunnableScenario,
+  requireRunnable,
+  type Step,
+} from "./scenario.js";
 import type { IosLeftAppRecord, LeftAppRecord, Observation, StepRecord } from "./types.js";
 
 export interface ScenarioOutcome {
@@ -44,7 +50,8 @@ export interface ScenarioOutcome {
 export interface RunnerInput {
   /** The surface the scenario acts on; the caller opens it and closes it. */
   readonly surface: Surface;
-  readonly scenario: Scenario;
+  /** A journey with no order step: the type and `runScenario` both refuse one (spec 010, O-S1). */
+  readonly scenario: RunnableScenario;
   readonly pack: LoadedPack;
   readonly map: MeyarMap;
   /** The mapped elements the active rules need, by the page they sit on. */
@@ -837,6 +844,8 @@ export async function clearEntryPage(
  */
 export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> {
   const { scenario, surface } = input;
+  // The last guard behind every command's own refusal: no page is opened for a journey that orders.
+  requireRunnable([scenario]);
   await surface.begin();
   // A journey starts with no consent asked (data-model.md "State: consent per journey"); its consent step moves it.
   surface.signals?.recorder.setConsent(scenario.id, "not_asked");

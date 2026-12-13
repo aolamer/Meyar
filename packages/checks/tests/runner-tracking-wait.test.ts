@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { MeyarMap } from "../src/map/schema.js";
 import { type LoadedPack, loadPack } from "../src/pack/load.js";
 import { type RunnerInput, runScenario, type TrackingWait } from "../src/run/runner.js";
-import type { Scenario } from "../src/run/scenario.js";
+import type { RunnableScenario } from "../src/run/scenario.js";
 import type { PlannedEvent } from "../src/signals/plan.js";
 import { SignalRecorder } from "../src/signals/recorder.js";
 import type { TrackingEndpoint } from "../src/signals/types.js";
@@ -27,7 +27,7 @@ const ENDPOINT: TrackingEndpoint = {
 };
 
 /** A scenario with one step: open the home page, which the step names as `home`. */
-const SCENARIO: Scenario = {
+const SCENARIO: RunnableScenario = {
   id: "wait-journey",
   title: "The wait",
   from: null,

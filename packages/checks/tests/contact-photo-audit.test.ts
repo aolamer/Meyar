@@ -20,7 +20,12 @@ import { loadPack } from "../src/pack/load.js";
 import { androidMapView } from "../src/run/android.js";
 import { openSurface } from "../src/run/run.js";
 import { runScenario, type ScenarioOutcome } from "../src/run/runner.js";
-import { loadScenarios, type Scenario } from "../src/run/scenario.js";
+import {
+  loadScenarios,
+  type RunnableScenario,
+  requireRunnable,
+  type Scenario,
+} from "../src/run/scenario.js";
 import { createSiteScope } from "../src/safety/scope.js";
 import type { Handle, Surface } from "../src/surface/surface.js";
 import { createFakeDevice, expectNoDisallowedCalls, type FakeDevice } from "./support/fake-adb.js";
@@ -113,7 +118,7 @@ interface Played {
 async function play(
   input: {
     readonly surface: Surface;
-    readonly scenario: Scenario;
+    readonly scenario: RunnableScenario;
     readonly map: MeyarMap;
     readonly storeUrl: URL;
     readonly contact: Contact | null;
@@ -149,8 +154,8 @@ function scratchSaver(): ScreenshotSaver {
   return new ScreenshotSaver(dir);
 }
 
-function scenarioNamed(all: readonly Scenario[], id: string): Scenario {
-  const found = all.find((candidate) => candidate.id === id);
+function scenarioNamed(all: readonly Scenario[], id: string): RunnableScenario {
+  const found = requireRunnable(all).find((candidate) => candidate.id === id);
   if (found === undefined) throw new Error(`the scenarios have no ${id}`);
   return found;
 }

@@ -1328,7 +1328,7 @@ export function createMcpHandlers(options: {
       readOnly: false,
       run: ({ draft, platform }) => {
         const config = exists(PROJECT_FILES.config) ? file(PROJECT_FILES.config) : null;
-        const { pack } = resolveProject(
+        const { pack, config: profile } = resolveProject(
           {
             config,
             pack: config === null ? packFolder("sa-commerce") : null,
@@ -1344,6 +1344,7 @@ export function createMcpHandlers(options: {
           platform,
           elements: new Set(pack.elements.keys()),
           map: loadMap(file(PROJECT_FILES.map)),
+          ordersSet: profile?.orders !== undefined,
           scenariosName: PROJECT_FILES.scenarios,
           scenariosFile: file(PROJECT_FILES.scenarios),
           outName: PROJECT_FILES.proposed,

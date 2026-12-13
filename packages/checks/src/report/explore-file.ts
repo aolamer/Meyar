@@ -80,7 +80,13 @@ const CANDIDATE_WHY = [
 ] as const;
 const NOT_LOOKED_FOR_WHY = ["interest", "cart_not_allowed"] as const;
 const COMPARED = ["new", "same", "different"] as const;
-const WALK_WHY = ["cart_not_allowed", "no_contact", "not_approved", "time_cap"] as const;
+const WALK_WHY = [
+  "cart_not_allowed",
+  "no_contact",
+  "not_approved",
+  "places_order",
+  "time_cap",
+] as const;
 const FINDING_KINDS = [
   "unnamed_control",
   "price_in_picture",

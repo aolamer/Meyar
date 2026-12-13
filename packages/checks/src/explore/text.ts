@@ -266,6 +266,10 @@ export const WALK_WHY_LABEL: Record<NonNullable<JourneyWalk["why_not"]>, Bilingu
   cart_not_allowed: { ar: "السلة غير مسموحة", en: "The cart is not allowed" },
   no_contact: { ar: "لا توجد بيانات تواصل", en: "No contact details" },
   not_approved: { ar: "لم يُعتمد المسار", en: "The journey is not approved" },
+  places_order: {
+    ar: "في المسار خطوة طلب، ولا ينفّذها إلا الأمر meyar orders run",
+    en: "The journey has an order step, which only meyar orders run takes",
+  },
   time_cap: { ar: "انتهى الوقت", en: "The time limit ran out" },
 };
 export const STEPS_COUNT = (n: number): Bilingual => ({ ar: `${n} خطوة`, en: `${n} steps` });

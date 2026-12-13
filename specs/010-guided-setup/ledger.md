@@ -191,3 +191,11 @@ records below use the old ones. New, with no old number: T031, T095.
 - **T100**: built by Haiku. Fixed in review: a failed or untested result showed only its status, so the page now says why and which detail failed, in the words of a run's report; the strict schema
   refused a stopped step that names its element, so such a report could not have been written; the step of the handover was nowhere. The sentence "A person placed the order" is written only when
   the person said yes, and `contracts/report.md` says so now. The report also holds the pack's currency and the list of chains, which the contract did not name.
+
+- **T099**: built by Haiku, nothing changed in review. `place_order` is now a step kind of the tracking plan: an event may say `on: { step: place_order }`, with the same result as `on: { page: order_confirmation }`, and a plain run
+  keeps it out of reach.
+- **T112**: built by Haiku, nothing changed in review. The proof of a sandbox (`orders/proof.ts`) says no to everything it cannot read. Limits, for T115: a closed shadow root is not looked into, and a frame that never answers has no
+  time limit here, so the caller must set one. The demo store's pages send nothing to the gateway themselves (their content policy), so the tests send the keyed requests from the gateway's frame.
+- **T114**: built by Haiku, largely reworked in review. Its refusals stood in some callers only, and the runner's type did not compile. Now `runScenario` takes a `RunnableScenario` and refuses an order step before it opens anything, as do
+  `run`, `inspect`, the three map checks and the explorer; a map check and `--all` leave the journey out with a line, and an exploration records it as `places_order`. The rules of the steps are one function for the journey file and the
+  draft. A draft from the desktop tools needs the `orders` block too. A template or a model's proposal with an order step is refused. Research mode walks no journey. The tests count the requests that reach a local store: none.

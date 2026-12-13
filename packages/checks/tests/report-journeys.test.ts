@@ -15,7 +15,12 @@ import {
   resolveChoice,
 } from "../src/run/choice.js";
 import { type RunnerInput, runScenario, type ScenarioOutcome } from "../src/run/runner.js";
-import { type Scenario, type Step, scenarioHash } from "../src/run/scenario.js";
+import {
+  type RunnableScenario,
+  type Scenario,
+  type Step,
+  scenarioHash,
+} from "../src/run/scenario.js";
 import {
   countResults,
   REPORT_VERSION,
@@ -432,7 +437,7 @@ async function runOn(body: string, steps: readonly Step[]): Promise<ScenarioOutc
   await session.page.setViewportSize({ width: 1000, height: 844 });
   await session.goto(`${site.origin}/`);
   const surface = new WebSurface(session);
-  const scenario: Scenario = {
+  const scenario: RunnableScenario = {
     id: "records-journey",
     title: "A journey",
     from: null,

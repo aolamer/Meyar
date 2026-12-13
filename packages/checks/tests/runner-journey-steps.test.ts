@@ -7,7 +7,7 @@ import type { MeyarMap } from "../src/map/schema.js";
 import { type LoadedPack, loadPack } from "../src/pack/load.js";
 import type { ElementDefinition } from "../src/pack/schema.js";
 import { type RunnerInput, runScenario, type ScenarioOutcome } from "../src/run/runner.js";
-import type { Scenario, Step } from "../src/run/scenario.js";
+import type { RunnableScenario, Step } from "../src/run/scenario.js";
 import { createSiteScope } from "../src/safety/scope.js";
 import { WebSurface } from "../src/surface/web.js";
 import { type Handler, html, type Site, startSite } from "./test-servers.js";
@@ -122,7 +122,7 @@ async function run(
   options: RunOptions = {},
 ): Promise<ScenarioOutcome> {
   if (options.atCheckout === true) surface.phaseController.advanceTo("checkout");
-  const scenario: Scenario = {
+  const scenario: RunnableScenario = {
     id: "list-journey",
     title: "A journey step",
     from: null,
