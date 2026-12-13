@@ -2,6 +2,7 @@ import type { PersonaRecord } from "../browser/persona.js";
 import type { ProductionScope } from "../cli/backend.js";
 import { MEASURE_LABEL } from "../measure.js";
 import type { Profile } from "../profile.js";
+import type { Choice } from "../run/choice.js";
 import type { AppLogRefusal, Reason, ResultStatus, RuleResult, StoppedStep } from "../run/types.js";
 import type { CallOutcome } from "../signals/recorder.js";
 
@@ -662,3 +663,47 @@ export const TRACKING_TEXT = {
     };
   },
 } as const;
+
+/** The longest list of names a report writes out; the rest are counted (spec 010, report.md). */
+const CHOICE_SHOWN = 5;
+
+/**
+ * "partial: checkout, trust.returns" for a run that checked part of the pack (FR-015). Areas come
+ * first, then journeys and rules, each by its id: a report does not carry the areas' titles.
+ * Null for
+ * a run that checked everything, which must not change a byte of any report.
+ */
+export function partialText(choice: Choice | undefined): Bilingual | null {
+  if (choice === undefined || choice.kind !== "part") return null;
+  const names = [...choice.areas, ...choice.scenarios, ...choice.rules];
+  const shown = names.slice(0, CHOICE_SHOWN);
+  const more = names.length - shown.length;
+  const en = shown.join(", ");
+  const ar = shown.join("، ");
+  return {
+    en: `partial${en === "" ? "" : `: ${en}`}${more > 0 ? ` and ${more} more` : ""}`,
+    ar: `جزئي${ar === "" ? "" : `: ${ar}`}${more > 0 ? ` و${more} أخرى` : ""}`,
+  };
+}
+
+/** The checks a run did not choose: listed apart, with no result, in no count or score (FR-015). */
+export const NOT_CHOSEN_TEXT = {
+  heading: (count: number): Bilingual => ({
+    en: `Not chosen: ${count}`,
+    ar: `لم تُختر: ${count}`,
+  }),
+  sentence: {
+    en: "These checks were not checked in this run. They have no result, and no count or score.",
+    ar: "لم تُفحص هذه الفحوص في هذا التشغيل. ليس لها نتيجة، ولا تدخل في أي عدد أو في النتيجة.",
+  },
+  line: (count: number): Bilingual => ({
+    en: `Not chosen: ${count} (not checked in this run; no result, in no count or score)`,
+    ar: `لم تُختر: ${count} (لم تُفحص في هذا التشغيل؛ ليس لها نتيجة ولا تدخل في عدد أو نتيجة)`,
+  }),
+};
+
+/** The comparison's count of checks decided in one run only: said once, never as fixed or new. */
+export const NOT_COMPARED_TEXT = (count: number): Bilingual => ({
+  en: `Not compared: ${count}. A check decided in one of the two runs only is not compared.`,
+  ar: `لم تُقارن: ${count}. لا يُقارن فحص حُسم في أحد التشغيلين فقط.`,
+});

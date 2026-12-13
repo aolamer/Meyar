@@ -12,8 +12,11 @@ import {
   ANDROID_TEXT,
   describeResult,
   IOS_TEXT,
+  NOT_CHOSEN_TEXT,
+  NOT_COMPARED_TEXT,
   NOT_LEGAL_ADVICE,
   PERSONA_LABEL,
+  partialText,
   personaText,
   profileText,
   REASON_TEXT,
@@ -153,12 +156,16 @@ export function formatReport(report: RunReport, diff: ReportDiff | null = null):
       lines.push(`${"".padEnd(16)}${detail}`);
   }
   const { counts } = report;
+  const partial = partialText(report.choice);
   lines.push(
     "",
     `${counts.pass} passed, ${counts.fail} failed, ${counts.not_applicable} not applicable, ` +
       `${counts.could_not_test} could not test, ${counts.map_stale} map stale` +
-      `${report.score === null ? "" : ` · score ${report.score}`}`,
+      `${report.score === null ? "" : ` · score ${report.score}`}` +
+      `${partial === null ? "" : ` · ${partial.en}`}`,
   );
+  const notChosen = report.notChosen?.length ?? 0;
+  if (notChosen > 0) lines.push(NOT_CHOSEN_TEXT.line(notChosen).en);
   // Counts only: the store's own text is in signals.json and report.html (contracts/report.md).
   const recorded = report.steps.flatMap((step) =>
     step.signals === undefined ? [] : [step.signals],
@@ -269,12 +276,10 @@ const CHANGE_TEXT = {
 /** The change since the previous run, as lines of a terminal summary: ids and numbers only. */
 function diffLines(diff: ReportDiff): string[] {
   if (diff.notCompared === true) return [ANDROID_TEXT.notCompared.en];
-  const score =
-    diff.previous.score === null || diff.score === null
-      ? ""
-      : ` · score ${diff.previous.score} → ${diff.score}`;
+  const score = diff.scoreChange === null ? "" : ` · score ${diff.previous.score} → ${diff.score}`;
   const lines = [`Since the run of ${diff.previous.generatedAt.slice(0, 10)}${score}`];
   if (diff.entries.length === 0) lines.push("  nothing changed");
+  if (diff.notComparedCount > 0) lines.push(`  ${NOT_COMPARED_TEXT(diff.notComparedCount).en}`);
   const { rules, tracking } = groupDiffEntries(diff.entries);
   for (const entry of rules) lines.push(diffEntryLine(entry));
   if (tracking.length > 0) {

@@ -23,6 +23,11 @@ export interface ReportDiff {
   readonly scoreChange: number | null;
   /** Only the rules whose result changed, were added or were removed. */
   readonly entries: readonly DiffEntry[];
+  /**
+   * Rules decided in one of the two runs only, when one of them checked part of the pack (FR-015).
+   * Counted, never named as fixed, new or gone; 0 when both runs checked everything.
+   */
+  readonly notComparedCount: number;
   /** Set when the earlier run was another platform: nothing is compared and `entries` is empty. */
   readonly notCompared?: true;
 }
@@ -34,6 +39,8 @@ const PreviousSchema = z.object({
   /** Absent on a web report, which counts as "web". */
   platform: z.string().min(1).max(32).optional(),
   score: z.number().min(0).max(100).nullable(),
+  /** Absent on a report that checked everything; a part compares only the rules both runs decided. */
+  choice: z.object({ kind: z.enum(["all", "part"]) }).optional(),
   pack: z.object({ version: z.string().max(64) }),
   results: z
     .array(
@@ -92,14 +99,22 @@ export function diffReports(previous: PreviousReport, current: RunReport): Repor
       score: current.score,
       scoreChange: null,
       entries: [],
+      notComparedCount: 0,
       notCompared: true,
     };
   }
   const before = new Map(previous.results.map((result) => [result.ruleId, result]));
   const entries: DiffEntry[] = [];
+  // When either run checked part of the pack, a rule in one run only has nothing to compare (FR-015).
+  const partial = previous.choice?.kind === "part" || current.choice?.kind === "part";
+  let notComparedCount = 0;
   for (const result of current.results) {
     const earlier = before.get(result.ruleId);
     if (earlier === undefined) {
+      if (partial) {
+        notComparedCount += 1;
+        continue;
+      }
       entries.push({
         ruleId: result.ruleId,
         title: result.title,
@@ -134,6 +149,10 @@ export function diffReports(previous: PreviousReport, current: RunReport): Repor
     }
   }
   for (const gone of before.values()) {
+    if (partial) {
+      notComparedCount += 1;
+      continue;
+    }
     entries.push({
       ruleId: gone.ruleId,
       title: gone.title,
@@ -149,9 +168,13 @@ export function diffReports(previous: PreviousReport, current: RunReport): Repor
       packVersion: previous.pack.version,
     },
     score: current.score,
+    // A score over different sets of rules is not a change, so a part run has none (FR-015).
     scoreChange:
-      previous.score === null || current.score === null ? null : current.score - previous.score,
+      partial || previous.score === null || current.score === null
+        ? null
+        : current.score - previous.score,
     entries,
+    notComparedCount,
   };
 }
 

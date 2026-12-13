@@ -10,6 +10,7 @@ import { iosEnvironmentOf } from "./ios.js";
 import {
   describeResult,
   NOT_LEGAL_ADVICE,
+  partialText,
   personaText,
   profileText,
   STATUS_LABEL,
@@ -63,6 +64,7 @@ export function renderJunit(report: RunReport): string {
   });
   const total = tally(report.results);
   const app = isAppReport(report);
+  const partial = partialText(report.choice);
   const androidProperties: [string, string][] = app
     ? [
         ["platform", platformOf(report)],
@@ -89,6 +91,8 @@ export function renderJunit(report: RunReport): string {
     ...(report.persona === undefined ? [] : [["persona", personaText(report.persona).en]]),
     ["store", report.store],
     ["score", report.score === null ? "none" : String(report.score)],
+    // Beside the score: a part run says which part it checked (FR-015).
+    ...(partial === null ? [] : [["choice", partial.en]]),
     ["reportVersion", report.reportVersion],
     ["notice", NOT_LEGAL_ADVICE.en],
     ...androidProperties,
@@ -101,7 +105,8 @@ export function renderJunit(report: RunReport): string {
     const count = tally(results);
     return `  <testsuite name="${xml(group)}" tests="${count.tests}" failures="${count.failures}" errors="0" skipped="${count.skipped}" time="0" timestamp="${xml(report.generatedAt)}">\n${results.map((result) => testCase(result, report.pack.currency)).join("")}  </testsuite>\n`;
   });
-  const suiteName = app ? `meyar.${platformOf(report)}.${report.app?.id ?? "unknown"}` : "meyar";
+  const base = app ? `meyar.${platformOf(report)}.${report.app?.id ?? "unknown"}` : "meyar";
+  const suiteName = partial === null ? base : `${base} ${partial.en}`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <testsuites name="${xml(suiteName)}" tests="${total.tests}" failures="${total.failures}" errors="0" skipped="${total.skipped}" time="0">
   <properties>

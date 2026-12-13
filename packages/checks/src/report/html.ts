@@ -27,8 +27,11 @@ import {
   describeResult,
   groupTitle,
   IOS_TEXT,
+  NOT_CHOSEN_TEXT,
+  NOT_COMPARED_TEXT,
   NOT_LEGAL_ADVICE,
   PERSONA_LABEL,
+  partialText,
   personaText,
   profileText,
   REGRESSION_TEXT,
@@ -333,6 +336,8 @@ function diffHtml(diff: ReportDiff): string {
       ? ""
       : `<p class="meta">${bi(UI.score)}: <bdi>${diff.previous.score} → ${diff.score}</bdi></p>`;
   const { rules, tracking } = groupDiffEntries(diff.entries);
+  const uncompared =
+    diff.notComparedCount === 0 ? "" : `<p>${bi(NOT_COMPARED_TEXT(diff.notComparedCount))}</p>`;
   const body =
     diff.entries.length === 0
       ? `<p>${bi(UI.nothingChanged)}</p>`
@@ -341,7 +346,14 @@ function diffHtml(diff: ReportDiff): string {
             ? ""
             : `<h3>${bi(TRACKING_TEXT.changed)}</h3>${diffTableHtml(tracking)}`
         }`;
-  return `<section class="diff"><h2>${bi(UI.since)} <small><bdi>${esc(diff.previous.generatedAt.slice(0, 10))}</bdi></small></h2>${score}${body}</section>`;
+  return `<section class="diff"><h2>${bi(UI.since)} <small><bdi>${esc(diff.previous.generatedAt.slice(0, 10))}</bdi></small></h2>${score}${uncompared}${body}</section>`;
+}
+
+/** The checks a run did not choose: a closed part, apart from every result (FR-015). */
+function notChosenHtml(notChosen: readonly string[] | undefined): string {
+  if (notChosen === undefined || notChosen.length === 0) return "";
+  const items = notChosen.map((id) => `<li><code dir="ltr">${esc(id)}</code></li>`).join("");
+  return `<details class="not-chosen"><summary>${bi(NOT_CHOSEN_TEXT.heading(notChosen.length))}</summary><p>${bi(NOT_CHOSEN_TEXT.sentence)}</p><ul>${items}</ul></details>`;
 }
 
 function diffTableHtml(entries: readonly DiffEntry[]): string {
@@ -556,6 +568,7 @@ export function renderHtml(report: RunReport, options: HtmlOptions): string {
         .join("\n")}</section>`;
     })
     .join("\n");
+  const partial = partialText(report.choice);
   const storeText =
     options.signals === undefined || options.signals === null
       ? ""
@@ -566,7 +579,7 @@ export function renderHtml(report: RunReport, options: HtmlOptions): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Meyar · معيار</title>
+<title>Meyar · معيار${partial === null ? "" : ` · ${esc(partial.en)} · ${esc(partial.ar)}`}</title>
 <style>${STYLE}${storeText === "" ? "" : STORE_TEXT_STYLE}</style>
 </head>
 <body>
@@ -586,7 +599,7 @@ export function renderHtml(report: RunReport, options: HtmlOptions): string {
 </div>
 ${appHeaderHtml(report)}
 <div class="summary">
-  <div>${
+  <div>${partial === null ? "" : `<p class="warn">${bi(partial)}</p>`}${
     report.score === null
       ? `<p class="meta">${bi(UI.scoreNone)}</p>`
       : `<div class="score"><bdi>${report.score}</bdi> <small>/ 100</small></div>`
@@ -600,7 +613,7 @@ ${options.diff === null ? "" : diffHtml(options.diff)}
 </div>
 ${isAppReport(report) && signedIn(report) ? `<p class="meta">${bi(ANDROID_TEXT.photoLine)}</p>` : ""}
 ${sections}
-${stepsHtml(report)}${storeText}
+${notChosenHtml(report.notChosen)}${stepsHtml(report)}${storeText}
 ${isAppReport(report) ? leftAppHtml(report) : ""}${wallsHtml(report)}
 ${safetyHtml(report)}
 <footer><p>${bi(NOT_LEGAL_ADVICE)}</p></footer>
