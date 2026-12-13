@@ -21,41 +21,308 @@ gateways:
       read: &read_day "2026-12-13"
     sources:
       - { url: *moy_docs, read: *read_day }
-      - { url: &moy_cards https://docs.moyasar.com/guides/card-payments/test-cards, read: *read_day }
+      - {
+          url: &moy_cards https://docs.moyasar.com/guides/card-payments/test-cards,
+          read: *read_day,
+        }
     cards:
-      - { number: "4201320111111010", result: succeeds, three_d_secure: not_said, brand: mada, published: true, source: *moy_cards, read: *read_day }
-      - { number: "4201320000013020", result: declined, three_d_secure: not_said, brand: mada, published: true, source: *moy_cards, read: *read_day }
-      - { number: "4201320000311101", result: declined, three_d_secure: not_said, brand: mada, published: true, source: *moy_cards, read: *read_day }
-      - { number: "4201320131000508", result: declined, three_d_secure: not_said, brand: mada, published: true, source: *moy_cards, read: *read_day }
-      - { number: "4201321234411220", result: declined, three_d_secure: not_said, brand: mada, published: true, source: *moy_cards, read: *read_day }
-      - { number: "4201322267774310", result: declined, three_d_secure: not_said, brand: mada, published: true, source: *moy_cards, read: *read_day }
-      - { number: "4201326324640570", result: declined, three_d_secure: not_said, brand: mada, published: true, source: *moy_cards, read: *read_day }
-      - { number: "4201321144311528", result: declined, three_d_secure: not_said, brand: mada, published: true, source: *moy_cards, read: *read_day }
-      - { number: "4111114005765430", result: succeeds, three_d_secure: no, brand: visa, published: true, source: *moy_cards, read: *read_day }
-      - { number: "4111111111111111", result: succeeds, three_d_secure: not_said, brand: visa, published: true, source: *moy_cards, read: *read_day }
-      - { number: "4123120000000000", result: declined, three_d_secure: not_said, brand: visa, published: true, source: *moy_cards, read: *read_day }
-      - { number: "4123120001090000", result: declined, three_d_secure: not_said, brand: visa, published: true, source: *moy_cards, read: *read_day }
-      - { number: "4123450131000508", result: declined, three_d_secure: not_said, brand: visa, published: true, source: *moy_cards, read: *read_day }
-      - { number: "4123120001090109", result: declined, three_d_secure: not_said, brand: visa, published: true, source: *moy_cards, read: *read_day }
-      - { number: "4123128518640738", result: declined, three_d_secure: not_said, brand: visa, published: true, source: *moy_cards, read: *read_day }
-      - { number: "4123123033308648", result: declined, three_d_secure: not_said, brand: visa, published: true, source: *moy_cards, read: *read_day }
-      - { number: "4123125276780003", result: declined, three_d_secure: not_said, brand: visa, published: true, source: *moy_cards, read: *read_day }
-      - { number: "5421080101000000", result: succeeds, three_d_secure: not_said, brand: mastercard, published: true, source: *moy_cards, read: *read_day }
-      - { number: "5105105105105100", result: declined, three_d_secure: not_said, brand: mastercard, published: true, source: *moy_cards, read: *read_day }
-      - { number: "5457210001000092", result: declined, three_d_secure: not_said, brand: mastercard, published: true, source: *moy_cards, read: *read_day }
-      - { number: "5204010101000000", result: declined, three_d_secure: not_said, brand: mastercard, published: true, source: *moy_cards, read: *read_day }
-      - { number: "5204730000002514", result: declined, three_d_secure: not_said, brand: mastercard, published: true, source: *moy_cards, read: *read_day }
-      - { number: "5105107550274126", result: declined, three_d_secure: not_said, brand: mastercard, published: true, source: *moy_cards, read: *read_day }
-      - { number: "5105106475101067", result: declined, three_d_secure: not_said, brand: mastercard, published: true, source: *moy_cards, read: *read_day }
-      - { number: "5105107304607225", result: declined, three_d_secure: not_said, brand: mastercard, published: true, source: *moy_cards, read: *read_day }
-      - { number: "340000000900000", result: succeeds, three_d_secure: not_said, brand: american_express, published: true, source: *moy_cards, read: *read_day }
-      - { number: "371111111111114", result: declined, three_d_secure: not_said, brand: american_express, published: true, source: *moy_cards, read: *read_day }
-      - { number: "340033000000000", result: declined, three_d_secure: not_said, brand: american_express, published: true, source: *moy_cards, read: *read_day }
-      - { number: "340012340501000", result: declined, three_d_secure: not_said, brand: american_express, published: true, source: *moy_cards, read: *read_day }
-      - { number: "340033000000133", result: declined, three_d_secure: not_said, brand: american_express, published: true, source: *moy_cards, read: *read_day }
-      - { number: "340000018441278", result: declined, three_d_secure: not_said, brand: american_express, published: true, source: *moy_cards, read: *read_day }
-      - { number: "340000753060788", result: declined, three_d_secure: not_said, brand: american_express, published: true, source: *moy_cards, read: *read_day }
-      - { number: "340000418501838", result: declined, three_d_secure: not_said, brand: american_express, published: true, source: *moy_cards, read: *read_day }
+      - {
+          number: "4201320111111010",
+          result: succeeds,
+          three_d_secure: not_said,
+          brand: mada,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4201320000013020",
+          result: declined,
+          three_d_secure: not_said,
+          brand: mada,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4201320000311101",
+          result: declined,
+          three_d_secure: not_said,
+          brand: mada,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4201320131000508",
+          result: declined,
+          three_d_secure: not_said,
+          brand: mada,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4201321234411220",
+          result: declined,
+          three_d_secure: not_said,
+          brand: mada,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4201322267774310",
+          result: declined,
+          three_d_secure: not_said,
+          brand: mada,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4201326324640570",
+          result: declined,
+          three_d_secure: not_said,
+          brand: mada,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4201321144311528",
+          result: declined,
+          three_d_secure: not_said,
+          brand: mada,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4111114005765430",
+          result: succeeds,
+          three_d_secure: no,
+          brand: visa,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4111111111111111",
+          result: succeeds,
+          three_d_secure: not_said,
+          brand: visa,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4123120000000000",
+          result: declined,
+          three_d_secure: not_said,
+          brand: visa,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4123120001090000",
+          result: declined,
+          three_d_secure: not_said,
+          brand: visa,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4123450131000508",
+          result: declined,
+          three_d_secure: not_said,
+          brand: visa,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4123120001090109",
+          result: declined,
+          three_d_secure: not_said,
+          brand: visa,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4123128518640738",
+          result: declined,
+          three_d_secure: not_said,
+          brand: visa,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4123123033308648",
+          result: declined,
+          three_d_secure: not_said,
+          brand: visa,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4123125276780003",
+          result: declined,
+          three_d_secure: not_said,
+          brand: visa,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "5421080101000000",
+          result: succeeds,
+          three_d_secure: not_said,
+          brand: mastercard,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "5105105105105100",
+          result: declined,
+          three_d_secure: not_said,
+          brand: mastercard,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "5457210001000092",
+          result: declined,
+          three_d_secure: not_said,
+          brand: mastercard,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "5204010101000000",
+          result: declined,
+          three_d_secure: not_said,
+          brand: mastercard,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "5204730000002514",
+          result: declined,
+          three_d_secure: not_said,
+          brand: mastercard,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "5105107550274126",
+          result: declined,
+          three_d_secure: not_said,
+          brand: mastercard,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "5105106475101067",
+          result: declined,
+          three_d_secure: not_said,
+          brand: mastercard,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "5105107304607225",
+          result: declined,
+          three_d_secure: not_said,
+          brand: mastercard,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "340000000900000",
+          result: succeeds,
+          three_d_secure: not_said,
+          brand: american_express,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "371111111111114",
+          result: declined,
+          three_d_secure: not_said,
+          brand: american_express,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "340033000000000",
+          result: declined,
+          three_d_secure: not_said,
+          brand: american_express,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "340012340501000",
+          result: declined,
+          three_d_secure: not_said,
+          brand: american_express,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "340033000000133",
+          result: declined,
+          three_d_secure: not_said,
+          brand: american_express,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "340000018441278",
+          result: declined,
+          three_d_secure: not_said,
+          brand: american_express,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "340000753060788",
+          result: declined,
+          three_d_secure: not_said,
+          brand: american_express,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
+      - {
+          number: "340000418501838",
+          result: declined,
+          three_d_secure: not_said,
+          brand: american_express,
+          published: true,
+          source: *moy_cards,
+          read: *read_day,
+        }
     # Moyasar publishes no one-time code for tests.
     codes: []
 
@@ -76,28 +343,248 @@ gateways:
       - { url: *tap_docs, read: *read_day }
       - { url: &tap_cards https://developers.tap.company/reference/testing-cards, read: *read_day }
     cards:
-      - { number: "5123450000000008", expiry: "01/39", cvc: "100", result: succeeds, three_d_secure: yes, brand: mastercard, published: true, source: *tap_cards, read: *read_day }
-      - { number: "5123450000000008", expiry: "05/22", cvc: "100", result: declined, three_d_secure: yes, brand: mastercard, published: true, source: *tap_cards, read: *read_day }
-      - { number: "5111111111111118", expiry: "01/39", cvc: "100", result: succeeds, three_d_secure: no, brand: mastercard, published: true, source: *tap_cards, read: *read_day }
-      - { number: "5111111111111118", expiry: "05/22", cvc: "100", result: declined, three_d_secure: no, brand: mastercard, published: true, source: *tap_cards, read: *read_day }
-      - { number: "4508750015741019", expiry: "01/39", cvc: "100", result: succeeds, three_d_secure: yes, brand: visa, published: true, source: *tap_cards, read: *read_day }
-      - { number: "4508750015741019", expiry: "05/22", cvc: "100", result: declined, three_d_secure: yes, brand: visa, published: true, source: *tap_cards, read: *read_day }
-      - { number: "4012000033330026", expiry: "01/39", cvc: "100", result: succeeds, three_d_secure: no, brand: visa, published: true, source: *tap_cards, read: *read_day }
-      - { number: "4012000033330026", expiry: "05/22", cvc: "100", result: declined, three_d_secure: no, brand: visa, published: true, source: *tap_cards, read: *read_day }
-      - { number: "4440000009900010", expiry: "01/39", cvc: "100", result: succeeds, three_d_secure: yes, brand: visa, published: true, source: *tap_cards, read: *read_day }
-      - { number: "4440000009900010", expiry: "05/22", cvc: "100", result: declined, three_d_secure: yes, brand: visa, published: true, source: *tap_cards, read: *read_day }
-      - { number: "4440000042200014", expiry: "01/39", cvc: "100", result: succeeds, three_d_secure: yes, brand: visa, published: true, source: *tap_cards, read: *read_day }
-      - { number: "4440000042200014", expiry: "05/22", cvc: "100", result: declined, three_d_secure: yes, brand: visa, published: true, source: *tap_cards, read: *read_day }
-      - { number: "4440000042200022", expiry: "01/39", cvc: "100", result: succeeds, three_d_secure: yes, brand: visa, published: true, source: *tap_cards, read: *read_day }
-      - { number: "4440000042200022", expiry: "05/22", cvc: "100", result: declined, three_d_secure: yes, brand: visa, published: true, source: *tap_cards, read: *read_day }
-      - { number: "345678901234564", expiry: "01/39", cvc: "1000", result: succeeds, three_d_secure: yes, brand: american_express, published: true, source: *tap_cards, read: *read_day }
-      - { number: "345678901234564", expiry: "05/22", cvc: "1000", result: declined, three_d_secure: yes, brand: american_express, published: true, source: *tap_cards, read: *read_day }
-      - { number: "371449635398431", expiry: "01/39", cvc: "1000", result: succeeds, three_d_secure: no, brand: american_express, published: true, source: *tap_cards, read: *read_day }
-      - { number: "371449635398431", expiry: "05/22", cvc: "1000", result: declined, three_d_secure: no, brand: american_express, published: true, source: *tap_cards, read: *read_day }
-      - { number: "4464040000000007", expiry: "01/39", cvc: "100", result: succeeds, three_d_secure: yes, brand: mada, published: true, source: *tap_cards, read: *read_day }
-      - { number: "4464040000000007", expiry: "05/22", cvc: "100", result: declined, three_d_secure: yes, brand: mada, published: true, source: *tap_cards, read: *read_day }
-      - { number: "5588480000000003", expiry: "01/39", cvc: "100", result: succeeds, three_d_secure: no, brand: mada, published: true, source: *tap_cards, read: *read_day }
-      - { number: "5588480000000003", expiry: "05/22", cvc: "100", result: declined, three_d_secure: no, brand: mada, published: true, source: *tap_cards, read: *read_day }
+      - {
+          number: "5123450000000008",
+          expiry: "01/39",
+          cvc: "100",
+          result: succeeds,
+          three_d_secure: yes,
+          brand: mastercard,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "5123450000000008",
+          expiry: "05/22",
+          cvc: "100",
+          result: declined,
+          three_d_secure: yes,
+          brand: mastercard,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "5111111111111118",
+          expiry: "01/39",
+          cvc: "100",
+          result: succeeds,
+          three_d_secure: no,
+          brand: mastercard,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "5111111111111118",
+          expiry: "05/22",
+          cvc: "100",
+          result: declined,
+          three_d_secure: no,
+          brand: mastercard,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4508750015741019",
+          expiry: "01/39",
+          cvc: "100",
+          result: succeeds,
+          three_d_secure: yes,
+          brand: visa,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4508750015741019",
+          expiry: "05/22",
+          cvc: "100",
+          result: declined,
+          three_d_secure: yes,
+          brand: visa,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4012000033330026",
+          expiry: "01/39",
+          cvc: "100",
+          result: succeeds,
+          three_d_secure: no,
+          brand: visa,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4012000033330026",
+          expiry: "05/22",
+          cvc: "100",
+          result: declined,
+          three_d_secure: no,
+          brand: visa,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4440000009900010",
+          expiry: "01/39",
+          cvc: "100",
+          result: succeeds,
+          three_d_secure: yes,
+          brand: visa,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4440000009900010",
+          expiry: "05/22",
+          cvc: "100",
+          result: declined,
+          three_d_secure: yes,
+          brand: visa,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4440000042200014",
+          expiry: "01/39",
+          cvc: "100",
+          result: succeeds,
+          three_d_secure: yes,
+          brand: visa,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4440000042200014",
+          expiry: "05/22",
+          cvc: "100",
+          result: declined,
+          three_d_secure: yes,
+          brand: visa,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4440000042200022",
+          expiry: "01/39",
+          cvc: "100",
+          result: succeeds,
+          three_d_secure: yes,
+          brand: visa,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4440000042200022",
+          expiry: "05/22",
+          cvc: "100",
+          result: declined,
+          three_d_secure: yes,
+          brand: visa,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "345678901234564",
+          expiry: "01/39",
+          cvc: "1000",
+          result: succeeds,
+          three_d_secure: yes,
+          brand: american_express,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "345678901234564",
+          expiry: "05/22",
+          cvc: "1000",
+          result: declined,
+          three_d_secure: yes,
+          brand: american_express,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "371449635398431",
+          expiry: "01/39",
+          cvc: "1000",
+          result: succeeds,
+          three_d_secure: no,
+          brand: american_express,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "371449635398431",
+          expiry: "05/22",
+          cvc: "1000",
+          result: declined,
+          three_d_secure: no,
+          brand: american_express,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4464040000000007",
+          expiry: "01/39",
+          cvc: "100",
+          result: succeeds,
+          three_d_secure: yes,
+          brand: mada,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "4464040000000007",
+          expiry: "05/22",
+          cvc: "100",
+          result: declined,
+          three_d_secure: yes,
+          brand: mada,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "5588480000000003",
+          expiry: "01/39",
+          cvc: "100",
+          result: succeeds,
+          three_d_secure: no,
+          brand: mada,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
+      - {
+          number: "5588480000000003",
+          expiry: "05/22",
+          cvc: "100",
+          result: declined,
+          three_d_secure: no,
+          brand: mada,
+          published: true,
+          source: *tap_cards,
+          read: *read_day,
+        }
     # None of the four publishes a one-time code for a card in Saudi Arabia (checked 2026-12-13), so none is
     # written here. Tap's OTP codes belong to KNET and OmanNet, which are left out.
     codes: []
