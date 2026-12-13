@@ -39,18 +39,18 @@ approved.
 
 **Constraints**: No model call in a run. At most 3 entry steps per page and 10 per journey. Old files stay valid.
 
-**Scale/Scope**: 38 requirements; 20 entry steps, 40 journeys per project.
+**Scale/Scope**: 50 requirements; 20 entry steps, 40 journeys per project.
 
 ## Constitution Check
 
-*GATE: must pass before Phase 0 research; re-checked after Phase 1 design.* Constitution 10.0.1.
+*GATE: must pass before Phase 0 research; re-checked after Phase 1 design.* Constitution 10.1.0 (drafted against 10.0.1; G1 is applied).
 
 | Principle | Check | Result |
 |---|---|---|
 | **I. Never Buy by Accident** | Entry presses go through the gate and a narrower intent: inside the cover, no action words, never in the payment phase (research 7). An approval widens nothing. Unclear means refused. | Pass |
 | **II. Stay in Bounds and Protect People** | Off-site choices are refused, and the redirect guard stays. Nothing is typed. A login, CAPTCHA, one-time code or bot wall is never an entry step. Location and notifications are refused. Store text reaches the agent only through the trimmed outline, the cover's outline included. Research mode keeps pressing nothing. | Pass |
 | **III. Report Only What Was Observed** | Rules not chosen have no result and stand apart, so each decided check has one of the five. A cover is observed, with a photo. Only presses are stopped by it. Unconfirmed facts are named. | Pass |
-| **IV. Code Decides; an Agent Only Maps** | The run consults nobody. The agent proposes; code checks each pick and decides what is certain; the developer confirms. The principle names the map and scenarios, not entry steps. See G1. | Pass, with G1 |
+| **IV. Code Decides; an Agent Only Maps** | The run consults nobody. The agent proposes; code checks each pick and decides what is certain; the developer confirms. Entry steps and the chat approval are named since 10.1.0. | Pass |
 | **V. One Engine, Rules as Data** | Areas are data in the pack. The CLI, the tools and the skills call one library. An invalid entry file stops a run before any visit, with file and line. | Pass |
 | **VI. Bounded Time** | Limits on entry steps and the wait, inside the run's cap. | Pass |
 | **VII. Proven on the Demo Store** | A variant for each kind of entry step and a trap for each refusal (contracts/safety.md). The redesigned variant and the look-alike test the picks. | Pass |
@@ -60,9 +60,8 @@ approved.
 
 ### Gates
 
-- **G1, before any entry step is built**: the owner approves the added sentence of Principle IV (constitution 10.1.0, drafted in
-  [contracts/safety.md](contracts/safety.md)). The interview, the choice and the picks for elements do not wait for it, except
-  that their approval in the chat rests on the same sentence: until it is approved, `setup accept` asks in the terminal only.
+- **G1, passed on 2026-12-13**: the owner approved the added sentences of Principle IV. They are constitution 10.1.0
+  ([contracts/safety.md](contracts/safety.md)).
 - **G2, before the release**: a native reader reads the new Arabic wording (questions, areas, report lines).
 - **G3, before the release**: the owner's walk on a new project (SC-008).
 
@@ -79,7 +78,7 @@ specs/010-guided-setup/
 │   ├── agent-surfaces.md    # skills, Claude Desktop tools, paste mode
 │   └── report.md            # choice, covers, entry steps, approvals
 ├── checklists/requirements.md
-└── tasks.md                 # /speckit-tasks, not made here
+└── tasks.md
 ```
 
 ### Source code (repository root)
@@ -107,6 +106,9 @@ packages/checks/src/
 ├── pack/schema.ts, packs/sa-commerce/pack.yaml (and its source in packs/)   # CHANGED: areas
 ├── map/schema.ts, accept.ts      # CHANGED: the accepted stamp
 ├── report/*                      # CHANGED: contracts/report.md
+├── signals/judge.ts, recorder.ts, parsers/ga4.ts, plan.ts   # CHANGED (US6): steps that never landed, accounts, names, reach
+├── safety/request-filter.ts      # CHANGED (US6): a tracking request is answered here, not failed
+├── browser/start-error.ts        # NEW (US6): why the browser did not start
 └── mcp/tools.ts                  # CHANGED: four tools new, two changed
 
 fixtures/demo-store/src/          # CHANGED: variants language-sheet, newsletter-late, store-picker; the entry traps
@@ -120,9 +122,9 @@ run and knows nothing of proposals. `setup/` is never imported by the run, which
 
 ## Order of work
 
-1. **The two defects**: end of input in the interview; options refused instead of ignored. Small, and releasable alone.
-2. **The interview and the choice** (US2, US3): no dependency on the rest.
-3. **G1**, then **covers and entry steps** (US1).
+1. **The four defects**: end of input in the interview, options ignored, and the two false tracking fails. Releasable alone.
+2. **The interview and the choice** (US2, US3), and **the rest of US6**: no dependency on the rest.
+3. **Covers and entry steps** (US1).
 4. **Picks and the one list** (US4), which carries entry steps too.
 5. **Agent surfaces, the command's form and the documents** (US5), then one gate, one landing, one release.
 

@@ -55,3 +55,14 @@ Outlines only what covers the page, under the usual header that the text is untr
 
 - `meyar explore` and `meyar run` without a profile name `meyar init` and, for an agent, `meyar init --questions --json`.
 - Every printed next command uses the form of research 10.
+
+## Messages (US6)
+
+| When | Message names |
+|---|---|
+| Node is older than supported | Both versions. Exit 2, before anything else is loaded |
+| The browser does not start | One cause: not installed (`npx playwright install chromium`), libraries missing (their names, `npx playwright install-deps chromium`), the sandbox (as today), or the first line of the browser's error, cut to 200 characters with no path of the home folder |
+| A chosen journey needs an element the map lacks | The journey, the step, the element and the command that proposes it. The run goes on |
+| `slots` or a title per language in a journey file | That it is a pack template, and `meyar scenarios propose` |
+| An unknown element or page in a tracking plan | The closest names |
+| Explore ends with kinds not reached | Each kind, and `--first <address>` |

@@ -17,3 +17,7 @@ Additions to `report.json` (a minor version of its schema), `report.html` in bot
 A press stopped by a cover ends its checks as "could not test" with the reason `covered`.
 
 **Comparison** with an earlier report covers rules decided in both. Others are counted as "not compared".
+
+**Tracking results (US6).** "Could not test" gains the reason `step_not_reached`, with the step and the element it lacked. A
+result judged by count carries `accounts`, a number. No account id is written to any file. A request Meyar kept from leaving
+stays `delivered: false`.

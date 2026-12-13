@@ -22,3 +22,15 @@ Needs a built checkout and the demo store. Nothing here visits a real site.
 | 16 | Research visit with an entry file in the folder | Zero presses |
 
 **The owner's walk (SC-008)**: a new project, the agent of their choice, their own store. Not repeatable by a test.
+
+## Results and messages (US6)
+
+| # | Do | Expect |
+|---|---|---|
+| 17 | Run the search journey with no `search.input` in the map and an event planned on the search | Named before the run; the event is "could not test", not "not sent" |
+| 18 | Demo tag that repeats a failed request, `times: once` | Pass, one send, nothing received by the tracking sink |
+| 19 | Demo bug `track-twice` | Still a fail, two sends |
+| 20 | Demo tag with two accounts, `times: once` | Pass, "2 accounts", neither named in any file |
+| 21 | Start with a browser path that does not exist, and with a launch error that names missing libraries | Two different messages, each with its own command |
+| 22 | Explore the `category-heavy` variant with the default budget | Product, category and search pages found |
+| 23 | A plan with one event on `cart` and no journey that opens it | One event out of reach, the others judged |

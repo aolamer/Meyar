@@ -164,3 +164,76 @@ request is recorded.
 **Decision**: One release, 0.4.0, from one landing. The two defects (sections 1 and 3) are the first tasks and touch little, so
 they can be taken to a 0.3.3 patch if the owner asks. New optional fields keep `version: 1` of each file; a file that uses
 them is refused by 0.3.2, which names the unknown field, and the change log says so.
+
+## 13. The agent's fourteen findings
+
+Reported on 2026-12-13 from a checkout of 0.3.2 on Node 20, for a live store. Some lines arrived cut short.
+
+| # | Finding | What the code of 0.3.2 shows | Answer |
+|---|---|---|---|
+| 1 | Node 20 is accepted with a warning | True: `engines` only warns, and nothing checks at start | FR-043 |
+| 2 | The browser's failure message is generic | True: every error but the sandbox's becomes "failed to start", and the real one is dropped | FR-042 |
+| 3 | `meyar` is not on the path | True | US5 |
+| 4 | Explore did not reach product, search or checkout | Links are opened in the order found. Nothing prefers a kind still missing | FR-044. Checkout needs an approved journey, by design |
+| 5 | Explore records no addresses | **Not so**: `explore.json` has `pages[].address`. The reference does not say it | The reference names the field |
+| 6 | `slots` works in pack templates only | True, by design: a template is filled in, a journey is approved as it stands. The message does not help | FR-049 |
+| 7 | A title is text here and a pair there | True, same cause | FR-049 |
+| 8 | One unmapped page stops the whole plan | True: it counts as a mistake in the plan | FR-046 |
+| 9 | `product.price` does not exist | True, and worse: the documents' own example uses it, and no map entry can supply it, since the pack does not define it | Section 17 |
+| 10 | A search that never ran reads as "times sent: 0" | **A false fail, reproduced** | Section 14 |
+| 11 | "Sent 2, expected 1" while requests are blocked | **The counting is reproduced**: the same request twice counts as two sends. Whether that store's tag repeats, or it sends to two accounts, is not known | Sections 15, 16 |
+| 12 | Parameters have short names (`dl`, `dt`) | True: they pass through as sent | FR-048 |
+| 13 | The score was 36 because rules "could not test" | **Not the cause**: the score counts only passes and fails. Findings 10 and 11 may have lowered it | `--area tracking` (US3) gives a tracking score |
+| 14 | Writing packs does not mention the tracking plan | True | FR-050 |
+
+## 14. A step that never landed
+
+**Decision**: The judge gets each step's outcome. An event planned on a step that did not end as done is "could not test": `step_stale`
+with the element, or the outcome's own reason (refused, wall, failed, time cap). An event that **was** sent during such a step
+is not used either way.
+
+**Why**: The visit opens before the step runs, so that events sent by a press belong to it. A step that fails leaves a visit
+with no page, which an event planned on a step still matched. `docs/tracking.md` already promises that "not sent" needs a step
+that reached its page.
+
+**Rejected**: opening the visit after the step (it would lose the events of the press).
+
+## 15. A refused request that comes back
+
+**Decision**: A tracking request that may not leave is **answered by Meyar itself** instead of failed: an empty success, or a
+one-pixel picture where the page asked for one, with the cross-origin headers the page needs. Both layers that stop requests do
+it. Nothing leaves the machine, as before, and it is recorded as not delivered.
+
+**Why**: A failed request invites a retry or a second way of sending. An answered one lets the tag behave as it does for a
+shopper, which is what the plan describes.
+
+**Rejected**: counting identical requests as one. A store that sends the same event twice is the very defect `times: once` is
+for, and it would be hidden.
+
+**To measure**: whether a known tag repeats a failed request. It is not needed for the decision, and no test loads a third
+party's tag: the demo store's own tag repeats on failure.
+
+## 16. Two accounts
+
+**Decision**: The parser names the receiving account of a request when its format has one (GA4 `tid`, the pixel id of others).
+`times` is judged for each account, and the worst decides. The account is held in memory for counting and never written: the
+report has the number of accounts only.
+
+**Rejected**: judging only the first account (it hides a duplicate in the second).
+
+## 17. An example that works
+
+**Decision**: The pack defines `product.price`, a money element on the product page, with its guards and an explorer hint, so
+the documented example holds. A test loads every example in the documents against the shipped pack. A message about an unknown
+element lists the closest elements of the pack.
+
+**Rejected**: changing the example only. Comparing an event's value with the price shown is the check the plan is most useful
+for.
+
+## 18. Which page next
+
+**Decision**: The queue keeps the order found, within three groups: kinds with no page yet and an address that looks like one;
+addresses that tell nothing; kinds already found. Within the group that tells nothing, address shapes not opened before go
+first. The order is a pure function of the links found, so two explorations of an unchanged store open the same pages.
+
+**Rejected**: a larger budget (slower for everyone, and still first come, first served).

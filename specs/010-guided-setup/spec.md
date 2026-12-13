@@ -30,7 +30,13 @@ The case the owner showed is a store whose first visit opens a sheet over the di
 two buttons, "Saudi Arabia, English" and "السعودية، عربي", and offers a separate link to change the country. Until one is
 pressed, the search box and the categories behind it cannot be used.
 
-One idea answers all five: **the agent does the finding, the developer says yes once, and code repeats it.** The agent is
+The same day a coding agent used 0.3.2 to check the tracking of a live Arabic and English store, and reported fourteen
+findings. Three repeat the table above. Two are wrong results, reproduced in the code of 0.3.2: a step that never happened
+is reported as "event not sent", and a request a tag repeats because Meyar refused it is counted as a second send. The rest
+are messages that hide the cause or documents that do not match the tool. User Story 6 takes them in;
+[research.md](research.md), section 13, answers each one.
+
+One idea answers the first five: **the agent does the finding, the developer says yes once, and code repeats it.** The agent is
 consulted while the project is being set up, or when the store has changed. A run consults nobody, so the same store still
 gives the same answer.
 
@@ -40,6 +46,7 @@ gives the same answer.
 
 - Q: Where may the developer give the approval? → A: In the chat for elements, pages and entry steps; in the developer's own
   terminal for journeys, above all those that add to the cart or reach the checkout (owner, option C). FR-027.
+- Q: May the constitution name entry steps and the chat approval (gate G1)? → A: Yes (owner). Constitution 10.1.0.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -167,6 +174,31 @@ version line with the command as printed.
 2. **Given** an install in one project, **When** Meyar prints a next command, **Then** the command works as printed there.
 3. **Given** any way of installing, **When** it ends, **Then** no shell start-up file was changed.
 
+### User Story 6 - Results and messages that can be trusted (Priority: P1)
+
+A developer, or the agent working for them, reads a result or a message and can act on it without checking whether Meyar
+itself caused it.
+
+**Why this priority**: A false fail breaks the promise the tool is built on: it reports only what it observed.
+
+**Independent Test**: Run the demo store with no search box in the map, and with a tag that repeats a refused request. No
+tracking check fails because of either.
+
+**Acceptance Scenarios**:
+
+1. **Given** a journey whose search step could not find its box, **When** a planned event hangs on that step, **Then** the
+   event ends as "could not test" and names the step and the missing element. It never ends as "not sent".
+2. **Given** a tag that sends again when its request fails, **When** Meyar keeps the request from leaving, **Then** the event
+   is counted once. A store that truly sends twice is still counted twice.
+3. **Given** a store that sends an event to two accounts of one platform, **When** the plan says once, **Then** it is judged
+   for each account, and the report says there are two.
+4. **Given** a machine where the browser lacks system libraries, **When** a visit starts, **Then** the message names them and
+   the command that installs them, and does not tell the developer to install the browser again.
+5. **Given** a plan in which one event hangs on a page no journey opens, **When** the plan is checked or run, **Then** that
+   event is out of reach and the others are judged.
+6. **Given** a large store with many category links, **When** it is explored with the default budget, **Then** a product page
+   is opened before more pages of a kind already found.
+
 ### Edge Cases
 
 - **Two layers.** A language sheet, then a cookie banner, then a newsletter popup. Each has its own entry step, taken in the
@@ -280,6 +312,28 @@ version line with the command as printed.
 - **FR-038**: Every refusal above MUST have a trap in the demo store, and each kind of entry step a working case there, the
   language sheet described above among them. Automated tests MUST NOT visit a real store.
 
+#### Results and messages
+
+- **FR-039**: An event planned on a step that did not reach its page MUST end as "could not test", naming the step and why.
+- **FR-040**: Keeping a tracking request from leaving MUST NOT make the page send it again. Nothing is sent, as before.
+- **FR-041**: How often an event was sent MUST be judged for each receiving account, and the report MUST say how many there
+  are, never which.
+- **FR-042**: When the browser cannot start, the message MUST name the cause found: not installed, system libraries missing
+  (and which), the sandbox, or the browser's own first line of error.
+- **FR-043**: On a Node version older than the one supported, every command MUST stop at once and name both versions.
+- **FR-044**: The explorer MUST open pages of kinds not yet found before more of a kind it has, within the same budget, and
+  MUST say which kinds it did not reach and how to name a page of that kind.
+- **FR-045**: Every example in the documents MUST be valid for the tool and pack it ships with, and a test MUST prove it.
+- **FR-046**: A planned event on a page the pack knows and no approved journey opens MUST be out of reach, not a mistake in
+  the plan. A page name nobody knows stays a mistake, with the closest names.
+- **FR-047**: Before a run opens a page, it MUST name each step of a chosen journey whose element is not in the map, with the
+  command that proposes it.
+- **FR-048**: A plan MUST accept the documented names of a platform's parameters, such as `page_location`, and the short names
+  sent on the wire MUST keep working.
+- **FR-049**: A journey file that holds what only a pack's template may hold (slots, a title per language) MUST be refused with
+  a message that says so and names the command that fills a template in.
+- **FR-050**: The guide for writing packs MUST say that tracking is planned per project, in the tracking plan, and link to it.
+
 ### Key Entities
 
 - **Profile**: the facts about the project. Gains, for each value, whether the developer confirmed it, and the saved choice
@@ -307,6 +361,10 @@ version line with the command as printed.
 - **SC-006**: Every trap popup (buy, subscribe, sign in, consent, off-site) is refused, even when its entry step is approved.
 - **SC-007**: Every command in the first page of the documents works as printed for each way of installing.
 - **SC-008**: The owner repeats the first-use walk on a new project and meets none of the five obstacles.
+- **SC-009**: On the demo store, no tracking check fails because a step did not happen or because Meyar kept a request from
+  leaving, and every tracking bug planted there is still found.
+- **SC-010**: On a demo store with fifty category links before its first product link, the default budget reaches a product, a
+  category and the search page.
 
 ## Assumptions
 
@@ -316,13 +374,15 @@ version line with the command as printed.
   developer's eyes.
 - The limits of Principles I and II stay as they are. The plan found that Principle IV names the store map and the scenarios
   as what an agent may propose and the developer must confirm, and an entry step is a third thing. It asks for one added
-  sentence (gate G1 in the plan), which the owner must approve before entry steps are built.
+  sentence (gate G1 in the plan). The owner approved it on 2026-12-13, as constitution 10.1.0.
 - Finding elements and entry steps is for the web first. Apps keep their own handling of system windows. Choosing what to
   check, the interview and the command cover all platforms.
 - FR-012 changes what a plain `meyar run` does for a profile with no saved choice, so an automated job there must name one. A
   profile that already says `scope: all` is taken as the choice of everything, and the run says so, so its jobs go on as
   before. It ships in a minor version (0.4.0), and the change log says what to add.
-- The two defects found while checking the findings (defaults saved with nobody to answer, FR-001; `--scenario` ignored,
-  FR-014) may ship earlier in a patch. This specification stays their reference.
+- The defects found while checking the findings (defaults saved with nobody to answer, FR-001; `--scenario` ignored, FR-014;
+  the two false tracking fails, FR-039 and FR-040) may ship earlier in a patch, if the owner says so. This specification
+  stays their reference.
+- The agent's fourteen findings reached this specification with some lines cut short. They are answered as far as they read.
 - The owner's example comes from a screenshot of a phone browser. Whether that store admits an automated visitor is not
   known from it: an earlier research visit there was stopped by a bot challenge.
