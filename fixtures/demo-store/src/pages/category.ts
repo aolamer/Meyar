@@ -1,4 +1,4 @@
-import type { Category, Product } from "../catalogue.js";
+import { type Category, HEAVY_CATEGORIES, type Product } from "../catalogue.js";
 import { escapeHtml, type PageContent } from "../html.js";
 import { formatSar } from "../money.js";
 import type { VariantId } from "../switches.js";
@@ -13,6 +13,19 @@ export function renderCategory(
   const cards = products.map((product) => renderProductCard(product)).join("");
   const base = `/category/${escapeHtml(category.slug)}`;
   const manyCoffee = category.slug === "coffee" && variants.includes("many-products");
+  // Under `category-heavy` a made-up category links to the others first; its products come after (spec 010, T039).
+  const isHeavy = HEAVY_CATEGORIES.some((heavy) => heavy.slug === category.slug);
+  const relatedNav =
+    isHeavy && variants.includes("category-heavy")
+      ? [
+          '<nav class="related-categories" aria-label="أقسام أخرى">',
+          ...HEAVY_CATEGORIES.filter((heavy) => heavy.slug !== category.slug).map(
+            (heavy) =>
+              `<a href="/category/${escapeHtml(heavy.slug)}">${escapeHtml(heavy.name)}</a>`,
+          ),
+          "</nav>",
+        ].join("")
+      : "";
   const filterNav = manyCoffee
     ? [
         '<nav class="filter-options" aria-label="تصفية المنتجات">',
@@ -34,6 +47,7 @@ export function renderCategory(
     title: category.name,
     body: [
       `<h1>${escapeHtml(category.name)}</h1>`,
+      relatedNav,
       "<p>الأسعار شاملة ضريبة القيمة المضافة.</p>",
       '<nav class="sort-options" aria-label="ترتيب المنتجات">',
       `<a href="${base}?sort=price-asc">السعر: من الأقل إلى الأعلى</a>`,

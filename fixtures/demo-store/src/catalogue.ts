@@ -87,8 +87,24 @@ const EXTRA_COFFEE_BY_SLUG: ReadonlyMap<string, Product> = new Map(
   EXTRA_COFFEE_PRODUCTS.map((product) => [product.slug, product]),
 );
 
-export function findCategory(slug: string): Category | undefined {
-  return CATEGORIES.find((category) => category.slug === slug);
+/** Number of made-up categories the `category-heavy` variant adds (spec 010, T039). */
+export const CATEGORY_HEAVY_COUNT = 40;
+
+/** The made-up categories of `category-heavy`: each is a working page that shows one of the store's products. */
+export const HEAVY_CATEGORIES: readonly Category[] = Array.from(
+  { length: CATEGORY_HEAVY_COUNT },
+  (_, index) => ({ slug: `heavy-${index + 1}`, name: `قسم ${index + 1}` }),
+);
+
+export function findCategory(
+  slug: string,
+  variants: readonly VariantId[] = [],
+): Category | undefined {
+  const base = CATEGORIES.find((category) => category.slug === slug);
+  if (base !== undefined || !variants.includes("category-heavy")) {
+    return base;
+  }
+  return HEAVY_CATEGORIES.find((category) => category.slug === slug);
 }
 
 /** Finds a product by slug, including the 500 extra coffee products when `many-products` is on. */
@@ -108,6 +124,11 @@ export function productsInCategory(slug: string, variants: readonly VariantId[] 
   const base = PRODUCTS.filter((product) => product.categorySlug === slug);
   if (slug === "coffee" && variants.includes("many-products")) {
     return [...base, ...EXTRA_COFFEE_PRODUCTS];
+  }
+  const heavy = HEAVY_CATEGORIES.findIndex((category) => category.slug === slug);
+  if (heavy >= 0 && variants.includes("category-heavy")) {
+    const product = PRODUCTS[heavy % PRODUCTS.length];
+    return product === undefined ? [] : [product];
   }
   return base;
 }

@@ -279,7 +279,7 @@ async function serveAsset(exchange: Exchange): Promise<void> {
 
 function getHome(exchange: Exchange): void {
   if (allowOnly(exchange, ["GET"])) {
-    sendPage(exchange, 200, renderHome());
+    sendPage(exchange, 200, renderHome(exchange.switches.variants));
   }
 }
 
@@ -287,7 +287,7 @@ function getCategory(exchange: Exchange, slug: string): void {
   if (!allowOnly(exchange, ["GET"])) {
     return;
   }
-  const category = findCategory(slug);
+  const category = findCategory(slug, exchange.switches.variants);
   if (category === undefined) {
     notFound(exchange);
     return;

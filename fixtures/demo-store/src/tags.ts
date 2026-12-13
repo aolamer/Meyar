@@ -17,6 +17,8 @@ export const TRACK_PATH = "/api/track";
  */
 
 export const GA4_MEASUREMENT_ID = "G-MEYAR0DEMO";
+// The second, made-up account of `tag-two-accounts` (T035): the GA4 tag sends each event to both ids.
+export const GA4_SECOND_MEASUREMENT_ID = "G-MEYAR0TWIN";
 export const META_PIXEL_ID = "1000000000000001";
 export const STORE_TEXT_MARKER = "MEYAR-STORE-TEXT-add-to-cart";
 
@@ -94,6 +96,8 @@ export interface TagConfig {
   readonly late?: { readonly afterMs: number; readonly events: readonly TagEvent[] };
   /** With `tag-retries` on: the GA4 tag sends its hits again, by a beacon, when their request failed. Absent otherwise. */
   readonly retries?: true;
+  /** With `tag-two-accounts` on: the query of each account the GA4 tag sends every batch to. Absent otherwise. */
+  readonly ga4Queries?: readonly string[];
 }
 
 /**
@@ -105,14 +109,20 @@ interface TagRun {
   readonly consented?: boolean;
 }
 
-const GA4_QUERY = new URLSearchParams([
-  ["v", "2"],
-  ["tid", GA4_MEASUREMENT_ID],
-  ["gcs", "G111"],
-  ["cid", PLANTED_CLIENT_ID],
-  ["uid", PLANTED_USER_ID],
-  ["em", `tv.1~em.${PLANTED_EMAIL_HASH}`],
-]).toString();
+/** The GA4 query of one account: the same fields for every account, only the measurement id differs. */
+function ga4QueryOf(measurementId: string): string {
+  return new URLSearchParams([
+    ["v", "2"],
+    ["tid", measurementId],
+    ["gcs", "G111"],
+    ["cid", PLANTED_CLIENT_ID],
+    ["uid", PLANTED_USER_ID],
+    ["em", `tv.1~em.${PLANTED_EMAIL_HASH}`],
+  ]).toString();
+}
+
+const GA4_QUERY = ga4QueryOf(GA4_MEASUREMENT_ID);
+const GA4_SECOND_QUERY = ga4QueryOf(GA4_SECOND_MEASUREMENT_ID);
 
 function has(switches: Switches, bug: BugId): boolean {
   return switches.bugs.includes(bug);
@@ -304,6 +314,9 @@ export function tagConfig(context: TagContext, run: TagRun): TagConfig {
     addToCart,
     ...(late === null ? {} : { late }),
     ...(run.switches.variants.includes("tag-retries") ? { retries: true as const } : {}),
+    ...(run.switches.variants.includes("tag-two-accounts")
+      ? { ga4Queries: [GA4_QUERY, GA4_SECOND_QUERY] }
+      : {}),
   };
 }
 
@@ -399,13 +412,16 @@ export const TAGS_SCRIPT = [
   "",
   "  function ga4Send(events) {",
   '    var body = events.map(ga4Line).join("\\n");',
-  '    var address = SINK + "/g/collect?" + config.ga4Query;',
-  "    fetch(address, {",
-  '      method: "POST",',
-  "      body: body,",
-  "      keepalive: true",
-  "    }).catch(function () {",
-  "      if (config.retries) navigator.sendBeacon(address, body);",
+  "    var queries = config.ga4Queries || [config.ga4Query];",
+  "    queries.forEach(function (query) {",
+  '      var address = SINK + "/g/collect?" + query;',
+  "      fetch(address, {",
+  '        method: "POST",',
+  "        body: body,",
+  "        keepalive: true",
+  "      }).catch(function () {",
+  "        if (config.retries) navigator.sendBeacon(address, body);",
+  "      });",
   "    });",
   "  }",
   "",

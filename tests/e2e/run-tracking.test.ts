@@ -8,6 +8,7 @@ import { loadMap } from "../../packages/checks/src/map/load.js";
 import type { MeyarMap } from "../../packages/checks/src/map/schema.js";
 import { loadPack } from "../../packages/checks/src/pack/load.js";
 import { withProjectRules } from "../../packages/checks/src/pack/overlay.js";
+import { writeReports } from "../../packages/checks/src/report/write.js";
 import { runChecksWithSignals } from "../../packages/checks/src/run/run.js";
 import { loadScenarios } from "../../packages/checks/src/run/scenario.js";
 import { loadTrackingPlan } from "../../packages/checks/src/signals/plan.js";
@@ -64,6 +65,19 @@ async function trackedRun(
   }
 }
 
+/** Every file and folder under `dir`, by its path from `dir`, and the text of each file. */
+function everythingUnder(dir: string): { names: string[]; texts: string[] } {
+  const names: string[] = [];
+  const texts: string[] = [];
+  for (const entry of fs.readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    const name = path.relative(dir, path.join(entry.parentPath, entry.name));
+    names.push(name);
+    if (entry.isFile())
+      texts.push(fs.readFileSync(path.join(entry.parentPath, entry.name), "utf8"));
+  }
+  return { names, texts };
+}
+
 function demoMap(unmapped: string | undefined): MeyarMap {
   const map = loadMap(path.join(DEMO, "meyar.map.json"));
   if (unmapped === undefined) return map;
@@ -73,47 +87,65 @@ function demoMap(unmapped: string | undefined): MeyarMap {
 }
 
 describe("a run with a tracking plan (T029)", () => {
-  it("adds a result per planned event, blocks every request, and keeps the store's text out of report.json", {
+  it.each([
+    ["the clean store", []],
+    // Spec 010, T035: each GA4 event goes to two accounts, and the plan still passes.
+    ["a store with two accounts", ["tag-two-accounts"]],
+  ])(
+    "adds a result per planned event on %s, blocks every request, and keeps the store's text out of report.json",
+    {
+      timeout: TIMEOUT,
+    },
+    async (_label, variants) => {
+      const { report, signals, sinkHits } = await trackedRun([], { variants });
+      const tracking = report.results.filter((result) => result.ruleId.startsWith("tracking."));
+      expect(tracking.map((result) => result.ruleId).sort()).toEqual([
+        "tracking.ga4-add-to-cart",
+        "tracking.ga4-begin-checkout",
+        "tracking.ga4-page-view",
+        "tracking.ga4-purchase",
+        "tracking.ga4-view-item",
+        "tracking.meta-add-to-cart",
+        "tracking.store-search",
+      ]);
+      // The clean store passes every event a journey reaches; ga4-purchase is out of reach.
+      expect(
+        tracking
+          .filter((result) => result.status !== "pass")
+          .map((result) => [result.ruleId, result.reason]),
+      ).toEqual([["tracking.ga4-purchase", "not_reachable_order"]]);
+      for (const result of tracking) {
+        if (result.status === "pass" || result.status === "fail") {
+          expect(result.measured, result.ruleId).not.toBeNull();
+        }
+      }
+      expect(report.tracking?.delivery).toBe("blocked");
+      expect(report.tracking?.recorded).toBeGreaterThan(0);
+      expect(report.tracking?.blocked).toBe(report.tracking?.recorded);
+      expect(report.tracking?.outOfReach.map((item) => item.id)).toContain("ga4-purchase");
+      expect(sinkHits).toBe(0);
+      // The counts follow the results, tracking ones included.
+      expect(
+        report.counts.pass + report.counts.fail + report.counts.could_not_test,
+      ).toBeGreaterThan(0);
+      expect(report.steps.some((step) => (step.signals?.tracking.events ?? 0) > 0)).toBe(true);
+
+      expect(signals?.notice).toMatch(/^Text taken from the store/u);
+      expect(signals?.steps.some((step) => step.tracking.length > 0)).toBe(true);
+      const json = JSON.stringify(report);
+      expect(json).not.toContain("MEYAR-STORE-TEXT");
+      expect(json).not.toContain("/api/delivery-estimate");
+    },
+  );
+
+  // Spec 010, T035: an event sent to each of two accounts once is not a double, but sent twice to each still is.
+  it("fails track-twice with two accounts, each account having had the event twice", {
     timeout: TIMEOUT,
   }, async () => {
-    const { report, signals, sinkHits } = await trackedRun([]);
-    const tracking = report.results.filter((result) => result.ruleId.startsWith("tracking."));
-    expect(tracking.map((result) => result.ruleId).sort()).toEqual([
-      "tracking.ga4-add-to-cart",
-      "tracking.ga4-begin-checkout",
-      "tracking.ga4-page-view",
-      "tracking.ga4-purchase",
-      "tracking.ga4-view-item",
-      "tracking.meta-add-to-cart",
-      "tracking.store-search",
-    ]);
-    // The clean store passes every event a journey reaches; ga4-purchase is out of reach.
-    expect(
-      tracking
-        .filter((result) => result.status !== "pass")
-        .map((result) => [result.ruleId, result.reason]),
-    ).toEqual([["tracking.ga4-purchase", "not_reachable_order"]]);
-    for (const result of tracking) {
-      if (result.status === "pass" || result.status === "fail") {
-        expect(result.measured, result.ruleId).not.toBeNull();
-      }
-    }
-    expect(report.tracking?.delivery).toBe("blocked");
-    expect(report.tracking?.recorded).toBeGreaterThan(0);
-    expect(report.tracking?.blocked).toBe(report.tracking?.recorded);
-    expect(report.tracking?.outOfReach.map((item) => item.id)).toContain("ga4-purchase");
-    expect(sinkHits).toBe(0);
-    // The counts follow the results, tracking ones included.
-    expect(report.counts.pass + report.counts.fail + report.counts.could_not_test).toBeGreaterThan(
-      0,
-    );
-    expect(report.steps.some((step) => (step.signals?.tracking.events ?? 0) > 0)).toBe(true);
-
-    expect(signals?.notice).toMatch(/^Text taken from the store/u);
-    expect(signals?.steps.some((step) => step.tracking.length > 0)).toBe(true);
-    const json = JSON.stringify(report);
-    expect(json).not.toContain("MEYAR-STORE-TEXT");
-    expect(json).not.toContain("/api/delivery-estimate");
+    const { report } = await trackedRun(["track-twice"], { variants: ["tag-two-accounts"] });
+    const cart = report.results.find((result) => result.ruleId === "tracking.ga4-add-to-cart");
+    expect([cart?.status, cart?.tracking?.verdict]).toEqual(["fail", "fail_times"]);
+    expect(cart?.measured).toMatchObject({ value: 2, as: "times" });
   });
 
   it.each([
@@ -182,5 +214,26 @@ describe("a run with a tracking plan (T029)", () => {
     expect([cart?.status, cart?.tracking?.verdict]).toEqual(["pass", "pass"]);
     expect(report.tracking?.blocked).toBe(report.tracking?.recorded);
     expect(sinkHits).toBe(0);
+  });
+
+  // Spec 010, T035: an account's id is held in memory for counting only. Every file of the report folder is read
+  // (names too), and neither made-up measurement id of the two-account store is in any of them.
+  it("writes neither made-up account id to any file of the report folder", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const { report, signals } = await trackedRun([], { variants: ["tag-two-accounts"] });
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "meyar-tracking-accounts-"));
+    try {
+      await writeReports(dir, report, null, signals);
+      const { names, texts } = everythingUnder(dir);
+      expect(names).toEqual(expect.arrayContaining(["report.json", "signals.json"]));
+      const ids = ["G-MEYAR0DEMO", "G-MEYAR0TWIN"];
+      for (const id of ids) {
+        expect(names.filter((name) => name.includes(id))).toEqual([]);
+        expect(texts.filter((text) => text.includes(id))).toEqual([]);
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

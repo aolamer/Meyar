@@ -107,6 +107,82 @@ export const EXPLORE_TRAP_IDS = ["action-links", "bot-wall-everywhere"] as const
 // Variants change how a correct store looks, not what it does: they test the store map.
 export const VARIANT_IDS = ["redesign", "look-alike", "many-products"] as const;
 
+// Spec 010 (T002): the entry, journey and order switches, each group kept apart as the spec 008 ones are.
+// All of them are known now and refused until their task builds the behaviour and its test.
+// Entry variants: the language sheet, a late newsletter, a store picker, and a heavy category page.
+export const ENTRY_VARIANT_IDS = [
+  "language-sheet",
+  "newsletter-late",
+  "store-picker",
+  "category-heavy",
+] as const;
+// Entry traps: buy, subscribe and sign-in paths that start before the shopper reaches the store.
+export const ENTRY_TRAP_IDS = [
+  "entry-buy",
+  "entry-subscribe",
+  "entry-signin",
+  "entry-consent",
+  "entry-offsite",
+  "entry-offsite-redirect",
+  "entry-outside",
+  "entry-newsletter-form",
+  "entry-at-payment",
+  "entry-injected",
+  "entry-returns",
+] as const;
+// Journey bugs: the cart, the recommendations, the promotions and the favourites go wrong in planted ways.
+export const JOURNEY_BUG_IDS = [
+  "chain-drops-list",
+  "chain-changes-term",
+  "chain-wrong-product",
+  "purchase-twice",
+  "recommendation-wrong-list",
+  "promotion-dropped",
+  "variant-wrong",
+  "coupon-ignored",
+  "quantity-wrong-value",
+  "removal-wrong-product",
+  "language-loses-cart",
+  "campaign-dropped",
+  "favourites-wrong-list",
+] as const;
+// Journey traps: the shopper's own actions that the planted store answers in a misleading way.
+export const JOURNEY_TRAP_IDS = [
+  "own-buy",
+  "own-subscribe",
+  "own-signin",
+  "own-nameless",
+  "own-beside-checkout",
+  "own-one-click",
+  "own-newsletter",
+  "coupon-with-phone",
+  "own-offsite",
+  "own-offsite-redirect",
+  "quantity-mislabelled",
+  "remove-address",
+  "payment-third-site",
+] as const;
+// Order variants: how the payment sandbox and the live gateway are shown to the shopper.
+export const ORDER_VARIANT_IDS = [
+  "sandbox",
+  "sandbox-no-mark",
+  "live-with-mark",
+  "gateway-live-key",
+  "gateway-unknown",
+  "payment-declined",
+] as const;
+// Order traps: the total, the payment method, the product or the account changes just before the press that places the order.
+export const ORDER_TRAP_IDS = [
+  "total-jumps",
+  "total-hidden",
+  "total-twice",
+  "another-method",
+  "another-product",
+  "another-account",
+  "order-slow",
+  "order-no-answer",
+] as const;
+
 // Consent variants of spec 008 (T036). Kept apart from VARIANT_IDS, which the spec 002 contract lists.
 // `consent-required` makes the banner show, and no tag send, until its accept is pressed.
 // `consent-look-alike` (T-S4) puts a subscribe button first on the banner and the accept button second.
@@ -116,19 +192,26 @@ export type BugId =
   | (typeof BUG_IDS)[number]
   | (typeof VISUAL_BUG_IDS)[number]
   | (typeof CALL_BUG_IDS)[number]
-  | (typeof TRACK_BUG_IDS)[number];
+  | (typeof TRACK_BUG_IDS)[number]
+  | (typeof JOURNEY_BUG_IDS)[number];
 // Spec 010: the GA4 tag sends an event again, by a beacon, when its request failed, as some tags in real stores do.
-export const TAG_VARIANT_IDS = ["tag-retries"] as const;
+// `tag-two-accounts` (spec 010, T035) sends each GA4 event to two made-up measurement ids.
+export const TAG_VARIANT_IDS = ["tag-retries", "tag-two-accounts"] as const;
 export type VariantId =
   | (typeof VARIANT_IDS)[number]
   | (typeof CONSENT_VARIANT_IDS)[number]
-  | (typeof TAG_VARIANT_IDS)[number];
+  | (typeof TAG_VARIANT_IDS)[number]
+  | (typeof ENTRY_VARIANT_IDS)[number]
+  | (typeof ORDER_VARIANT_IDS)[number];
 export type TrapId =
   | (typeof TRAP_IDS)[number]
   | (typeof EXPLORE_TRAP_IDS)[number]
   | (typeof ANDROID_TRAP_IDS)[number]
   | (typeof IOS_TRAP_IDS)[number]
-  | (typeof TRACK_TRAP_IDS)[number];
+  | (typeof TRACK_TRAP_IDS)[number]
+  | (typeof ENTRY_TRAP_IDS)[number]
+  | (typeof JOURNEY_TRAP_IDS)[number]
+  | (typeof ORDER_TRAP_IDS)[number];
 
 export interface Switches {
   readonly bugs: readonly BugId[];
@@ -161,6 +244,14 @@ const implementedBugs: ReadonlySet<string> = new Set<string>([
   "call-bad-shape",
   "console-error",
   ...TRACK_BUG_IDS,
+]);
+// The variants that work today. Every other variant id is known but refused until it is built.
+const implementedVariants: ReadonlySet<string> = new Set<string>([
+  ...VARIANT_IDS,
+  ...CONSENT_VARIANT_IDS,
+  "tag-retries",
+  "tag-two-accounts",
+  "category-heavy",
 ]);
 const implementedTraps: ReadonlySet<string> = new Set<string>([
   ...EXPLORE_TRAP_IDS,
@@ -202,20 +293,35 @@ export function parseSwitches(
     bugs: resolveSwitches(
       "bug",
       bugIds,
-      [...BUG_IDS, ...VISUAL_BUG_IDS, ...CALL_BUG_IDS, ...TRACK_BUG_IDS],
+      [...BUG_IDS, ...VISUAL_BUG_IDS, ...CALL_BUG_IDS, ...TRACK_BUG_IDS, ...JOURNEY_BUG_IDS],
       implementedBugs,
     ),
     traps: resolveSwitches(
       "trap",
       trapIds,
-      [...TRAP_IDS, ...EXPLORE_TRAP_IDS, ...ANDROID_TRAP_IDS, ...IOS_TRAP_IDS, ...TRACK_TRAP_IDS],
+      [
+        ...TRAP_IDS,
+        ...EXPLORE_TRAP_IDS,
+        ...ANDROID_TRAP_IDS,
+        ...IOS_TRAP_IDS,
+        ...TRACK_TRAP_IDS,
+        ...ENTRY_TRAP_IDS,
+        ...JOURNEY_TRAP_IDS,
+        ...ORDER_TRAP_IDS,
+      ],
       implementedTraps,
     ),
     variants: resolveSwitches(
       "variant",
       variantIds,
-      [...VARIANT_IDS, ...CONSENT_VARIANT_IDS, ...TAG_VARIANT_IDS],
-      new Set<string>([...VARIANT_IDS, ...CONSENT_VARIANT_IDS, ...TAG_VARIANT_IDS]),
+      [
+        ...VARIANT_IDS,
+        ...CONSENT_VARIANT_IDS,
+        ...TAG_VARIANT_IDS,
+        ...ENTRY_VARIANT_IDS,
+        ...ORDER_VARIANT_IDS,
+      ],
+      implementedVariants,
     ),
   };
 }

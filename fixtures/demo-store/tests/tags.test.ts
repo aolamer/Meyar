@@ -39,11 +39,16 @@ interface Journey {
   readonly events: SentEvent[];
   /** Every byte the sink and the first-party endpoint received, as text (for the identifying-value search). */
   readonly raw: string;
+  /** Every GA4 event the sink holds, with the account its request went to (the tid of the query). */
+  readonly ga4: readonly { readonly account: string | null; readonly name: string }[];
 }
 
 /** The events a page sent in one journey: a product, added to the cart, then the checkout. */
-async function journey(bugs: readonly string[]): Promise<Journey> {
-  const store = await startDemoStore({ bugs });
+async function journey(
+  bugs: readonly string[],
+  variants: readonly string[] = [],
+): Promise<Journey> {
+  const store = await startDemoStore({ bugs, variants });
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -76,7 +81,7 @@ async function journey(bugs: readonly string[]): Promise<Journey> {
     await settle(page);
     await context.close();
     const raw = JSON.stringify(store.trackingSink.requests()) + JSON.stringify(firstParty);
-    return { events: [...sinkEvents(store), ...firstParty], raw };
+    return { events: [...sinkEvents(store), ...firstParty], raw, ga4: ga4LinesOf(store) };
   } finally {
     await store.close();
   }
@@ -134,6 +139,20 @@ function sinkEvents(store: RunningDemoStore): SentEvent[] {
     }
   }
   return events;
+}
+
+/** Every GA4 event the sink holds, one per line of each batch, with the account of its request. */
+function ga4LinesOf(store: RunningDemoStore): { account: string | null; name: string }[] {
+  const lines: { account: string | null; name: string }[] = [];
+  for (const request of store.trackingSink.requests()) {
+    const url = new URL(request.url, "http://127.0.0.1");
+    if (url.pathname !== "/g/collect") continue;
+    const account = url.searchParams.get("tid");
+    for (const line of request.body.split("\n").filter((text) => text.trim() !== "")) {
+      lines.push({ account, name: new URLSearchParams(line).get("en") ?? "" });
+    }
+  }
+  return lines;
 }
 
 /** A stable text per event, so two runs can be compared as lists. */
@@ -363,5 +382,43 @@ describe("the late payment event (T-S5)", () => {
     expect(
       tagConfig(product, { switches: parseSwitches([], ["track-after-latch"]) }).late,
     ).toBeUndefined();
+  });
+});
+
+// Spec 010, T035: the tag that sends each GA4 event to two made-up measurement ids, as a store with two accounts does.
+describe("the tag that sends each event to two accounts (T035)", () => {
+  const product = {
+    page: "product" as const,
+    items: [
+      { id: "dates-sukkari", name: "تمر سكري", category: "dates", priceHalalas: 5750, quantity: 1 },
+    ],
+  };
+
+  it("sends the GA4 plan to both made-up ids only with tag-two-accounts on", () => {
+    const two = tagConfig(product, { switches: parseSwitches([], [], ["tag-two-accounts"]) });
+    expect(two.ga4Queries?.map((query) => new URLSearchParams(query).get("tid"))).toEqual([
+      "G-MEYAR0DEMO",
+      "G-MEYAR0TWIN",
+    ]);
+    const one = tagConfig(product, { switches: parseSwitches([], []) });
+    expect(one.ga4Queries).toBeUndefined();
+  });
+
+  it("sends each GA4 add_to_cart once to each account", async () => {
+    const sent = await journey([], ["tag-two-accounts"]);
+    const accounts = sent.ga4
+      .filter((line) => line.name === "add_to_cart")
+      .map((line) => line.account)
+      .sort();
+    expect(accounts).toEqual(["G-MEYAR0DEMO", "G-MEYAR0TWIN"]);
+  });
+
+  it("sends track-twice's extra add_to_cart to each account, so each account has two", async () => {
+    const sent = await journey(["track-twice"], ["tag-two-accounts"]);
+    const accounts = sent.ga4
+      .filter((line) => line.name === "add_to_cart")
+      .map((line) => line.account)
+      .sort();
+    expect(accounts).toEqual(["G-MEYAR0DEMO", "G-MEYAR0DEMO", "G-MEYAR0TWIN", "G-MEYAR0TWIN"]);
   });
 });
