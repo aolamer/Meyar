@@ -10,6 +10,7 @@ import { PreflightError } from "../android/device.js";
 import { cleanText } from "../android/outline.js";
 import type { WebPersona } from "../browser/persona.js";
 import { ScreenshotSaver } from "../browser/screenshot.js";
+import { commandName, withCommandName } from "../command-name.js";
 import { detectProject } from "../config/detect.js";
 import { type Answers, buildConfig, interview, type Preset, renderConfig } from "../config/init.js";
 import { DEFAULT_CONFIG_FILE, loadConfig } from "../config/load.js";
@@ -793,12 +794,22 @@ if (isEntryPoint()) {
     output: process.stderr,
     person: process.stdin.isTTY === true,
   });
+  const argv = process.argv.slice(2);
+  // The printed commands use the name the person runs (npx, a project install or a global one).
+  const name = commandName({
+    entry: process.argv[1],
+    cwd: process.cwd(),
+    version: packageVersion(),
+  });
+  // `mcp` writes a protocol to standard output, and `inspect` writes the store's page text there.
+  // Neither is renamed; their errors are.
+  const rawOut = argv[0] === "mcp" || argv[0] === "inspect";
   process.exitCode = await main(
-    process.argv.slice(2),
+    argv,
     {
-      out: (text) => process.stdout.write(text),
-      err: (text) => process.stderr.write(text),
-      ask: asker.ask,
+      out: (text) => process.stdout.write(rawOut ? text : withCommandName(text, name)),
+      err: (text) => process.stderr.write(withCommandName(text, name)),
+      ask: (prompt) => asker.ask(withCommandName(prompt, name)),
     },
     { interactive: process.stdin.isTTY === true },
   );
