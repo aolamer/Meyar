@@ -444,6 +444,27 @@ describe("readPayment on pages of our own", () => {
           `<div class="summary-row"><dt>Qty 1</dt><dd>5.00 ر.س</dd></div></dl>`,
       ),
     );
-    expect((await readPayment(session.page, { user: null }))?.lines).toEqual(["qty 1", "تمر 2"]);
+    // The second row names no product, so the element around it, which does, stands for it.
+    expect((await readPayment(session.page, { user: null }))?.lines).toEqual([
+      "تمر x 2",
+      "تمر x 2 60 00 ر س qty 1 5 00 ر س",
+    ]);
+  });
+
+  it("keeps the quantity of each way to write it, with the product's name, in a line", async () => {
+    const { session } = await openLocal(
+      paymentPage(
+        OPTION("مدى"),
+        ORDER,
+        "<ul><li><b>Coffee 10×10</b><span>× 1</span><i>45.00 SAR</i></li>" +
+          "<li><b>قهوة</b><span>الكمية: ٢</span></li>" +
+          "<li><div><b>Tea</b></div><div><span>Qty 3</span><i>9.00 ر.س</i></div></li></ul>",
+      ),
+    );
+    expect((await readPayment(session.page, { user: null }))?.lines).toEqual([
+      "coffee 10 10 x 1 45 00 sar",
+      "tea qty 3 9 00 ر س",
+      "قهوه الكميه 2",
+    ]);
   });
 });

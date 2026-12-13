@@ -455,7 +455,7 @@ export function writeWritten(dir: string, facts: OrderFacts): OrderChange {
 }
 
 /** Halalas for a limit in riyals, rounded down: a limit is never raised by rounding. */
-function halalas(riyals: number): number {
+export function halalas(riyals: number): number {
   return Math.floor(riyals * 100 + 1e-6);
 }
 

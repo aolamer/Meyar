@@ -1,5 +1,5 @@
 import type { Locator, Page } from "playwright";
-import { parseAmount } from "../checks/amounts.js";
+import { normalizeText, parseAmount } from "../checks/amounts.js";
 import { carriesPhrase, normalizeLabel, refusedWording } from "../safety/wordlists.js";
 
 /*
@@ -31,8 +31,9 @@ const METHOD_WORDS: Readonly<Record<string, readonly string[]>> = {
 export const SUBMIT_SELECTOR =
   'button:not([type]), button[type="submit"], input[type="submit"], input[type="image"]';
 
-/** A quantity: "× 2", "x2", "2 x", "الكمية: 2", "Qty 2". Run on the visible text of one element. */
-const QUANTITY = /(?:^|\s)[x×]\s?\d+|\d+\s?[x×](?=\s|$)|الكمية\s*[:：]?\s*\d+|\bqty\b\s*:?\s*\d+/iu;
+/** A quantity: "× 2", "x2", "2 x", "الكمية: 2", "Qty 2". Run on the visible text of one element, or folded ("الكميه"). */
+export const QUANTITY =
+  /(?:^|\s)[x×]\s?\d+|\d+\s?[x×](?=\s|$)|الكمي[ةه]\s*[:：]?\s*\d+|\bqty\b\s*:?\s*\d+/iu;
 
 export interface PaymentFacts {
   readonly options: readonly {
@@ -222,8 +223,27 @@ function totalOf(texts: readonly RawText[]): PaymentFacts["total"] {
   return { ok: true, halalas: only };
 }
 
-/** The product lines: the smallest shown texts that name a thing and a number of it, folded and sorted. */
-function linesOf(texts: readonly RawText[]): string[] | null {
+const QUANTITIES = new RegExp(QUANTITY.source, `${QUANTITY.flags}g`);
+/** The riyal as a line writes it: a price beside a quantity names no product. */
+const CURRENCY = /\b(?:SAR|SR)\b|ر\.?\s?س\.?|ريال/giu;
+
+/** Whether the text says more than a number and a price: the name of a thing. */
+function namesThing(text: string): boolean {
+  return /\p{L}/u.test(text.replace(QUANTITIES, " ").replace(CURRENCY, " "));
+}
+
+/** One line, folded. The sign of a quantity is written as "x" first, because folding drops a "×" and the number would stand alone. */
+function lineOf(text: string): string {
+  return normalizeLabel(text.replace(QUANTITIES, (found) => ` ${found.replace("×", " x ")} `));
+}
+
+/**
+ * The product lines: the smallest shown texts that name a thing and a number of it, folded and sorted. Where the number has
+ * an element of its own ("Qty 1"), the nearest element around it that also names something is the line: without the name,
+ * another product with the same quantity would read as the same line.
+ */
+function linesOf(shown: readonly RawText[]): string[] | null {
+  const texts = shown.map((item) => ({ ...item, text: normalizeText(item.text) }));
   const hits = texts.map((item) => QUANTITY.test(item.text));
   // An element with a matching element inside it is not the smallest one, so its ancestors are marked.
   const enclosing = new Set<number>();
@@ -233,10 +253,16 @@ function linesOf(texts: readonly RawText[]): string[] | null {
       enclosing.add(parent);
     }
   });
-  const lines = texts
-    .filter((_, index) => hits[index] === true && !enclosing.has(index))
-    .map((item) => normalizeLabel(item.text))
-    .sort();
+  const named = (index: number): number => {
+    for (let at = index; at !== -1; at = texts[at]?.parent ?? -1) {
+      if (namesThing(texts[at]?.text ?? "")) return at;
+    }
+    return index;
+  };
+  const places = texts.flatMap((_, index) =>
+    hits[index] === true && !enclosing.has(index) ? [named(index)] : [],
+  );
+  const lines = places.map((place) => lineOf(texts[place]?.text ?? "")).sort();
   return lines.length === 0 ? null : lines;
 }
 
