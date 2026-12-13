@@ -54,12 +54,12 @@ answered 503 on 2026-12-13; T106), and whether card fields can be filled in each
 
 ## Constitution Check
 
-*GATE: must pass before Phase 0 research; re-checked after Phase 1 design.* Constitution 12.0.0 (G1, G4 and G5 are applied).
+*GATE: must pass before Phase 0 research; re-checked after Phase 1 design.* Constitution 13.0.0 (G1, G4, G5 and G6 are applied).
 
 | Principle | Check | Result |
 |---|---|---|
 | **I. Never Buy by Accident** | Entry presses and the new steps pass the gate; what is unclear is refused, and the general press is closed near the checkout (J-S4). **Handover**: Meyar's ability to act ends when payment options appear, by the same one-way phase as today, and only such a session keeps its network (research 24). **Orders**: only in the two cases the principle names, from one module and one command, each limit read again before one press (O-S1 to O-S12). | Pass |
-| **II. Stay in Bounds and Protect People** | Off-site choices are refused, and the redirect guard stays. Nothing is typed but what FR-072, FR-076 and FR-082 name. Passwords come from the environment and reach no file. Research mode and audits keep pressing nothing and order nothing. **Open**: a card payment by a person goes through the bank's own page, which is a third site (research 25). | Pass. **Card payments by handover wait for G6** |
+| **II. Stay in Bounds and Protect People** | Off-site choices are refused, and the redirect guard stays. Nothing is typed but what FR-072, FR-076 and FR-082 name. Passwords come from the environment and reach no file. Research mode and audits keep pressing nothing and order nothing. After a handover a card payment by a person goes on to the bank's own page, where nothing is read or kept (research 25). A sandbox test never opens the live store. | Pass |
 | **III. Report Only What Was Observed** | Rules not chosen have no result and stand apart. Each chain link has one result. That a person completed an order is marked as their word. An order with no clear answer is "unknown", never "placed". | Pass |
 | **IV. Code Decides; an Agent Only Maps** | A run consults nobody. The agent proposes picks, entry steps and drafts; code checks them; the developer confirms, and journeys in a terminal only. | Pass |
 | **V. One Engine, Rules as Data** | Areas, gateways and their test cards are data in the pack; own elements are data in the project. Which methods may be automatic on a live store is code, since no file may widen it. | Pass |
@@ -67,15 +67,11 @@ answered 503 on 2026-12-13; T106), and whether card fields can be filled in each
 | **VII. Proven on the Demo Store** | A variant for each entry step and example scenario, and a trap for each refusal: E-S, J-S, W-S and O-S. | Pass |
 | **Technology and platform** | No new dependency. The plugin reference was read on 2026-12-13 (research 10). | Pass |
 
-**After Phase 1**: one finding, gate G6. No other exception.
+**After Phase 1**: one finding, gate G6, answered. No other exception.
 
 ### Gates
 
-- **G1, G4 and G5, passed on 2026-12-13**: constitution 10.1.0, 11.0.0 and 12.0.0 ([contracts/safety.md](contracts/safety.md)).
-- **G6, open, before a card is paid by handover**: after a handover, may the person's payment go on to the gateway's and the bank's own
-  pages in that window? Principle II allows the store and one checkout site. The wording is in contracts/safety.md. With a no, a
-  handover works for methods that stay on those two, such as cash on delivery and store credit, and a card ends as "could not test".
-  Nothing else waits for it.
+- **G1, G4, G5 and G6, passed on 2026-12-13**: constitution 10.1.0, 11.0.0, 12.0.0 and 13.0.0 ([contracts/safety.md](contracts/safety.md)).
 - **G2, before the release**: a native reader reads the new Arabic wording.
 - **G3, before the release**: the owner's walk on a new project (SC-008).
 
@@ -156,13 +152,13 @@ the name (FR-066, FR-084).
 7. **The handover** (US8). It needs chains.
 8. **Orders in a sandbox** (US9), then **on a live store** (US10), the second only after the first is proven. Each brings its own part of the
    skills, tools and documents.
-9. An independent review of `orders/` and `watch/` (T128), then one gate, one landing, one release.
+9. One gate, one landing, one release. The owner asked for no independent review; the traps are the proof.
 
 **Risks**
 
 | Risk | Answer |
 |---|---|
-| The specification grew from six stories to ten, and one release carries all | Steps 2 to 6 stand alone. The owner may release them first as 0.4.0 and orders as 0.5.0; the standing rule is one landing unless the owner says so |
+| The specification grew from six stories to ten, and one release carries all | Steps 2 to 6 stand alone and could be released first. The owner chose one release on 2026-12-13 |
 | A gateway gives no evidence of test mode | Handover only, said by `meyar orders check` before anything runs |
 | A store's test account signs in by a code on a phone | Meyar cannot order alone there. A person can, by a handover at the first page |
 | An agent that runs as the developer's own user could imitate a terminal or read the signing key | Meyar cannot prevent that on one account. This is why the store's own balance, and not Meyar's limit, is the ceiling on a live store |

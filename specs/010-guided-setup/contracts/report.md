@@ -31,10 +31,14 @@ failed link says which event lost which field, and that a mark kept only in the 
 
 **Watched journeys (US8).** A report of its own, `watched.json` and `watched.html` in `meyar-watched/`, which ignores itself in git.
 It holds when it was made, the journey and the step at which it was handed over, how it ended (`completed`, `closed`, `time_limit`, `left_site`), `order_completed_by_word` (`yes`, `no`,
-`not_answered`), the results of the plan's events and chains, and this sentence in both languages: "Meyar
-walked to the payment step. A person placed the order." No score, no comparison, no picture from after the handover.
+`not_answered`), the store's host, the total as Meyar read it just before the handover (or that it could not be read), the profile it was
+tested against, the results of the plan's events and chains, and this sentence in both languages: "Meyar
+walked to the payment step. A person placed the order." No score, no comparison, no picture from after the handover. When the payment left
+the store, the report says so and whether it came back, and names no page or host outside it.
 
 **Order tests (US9, US10).** A run's report, with `order`: where (`sandbox` or `live`), by whom (`meyar` or `person`), the method, the
 total, the order number, and `state` (`placed`, `unknown`, `not_placed` with the limit that stopped it). On a live store also what Meyar
-could not hold back, and the orders still open. Results of a sandbox and of a live store are never compared with each other. The account,
+could not hold back, and the orders still open. An order that a person placed, on either store, follows the rules of a watched journey: no
+score, no comparison, and "placed" is marked as the person's word. When two or more journeys differ only in the payment method, the report
+lists the fields that the order's event has with one method and lacks with another, by name and never by value. Results of a sandbox and of a live store are never compared with each other. The account,
 the card and the codes are not in it.

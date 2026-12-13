@@ -451,7 +451,7 @@ shown apart as plain text, and removable without changing the journey map.
   by yourself in a terminal. Check: the map is believable, the label is clear, nothing was pressed, no picture remains, the
   folder is ignored by git. Record in `ledger.md`: how many requests were refused as `not_get` (R3) and whether a catalogue
   rendered partly.
-- [ ] T058 OWNER TASK Decide, after T057: whether to allow a narrower read-only `POST` (R3), and whether to add the egress
+- [x] T058 OWNER TASK (decided on 2026-12-13: yes to both, in one new spec after spec 010) Decide, after T057: whether to allow a narrower read-only `POST` (R3), and whether to add the egress
   proxy that closes the DNS-rebinding window (R1). Each is a new spec or an amendment, not part of this one.
 
 ---

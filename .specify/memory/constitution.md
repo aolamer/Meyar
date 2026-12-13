@@ -1,7 +1,19 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 11.0.0 → 12.0.0 (MAJOR, 2026-12-13, spec 010, User Stories 8 to 10, "order tests": the tool may walk to the payment step
+Version change: 12.0.0 → 13.0.0 (MAJOR, 2026-12-13, spec 010, User Story 8: after a handover in an order test, the person's payment may go on
+to the payment gateway's and the bank's own pages in that window. MAJOR because it widens where a window of the tool may go, under Principle
+II. It changes nothing for a run, nor for an order the tool places itself. The owner approved it on 2026-12-13, as gate G6 of the plan.)
+
+Modified principles (13.0.0):
+- II. Stay in Bounds and Protect People: the first bullet gains the payment's pages after a handover, where nothing is read or kept.
+Added sections: none
+Removed sections: none
+Removed requirements: none
+Sources: specs/010-guided-setup/contracts/safety.md (gate G6, W-S7), research.md section 25
+Deferred placeholders: none
+
+Previous version change: 11.0.0 → 12.0.0 (MAJOR, 2026-12-13, spec 010, User Stories 8 to 10, "order tests": the tool may walk to the payment step
 and hand over to a person, may place an order itself in a sandbox that the store's own pages prove, and may place one on the developer's
 live store within limits that the store enforces too. MAJOR because it weakens Principle I on purpose, in three named cases. Outside an
 order test every limit stays. The owner approved it on 2026-12-13, as gate G5 of the plan: "yes to all 3".)
@@ -295,7 +307,10 @@ developer's own decision, proven by the store or bounded by it, never the tool's
 ### II. Stay in Bounds and Protect People (NON-NEGOTIABLE)
 
 - The tool MUST visit only the store it was given, plus at most one checkout site the developer
-  names, except in research mode (the next bullet). *For a run against an Android app or an iOS app, the store is the one app under test: the
+  names, except in research mode (the next bullet). *After a handover in an order test, the
+  person's payment MAY go on to the payment gateway's and the bank's own pages in that window. The
+  tool MUST NOT read, keep, photograph or act on anything there, and MUST record only that the
+  store was left and whether it was returned to.* *For a run against an Android app or an iOS app, the store is the one app under test: the
   tool MUST press and read only that app's own screens, MUST refuse any step that leaves it, MUST
   return to it and record the event when something does, and MUST NOT use a physical device. In the
   emulator or the Simulator it MAY switch on and read the analytics debug log of the app under test,
@@ -465,4 +480,4 @@ opinion that people see labelled and that never changes a verdict.
 - Principles I and II cannot be waived by justifying complexity in a plan. Any other departure MUST
   be recorded in the plan with its reason and the simpler option that was rejected.
 
-**Version**: 12.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-13
+**Version**: 13.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-13

@@ -18,12 +18,17 @@
 | 2026-12-13 | Automatic on a live store: store credit and gift card only, since the store limits them | Agent; approved with G5 |
 | 2026-12-13 | G5: handover, sandbox orders, and orders on the live store within limits. Constitution 12.0.0, the wording of contracts/safety.md unchanged | Owner: "yes to all 3" |
 | 2026-12-13 | The plan was made again as a whole, after four stories had joined. Found: the network cannot be opened again after the latch, so it is kept (research 24, tried on the demo store); rules mix journeys when they compare pages (26); card payments leave the store (25); GA4's custom product fields measured (19) | Agent |
-| 2026-12-13 | **Open, G6**: after a handover, may the person's payment go on to the gateway's and the bank's pages? | Waits for the owner |
 | 2026-12-13 | The task list was made again from the whole plan. Found: the dashboard shows scores too, so it needs "partial" (T031); the CI examples and documents call `meyar run` with no choice, which will check nothing (T032); an order in a sandbox needs the handover's network change (T094). US5 moved before the orders, so that everything that never orders can be released alone | Agent |
-| 2026-12-13 | **Open**: one release, or two (0.4.0 after phase 10, 0.5.0 with the orders)? One, unless the owner says two | Waits for the owner |
 | 2026-12-13 | `/speckit-analyze`: 19 findings, written by the author of the specification (the outside reader had no quota). I3, I5 and I6 are put right, since phases 3 to 10 need them | Agent |
-| 2026-12-13 | **Open**: the other 16. Three touch the constitution (who may start a handover in a sandbox; what the report of a handover must say; a look at the live address before a sandbox order). Phases 11 to 13 do not start before they are answered | Waits for the owner |
 | 2026-12-13 | "/speckit-implement using /claude-delegate haiku": the relay cannot start here (`bwrap` and `socat` are missing), so Haiku works as subagents of the session. The agent reviews, runs the tests and commits | Owner, agent |
+| 2026-12-13 | The order code gets no independent review (T128 dropped). The traps of W-S and O-S are the proof | Owner: "not needed" |
+| 2026-12-13 | G6: after a handover the person's payment may go on to the gateway's and the bank's pages. Constitution 13.0.0, the wording of contracts/safety.md unchanged | Owner |
+| 2026-12-13 | A sandbox test never opens the live store (C3, against the agent's advice of one read). U2 falls away with it | Owner |
+| 2026-12-13 | Because of that, the mark is made for one host, so a copy on the live address proves nothing there, and a run on the live store stops when it finds a mark. Not covered: a developer who calls their live address a sandbox themselves | Agent |
+| 2026-12-13 | The other findings of the analysis are applied: C1, C2, U1, I1, I2, G1, I4, G2, U3, I7, A1 (90 days), I8 (pictures go to the agent and the tools say so), T1, D1 | Owner: "fix all of them" |
+| 2026-12-13 | One release: no 0.4.0 before the order tests | Owner |
+| 2026-12-13 | Gateways: Moyasar, Tap, HyperPay and Paymob. No UAT store, test account or live account to offer yet, so T138 and T139 wait | Owner |
+| 2026-12-13 | After this specification, a small one of its own: a narrow read-only POST in research mode, and the egress proxy with it (spec 009, T058) | Owner |
 
 ## Exceptions to the standing rule (one gate, one landing, at the end)
 
@@ -113,3 +118,19 @@ records below use the old ones. New, with no old number: T031, T095.
   demo store's footer has no such link under `lists`. (2) A size or a colour drawn as radio buttons or buttons could not be
   chosen at all. `choose` takes them now, and a choice or an item that is a button has the rule of `press` (J-S4).
   `own-offsite-redirect` is stopped after the press, by the redirect guard.
+- **T072 to T074**: built by Haiku in three rounds, reviewed by the lead. The page reader first called helpers that do not exist
+  in the page, so every question "is a checkout control visible?" was answered yes and every press refused; it is
+  self-contained now. A refused step says why in fixed words. Two things are by design: a link is not asked about the page's
+  checkout control, only a button is; and `set_quantity` goes on when a cart drawer with a checkout link opens between two
+  presses, because it presses only the cart's own plus and minus. Not covered by a test: `back` once the payment page was
+  reached, and `back` from the checkout on.
+- **T078, T079**: built by Haiku, with five faults found in the review, each with a test that failed first. (1) When one of
+  several followed products had no such detail in the first event, the later event was blamed. (2) A detail of the event itself
+  was asked of one product, not of each. (3) With the same product on two lines of the cart only the first line was read. (4)
+  An event that was not sent was hidden as `step_not_reached` when the journey stopped at a later step. (5) A page that could
+  not be read before the first event hid a later one that was not sent. The wait for events also ignored the `step` of
+  `on: { page, step }`. Left for T080: a run of a chosen part judges no chain.
+- **T082**: built by Haiku. Fixed in the review: `--out` could name the approved scenarios file or the draft itself; `approve`
+  called every page new; a control mapped by its role alone was "not in the map yet"; an app's hint named the web command.
+- **Robots text (spec 009)**: the sentence now says what was seen: no robots file that can be read. The Arabic is new, so row
+  408 of the Arabic sheet waits for a native reader again.

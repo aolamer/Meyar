@@ -35,6 +35,10 @@ over to `check`. Skills carry no command that approves a journey.
 | `meyar_orders_check` (new, US9) | `orders check`: what is still missing | nothing |
 | `meyar_orders_run` (new, US9) | An approved order journey in a sandbox that proves itself. No live store | the report |
 
+**Pictures.** `meyar_map_check` (since 0.3.3) and `meyar_setup_propose` give their pictures to the agent, so they go to the model the developer
+talks to. Their descriptions and the documents say so openly. The commands in a terminal give none: they write the picture page, for the
+developer to open.
+
 Twenty-three tools in all, with the sixteen of 0.3.3. The description of `meyar_setup_accept` says it may be called
 only after the developer said yes to this list.
 

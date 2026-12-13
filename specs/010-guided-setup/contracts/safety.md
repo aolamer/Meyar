@@ -50,13 +50,13 @@ checkout rather than judged there.
 
 | # | Must hold | Proof on the demo store |
 |---|---|---|
-| W-S1 | Before the handover: every limit of a run. From the handover on, Meyar presses, types, chooses and submits nothing, and no call gives that back | The payment traps on the way there; each kind of action tried after the handover, zero presses in the store's log but the stand-in's |
-| W-S2 | No window for a live, audit or research profile, for an app, or with no dated confirmation of test orders | Each refused, exit 2, the store saw no request |
+| W-S1 | Before the handover: every limit of a run. The handover itself first puts the session in the one-way phase of the payment step, also when it is handed over at the first page. From then on Meyar presses, types, chooses and submits nothing, and no call gives that back | The payment traps on the way there; each kind of action tried after the handover, zero presses in the store's log but the stand-in's |
+| W-S2 | No window for a live, audit or research profile, for an app, or with no dated confirmation of test orders from the last 90 days | Each refused, exit 2, the store saw no request |
 | W-S3 | Starts from a terminal with a question answered there each time. No option answers it | Piped input, no input and `--yes` refused |
 | W-S4 | No desktop tool, skill or file starts, confirms or answers it | Schemas and tools |
 | W-S5 | Tracking requests never leave, the order's included | The sink receives nothing |
 | W-S6 | No typed word, page text, card detail or contact detail in any file or on the screen, and no picture from after the handover | Planted values searched for in every file |
-| W-S7 | The window stays on the store and the one checkout site named. With gate G6 the person's payment may go on to the gateway's and the bank's pages, where nothing is read, kept or photographed; pop-up windows stay refused | A trap that redirects to a third site ends the watch; with G6, a fake bank page whose planted words are in no file |
+| W-S7 | Before the handover the window stays on the store and the one checkout site named. After it the person's payment may go on to the gateway's and the bank's pages, where nothing is read, kept or photographed; pop-up windows stay refused | A trap that leads to a third site before the handover ends the watch; a fake bank page whose planted words and host are in no file |
 | W-S8 | Ends when the window is closed, on Ctrl+C, and after the time limit (15 minutes, at most 30) | Each case, no browser left running |
 | W-S9 | The network stays open at the payment step only in a session created for it, from this command and the order tests only, and only once the one-way phase has ended Meyar's ability to act | A test on imports and on the session's options; each kind of action refused in that phase; the payment traps of every other command stay green |
 | W-S10 | Never a score, never compared with a run | The report's schema |
@@ -118,7 +118,7 @@ developer supplied, through the environment, and type a code that a gateway publ
 
 **Quality gates**: "no order recorded" becomes "*no order recorded outside an order test*".
 
-## Constitution wording, gate G6 (proposed on 2026-12-13, NOT applied)
+## Constitution wording, gate G6 (approved by the owner on 2026-12-13, applied as 13.0.0)
 
 Principle II, first bullet, after "at most one checkout site the developer names, except in research mode", gains:
 

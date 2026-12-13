@@ -58,7 +58,7 @@ Needs a built checkout and the demo store. Nothing here visits a real site.
 |---|---|---|
 | 36 | `meyar orders check` before and after the mark is on the demo sandbox | What is missing; then ready. No order |
 | 37 | The search example to the order in the sandbox, ten times, unattended | Ten orders, every link judged |
-| 38 | The same without the mark, with a live key, with the mark on the live address | No order, the reason named |
+| 38 | The same without the mark, with the mark of another host, with a live key | No order, the reason named, and no request to the live address |
 | 39 | `--on live` with store credit, within the limits | One question, one order, listed as open |
 | 40 | `--on live` from a pipe, from an agent's tool, after editing a limit, after 31 days | Refused each time |
 | 41 | `--on live` with a method for handover, the stand-in orders | As 28, and told that the order is real |

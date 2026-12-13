@@ -69,7 +69,8 @@ closest names) or a draft that holds an approval. `--json` for an agent.
 | The window is closed, or the time is over | Asks "Did the store confirm the order?", writes the report. Exit 0, 1 or 2 as everywhere |
 
 `--max-minutes` (15, at most 30), `--tracking`, `--config`, `--report-dir`, `--json`. It needs a tracking plan. The profile confirms
-with `watch: { confirmed_test_orders: <date> }`, which the developer writes; the interview does not ask for it.
+with `watch: { confirmed_test_orders: <date> }`, which the developer writes; the interview does not ask for it. It holds for 90 days. After
+that, and for a date in the future, the command stops and says which line to renew.
 
 ## `meyar orders` (US9, US10)
 

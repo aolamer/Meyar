@@ -3,7 +3,7 @@
 **Input**: Design documents from `/specs/010-guided-setup/`: plan.md, spec.md, research.md, data-model.md, contracts/ (`cli.md`,
 `safety.md`, `journeys.md`, `tracking-plan.md`, `orders.md`, `agent-surfaces.md`, `report.md`), quickstart.md.
 
-**Branch**: `010-guided-setup`. Constitution **12.0.0** is applied on it (G1, G4 and G5 passed; G6 is open).
+**Branch**: `010-guided-setup`. Constitution **13.0.0** is applied on it (G1, G4, G5 and G6 passed).
 
 **Tests**: Included. Principle VII asks for a trap for each limit, and the spec names its proofs (SC-001 to SC-019). A test is
 written first and must fail before its code is written.
@@ -157,17 +157,17 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 - [x] T069 [P] [US7] Failing tests in `packages/checks/tests/journey-safety.test.ts` for J-S3 to J-S8, in Arabic and English wording
 - [x] T070 [US7] The intents of the new steps in `safety/intent.ts`, `safety/gate.ts` and `safety/wordlists.ts`: words that must be there for the named steps, words that must not for `press`, `choose` and `open_item`, the coupon field, and closed near the checkout (FR-071, FR-072) (depends on T069)
 - [x] T071 [US7] `pack/own-elements.ts`: `meyar-rules/elements.yaml`, read by the map, the run, `map check`, `inspect`, the setup, the rules and the plan; `packages/checks/tests/own-elements.test.ts` proves that it narrows and never widens (FR-068, J-S8) (depends on T056, T076)
-- [ ] T072 [US7] Failing tests in `packages/checks/tests/runner-journey-steps.test.ts`, then `open_item` and `choose` in `run/scenario.ts` and `run/runner.ts` for any list or control, through the gate; `open_result` leaves `ALL_VERBS`; approvals of 0.3.3 keep their fingerprints; refused for apps (FR-051, FR-067) (depends on T067, T070)
-- [ ] T073 [US7] `open_cart`, `set_quantity`, `remove_from_cart` and `apply_coupon` in `run/scenario.ts` and `run/runner.ts`, with tests in `packages/checks/tests/runner-journey-steps.test.ts` (FR-067, FR-072) (depends on T072)
-- [ ] T074 [US7] `press`, `switch_language` and `back` in `run/scenario.ts` and `run/runner.ts`, with tests in `packages/checks/tests/runner-journey-steps.test.ts` (FR-067, FR-071) (depends on T073, T071)
+- [x] T072 [US7] Failing tests in `packages/checks/tests/runner-journey-steps.test.ts`, then `open_item` and `choose` in `run/scenario.ts` and `run/runner.ts` for any list or control, through the gate; `open_result` leaves `ALL_VERBS`; approvals of 0.3.3 keep their fingerprints; refused for apps (FR-051, FR-067) (depends on T067, T070)
+- [x] T073 [US7] `open_cart`, `set_quantity`, `remove_from_cart` and `apply_coupon` in `run/scenario.ts` and `run/runner.ts`, with tests in `packages/checks/tests/runner-journey-steps.test.ts` (FR-067, FR-072) (depends on T072)
+- [x] T074 [US7] `press`, `switch_language` and `back` in `run/scenario.ts` and `run/runner.ts`, with tests in `packages/checks/tests/runner-journey-steps.test.ts` (FR-067, FR-071) (depends on T073, T071)
 - [ ] T075 [US7] A journey with nothing to judge, the list and place of an item, and a hidden coupon code in `run/types.ts`, `report/write.ts`, `report/text.ts` and `report/html.ts`; tests in `packages/checks/tests/report-journeys.test.ts` (FR-073) (depends on T074)
 - [x] T076 [P] [US7] `params.items.each` and `any` in `signals/plan.ts` and `signals/judge.ts`; tests in `packages/checks/tests/signals-plan.test.ts` and `signals-judge.test.ts` (FR-052)
 - [x] T077 [P] [US7] Custom product fields in `signals/parsers/ga4.ts` in the form of research 19: `k0` to `kQ` with `v0` to `vQ`, a doubled `~` inside a value, and the promotion codes; tests in `packages/checks/tests/signals-ga4.test.ts` on the recorded sample, with a product name that holds a `~` (FR-052) (depends on T036, T062)
-- [ ] T078 [US7] `chains` in `signals/plan.ts`: every rule of contracts/tracking-plan.md, the three kinds of `follows`, `{ from, to }`, every platform, with file and line; `on` takes the new steps and a page; tests in `packages/checks/tests/signals-plan.test.ts` (FR-053) (depends on T076, T074)
-- [ ] T079 [US7] `signals/chain.ts`: which first event counts, one result for each link, values never in a result; `packages/checks/tests/signals-chain.test.ts` has each row of the results table and each kind of `follows`, on GA4, Meta, TikTok and an app's log (FR-054, FR-055) (depends on T077, T078)
+- [x] T078 [US7] `chains` in `signals/plan.ts`: every rule of contracts/tracking-plan.md, the three kinds of `follows`, `{ from, to }`, every platform, with file and line; `on` takes the new steps and a page; tests in `packages/checks/tests/signals-plan.test.ts` (FR-053) (depends on T076, T074)
+- [x] T079 [US7] `signals/chain.ts`: which first event counts, one result for each link, values never in a result; `packages/checks/tests/signals-chain.test.ts` has each row of the results table and each kind of `follows`, on GA4, Meta, TikTok and an app's log (FR-054, FR-055) (depends on T077, T078)
 - [ ] T080 [US7] Chains in `run/types.ts`, `report/text.ts`, `report/html.ts`, `report/junit.ts` and `report/prompt.ts`; the order's link is out of reach, and names `meyar watch` only where that command exists; tests in `packages/checks/tests/report-tracking.test.ts` (FR-054, FR-056) (depends on T079, T075)
 - [ ] T081 [US7] The ten examples of contracts/journeys.md as files in `examples/journeys/`, with their chains, events and rules; the general ones also as templates in `packs/sa-commerce/scenarios/`; tests in `tests/e2e/examples.test.ts` (FR-067) (depends on T066, T063, T078)
-- [ ] T082 [US7] `scenarios/draft.ts` and `scenarios propose --from` in `cli/args.ts` and `cli/scenarios.ts`: checks, missing elements, what no journey can do; the words of each control in `scenarios approve`; tests in `packages/checks/tests/scenarios-draft.test.ts` (FR-069, FR-070) (depends on T074)
+- [x] T082 [US7] `scenarios/draft.ts` and `scenarios propose --from` in `cli/args.ts` and `cli/scenarios.ts`: checks, missing elements, what no journey can do; the words of each control in `scenarios approve`; tests in `packages/checks/tests/scenarios-draft.test.ts` (FR-069, FR-070) (depends on T074)
 - [ ] T083 [US7] The agent's part: `plugins/meyar/skills/check/SKILL.md`, `agents/claude-project.md`, `agents/chatgpt.md` and the tool `meyar_draft_journey` in `mcp/tools.ts` and `mcpb/manifest.json`; `packages/checks/tests/agent-surfaces.test.ts` proves that none approves (FR-069, FR-070) (depends on T059, T082)
 - [ ] T084 [US7] `docs/journeys.md` (new: any scenario, the steps, own elements, the ten examples, what no journey can do) and `docs/tracking.md` (details that follow a product, where to keep them until the order, contact details removed, what it does not prove); examples load in `packages/checks/tests/docs-examples.test.ts` (FR-045, FR-057) (depends on T081, T082)
 - [ ] T085 [US7] End to end in `tests/e2e/scenarios-any.test.ts`: the ten examples clean, each broken variant named, the search chain clean ten times, every trap of J-S1 to J-S9 refused in an approved journey, no search word or coupon code in any written file (SC-011, SC-014, SC-016) (depends on T068, T080, T081)
@@ -186,7 +186,7 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 - [ ] T089 [US5] `docs/setup.md` (new), `README.md` (its count of desktop tools too) and `docs/explore.md`: install forms, the interview by name, choosing, entry steps, what a cover in a frame means, the CI line (FR-004, FR-007) (depends on T087, T086)
 - [ ] T090 [US5] `tests/e2e/install-forms.test.ts`: the commands on the first page work for the global, project and one-off install of the packed package (SC-007) (depends on T019, T089)
 
-**Checkpoint, and the line for two releases**: phases 3 to 10 stand alone. If the owner chooses two releases, phase 14 runs here for 0.4.0 and again after phase 13 for 0.5.0. Without their word, go on.
+**Checkpoint**: phases 3 to 10 stand alone. The owner chose one release on 2026-12-13, so phase 11 follows at once.
 
 ## Phase 11: US8, Meyar walks to the payment step, a person places the order (P3)
 
@@ -196,8 +196,8 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 
 - [x] T091 [US8] Owner (G4): the wording for Principle I in contracts/safety.md approved on 2026-12-13, and applied to `.specify/memory/constitution.md` as 11.0.0
 - [x] T092 [US8] Owner (G5): the wording on order tests in contracts/safety.md approved on 2026-12-13 for US8, US9 and US10, and applied to `.specify/memory/constitution.md` as 12.0.0
-- [ ] T093 [P] [US8] `watch.confirmed_test_orders` in `config/schema.ts`: a date, refused on a live stage, in audit and in research mode; tests in `packages/checks/tests/config.test.ts` (FR-059)
-- [ ] T094 [US8] What happens at the payment step, `close` (default) or `keep`, as an option of `browser/session.ts` and `safety/request-filter.ts` (research 24). With `keep` tracking stays held back, and the recorder in `signals/recorder.ts` goes on. Tests first, in `packages/checks/tests/browser-session.test.ts` and `request-filter.test.ts`: each kind of action is refused in that phase, and the phase never goes back (FR-062, FR-066, W-S9)
+- [ ] T093 [P] [US8] `watch.confirmed_test_orders` in `config/schema.ts`: a date at most 90 days old and not in the future, refused on a live stage, in audit and in research mode; tests in `packages/checks/tests/config.test.ts` (FR-059)
+- [ ] T094 [US8] What happens at the payment step, `close` (default) or `keep`, as an option of `browser/session.ts` and `safety/request-filter.ts` (research 24). With `keep` tracking stays held back, and the recorder in `signals/recorder.ts` goes on. Tests first, in `packages/checks/tests/browser-session.test.ts` and `request-filter.test.ts`: each kind of action is refused in that phase, the phase never goes back, and a handover at the first page, before any payment option, enters it too (FR-062, FR-066, W-S9)
 - [ ] T095 [US8] `packages/checks/tests/orders-boundary.test.ts`: only `watch/` and `orders/` may ask for `keep`, and the import table of plan.md holds (FR-066, FR-084) (depends on T094)
 - [ ] T096 [US8] Failing tests for W-S1 to W-S10 in `packages/checks/tests/watch-safety.test.ts` and `tests/e2e/watch.test.ts`, with a scripted stand-in who acts only after the handover, and a trap in `fixtures/demo-store/src/traps.ts` that redirects the payment to a third site (depends on T066, T093)
 - [ ] T097 [US8] `watch/session.ts`: the handover, a window type with no action in it, the sites of W-S7, the time limit, Ctrl+C, whose turn it is shown in the window, no picture after the handover (FR-058, FR-061 to FR-063) (depends on T095, T096)
@@ -207,10 +207,10 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 - [ ] T101 [US8] `meyar watch` in `cli/args.ts`, `cli/main.ts` and a new `cli/watch.ts`: the question each time, and the refusals of contracts/cli.md (FR-059, FR-060) (depends on T100)
 - [ ] T102 [US8] `tests/e2e/watch.test.ts` and `packages/checks/tests/watch-safety.test.ts` pass, `tests/e2e/safety-traps.test.ts` stays green for every other command, and a search of every written file proves SC-012 (depends on T101)
 - [ ] T103 [US8] `docs/tracking.md`, `plugins/meyar/skills/check/SKILL.md`, `agents/claude-project.md` and `agents/chatgpt.md`: the agent gives the command and never places the order by another way; `packages/checks/tests/agent-surfaces.test.ts` proves that no desktop tool reaches `watch/` (FR-060, W-S4) (depends on T101)
-- [ ] T104 [US8] Owner (G6): a yes or a no to the wording on the gateway's and the bank's pages after a handover, in `specs/010-guided-setup/contracts/safety.md`
-- [ ] T105 [US8] With a yes: apply it to `.specify/memory/constitution.md` as 13.0.0, and let the person's payment leave the store in `watch/session.ts`, with nothing read, kept or photographed there, and a fake bank page in `fixtures/demo-store/src/other-site.ts`. With a no: `watch/session.ts` ends a card as "could not test" with the reason (W-S7) (depends on T104, T102)
+- [x] T104 [US8] Owner (G6): yes, on 2026-12-13, to the gateway's and the bank's pages after a handover. Applied to `.specify/memory/constitution.md` as 13.0.0
+- [ ] T105 [US8] The person's payment may leave the store in `watch/session.ts` after the handover, with nothing read, kept or photographed there, and a fake bank page in `fixtures/demo-store/src/other-site.ts` whose words and host are in no file (FR-063, W-S7) (depends on T102)
 
-**Checkpoint**: a real order on a test store, watched to its last event. Phases 12 and 13 do not wait for G6.
+**Checkpoint**: a real order on a test store, watched to its last event.
 
 ## Phase 12: US9, Meyar places the order itself in a sandbox (P3)
 
@@ -218,18 +218,19 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 
 **Independent test**: quickstart 36 to 38.
 
-- [ ] T106 [P] [US9] Measure in test mode, on a local page with a gateway's public test key or on the owner's UAT store with their yes: whether the card fields of Moyasar and Tap are in a frame and can be filled, and how HyperPay shows test mode; write it with dates in `specs/010-guided-setup/research.md`, section 23. One without evidence stays for handover
+- [ ] T106 [P] [US9] Measure in test mode, on a local page with a gateway's public test key (the owner has no UAT store to offer yet): whether the card fields of Moyasar, Tap, HyperPay and Paymob, the four the owner chose, are in a frame and can be filled, and how each shows test mode; write it with dates in `specs/010-guided-setup/research.md`, section 23. One without evidence stays for handover
 - [ ] T107 [US9] `packs/sa-commerce/gateways.yaml` and its schema in `pack/schema.ts`: evidence, published test cards and codes, each with source and date; `packages/checks/tests/pack-gateways.test.ts` refuses a number not marked as published (FR-076) (depends on T106)
 - [ ] T108 [P] [US9] The demo store as a sandbox in a new `fixtures/demo-store/src/sandbox.ts`, `pages/payment.ts` and `payment-methods.ts`: the mark, a fake gateway with a test and a live key in its own frame, a 3-D Secure page on the one checkout site, a test account, store credit, a declined payment; tests in `fixtures/demo-store/tests/sandbox.test.ts`
 - [ ] T109 [US9] The traps of O-S2 to O-S6 and O-S8 in `fixtures/demo-store/src/sandbox.ts`, each counting its orders (depends on T108)
-- [ ] T110 [P] [US9] `orders` in `config/schema.ts`: names of environment variables only, at most one `checkout_site`, no shared host, nothing that looks like a password or a card; tests in `packages/checks/tests/config-orders.test.ts` (FR-074, FR-082)
-- [ ] T111 [US9] Failing tests for O-S1 to O-S6, O-S8 and O-S10 to O-S12 in `packages/checks/tests/orders-safety.test.ts` (depends on T107, T109, T110)
-- [ ] T112 [US9] `orders/proof.ts`: the mark, the live address looked at first, the gateway's evidence in the page and in its requests (FR-075, O-S2, O-S3) (depends on T111)
+- [ ] T110 [P] [US9] `orders` in `config/schema.ts`: names of environment variables only, at most one `checkout_site`, no shared host, nothing that looks like a password or a card, and the whole `orders.live` block with its limits, where `automatic` needs every other field; tests in `packages/checks/tests/config-orders.test.ts` (FR-074, FR-082)
+- [ ] T111 [US9] Failing tests for O-S1 to O-S4, O-S6, O-S8 and O-S10 to O-S12, and of O-S5 the total that is hidden, shown twice or changed at the last moment, in `packages/checks/tests/orders-safety.test.ts` (depends on T107, T109, T110)
+- [ ] T112 [US9] `orders/proof.ts`: the mark and the host it was made for, no request to the live store, the gateway's evidence in the page and in its requests (FR-075, O-S2, O-S3) (depends on T111)
 - [ ] T113 [US9] `orders/sign-in.ts`: the store's own page only, stopped at a code, a CAPTCHA or another site, nothing kept (FR-082) (depends on T111)
 - [ ] T114 [US9] `sign_in` and `place_order` in `run/scenario.ts`, refused by every command but `orders run`, and said in words in the approval text of `cli/scenarios.ts`; tests in `packages/checks/tests/scenarios.test.ts` (FR-084, O-S1) (depends on T111)
-- [ ] T115 [US9] `orders/place.ts`, in a session with `keep`: choose the method, fill a published test card, read everything again, write down, press once (FR-074, FR-076, FR-079) (depends on T095, T112, T113, T114)
+- [ ] T121 [US9] `approval/signed-state.ts` out of `research/confirmation.ts`, with `packages/checks/tests/research-confirmation.test.ts` unchanged and green (research 27), and on it the list of orders in `orders/list.ts`: signed, each order written before its press and then `placed` or `unknown`; tests in `packages/checks/tests/orders-list.test.ts` (FR-081)
+- [ ] T115 [US9] `orders/place.ts`, in a session with `keep`: choose the method, fill a published test card, read everything again, write down, press once; `expect: declined` with a card published as one that fails (FR-074, FR-076, FR-079) (depends on T095, T112, T113, T114, T121)
 - [ ] T116 [US9] `meyar orders mark`, `check` and `run --on sandbox` in `cli/args.ts` and a new `cli/orders.ts`, from CI too; tests in `packages/checks/tests/cli-orders.test.ts` (FR-074, FR-084) (depends on T115)
-- [ ] T117 [US9] `order` in `report/write.ts`, `report/html.ts` and `report/text.ts`; the order's event and links judged in an order test; a sandbox and a live store never compared, in `report/diff.ts`; tests in `packages/checks/tests/report-orders.test.ts` (FR-085) (depends on T080, T116)
+- [ ] T117 [US9] `order` in `report/write.ts`, `report/html.ts` and `report/text.ts`; the order's event and links judged in an order test, a declined payment included; the event's fields compared between payment methods, by name; an order a person placed with no score and as their word; a sandbox and a live store never compared, in `report/diff.ts`; tests in `packages/checks/tests/report-orders.test.ts` (FR-085) (depends on T080, T116)
 - [ ] T118 [US9] End to end in `tests/e2e/orders-sandbox.test.ts`: ten unattended orders, each method once, the declined payment, every trap with no order, planted secrets in no file (SC-017, SC-018) (depends on T117)
 - [ ] T119 [US9] `docs/orders.md` (new: the mark, the sandbox, the test account), `plugins/meyar/skills/check/SKILL.md`, `agents/*.md`, and the tools `meyar_orders_check` and `meyar_orders_run` (sandbox only) in `mcp/tools.ts` and `mcpb/manifest.json`; `packages/checks/tests/agent-surfaces.test.ts` proves that no tool asks for a password or a card (FR-080, FR-082) (depends on T118)
 
@@ -243,10 +244,9 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 
 **Independent test**: quickstart 39 to 42.
 
-- [ ] T120 [P] [US10] Failing tests for O-S5 to O-S7 and O-S9 in `packages/checks/tests/orders-limits.test.ts`: each limit broken by one unit, a crash after writing down, two runs at once, another machine's key
-- [ ] T121 [P] [US10] `approval/signed-state.ts` out of `research/confirmation.ts`, with `packages/checks/tests/research-confirmation.test.ts` unchanged and green (research 27)
+- [ ] T120 [US10] Failing tests for O-S5 (the amount limits), O-S6, O-S7 and O-S9 in `packages/checks/tests/orders-limits.test.ts`: each limit broken by one unit, a crash after writing down, two runs at once, another machine's key
 - [ ] T122 [US10] `orders/permission.ts` and `meyar orders allow` in `cli/orders.ts`: host typed, 30 days, hash of the limits, this machine (FR-080) (depends on T120, T121)
-- [ ] T123 [US10] `orders/list.ts`: signed, written before the press, the day's limits under a lock on Windows and Linux, open orders; `list` and `settle` in `cli/orders.ts` (FR-081, O-S7) (depends on T122)
+- [ ] T123 [US10] `orders/list.ts` gains the day's limits under a lock on Windows and Linux, open orders; `list` and `settle` in `cli/orders.ts` (FR-081, O-S7) (depends on T122)
 - [ ] T124 [US10] `orders/limits.ts`: the automatic methods in code (store credit, gift card), and method, total, account and product read again just before the press (FR-078, FR-079) (depends on T123)
 - [ ] T125 [US10] `orders run --on live` in `cli/orders.ts`: the question of each run with the most it can cost, what cannot be held back, the handover for the other methods (FR-077, FR-080, FR-083) (depends on T098, T124)
 - [ ] T126 [US10] End to end in `tests/e2e/orders-live.test.ts`: an order within the limits, every refusal, the handover, the traps O-S1 to O-S12 (SC-018) (depends on T125)
@@ -254,11 +254,11 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 
 **Checkpoint**: every agent task of the stories is built.
 
-## Phase 14: The review, the walks, the one gate and the one landing
+## Phase 14: The walks, the one gate and the one landing
 
-- [ ] T128 Review `packages/checks/src/orders/`, `packages/checks/src/watch/` and their traps by a reader who did not write them; findings and answers in `specs/010-guided-setup/ledger.md`
+- [x] T128 Dropped: the owner said on 2026-12-13 that no independent review of `orders/` and `watch/` is needed. The traps of W-S and O-S are the proof
 - [ ] T129 `CHANGELOG.md` for 0.4.0: what a plain `meyar run` now needs, `scope: all` kept, new optional fields that 0.3.3 refuses, the product name with a `~`
-- [ ] T130 Merge `main` into `010-guided-setup`, run `npm run release:check` and the full gate once, land on `main`, and record the gate job by job in `specs/010-guided-setup/ledger.md` (depends on T128, T129)
+- [ ] T130 Merge `main` into `010-guided-setup`, run `npm run release:check` and the full gate once, land on `main`, and record the gate job by job in `specs/010-guided-setup/ledger.md` (depends on T129)
 - [ ] T131 Walk `specs/010-guided-setup/quickstart.md` rows 1 to 34 and 36 to 42 on the demo store, each row in `ledger.md` (depends on T130)
 - [ ] T132 Walk the setup headless with a real agent on the demo store with `language-sheet`, and record in `specs/010-guided-setup/ledger.md` the decisions it asked for (SC-001) (depends on T130)
 - [ ] T133 Walk quickstart 35 headless with a real agent: five scenarios in plain words that are not among the examples, recorded in `specs/010-guided-setup/ledger.md` (SC-015) (depends on T130)
@@ -305,8 +305,7 @@ The order differs from the priorities in one way: US2, US3 and US6 come before U
 | 7 | T042, T044, T045, T052 |
 | 9 | T063, T064, T068, T069, T076, T077, beside phases 7 and 8 |
 | 11 | T093 beside T094 |
-| 12 | T106, T108, T110, beside phase 11 |
-| 13 | T120, T121 |
+| 12 | T106, T108, T110, T121, beside phase 11 |
 
 ## Implementation strategy
 

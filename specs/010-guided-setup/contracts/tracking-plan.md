@@ -75,3 +75,13 @@ event of the chain that holds the same product, or before the next event at all 
 
 Values are compared as text, after trimming, and numbers as numbers. They are held in memory and written to no file, since a search
 word is the shopper's.
+
+**In detail.** A chain's `starts`, `then` and `once` name events by their `name`
+(as an event's `name` is written), not by the plan's id. A Meta chain names its products `contents.<field>`, and `items.` there
+is refused with the right one named. When a link's event was not sent: `fail_not_sent` if the step or page that the plan names for it was done
+after the first event, or if a later event of the chain was sent; else `step_not_reached` if the journey stopped; else
+`fail_not_sent` if the chain names the journey; else `no_occurrence`. So an event is best planned as well as chained. The followed product may be
+on several lines of a cart, and one line that holds the detail is enough. Each account that has a first event is
+judged on its own and the worst one decides the journey; the account count is shown only when it is more than one, and no
+account is ever named. A first event that lacks a carried detail is not a missing detail on the later event: the chain is
+`chain_not_started`, and the link is not tested. A journey that stopped before its first event's step is `step_not_reached`.

@@ -57,9 +57,12 @@ gives the same answer.
 - Q: Must the person walk the whole journey to check the order? → A: No (owner). Meyar walks to the payment step and hands over. The
   approved wording of Principle I says that Meyar presses nothing in that window at all, so it needed one more change, which the owner
   approved (gate G5). Constitution 12.0.0.
-- Q: May a card paid by a person after a handover go on to the bank's own page (gate G6)? → A: **Open.** Planning found that card gateways
-  send the shopper there, and Principle II allows the store and one checkout site. The wording is in
-  [contracts/safety.md](contracts/safety.md). Without it a handover works for methods that stay on the store.
+- Q: May a card paid by a person after a handover go on to the bank's own page (gate G6)? → A: Yes (owner). Nothing is read or kept there.
+  Constitution 13.0.0.
+- Q: May a sandbox test open the live store once, to see that the mark is not there? → A: No (owner). The mark is made for one host instead.
+- Q: How long does the confirmation that a store takes test orders only hold? → A: 90 days (owner).
+- Q: May a desktop tool give pictures of the store to the agent? → A: Yes, and it says so openly (owner).
+- Q: Which gateways first? → A: Moyasar, Tap, HyperPay and Paymob (owner).
 - Q: May Meyar place orders itself? → A: Yes, with sandbox payment methods on a UAT or development store. On a live store a person
   orders by handover for the methods named, and Meyar also by itself, within limits, for those who still need it (owner). All in
   this specification (owner: "make everything in spec 10"). User Stories 9 and 10. Gate G5: yes to all three (owner).
@@ -344,8 +347,8 @@ broken by one unit, and each trap of [contracts/orders.md](contracts/orders.md),
 
 - **The press gets no answer.** The order may exist. It is listed as "state unknown", and nothing is pressed again.
 - **The sandbox sends real messages, or is joined to the real stock.** Meyar cannot know. The documents tell the developer to check.
-- **The live store was copied to UAT, mark and all, or the mark went live.** The live address is looked at first. If it has the mark,
-  every order test stops.
+- **The mark was copied to another address, the live store's included.** It is made for one host and proves nothing on another. A sandbox
+  test never opens the live store, so Meyar does not report the copy; a run on the live store stops when it finds one.
 - **The balance ends in mid-month.** The store refuses the method: "could not test", naming the method.
 - **The shopper comes back from the bank.** A mark kept in the browser may be lost on the way to a payment page and back. The
   chain finds it: the order's event lacks the details the cart event had.
@@ -361,9 +364,8 @@ broken by one unit, and each trap of [contracts/orders.md](contracts/orders.md),
 - **The order's event is sent by the store's server.** Meyar sees the browser only. The link is out of reach, as the plan
   declares, in a watched journey too.
 - **The confirmation page is loaded again.** A second event with the same order number counts as a second send.
-- **The payment page is on another site.** The window may go to the one checkout site the developer named. A bank page on a
-  third site ends the watch, and the message suggests cash on delivery or a test method that stays on those two. Gate G6 would let the
-  person's payment go on there.
+- **The payment page is on another site.** Until the handover the window may go to the one checkout site the developer named and no other.
+  After it the person's payment may go on to the gateway's and the bank's pages. Meyar reads and keeps nothing there.
 - **No screen.** A watched journey needs a window. On a server without one it stops at once and says so.
 - **"Because of the search."** A chain shows that the product bought was the one clicked in that list, not why it was bought.
 - **Two layers.** A language sheet, then a cookie banner, then a newsletter popup. Each has its own entry step, taken in the
@@ -526,38 +528,45 @@ broken by one unit, and each trap of [contracts/orders.md](contracts/orders.md),
 - **FR-071**: The general press MUST be refused when the control's words mean buying, ordering, paying, subscribing, signing in,
   deleting or accepting consent, when it has no words, when it sends a form with a field to type in, when it leaves the store, while
   a control that leads to the checkout is visible, and from the checkout on. Neither an approval nor a file of the project can override this.
-- **FR-072**: A journey MUST type nothing but search words, a coupon code written in the journey, the developer's own contact
+- **FR-072**: Outside an order test, a journey MUST type nothing but search words, a coupon code written in the journey, the developer's own contact
   details, and a number from 1 to 10 in the cart's quantity field.
 - **FR-073**: What a page shows MUST be checkable across the steps of one journey, by a check of the project, such as a total before
   and after a coupon, from the values of that journey alone. A journey with nothing to judge MUST say so.
 
-#### A watched purchase
+#### A watched journey
+
+A **handover** is the moment Meyar gives its window to a person and can never act in it again. A **watched journey** is a journey on a test
+store that ends in a handover (`meyar watch`). An **order test** is any journey that ends with an order: a watched journey, an order by Meyar in
+a sandbox, or one on a live store, by handover or within limits.
 
 - **FR-058**: In a watched journey Meyar MUST walk the approved journey to the payment step under every limit of a run, and hand the
-  window over there, or at its first page when no journey is named. From the handover on it MUST NOT press, type, choose or submit
+  window over there, or at its first page when no journey is named. The handover MUST first end Meyar's ability to act, at whichever page it
+  happens. From the handover on it MUST NOT press, type, choose or submit
   anything. No journey, map, entry step, plan, agent or model may act in the window, and nothing MUST be able to undo a handover.
 - **FR-059**: It MUST start only from the developer's own terminal, with a question answered there each time, for a store whose
-  profile is not live, not an audit and not research, and holds a dated confirmation that the store takes test orders only.
+  profile is not live, not an audit and not research, and holds a confirmation, at most 90 days old, that the store takes test orders only.
 - **FR-060**: No agent surface MUST be able to start, confirm or answer it. A surface MAY show the command to the developer.
 - **FR-061**: The window MUST show at all times whether it is Meyar's turn or the person's, and that Meyar is watching, and the developer MUST be able to end it by closing it.
   It MUST end by itself after a time limit.
 - **FR-062**: Tracking requests MUST be recorded and kept from leaving as in every run, the order's event included.
 - **FR-063**: After the handover it MUST NOT take a picture, and MUST NOT keep what was typed, page text, card details or contact details. It keeps
-  what a run keeps of a tracking event: the details the plan names, with identifying ones never kept.
+  what a run keeps of a tracking event: the details the plan names, with identifying ones never kept. The payment MAY go on to the
+  gateway's and the bank's own pages. There it MUST read, keep and photograph nothing, and records only that the store was left and whether
+  it was returned to.
 - **FR-064**: Whether the order was completed MUST be asked of the person at the end, and the report MUST mark the answer as the
-  person's word. Without a yes, an event of the order that was not seen MUST end as "could not test".
+  person's word. The report MUST name the store, the total read before the handover and the profile. Without a yes, an event of the order that was not seen MUST end as "could not test".
 - **FR-065**: Its results MUST stand apart from a run's: labelled with what Meyar walked and what a person completed, with no score, and never compared
   with or added to a run's results.
 - **FR-066**: The network MUST stay open at the payment step only once Meyar's ability to act in that window has ended for good, and
-  from no other command. A test MUST prove both. Every limit of Principle I stays as it is for all of them.
+  only in a watched journey or an order test. A test MUST prove both.
 
 #### Order tests
 
 - **FR-074**: A journey that ends with an order MUST be able to run by itself on a sandbox store, with the sandbox payment methods the
   developer named, and nobody present.
 - **FR-075**: A store MUST be taken for a sandbox only on proof found on its pages just before the order: the mark the developer put
-  there and, for a card, the gateway's own sign of test mode. What a file says MUST NOT be enough, and a live store that carries the
-  mark MUST stop every order test.
+  there, made for that host, and, for a card, the gateway's own sign of test mode. What a file says MUST NOT be enough. A sandbox test MUST
+  NOT open the live store, and a run on the live store MUST stop when that store carries a mark.
 - **FR-076**: Meyar MUST type only card numbers and one-time codes that a gateway publishes for tests. There MUST be no way to give it
   another card.
 - **FR-077**: On a live store, a person MUST be able to complete the order by handover for the methods the developer named.
@@ -636,7 +645,7 @@ broken by one unit, and each trap of [contracts/orders.md](contracts/orders.md),
 - "The AI" in the owner's findings is the coding agent the developer is already talking to. No model is called by Meyar for
   this feature, no key is needed, and the optional AI layer stays off and unchanged.
 - The agent works from the trimmed outline, which the constitution (Principle II) already allows. The photos are for the
-  developer's eyes.
+  developer. Two desktop tools also give them to the agent, and say so (the owner's decision of 2026-12-13).
 - The limits of Principles I and II stay as they are. The plan found that Principle IV names the store map and the scenarios
   as what an agent may propose and the developer must confirm, and an entry step is a third thing. It asks for one added
   sentence (gate G1 in the plan). The owner approved it on 2026-12-13, as constitution 10.1.0.

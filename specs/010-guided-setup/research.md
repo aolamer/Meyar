@@ -333,6 +333,9 @@ enforces too.
 store. A setting does not change that, as an agent writes the files. A mark on the store's own pages does: the live store does not have
 it. The gateway's test key is a second proof that nobody on the project's side can write by mistake.
 
+**The live store is not looked at** (the owner, 2026-12-13). The plan had one read of its home page before a sandbox order, to find a mark that
+went live. The mark is made for one host instead, so a copy proves nothing elsewhere and no third site is opened.
+
 **Why only published test cards**: on a live gateway they are refused, so even with every other guard broken no money moves. Moyasar's
 documents say that in test mode any other card fails; Tap publishes its own list (both read on 2026-12-13). HyperPay's pages could
 not be read that day, and Stripe's only in part.
@@ -354,6 +357,7 @@ code, and cash on delivery has no ceiling and may ship.
 | Moyasar | `publishable_api_key` in the page's script: `pk_test_` or `pk_live_` | Published; "any card that is not listed below will result in a failed payment" |
 | Tap | `publicKey: 'pk_test_...'` in the page's script | Published |
 | HyperPay | Not known: its pages answered 503 | Not known |
+| Paymob (added by the owner on 2026-12-13) | Not read yet | Not read yet |
 
 The key is read from the page's script and from the requests to the gateway, and both must agree. A live key anywhere refuses. The key
 itself is not written down. None of the documents says whether the card fields are in a frame, so T106 measures it, on pages in test
@@ -395,10 +399,8 @@ to be right about the new one).
 lets the tool visit the store and one checkout site that the developer names. A bank's host is not known beforehand, so a card paid by
 a person after a handover would be stopped there.
 
-**Decision, for the owner (gate G6)**: after a handover the person's payment may go on to the gateway's and the bank's pages, in that
+**Decision (gate G6, approved by the owner on 2026-12-13)**: after a handover the person's payment may go on to the gateway's and the bank's pages, in that
 window only. Meyar reads, keeps and photographs nothing there. Pop-up windows stay refused, and are named in the report.
-
-**Without it**: cash on delivery, store credit and gift cards work by handover. A card ends as "could not test", with the reason.
 
 **Rejected**: asking the developer to list the banks' hosts (nobody knows them); allowing it in a run (Meyar itself would be on a bank's
 page).
