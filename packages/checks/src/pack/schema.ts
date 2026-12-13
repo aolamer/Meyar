@@ -309,3 +309,271 @@ export function toAppliesTo(raw: AppliesToFile | undefined): AppliesTo {
     platforms: raw?.platforms ?? ["web"],
   };
 }
+
+/*
+ * gateways.yaml: what the pack knows of payment gateways (spec 010, research 23, FR-076). Every number
+ * a sandbox order may type is listed here with its source and the day it was read. The schema refuses
+ * a card that is not published, a number that fails the check digit, and a card number anywhere but in
+ * a card. Data only: the sandbox code reads it, and no product code names a gateway.
+ */
+
+const GATEWAY_ID = /^[a-z][a-z0-9_]*$/u;
+const HTTPS_ADDRESS = "an https address such as https://docs.example.com/test-cards";
+const HttpsAddress = z
+  .string()
+  .url({ message: HTTPS_ADDRESS })
+  .refine((url) => url.startsWith("https://"), { message: HTTPS_ADDRESS });
+
+const ExactHost = z.string().regex(/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/u, {
+  message: "an exact host such as api.example.com: no * and no path",
+});
+
+/** A literal prefix of a key, such as pk_test_. Letters, digits and underscores only: no pattern. */
+const KeyPrefix = z.string().regex(/^[A-Za-z0-9_]+$/u, {
+  message: "a literal prefix such as pk_test_, with no pattern characters",
+});
+
+/** A key the gateway's page carries: its prefix, and either its exact length or the least it may be. */
+const KeyShape = z
+  .object({
+    prefix: KeyPrefix,
+    length: z.number().int().positive().optional(),
+    least_length: z.number().int().positive().optional(),
+  })
+  .strict()
+  .refine((key) => (key.length === undefined) !== (key.least_length === undefined), {
+    message: "give length or least_length: one of them, the exact length or the least",
+  });
+
+const FrameShape = z
+  .object({
+    host: ExactHost,
+    path: z
+      .string()
+      .regex(/^\/[A-Za-z0-9._~/-]*$/u, { message: "a path such as /v2/card/index.html" }),
+  })
+  .strict();
+
+const EvidenceShape = z
+  .object({
+    hosts: z.array(ExactHost).max(20),
+    test_key: KeyShape.optional(),
+    live_key: KeyShape.optional(),
+    frame: FrameShape.nullable(),
+    source: HttpsAddress,
+    read: IsoDay,
+  })
+  .strict();
+
+/** The number of a card the gateway publishes, with the digits a check digit makes valid. */
+const CardNumber = z.string().regex(/^\d{13,19}$/u, {
+  message: "a card number: 13 to 19 digits, with no spaces",
+});
+
+/** Luhn: the check digit of a card number. A published test number passes it. */
+function passesCheckDigit(number: string): boolean {
+  let sum = 0;
+  let double = false;
+  for (let index = number.length - 1; index >= 0; index -= 1) {
+    let digit = Number(number.charAt(index));
+    if (double) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+    double = !double;
+  }
+  return sum % 10 === 0;
+}
+
+const CardShape = z
+  .object({
+    number: CardNumber,
+    result: z.enum(["succeeds", "declined"]),
+    three_d_secure: z.enum(["no", "yes", "not_said"]),
+    brand: z.enum(["mada", "visa", "mastercard", "american_express"]),
+    /** Only a number the gateway publishes for tests may be typed; this is the mark that says so. */
+    published: z.literal(true, {
+      message: "published: true: only a number the gateway publishes for tests may be typed",
+    }),
+    /** Where the result follows the expiry date or the code, the card names both. */
+    expiry: z
+      .string()
+      .regex(/^(0[1-9]|1[0-2])\/\d{2}$/u, { message: "a month and a year such as 01/39" })
+      .optional(),
+    cvc: z
+      .string()
+      .regex(/^\d{3,4}$/u, { message: "a code of three or four digits" })
+      .optional(),
+    source: HttpsAddress,
+    read: IsoDay,
+  })
+  .strict()
+  .superRefine((card, ctx) => {
+    if (!passesCheckDigit(card.number)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["number"],
+        message:
+          "fails the check digit of cards: copy the number from the gateway's page as printed",
+      });
+    }
+  });
+
+/** A one-time code the gateway publishes for tests, and the host of the page it is for. */
+const CodeShape = z
+  .object({
+    code: z.string().regex(/^\d{3,8}$/u, { message: "a code of three to eight digits" }),
+    host: ExactHost,
+    source: HttpsAddress,
+    read: IsoDay,
+  })
+  .strict();
+
+const GatewayShape = z
+  .object({
+    id: z
+      .string()
+      .regex(GATEWAY_ID, { message: "lower-case words joined by underscores, such as tap" }),
+    name: z.string().min(1).max(80),
+    handover_only: z.boolean(),
+    /** Why the gateway is handed over to a person; it is given only when handover_only is true. */
+    why: z.string().min(1).max(400).optional(),
+    evidence: EvidenceShape,
+    cards: z.array(CardShape).max(60),
+    codes: z.array(CodeShape).max(10),
+    /** The documents the facts above were read from. Each fact's source must be one of these. */
+    sources: z
+      .array(z.object({ url: HttpsAddress, read: IsoDay }).strict())
+      .min(1)
+      .max(10),
+  })
+  .strict()
+  .superRefine((gateway, ctx) => {
+    const listed = new Set(gateway.sources.map((source) => source.url));
+    const checkSource = (url: string, path: (string | number)[]): void => {
+      if (!listed.has(url)) {
+        ctx.addIssue({
+          code: "custom",
+          path,
+          message: `the source ${url} is not listed in sources of this gateway: list it there`,
+        });
+      }
+    };
+    checkSource(gateway.evidence.source, ["evidence", "source"]);
+    gateway.cards.forEach((card, index) => {
+      checkSource(card.source, ["cards", index, "source"]);
+    });
+    gateway.codes.forEach((code, index) => {
+      checkSource(code.source, ["codes", index, "source"]);
+    });
+
+    if (gateway.handover_only && gateway.why === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["why"],
+        message: "a handover gateway needs why: the reason, in a sentence, from its documents",
+      });
+    }
+    if (!gateway.handover_only && gateway.why !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["why"],
+        message: "why is for a handover gateway only: remove it, or set handover_only: true",
+      });
+    }
+    if (gateway.handover_only && gateway.cards.length > 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["cards"],
+        message: "a gateway with handover_only: true carries no cards: a person types the card",
+      });
+    }
+    if (gateway.cards.length > 0 && gateway.evidence.test_key === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["evidence", "test_key"],
+        message: "a gateway with cards needs test_key: the prefix of its public key in test mode",
+      });
+    }
+
+    // The same number, date and code may not be listed twice; the same number with another date may.
+    const first = new Map<string, number>();
+    gateway.cards.forEach((card, index) => {
+      const key = `${card.number}|${card.expiry ?? ""}|${card.cvc ?? ""}`;
+      const earlier = first.get(key);
+      if (earlier === undefined) {
+        first.set(key, index);
+        return;
+      }
+      ctx.addIssue({
+        code: "custom",
+        path: ["cards", index, "number"],
+        message: `the same number, date and code is listed twice: card ${earlier + 1} is the first`,
+      });
+    });
+  });
+
+const CARD_NUMBER_IN_TEXT = /(?<!\d)\d{13,19}(?!\d)/u;
+
+/** Every text or number in the data that carries a card number, with its path. */
+function cardNumbersAt(
+  value: unknown,
+  path: (string | number)[],
+  found: (string | number)[][],
+): void {
+  if (typeof value === "string" || typeof value === "number") {
+    if (CARD_NUMBER_IN_TEXT.test(String(value))) found.push(path);
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => {
+      cardNumbersAt(item, [...path, index], found);
+    });
+    return;
+  }
+  if (value !== null && typeof value === "object") {
+    for (const [key, item] of Object.entries(value)) cardNumbersAt(item, [...path, key], found);
+  }
+}
+
+export const GatewaysFileSchema = z
+  .object({
+    version: z.literal(1),
+    gateways: z.array(GatewayShape).max(20),
+  })
+  .strict()
+  .superRefine((file, ctx) => {
+    const firstAt = new Map<string, number>();
+    file.gateways.forEach((gateway, index) => {
+      const first = firstAt.get(gateway.id);
+      if (first !== undefined) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["gateways", index, "id"],
+          message: `the gateway ${gateway.id} is listed twice; the first is gateway ${first + 1}`,
+        });
+      } else {
+        firstAt.set(gateway.id, index);
+      }
+    });
+
+    const found: (string | number)[][] = [];
+    cardNumbersAt(file, [], found);
+    for (const path of found) {
+      // The one place a card number may be: the number of a card.
+      const isCardNumber =
+        path.length === 5 && path[0] === "gateways" && path[2] === "cards" && path[4] === "number";
+      if (!isCardNumber) {
+        ctx.addIssue({
+          code: "custom",
+          path,
+          message:
+            "a card number may be typed only as the number of a card in cards: move it there or remove it",
+        });
+      }
+    }
+  });
+
+export type GatewaysFile = z.infer<typeof GatewaysFileSchema>;
+export type GatewayFile = GatewaysFile["gateways"][number];

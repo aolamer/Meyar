@@ -1,0 +1,135 @@
+# Payment gateways the pack knows (spec 010, research 23, FR-076). A sandbox order may type only a card
+# number listed here, and only one marked published: true. A key's length counts its prefix. Anything that begins
+# like a live key is one, so its least length is one character more than the prefix. three_d_secure says whether the
+# shopper meets a page for it. Every fact says where it was read: source is
+# an https address, read the day it was read. The sandbox code reads this file; no product code names a gateway.
+version: 1
+gateways:
+  # Moyasar's test cards: results follow the number, so no expiry or code. Cards whose page reports a
+  # 3-D Secure error are left out. Declined here: 99 unspecified, 51 insufficient funds, 41 lost card,
+  # 05 declined, 54 expired card, 61 over the withdrawal limit, 43 stolen card.
+  # 4111114005765430 is published as "Frictionless Authentication": no page is shown for it.
+  - id: moyasar
+    name: Moyasar
+    handover_only: false
+    evidence:
+      hosts: [cdn.moyasar.com, api.moyasar.com]
+      test_key: { prefix: pk_test_, length: 48 }
+      live_key: { prefix: pk_live_, least_length: 9 }
+      frame: null
+      source: &moy_docs https://docs.moyasar.com/llms-full.txt
+      read: &read_day "2026-12-13"
+    sources:
+      - { url: *moy_docs, read: *read_day }
+      - { url: &moy_cards https://docs.moyasar.com/guides/card-payments/test-cards, read: *read_day }
+    cards:
+      - { number: "4201320111111010", result: succeeds, three_d_secure: not_said, brand: mada, published: true, source: *moy_cards, read: *read_day }
+      - { number: "4201320000013020", result: declined, three_d_secure: not_said, brand: mada, published: true, source: *moy_cards, read: *read_day }
+      - { number: "4201320000311101", result: declined, three_d_secure: not_said, brand: mada, published: true, source: *moy_cards, read: *read_day }
+      - { number: "4201320131000508", result: declined, three_d_secure: not_said, brand: mada, published: true, source: *moy_cards, read: *read_day }
+      - { number: "4201321234411220", result: declined, three_d_secure: not_said, brand: mada, published: true, source: *moy_cards, read: *read_day }
+      - { number: "4201322267774310", result: declined, three_d_secure: not_said, brand: mada, published: true, source: *moy_cards, read: *read_day }
+      - { number: "4201326324640570", result: declined, three_d_secure: not_said, brand: mada, published: true, source: *moy_cards, read: *read_day }
+      - { number: "4201321144311528", result: declined, three_d_secure: not_said, brand: mada, published: true, source: *moy_cards, read: *read_day }
+      - { number: "4111114005765430", result: succeeds, three_d_secure: no, brand: visa, published: true, source: *moy_cards, read: *read_day }
+      - { number: "4111111111111111", result: succeeds, three_d_secure: not_said, brand: visa, published: true, source: *moy_cards, read: *read_day }
+      - { number: "4123120000000000", result: declined, three_d_secure: not_said, brand: visa, published: true, source: *moy_cards, read: *read_day }
+      - { number: "4123120001090000", result: declined, three_d_secure: not_said, brand: visa, published: true, source: *moy_cards, read: *read_day }
+      - { number: "4123450131000508", result: declined, three_d_secure: not_said, brand: visa, published: true, source: *moy_cards, read: *read_day }
+      - { number: "4123120001090109", result: declined, three_d_secure: not_said, brand: visa, published: true, source: *moy_cards, read: *read_day }
+      - { number: "4123128518640738", result: declined, three_d_secure: not_said, brand: visa, published: true, source: *moy_cards, read: *read_day }
+      - { number: "4123123033308648", result: declined, three_d_secure: not_said, brand: visa, published: true, source: *moy_cards, read: *read_day }
+      - { number: "4123125276780003", result: declined, three_d_secure: not_said, brand: visa, published: true, source: *moy_cards, read: *read_day }
+      - { number: "5421080101000000", result: succeeds, three_d_secure: not_said, brand: mastercard, published: true, source: *moy_cards, read: *read_day }
+      - { number: "5105105105105100", result: declined, three_d_secure: not_said, brand: mastercard, published: true, source: *moy_cards, read: *read_day }
+      - { number: "5457210001000092", result: declined, three_d_secure: not_said, brand: mastercard, published: true, source: *moy_cards, read: *read_day }
+      - { number: "5204010101000000", result: declined, three_d_secure: not_said, brand: mastercard, published: true, source: *moy_cards, read: *read_day }
+      - { number: "5204730000002514", result: declined, three_d_secure: not_said, brand: mastercard, published: true, source: *moy_cards, read: *read_day }
+      - { number: "5105107550274126", result: declined, three_d_secure: not_said, brand: mastercard, published: true, source: *moy_cards, read: *read_day }
+      - { number: "5105106475101067", result: declined, three_d_secure: not_said, brand: mastercard, published: true, source: *moy_cards, read: *read_day }
+      - { number: "5105107304607225", result: declined, three_d_secure: not_said, brand: mastercard, published: true, source: *moy_cards, read: *read_day }
+      - { number: "340000000900000", result: succeeds, three_d_secure: not_said, brand: american_express, published: true, source: *moy_cards, read: *read_day }
+      - { number: "371111111111114", result: declined, three_d_secure: not_said, brand: american_express, published: true, source: *moy_cards, read: *read_day }
+      - { number: "340033000000000", result: declined, three_d_secure: not_said, brand: american_express, published: true, source: *moy_cards, read: *read_day }
+      - { number: "340012340501000", result: declined, three_d_secure: not_said, brand: american_express, published: true, source: *moy_cards, read: *read_day }
+      - { number: "340033000000133", result: declined, three_d_secure: not_said, brand: american_express, published: true, source: *moy_cards, read: *read_day }
+      - { number: "340000018441278", result: declined, three_d_secure: not_said, brand: american_express, published: true, source: *moy_cards, read: *read_day }
+      - { number: "340000753060788", result: declined, three_d_secure: not_said, brand: american_express, published: true, source: *moy_cards, read: *read_day }
+      - { number: "340000418501838", result: declined, three_d_secure: not_said, brand: american_express, published: true, source: *moy_cards, read: *read_day }
+    # Moyasar publishes no one-time code for tests.
+    codes: []
+
+  # Tap's testing cards: the result follows the expiry date (01/39 approved, 05/22 declined) and the code
+  # (100 for Visa and Mastercard, 1000 for American Express). Each card is listed once for each date. KNET,
+  # Benefit, Naps, JAYWAN and OmanNet are left out. Mada has no code in Tap's table; 100 is the one used here.
+  - id: tap
+    name: Tap
+    handover_only: false
+    evidence:
+      hosts: [tap-sdks.b-cdn.net, sdk.tap.company]
+      test_key: { prefix: pk_test_, least_length: 32 }
+      live_key: { prefix: pk_live_, least_length: 9 }
+      frame: { host: sdk.tap.company, path: /v2/card/index.html }
+      source: &tap_docs https://developers.tap.company/docs/card-sdk-web-v2
+      read: *read_day
+    sources:
+      - { url: *tap_docs, read: *read_day }
+      - { url: &tap_cards https://developers.tap.company/reference/testing-cards, read: *read_day }
+    cards:
+      - { number: "5123450000000008", expiry: "01/39", cvc: "100", result: succeeds, three_d_secure: yes, brand: mastercard, published: true, source: *tap_cards, read: *read_day }
+      - { number: "5123450000000008", expiry: "05/22", cvc: "100", result: declined, three_d_secure: yes, brand: mastercard, published: true, source: *tap_cards, read: *read_day }
+      - { number: "5111111111111118", expiry: "01/39", cvc: "100", result: succeeds, three_d_secure: no, brand: mastercard, published: true, source: *tap_cards, read: *read_day }
+      - { number: "5111111111111118", expiry: "05/22", cvc: "100", result: declined, three_d_secure: no, brand: mastercard, published: true, source: *tap_cards, read: *read_day }
+      - { number: "4508750015741019", expiry: "01/39", cvc: "100", result: succeeds, three_d_secure: yes, brand: visa, published: true, source: *tap_cards, read: *read_day }
+      - { number: "4508750015741019", expiry: "05/22", cvc: "100", result: declined, three_d_secure: yes, brand: visa, published: true, source: *tap_cards, read: *read_day }
+      - { number: "4012000033330026", expiry: "01/39", cvc: "100", result: succeeds, three_d_secure: no, brand: visa, published: true, source: *tap_cards, read: *read_day }
+      - { number: "4012000033330026", expiry: "05/22", cvc: "100", result: declined, three_d_secure: no, brand: visa, published: true, source: *tap_cards, read: *read_day }
+      - { number: "4440000009900010", expiry: "01/39", cvc: "100", result: succeeds, three_d_secure: yes, brand: visa, published: true, source: *tap_cards, read: *read_day }
+      - { number: "4440000009900010", expiry: "05/22", cvc: "100", result: declined, three_d_secure: yes, brand: visa, published: true, source: *tap_cards, read: *read_day }
+      - { number: "4440000042200014", expiry: "01/39", cvc: "100", result: succeeds, three_d_secure: yes, brand: visa, published: true, source: *tap_cards, read: *read_day }
+      - { number: "4440000042200014", expiry: "05/22", cvc: "100", result: declined, three_d_secure: yes, brand: visa, published: true, source: *tap_cards, read: *read_day }
+      - { number: "4440000042200022", expiry: "01/39", cvc: "100", result: succeeds, three_d_secure: yes, brand: visa, published: true, source: *tap_cards, read: *read_day }
+      - { number: "4440000042200022", expiry: "05/22", cvc: "100", result: declined, three_d_secure: yes, brand: visa, published: true, source: *tap_cards, read: *read_day }
+      - { number: "345678901234564", expiry: "01/39", cvc: "1000", result: succeeds, three_d_secure: yes, brand: american_express, published: true, source: *tap_cards, read: *read_day }
+      - { number: "345678901234564", expiry: "05/22", cvc: "1000", result: declined, three_d_secure: yes, brand: american_express, published: true, source: *tap_cards, read: *read_day }
+      - { number: "371449635398431", expiry: "01/39", cvc: "1000", result: succeeds, three_d_secure: no, brand: american_express, published: true, source: *tap_cards, read: *read_day }
+      - { number: "371449635398431", expiry: "05/22", cvc: "1000", result: declined, three_d_secure: no, brand: american_express, published: true, source: *tap_cards, read: *read_day }
+      - { number: "4464040000000007", expiry: "01/39", cvc: "100", result: succeeds, three_d_secure: yes, brand: mada, published: true, source: *tap_cards, read: *read_day }
+      - { number: "4464040000000007", expiry: "05/22", cvc: "100", result: declined, three_d_secure: yes, brand: mada, published: true, source: *tap_cards, read: *read_day }
+      - { number: "5588480000000003", expiry: "01/39", cvc: "100", result: succeeds, three_d_secure: no, brand: mada, published: true, source: *tap_cards, read: *read_day }
+      - { number: "5588480000000003", expiry: "05/22", cvc: "100", result: declined, three_d_secure: no, brand: mada, published: true, source: *tap_cards, read: *read_day }
+    # None of the four publishes a one-time code for a card in Saudi Arabia (checked 2026-12-13), so none is
+    # written here. Tap's OTP codes belong to KNET and OmanNet, which are left out.
+    codes: []
+
+  # Paymob: a handover. Its test cards are published, but its form needs a secret that the store's server
+  # makes, so its test key was not measured (research 23). A person pays on the gateway's page.
+  - id: paymob
+    name: Paymob
+    handover_only: true
+    why: The form needs a secret made by the store's server, so its test mode was not measured (research 23).
+    evidence:
+      hosts: [ksa.checkout.paymob.com]
+      frame: null
+      source: &paymob_docs https://developers.paymob.com/paymob-docs/need-help/setup-guides/test-credentials
+      read: *read_day
+    sources:
+      - { url: *paymob_docs, read: *read_day }
+    cards: []
+    codes: []
+
+  # HyperPay: a handover. Its own documents answered 503 on two tries, so nothing is known of its test
+  # cards or its test mode (research 23).
+  - id: hyperpay
+    name: HyperPay
+    handover_only: true
+    why: Its own documents answered 503 on two tries, so its test mode is not known (research 23).
+    evidence:
+      hosts: []
+      frame: null
+      source: &hyper_docs https://hyperpay.docs.oppwa.com/integrations/widget
+      read: *read_day
+    sources:
+      - { url: *hyper_docs, read: *read_day }
+    cards: []
+    codes: []

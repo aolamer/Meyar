@@ -177,3 +177,6 @@ records below use the old ones. New, with no old number: T031, T095.
   counts now. A form with no method, as a script-built store has it, is taken. From before the typing until the answer, a request that carries the password may go to the store's own site only, and
   never in an address: the form's action was checked, what the page's scripts send was not. Signed in means that the field has been gone for a second and the store has answered. Not covered: a
   beacon sent while the page is being left, and a password that a script encodes before it sends it.
+- **T107**: built by Haiku. All 55 cards (33 of Moyasar, 22 of Tap) were compared with the saved documents again. Two values were guesses: a live key shorter than 32 characters would not have been
+  seen as one (9 now, one more than the prefix), and the card published as "Frictionless Authentication" was marked as one that needs a page. Open: whether Tap's form takes the past date
+  its document gives for a declined card, and Tap's code for a mada card, which its table does not give.

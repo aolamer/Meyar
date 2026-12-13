@@ -19,6 +19,8 @@ import { isOwnElement, OWN_PREFIX } from "./own-elements.js";
 import {
   type ElementDefinition,
   ElementsFileSchema,
+  type GatewayFile,
+  GatewaysFileSchema,
   type PackFile,
   PackFileSchema,
   type RuleFile,
@@ -95,6 +97,11 @@ export interface LoadedPack {
   readonly tracking?: LoadedTracking | null;
   /** The areas pack.yaml names, in file order; an empty list when it names none. Optional, as exploreHints is. */
   readonly areas?: readonly Area[];
+  /**
+   * The gateways gateways.yaml lists (published test cards and codes, with sources); an empty list when
+   * the pack has no such file. Optional, as exploreHints is, so a pack built by hand need not carry it.
+   */
+  readonly gateways?: readonly GatewayFile[];
 }
 
 function readText(file: string): string {
@@ -407,6 +414,7 @@ export function loadPack(dir: string): LoadedPack {
     exploreHints: loadExploreHints(dir, elements, templates),
     tracking: loadTracking(dir),
     areas: pack.areas ?? [],
+    gateways: loadGateways(dir),
   };
 }
 
@@ -440,4 +448,12 @@ function loadTracking(dir: string): LoadedTracking | null {
   if (!fs.existsSync(file)) return null;
   const parsed = parseStructured(file, readText(file));
   return trackingFrom(validateFile(file, parsed, TrackingPackFileSchema));
+}
+
+/** The pack's optional gateways.yaml, or an empty list. A problem names the file and the line. */
+function loadGateways(dir: string): readonly GatewayFile[] {
+  const file = path.join(dir, "gateways.yaml");
+  if (!fs.existsSync(file)) return [];
+  const parsed = parseStructured(file, readText(file));
+  return validateFile(file, parsed, GatewaysFileSchema).gateways;
 }
