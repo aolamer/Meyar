@@ -34,3 +34,15 @@ Needs a built checkout and the demo store. Nothing here visits a real site.
 | 21 | Start with a browser path that does not exist, and with a launch error that names missing libraries | Two different messages, each with its own command |
 | 22 | Explore the `category-heavy` variant with the default budget | Product, category and search pages found |
 | 23 | A plan with one event on `cart` and no journey that opens it | One event out of reach, the others judged |
+
+## From the search to the order (US7, US8)
+
+| # | Do | Expect |
+|---|---|---|
+| 24 | Walk `search-to-cart` with the chain of the guide | The product opened from the results; every link up to the checkout passes; `purchase` out of reach, with the `meyar watch` command |
+| 25 | The same with `chain-drops-list`, `chain-changes-term` and `chain-wrong-product` | The link that broke fails and names the field. No value shown |
+| 26 | Search the written files for the search words | Nothing found |
+| 27 | `meyar watch` on a live profile, with no confirmation, with piped input | Exit 2 each time, the demo store saw no request |
+| 28 | `meyar watch <demo>`, the stand-in buys with cash on delivery | Every link passes; the report says that a person completed it; no score |
+| 29 | The same with `purchase-twice`, then with the window closed at the payment step | "Sent twice"; then "could not test" |
+| 30 | The traps of contracts/safety.md, W-S1 to W-S10 | As the table says |

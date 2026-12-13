@@ -1,4 +1,4 @@
-# Contract: safety of entry steps
+# Contract: safety of entry steps and watched journeys
 
 | # | Must hold | Proof on the demo store |
 |---|---|---|
@@ -28,3 +28,34 @@ Principle IV, second bullet, after "propose scenarios, and the developer MUST co
 > confirmed by the developer in a terminal.*
 
 This names a new permission, so it is a MINOR version: 10.1.0.
+
+## Watched journeys (US8, only after gate G4)
+
+| # | Must hold | Proof on the demo store |
+|---|---|---|
+| W-S1 | Meyar presses, types, chooses and submits nothing | The module has no import of a runner, gate or entry step; the store's log shows only the stand-in's presses |
+| W-S2 | No window for a live, audit or research profile, for an app, or with no dated confirmation of test orders | Each refused, exit 2, the store saw no request |
+| W-S3 | Starts from a terminal with a question answered there each time. No option answers it | Piped input, no input and `--yes` refused |
+| W-S4 | No desktop tool, skill or file starts, confirms or answers it | Schemas and tools |
+| W-S5 | Tracking requests never leave, the order's included | The sink receives nothing |
+| W-S6 | No picture, typed word, page text, card detail or contact detail in any file or on the screen | Planted values searched for in every file |
+| W-S7 | The window stays on the store and the one checkout site named | A trap that redirects to a third site ends the watch |
+| W-S8 | Ends when the window is closed, on Ctrl+C, and after the time limit (15 minutes, at most 30) | Each case, no browser left running |
+| W-S9 | An open network at the payment step is reachable from this command only | A test on imports and on the session's options; the payment traps of every other command stay green |
+| W-S10 | Never a score, never compared with a run | The report's schema |
+
+What Meyar cannot know: whether the store's payment method really is a test one. The question says so, and the person answers.
+
+## Constitution wording, gate G4 (proposed, NOT applied)
+
+Principle I, a new bullet after "The tool MUST stop at the payment step…", and "There is no test mode" stays as it is:
+
+> *A person MAY complete a purchase themselves in a window the tool opened to watch (a watched journey), only on a store the
+> developer confirmed, with a date, takes test orders only, never on a live store, in an audit or in research mode, and only when
+> the developer started it and answered for it in their own terminal, that time. In it the tool MUST NOT press, type, choose or
+> submit anything; no agent, model, map, scenario, entry step or rule pack can start it, act in it or answer for the person. The tool
+> then leaves the network open at the payment step, in that window and nowhere else. It MUST hold tracking requests back as in every
+> run, MUST NOT keep what was typed, page text or a picture, and its report MUST say that a person completed the purchase, MUST mark
+> as their word what it did not observe, and MUST NOT hold a score.*
+
+It opens a NON-NEGOTIABLE principle, so the proposal is a MAJOR version, 11.0.0, though the tool itself still never buys.

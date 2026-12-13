@@ -237,3 +237,49 @@ addresses that tell nothing; kinds already found. Within the group that tells no
 first. The order is a pure function of the links found, so two explorations of an unchanged store open the same pages.
 
 **Rejected**: a larger budget (slower for everyone, and still first come, first served).
+
+## 19. Following a sale from the search
+
+**Decision**: The plan names a **chain**: a first event, the later ones, and the product's fields that each must carry. Each link
+is judged by itself. The store's tags do the carrying; Meyar only checks it.
+
+**Why**: Google's pages, read on 2026-12-13, show `item_list_id` on the list, the click and the order, and speak of connecting "to
+the original list as being responsible for a later purchase" (Ecommerce scopes). None states the rule by which GA4 would do it
+alone, or that it needs no repeating. An event that carries the details itself is right under any rule, and is all that a check
+in the browser can see.
+
+**For the guide**: `view_search_results` with `search_term`; `select_item` with `item_list_id` and `index`; the same fields on the same
+product in `add_to_cart` and `purchase`. The place to keep them is the cart line and the order, not the browser, which may lose
+them at the payment page. Up to 27 custom fields may be sent for each product, and a standard property registers 10 as
+item-scoped dimensions. Contact details typed into a search are removed first.
+
+**Rejected**: a fixed rule in the pack (the fields and events are the project's choice); judging the whole chain as one check (it
+would not say which event lost the field).
+
+**To measure first**: how GA4 sends a custom field of a product. The parser ignores those fields today because their form was
+never confirmed. It is recorded once from Google's own tag on a local page, with every request held back, before the parser
+reads them. Until then a chain that carries a custom field is out of reach, and says so.
+
+## 20. Opening a search result
+
+**Decision**: The verb `open_result`, named in the code since the beginning and never built. It presses the result by its place.
+Opening the product by its address, as journeys do today, sends no click event, so the chain could not start.
+
+**Rejected**: choosing the product by name. The results change with the stock, and a place in the list does not.
+
+## 21. The order
+
+**Decision**: A person completes it, in a window of a command of its own, and Meyar only records. The window's browser session has
+no latch at the payment step, and no other code can ask for such a session.
+
+**Rejected**:
+- *Meyar buys on a test store.* Principle I refuses it in any mode, and the reason holds: the same code and map would one click
+  later meet a real store.
+- *`meyar run` pauses at the payment step and hands over.* The run's session holds approved presses and a map written by an
+  agent. A session in which Meyar cannot press at all is simpler to prove.
+- *Reading the order's event from the confirmation page opened again.* Many stores send it once for each order, or show the page
+  once.
+- *Trusting DebugView alone.* It shows the event. It does not compare it with the click and the cart.
+
+**The person's word**: Meyar cannot tell an order without an event from an order not placed. So it asks, and marks the answer as
+theirs. A page in the map for the confirmation was rejected: it would need a map entry on a page no run can check.

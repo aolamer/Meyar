@@ -111,6 +111,37 @@ its targeted tests and is committed on the branch. The one possible exception is
 - [ ] T055 [US4] `approvals` in the report, with the sentence on chat approvals and the changed-map note (depends on T053)
 - [ ] T056 [US4] End to end in `tests/e2e/setup.test.ts`: the redesigned store with a recorded picks file, at least 90% right and no wrong line certain (SC-005); a test on imports that `run/` never loads `setup/` (FR-036) (depends on T054)
 
+## Phase 8b: US7, following a product from the search to the cart (P2)
+
+**Independent test**: quickstart 24 to 26. Tasks keep the numbers in which they were added, so those done stay as they are.
+
+- [ ] T072 [P] [US7] Record once how Google's own tag sends a custom field of a product, on a local page with every request held back and a made-up property; write the form and the date in research 19, and a recorded sample for the parser's tests. If it cannot be confirmed, a carried custom field stays out of reach
+- [ ] T073 [P] [US7] In `fixtures/demo-store/src/tags.ts`, `cart.ts` and `switches.ts`: `select_item` on a result's link, the list and the search term carried to `add_to_cart`, `begin_checkout` and `purchase`; bugs `chain-drops-list`, `chain-changes-term`, `chain-wrong-product` and `purchase-twice`
+- [ ] T074 [P] [US7] The element `search.result_link` in `packs/sa-commerce/elements.yaml` and `explore.yaml`, and in the demo store's map, with the pack's tests
+- [ ] T075 [US7] Failing tests, then the verb `open_result` in `run/scenario.ts` and `run/runner.ts`, through the press gate: place 1 to 10, off-site refused, too few results is stale, not for apps; a plan may hang an event on it (depends on T074)
+- [ ] T076 [US7] The journey `packs/sa-commerce/scenarios/search-to-cart.yaml`, proposed like the others and approved in the terminal (depends on T075)
+- [ ] T077 [P] [US7] `params.items.each` and `any` in `signals/plan.ts` and `signals/judge.ts` (FR-052); tests in `packages/checks/tests/signals-plan.test.ts` and `signals-judge.test.ts`
+- [ ] T078 [US7] Custom product fields in `signals/parsers/ga4.ts`, in the form T072 recorded (depends on T032, T072)
+- [ ] T079 [US7] `chains` in `signals/plan.ts`: every rule of contracts/tracking-plan.md, with file and line (depends on T077)
+- [ ] T080 [US7] `signals/chain.ts`: the last click before the cart, one result per link, values never in a result; tests in `packages/checks/tests/signals-chain.test.ts` for each row of the results table (depends on T078, T079)
+- [ ] T081 [US7] Chains in `run/types.ts`, `report/text.ts`, `report/html.ts`, `report/junit.ts` and `report/prompt.ts`; the order's link is out of reach, and names `meyar watch` only where that command exists (depends on T080)
+- [ ] T082 [US7] End to end in `tests/e2e/run-chain.test.ts`: clean ten times, each bug named, no search word in any written file (SC-011) (depends on T076, T081)
+- [ ] T093 [P] [US7] `docs/tracking.md`: sending a chain, where to keep the details until the order, contact details removed, what it does not prove (FR-057); its examples load in `packages/checks/tests/docs-examples.test.ts` (depends on T079)
+
+## Phase 8c: US8, a person completes the purchase while Meyar watches (P3)
+
+**Not started before T083.** Independent test: quickstart 27 to 30.
+
+- [ ] T083 [US8] Owner (G4): approve the wording for Principle I in contracts/safety.md, or leave US8 out. With a yes, apply it to `.specify/memory/constitution.md` as 11.0.0; with a no, mark T084 to T092 as left out, and go on
+- [ ] T084 [P] [US8] `watch.confirmed_test_orders` in `config/schema.ts`: a date, refused on a live stage, in audit and in research mode, with tests (depends on T083)
+- [ ] T085 [P] [US8] Failing tests for W-S1 to W-S10 in `packages/checks/tests/watch-safety.test.ts` and `tests/e2e/watch.test.ts`, with a scripted stand-in for the person, and a trap that redirects the payment to a third site in `fixtures/demo-store/src/traps.ts` (depends on T073, T083)
+- [ ] T086 [US8] `watch/session.ts`: a window with no latch at the payment step, tracking held back, the store and the one checkout site only, the time limit, the sign that Meyar is watching; no import of a runner, a gate or an entry step (depends on T084, T085)
+- [ ] T087 [US8] `watch/judge.ts`: the plan's events and chains over what was seen, a repeated `purchase` per order number, and the person's word (FR-064) (depends on T080, T086)
+- [ ] T088 [US8] `watch/report.ts`: `watched.json` and `watched.html` in both languages, no score, refused as a side of a comparison in `report/diff.ts` (depends on T087)
+- [ ] T089 [US8] `meyar watch` in `cli/args.ts`, `cli/main.ts` and a new `cli/watch.ts`: the question each time, the refusals of contracts/cli.md (depends on T088)
+- [ ] T090 [US8] The tests of T085 pass, with the payment traps of every other command still green, and SC-012 proved by a search of every written file (depends on T089)
+- [ ] T091 [US8] `docs/tracking.md`, the check skill and `agents/*.md`: the agent gives the command and never places the order by another way; a test that no desktop tool reaches `watch/` (depends on T089)
+
 ## Phase 9: US5, the agent surfaces and the documents (P3)
 
 - [ ] T057 [US5] Four new tools and two changed in `mcp/tools.ts` and `mcpb/manifest.json`; tests in `packages/checks/tests/mcp.test.ts` that no tool approves a journey and `meyar_run` without a choice runs nothing (depends on T023, T027, T054)
@@ -123,9 +154,9 @@ its targeted tests and is committed on the branch. The one possible exception is
 
 ## Phase 10: The one gate and the one landing
 
-- [ ] T064 Walk quickstart 1 to 23 on the demo store and record each row in `ledger.md`
+- [ ] T064 Walk quickstart 1 to 30 (27 to 30 only if G4 passed) on the demo store and record each row in `ledger.md`
 - [ ] T065 Walk the setup headless with a real agent on the demo store with `language-sheet` (SC-001), and record the decisions it asked for
-- [ ] T066 Compare the shipped behaviour with constitution 10.1.0, clause by clause, in `ledger.md`
+- [ ] T066 Compare the shipped behaviour with the constitution then in force, clause by clause, in `ledger.md`
 - [ ] T067 Merge `main` into the branch, run `npm run release:check` and the full gate once, then land on `main` and read the gate job by job
 - [ ] T068 One follow-up round for what the walks and the gate found
 
@@ -133,18 +164,21 @@ its targeted tests and is committed on the branch. The one possible exception is
 
 - [ ] T069 Owner (G2): a native reader reads the Arabic wording of the questions, areas, entry and report lines
 - [ ] T070 Owner (G3, SC-008): the first-use walk on a new project
+- [ ] T092 [US8] Owner (SC-013): one test order in a watched journey, on a test store of their own
 - [ ] T071 Owner: approve the release 0.4.0
 
 ## Dependencies
 
 - Phase 2 needs phase 1 only. Phase 3 needs nothing from phase 2 but comes after it, so that phase 2 can ship alone.
 - US2 and US3 need phase 3. US6's second part needs phase 1. US1 needs phase 3. US4 needs US1. US5 needs US2, US3 and US4.
+- US7 needs phase 3 and T032, and nothing of US1 or US4. US8 needs US7 and the owner's yes (T083). Only US8 waits for that yes.
 
 ## In parallel
 
 - Phase 2: T003, T005, T007, T010, T013, T015 and T016 touch different files.
 - Phases 4, 5 and 6 can go side by side, except where `cli/args.ts` and `cli/main.ts` meet (T023, T027, T028).
 - Phase 7: T037 to T040 together, then T046 and T047 beside T043.
+- Phase 8b can go beside phases 7 and 8: T072, T073, T074 and T077 together.
 
 ## Smallest useful release
 

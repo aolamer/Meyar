@@ -62,6 +62,18 @@ kinds but `close`. The hash covers everything but `approved`. A step with no app
 **Result of a step in a visit**: `done`, `not shown`, `stale` (cover there, control not), `refused` (safety), `not approved`,
 `failed`.
 
+## Tracking plan: `meyar.tracking.yaml` (changed)
+
+`params.items.each` and `chains`, as in [contracts/tracking-plan.md](contracts/tracking-plan.md).
+
+**Followed product (in memory only)**: the journey, the chain, the product's identifier, and the carried fields' values from the last
+`starts` event before the first event of `then`. Dropped when the journey is judged.
+
+## Watched journey (new, after G4)
+
+Profile: `watch: { confirmed_test_orders: <date> }`. Report: [contracts/report.md](contracts/report.md). States: asked → open →
+(`completed` | `closed` | `time_limit` | `left_site`) → the person's word → judged. Never goes back to open.
+
 ## Agent's picks (input file, strict)
 
 `{ version: 1, elements: { <id>: { page, find, reason } }, slots: { <name>: { path, reason } }, entry: [ { …entry step without

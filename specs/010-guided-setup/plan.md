@@ -16,6 +16,10 @@ The work extends what exists: the interview, the profile's `scope`, the map's ch
 The new parts are a detector for covers, the entry file with its runner, and the `setup` command. The decisions and their
 rejected alternatives are in [research.md](research.md).
 
+Two stories joined on 2026-12-13. **Chains** (US7): a journey opens a product from the search results, and the tracking plan says
+which details must follow that product from event to event. **Watched journeys** (US8): a person completes a purchase on a test
+store in a window where Meyar only records. The second changes Principle I and waits for gate G4.
+
 ## Technical Context
 
 **Language/Version**: TypeScript on Node.js 22.12 or later, ESM.
@@ -39,7 +43,7 @@ approved.
 
 **Constraints**: No model call in a run. At most 3 entry steps per page and 10 per journey. Old files stay valid.
 
-**Scale/Scope**: 50 requirements; 20 entry steps, 40 journeys per project.
+**Scale/Scope**: 66 requirements; 20 entry steps, 40 journeys and 10 chains per project.
 
 ## Constitution Check
 
@@ -47,21 +51,24 @@ approved.
 
 | Principle | Check | Result |
 |---|---|---|
-| **I. Never Buy by Accident** | Entry presses go through the gate and a narrower intent: inside the cover, no action words, never in the payment phase (research 7). An approval widens nothing. Unclear means refused. | Pass |
-| **II. Stay in Bounds and Protect People** | Off-site choices are refused, and the redirect guard stays. Nothing is typed. A login, CAPTCHA, one-time code or bot wall is never an entry step. Location and notifications are refused. Store text reaches the agent only through the trimmed outline, the cover's outline included. Research mode keeps pressing nothing. | Pass |
-| **III. Report Only What Was Observed** | Rules not chosen have no result and stand apart, so each decided check has one of the five. A cover is observed, with a photo. Only presses are stopped by it. Unconfirmed facts are named. | Pass |
+| **I. Never Buy by Accident** | Entry presses go through the gate and a narrower intent: inside the cover, no action words, never in the payment phase (research 7). An approval widens nothing. Unclear means refused. Opening a search result is a press through the same gate. **US8**: the tool still never orders, but it no longer closes the network at the payment step of a watched journey, which the principle's second bullet ("MUST stop at the payment step") does not allow today. | Pass without US8. **US8: blocked until G4** |
+| **II. Stay in Bounds and Protect People** | Off-site choices are refused, and the redirect guard stays. Nothing is typed. A login, CAPTCHA, one-time code or bot wall is never an entry step. Location and notifications are refused. Store text reaches the agent only through the trimmed outline, the cover's outline included. Research mode keeps pressing nothing. A watched journey stays on the store and the one checkout site, keeps nothing typed and takes no picture. | Pass |
+| **III. Report Only What Was Observed** | Rules not chosen have no result and stand apart, so each decided check has one of the five. A cover is observed, with a photo. Only presses are stopped by it. Unconfirmed facts are named. A chain's links each have one result. In a watched journey, that the order was completed is marked as the person's word. | Pass |
 | **IV. Code Decides; an Agent Only Maps** | The run consults nobody. The agent proposes; code checks each pick and decides what is certain; the developer confirms. Entry steps and the chat approval are named since 10.1.0. | Pass |
 | **V. One Engine, Rules as Data** | Areas are data in the pack. The CLI, the tools and the skills call one library. An invalid entry file stops a run before any visit, with file and line. | Pass |
 | **VI. Bounded Time** | Limits on entry steps and the wait, inside the run's cap. | Pass |
 | **VII. Proven on the Demo Store** | A variant for each kind of entry step and a trap for each refusal (contracts/safety.md). The redesigned variant and the look-alike test the picks. | Pass |
 | **Technology and platform** | No new dependency. The plugin reference was read on 2026-12-13 (research 10). | Pass |
 
-**After Phase 1**: unchanged. The design adds no exception, and no complexity needs justifying.
+**After Phase 1**: unchanged. The design adds no exception, and no complexity needs justifying. US8 is the one part that the
+constitution does not allow yet.
 
 ### Gates
 
 - **G1, passed on 2026-12-13**: the owner approved the added sentences of Principle IV. They are constitution 10.1.0
   ([contracts/safety.md](contracts/safety.md)).
+- **G4, before T083 and all of US8**: the owner approves the wording for Principle I in [contracts/safety.md](contracts/safety.md),
+  or leaves US8 out. Nothing else waits for it.
 - **G2, before the release**: a native reader reads the new Arabic wording (questions, areas, report lines).
 - **G3, before the release**: the owner's walk on a new project (SC-008).
 
@@ -74,7 +81,8 @@ specs/010-guided-setup/
 ├── spec.md, plan.md, research.md, data-model.md, quickstart.md
 ├── contracts/
 │   ├── cli.md               # init, run, setup, inspect --cover
-│   ├── safety.md            # the twelve limits, and the constitution draft (G1)
+│   ├── safety.md            # the limits of entry steps and watched journeys, and the constitution wording (G1, G4)
+│   ├── tracking-plan.md     # products inside an event, chains
 │   ├── agent-surfaces.md    # skills, Claude Desktop tools, paste mode
 │   └── report.md            # choice, covers, entry steps, approvals
 ├── checklists/requirements.md
@@ -95,6 +103,8 @@ packages/checks/src/
 │   ├── propose.ts                #   check, photograph, merge, decide what is certain, order
 │   ├── accept.ts                 #   write map and entry file with the stamp
 │   └── page.ts                   #   setup.html
+├── watch/                        # NEW (US8, after G4): the watched window, its limits, its report
+├── signals/chain.ts              # NEW (US7): follow one product through the events
 ├── run/choice.ts                 # NEW: areas, scenarios, rules to journeys and rules
 ├── command-name.ts               # NEW: the form printed commands use
 ├── config/init.ts, schema.ts, explore-interview.ts   # CHANGED: no silent defaults, unconfirmed, scope asked
@@ -119,6 +129,8 @@ docs/setup.md                     # NEW; README, CHANGELOG, docs/explore.md CHAN
 
 **Structure Decision**: Two new folders in the one package, as specs 007 to 009 did. `entry/` is used by the explorer and the
 run and knows nothing of proposals. `setup/` is never imported by the run, which keeps FR-036 checkable by a test on imports.
+`watch/` is imported by the command line alone, and imports no runner, gate or entry step, so that FR-058 and FR-066 are
+checkable the same way.
 
 ## Order of work
 
@@ -126,7 +138,9 @@ run and knows nothing of proposals. `setup/` is never imported by the run, which
 2. **The interview and the choice** (US2, US3), and **the rest of US6**: no dependency on the rest.
 3. **Covers and entry steps** (US1).
 4. **Picks and the one list** (US4), which carries entry steps too.
-5. **Agent surfaces, the command's form and the documents** (US5), then one gate, one landing, one release.
+5. **Chains** (US7): beside 3 and 4, since it touches the tracking plan and one verb.
+6. **Watched journeys** (US8), only after G4. It needs chains.
+7. **Agent surfaces, the command's form and the documents** (US5), then one gate, one landing, one release.
 
 ## Complexity Tracking
 

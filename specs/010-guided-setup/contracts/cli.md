@@ -51,6 +51,17 @@ Save a choice: scope in meyar.config.yaml.
 
 Outlines only what covers the page, under the usual header that the text is untrusted. "Nothing covers the page." when so.
 
+## `meyar watch <address>` (US8, only after gate G4)
+
+| Call | Result |
+|---|---|
+| In a terminal, test store confirmed in the profile | Asks once: "You place the order, and Meyar only watches. Does this store take test orders only?" A yes opens the window |
+| Not a terminal, `--yes`, live, audit, research, an app, no confirmation, no screen | Exit 2 with the reason. No page is opened |
+| The window is closed, or the time is over | Asks "Did the store confirm the order?", writes the report. Exit 0, 1 or 2 as everywhere |
+
+`--max-minutes` (15, at most 30), `--tracking`, `--config`, `--report-dir`, `--json`. It needs a tracking plan. The profile confirms
+with `watch: { confirmed_test_orders: <date> }`, which the developer writes; the interview does not ask for it.
+
 ## Changed words
 
 - `meyar explore` and `meyar run` without a profile name `meyar init` and, for an agent, `meyar init --questions --json`.

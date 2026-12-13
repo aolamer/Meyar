@@ -37,3 +37,11 @@ Twenty tools in all. The description of `meyar_setup_accept` says it may be call
 ## Paste mode (Claude on the web, ChatGPT)
 
 The same questions, then the `init` line to run; the same picks file to save. The developer runs every command.
+
+## Chains and watched journeys
+
+- The check skill and the paste-mode files explain how to send a chain, and may write one into the project's tracking plan for the
+  developer to read. The plan needs no approval; the journey that walks it does, in the terminal.
+- No tool starts a watched journey. When the order's event is asked for, the agent gives the developer the `meyar watch` command,
+  says that the person places the order, and reads the report afterwards. It never places the order by another way, such as its
+  own browser tools.

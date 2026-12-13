@@ -21,3 +21,12 @@ A press stopped by a cover ends its checks as "could not test" with the reason `
 **Tracking results (US6).** "Could not test" gains the reason `step_not_reached`, with the step and the element it lacked. A
 result judged by count carries `accounts`, a number. No account id is written to any file. A request Meyar kept from leaving
 stays `delivered: false`.
+
+**Chains (US7).** Each link is a result of its own, `tracking.<chain>.<event>`, with `chain`: the chain's id, the link's place and, on
+a fail, the field's name. Never a value. The terminal and the HTML report show a chain as one line of links. The prompt for a
+failed link says which event lost which field, and that a mark kept only in the browser is often lost at the payment page.
+
+**Watched journeys (US8).** A report of its own, `watched.json` and `watched.html` in `meyar-watched/`, which ignores itself in git.
+It holds when it was made, how it ended (`completed`, `closed`, `time_limit`, `left_site`), `order_completed_by_word` (`yes`, `no`,
+`not_answered`), the results of the plan's events and chains, and this sentence in both languages: "A person completed this
+journey. Meyar only watched." No score, no comparison, no picture.
