@@ -184,6 +184,7 @@ async function recordedIosRun(
         "run",
         "--platform",
         "ios",
+        "--all",
         "--config",
         config,
         "--map",

@@ -51,6 +51,7 @@ async function run(address: string, scenarios = DEMO_SCENARIOS) {
     [
       "run",
       address,
+      "--all",
       "--pack",
       PACK,
       "--map",

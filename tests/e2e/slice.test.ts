@@ -66,6 +66,7 @@ async function meyar(
     [
       "run",
       url,
+      "--all",
       "--pack",
       options.pack ?? PACK,
       "--map",

@@ -152,6 +152,9 @@ function folderIsEmpty(dir: string): boolean {
   return !fs.existsSync(dir) || fs.readdirSync(dir).length === 0;
 }
 
+/** Standard error holds one line, which says what the run checks (spec 010, FR-013). */
+const ONLY_THE_CHOICE = /^Checking everything, chosen by "scope: all" in .*\n$/u;
+
 describe("personas on the demo store, in a real browser", () => {
   let before = "";
   let project = "";
@@ -217,17 +220,17 @@ describe("personas on the demo store, in a real browser", () => {
 
     const small = await cli(runArgs(clean.address, dirSmall, "small-phone-ar-largest"));
     expect([0, 1]).toContain(small.code);
-    expect(small.err).toBe("");
+    expect(small.err).toMatch(ONLY_THE_CHOICE);
     runOutSmall = small.out;
 
     const tablet = await cli(runArgs(clean.address, dirTablet, "tablet-en-small"));
     expect([0, 1]).toContain(tablet.code);
-    expect(tablet.err).toBe("");
+    expect(tablet.err).toMatch(ONLY_THE_CHOICE);
     runOutTablet = tablet.out;
 
     const none = await cli(runArgs(clean.address, dirNone, null));
     expect([0, 1]).toContain(none.code);
-    expect(none.err).toBe("");
+    expect(none.err).toMatch(ONLY_THE_CHOICE);
 
     const reportNone = readJson<RunReport>(path.join(dirNone, REPORT_JSON_FILE));
     expect("persona" in reportNone).toBe(false);

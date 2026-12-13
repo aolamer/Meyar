@@ -231,7 +231,14 @@ describe("the golden report of the web path on the demo store", () => {
       }, async () => {
         const { code, report } = await commandLineReport(store.address);
         expect(code).toBe(testCase.exitCode);
-        expectGolden(report, testCase.file, `The command line report for ${testCase.name}`);
+        // The golden is the report of 0.3.3. What a run was asked to check is said beside it since spec 010; every other
+        // part of the report of a profile with `scope: all` is the same (SC-003).
+        const { choice, notChosen, unconfirmed, ...before } = report as Record<string, unknown>;
+        expect(choice).toMatchObject({ kind: "all", source: "profile" });
+        expect(notChosen).toEqual([]);
+        // A profile written before spec 010 does not record which facts nobody confirmed.
+        expect(unconfirmed).toBeNull();
+        expectGolden(before, testCase.file, `The command line report for ${testCase.name}`);
       });
     });
   }

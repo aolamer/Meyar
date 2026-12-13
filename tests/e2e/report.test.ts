@@ -28,6 +28,7 @@ async function run(address: string, dir: string, extra: string[] = []) {
     [
       "run",
       address,
+      "--all",
       "--pack",
       PACK,
       "--map",
@@ -139,6 +140,7 @@ describe("the reports of a run", () => {
       [
         "run",
         clean.address,
+        "--all",
         "--pack",
         PACK,
         "--map",

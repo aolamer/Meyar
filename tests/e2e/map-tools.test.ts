@@ -53,6 +53,7 @@ const runJson = async (url: string, map: string): Promise<RunReport> =>
       await cli([
         "run",
         url,
+        "--all",
         "--pack",
         PACK,
         "--map",

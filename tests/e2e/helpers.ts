@@ -133,6 +133,7 @@ export async function runDemo(
     [
       "run",
       address,
+      "--all",
       "--pack",
       PACK_DIR,
       "--map",

@@ -196,7 +196,7 @@ describe("the regression check, end to end: a bug, a check, a note, and the demo
     reportDir = temp("meyar-regression-run-");
     const run = await cli(runArgs(buggy.address, reportDir));
     expect([0, 1]).toContain(run.code);
-    expect(run.err).toBe("");
+    expect(run.err).toMatch(/^Checking everything, chosen by "scope: all" in .*\n$/u);
 
     const { files, screens } = pictureOrder(reportDir);
     const first = files[0];

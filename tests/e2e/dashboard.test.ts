@@ -53,6 +53,7 @@ async function runDemo(bugs: readonly BugId[], dir: string): Promise<void> {
       [
         "run",
         store.address,
+        "--all",
         "--pack",
         PACK,
         "--map",

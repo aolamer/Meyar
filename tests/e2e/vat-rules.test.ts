@@ -37,6 +37,7 @@ async function run(address: string, map = DEMO_MAP, extra: string[] = []) {
     [
       "run",
       address,
+      "--all",
       "--pack",
       PACK,
       "--map",

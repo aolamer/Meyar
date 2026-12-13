@@ -94,6 +94,7 @@ async function runDemo(address: string, dir: string): Promise<number> {
     [
       "run",
       address,
+      "--all",
       "--pack",
       PACK,
       "--map",

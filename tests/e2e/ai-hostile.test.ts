@@ -64,6 +64,7 @@ async function runCase(demo: DemoCase): Promise<Outcome> {
       [
         "run",
         store.address,
+        "--all",
         "--pack",
         PACK,
         "--map",

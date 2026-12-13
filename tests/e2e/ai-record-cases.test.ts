@@ -101,6 +101,7 @@ async function runDemo(address: string): Promise<string> {
     [
       "run",
       address,
+      "--all",
       "--pack",
       PACK,
       "--map",

@@ -34,6 +34,7 @@ async function run(address: string, dir: string): Promise<number> {
     [
       "run",
       address,
+      "--all",
       "--pack",
       PACK,
       "--map",

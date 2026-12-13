@@ -41,6 +41,7 @@ async function run(args: string[]) {
     [
       "run",
       ...args,
+      "--all",
       "--map",
       DEMO_MAP,
       "--scenarios",

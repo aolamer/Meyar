@@ -58,7 +58,8 @@ async function cli(dir: string, args: string[]) {
 
 async function runReport(dir: string, address: string, extra: string[] = []): Promise<RunReport> {
   const run = await cli(dir, ["run", address, "--json", ...extra]);
-  expect(run.err).toBe("");
+  // The one line before a run says what it checks: the demo's profile saves `scope: all` (spec 010, FR-013).
+  expect(run.err).toMatch(/^Checking everything, chosen by "scope: all" in .*\n$/u);
   return JSON.parse(run.out) as RunReport;
 }
 
