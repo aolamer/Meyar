@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import path from "node:path";
 import { contentHash, type StampStatus, stampStatus } from "../approval/stamp.js";
 import { FileError, parseStructured, validateFile } from "../files.js";
 import type { Find } from "../map/schema.js";
@@ -91,4 +92,9 @@ export function entryStatus(step: EntryStep): StampStatus {
 /** The approved steps, in file order. Only these may act. */
 export function approvedEntrySteps(steps: readonly EntryStep[]): EntryStep[] {
   return steps.filter((step) => entryStatus(step) === "approved");
+}
+
+/** The entry steps of a project: the file beside its map. A missing file has none; an invalid one throws. */
+export function entryStepsBeside(mapFile: string): readonly EntryStep[] {
+  return loadEntry(path.join(path.dirname(path.resolve(mapFile)), ENTRY_FILE));
 }

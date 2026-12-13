@@ -24,6 +24,8 @@ import {
 import { DEFAULT_CONFIG_FILE, loadConfig } from "../config/load.js";
 import type { ConfigFile, Contact } from "../config/schema.js";
 import type { startDashboard } from "../dashboard/server.js";
+import { entryStepsBeside } from "../entry/load.js";
+import type { EntryPlan } from "../entry/plan.js";
 import { FileError } from "../files.js";
 import { stopOnInterrupt } from "../ios/interrupt.js";
 import { IosSurface } from "../ios/session.js";
@@ -71,6 +73,7 @@ import {
   checkMap,
   emptyOutlineNote,
   inspectAndroid,
+  inspectCover,
   inspectStore,
   movingNote,
 } from "../run/tools.js";
@@ -126,25 +129,36 @@ function packageVersion(): string {
   return typeof data.version === "string" ? data.version : "0.0.0";
 }
 
+/** The project's config, or null when there is none or it cannot be read; nothing is said about it here. */
+function readableConfig(configOption: string | null): ConfigFile | null {
+  const file = path.resolve(process.cwd(), configOption ?? DEFAULT_CONFIG_FILE);
+  try {
+    return fs.existsSync(file) ? loadConfig(file) : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The words that stop a run in a research-mode project, in the project's language, or null when the
  * project is not research. A config that cannot be read here is left to the run's own resolver,
  * which reports it with the file named.
  */
 function researchModeNotice(configOption: string | null): string | null {
-  const file =
-    configOption === null
-      ? path.resolve(process.cwd(), DEFAULT_CONFIG_FILE)
-      : path.resolve(process.cwd(), configOption);
-  if (!fs.existsSync(file)) return null;
-  let config: ConfigFile;
-  try {
-    config = loadConfig(file);
-  } catch {
-    return null;
-  }
-  if (config.mode !== "research") return null;
+  const config = readableConfig(configOption);
+  if (config?.mode !== "research") return null;
   return RUN_RESEARCH_INSTEAD[config.languages?.[0] === "ar" ? "ar" : "en"];
+}
+
+/**
+ * The project's entry steps and its first language, for a command that opens the store to look. An invalid entry file
+ * stops the command with its message before any page is opened.
+ */
+function entryPlanOf(args: { readonly map: string; readonly config: string | null }): EntryPlan {
+  return {
+    steps: entryStepsBeside(args.map),
+    language: readableConfig(args.config)?.languages?.[0] ?? null,
+  };
 }
 
 async function inspect(args: InspectArgs, io: Io): Promise<number> {
@@ -155,8 +169,19 @@ async function inspect(args: InspectArgs, io: Io): Promise<number> {
     sandbox: args.sandbox,
     headed: args.headed,
   };
+  if (args.cover) {
+    io.out(await inspectCover(common));
+    return 0;
+  }
   if (args.scenario === null || args.pack === null) {
-    io.out(await inspectStore(common));
+    const entry = entryPlanOf(args);
+    const reading = await inspectStore({ ...common, entry });
+    io.out(reading.text);
+    if (reading.covered) {
+      io.err(
+        "Something covers this page. To see only what covers it: meyar inspect <address> --cover\n",
+      );
+    }
     return 0;
   }
   const pack = loadPack(resolvePackReference(args.pack));
@@ -168,12 +193,13 @@ async function inspect(args: InspectArgs, io: Io): Promise<number> {
     io.err("That scenario is not in the scenarios file.\n");
     return 2;
   }
-  io.out(
-    await inspectStore({
-      ...common,
-      journey: { scenario, pack, map, steps: args.steps ?? undefined },
-    }),
-  );
+  const entry = entryPlanOf(args);
+  const reading = await inspectStore({
+    ...common,
+    entry,
+    journey: { scenario, pack, map, steps: args.steps ?? undefined },
+  });
+  io.out(reading.text);
   return 0;
 }
 
@@ -404,6 +430,7 @@ async function mapCheck(args: MapCheckArgs, io: Io): Promise<number> {
   const pack = loadPack(resolvePackReference(args.pack));
   const map = loadMap(path.resolve(args.map));
   const scenarios = loadApprovedScenarios(path.resolve(args.scenarios));
+  const entry = entryPlanOf(args);
   const checks = await checkMap({
     storeUrl: args.url,
     version: packageVersion(),
@@ -414,6 +441,7 @@ async function mapCheck(args: MapCheckArgs, io: Io): Promise<number> {
     map,
     scenarios,
     outDir: args.out,
+    entry,
   });
   io.out(
     args.json ? `${JSON.stringify(checks, null, 2)}\n` : formatMapCheck(checks, pack.currency),
@@ -908,6 +936,8 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
     const project = resolveProject(args);
     const { pack, profile, config } = project;
     const map = loadMap(path.resolve(args.map));
+    // The entry steps are read before any page opens: an invalid file stops the run here (spec 010, FR-026).
+    const entrySteps = entryStepsBeside(args.map);
     const chosen = await chooseForRunOn({ args, io, deps, project, map, platform: "web" });
     if ("stop" in chosen) return chosen.stop;
     // The address is needed only now: a run with no choice, or --list, opens nothing and needs none.
@@ -932,6 +962,7 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
       headed: args.headed,
       projectDir: path.dirname(path.resolve(args.map)),
       tracking: chosen.tracking,
+      entrySteps,
       ...(persona === null ? {} : { persona }),
     });
     return finishRun(args, io, report, reportDir, previous, signals);

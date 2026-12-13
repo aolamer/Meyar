@@ -1,6 +1,7 @@
 import path from "node:path";
 import { exploreInterview, writeExploreBlock } from "../config/explore-interview.js";
 import type { ConfigFile } from "../config/schema.js";
+import { entryStepsBeside } from "../entry/load.js";
 import { type AppTarget, exploreApp } from "../explore/app.js";
 import { EXPLORE_PAUSE_MS, type ExploreOutcome, runExplore } from "../explore/explore.js";
 import {
@@ -337,6 +338,7 @@ export async function exploreCommand(
   }
   const preferences = await preferencesOf(args, io, deps, { config, configFile, pack, profile });
   const explore = deps.run ?? runExplore;
+  const entrySteps = entryStepsBeside(args.map);
   const outcome = await explore({
     url,
     version: deps.version,
@@ -350,6 +352,7 @@ export async function exploreCommand(
     proposalFile: path.resolve(args.proposalOut),
     sandbox: args.sandbox,
     headed: false,
+    entrySteps,
     pauseMs: deps.pauseMs ?? EXPLORE_PAUSE_MS,
     today: deps.today ?? new Date().toISOString().slice(0, 10),
   });

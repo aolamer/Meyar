@@ -99,6 +99,10 @@ export const REASON_TEXT: Record<Reason, Bilingual> = {
     en: "the expected value could not be computed",
   },
   step_failed: { ar: "فشلت خطوة في السيناريو", en: "a scenario step failed" },
+  covered: {
+    ar: "كان شيء يغطي الصفحة، ولم تُغلقه خطوة دخول معتمدة",
+    en: "Something covered the page, and no approved entry step closed it",
+  },
   not_settled: {
     ar: "لم تستقر الشاشة في الوقت المحدد، فلم تُقَس القيمة",
     en: "The screen did not settle in time, so the value was not measured",

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { ScreenshotSaver } from "../browser/screenshot.js";
 import { parseAmount } from "../checks/amounts.js";
+import { type CoverRecord, EntryActor, type EntryRecord } from "../entry/act.js";
 import type { EntryPlan } from "../entry/plan.js";
 import type { OutlineItem } from "../map/inspect.js";
 import type { LoadedPack } from "../pack/load.js";
@@ -112,6 +113,11 @@ export interface ElementState {
 
 export type StoppedBy = "done" | "budget" | "time_cap" | "wall" | "error";
 
+/** A cover the look pass met, with the number of the page it was on: the exploration file finds the page by it. */
+export interface LookCover extends CoverRecord {
+  readonly n: number;
+}
+
 export interface Looked {
   readonly pages: PageFound[];
   readonly forSlots: PageForSlots[];
@@ -127,6 +133,10 @@ export interface Looked {
   readonly wall: PageFound["wall"];
   /** How many candidate ids were given ("c1" to "cN"), so a second pass goes on from N + 1. */
   readonly candidateCount: number;
+  /** What the entry steps did on this visit (spec 010); empty without a plan. */
+  readonly entry: readonly EntryRecord[];
+  /** The covers met on this visit, each with its page's number (spec 010); empty without a plan. */
+  readonly covers: readonly LookCover[];
 }
 
 function clean(text: string, max: number): string {
@@ -276,6 +286,52 @@ export async function lookAround(options: LookOptions): Promise<Looked> {
   const kindsFound = new Set<PageKind>();
   const shapesOpened = new Set<string>();
 
+  // One actor for the whole visit (spec 010): the act limits are per journey, and the visit is one. Absent without a plan,
+  // so no cover is asked for and nothing is pressed.
+  const entryActor =
+    options.entry === undefined
+      ? null
+      : new EntryActor({
+          surface,
+          steps: options.entry.steps,
+          scenario: null,
+          language: options.entry.language,
+          consentWords: [],
+          mayPress: true,
+          photo: options.entry.photo,
+          deadline: () => options.deadline,
+        });
+  /** The page number of each cover record the actor has made, in the actor's order. */
+  const coverPages: number[] = [];
+  /** The kind the address already looks like, or null: `home` for the start address (spec 010, research 5). */
+  const pageOfAddress = (address: string): string | null => {
+    if (address === options.start) return "home";
+    return PAGE_KINDS.find((kind) => looksLikeKind(address, kind, hints)) ?? null;
+  };
+  /**
+   * Handles the covers of a page just opened, before it is read. An approved step that acted is followed by a settle, so the
+   * page is read after it. True when the page stays covered: its text is still read, and the visit goes on.
+   */
+  const clearEntry = async (address: string, page: number, first: boolean): Promise<boolean> => {
+    if (entryActor === null) return false;
+    const recordsBefore = entryActor.records.length;
+    const coversBefore = entryActor.covers.length;
+    // Asked first, so that a page that turns out to be the payment locks the phase before an entry step may press.
+    await surface.checkSafety();
+    const result = await entryActor.clearPage({
+      page: pageOfAddress(address),
+      step: null,
+      firstPage: first,
+    });
+    for (let index = coversBefore; index < entryActor.covers.length; index += 1) {
+      coverPages.push(page);
+    }
+    if (entryActor.records.slice(recordsBefore).some((record) => record.outcome === "done")) {
+      await surface.settle();
+    }
+    return result === "covered";
+  };
+
   const full = (kind: PageKind, language: string): boolean => {
     if (kind === "home") return homeLanguages.has(language);
     return (kindCounts.get(kind) ?? 0) >= options.perKind;
@@ -359,6 +415,9 @@ export async function lookAround(options: LookOptions): Promise<Looked> {
       if (result === "refused") skip(address, "off_site");
       continue;
     }
+    // The page's number is the next one. A redirect that ends on a page already opened adds none, so its covers would name
+    // a number that no kept page has; that is rare, and the visit still goes on.
+    const covered = await clearEntry(address, opened + 1, opened === 0);
     const safety = await surface.checkSafety();
     const read = await surface.readForExplore();
     const final = normalise(read.address);
@@ -393,6 +452,7 @@ export async function lookAround(options: LookOptions): Promise<Looked> {
         title,
         screen,
         wall,
+        ...(covered ? { covered: true as const } : {}),
       });
       wallSeen = wall;
       botWalls += 1;
@@ -450,6 +510,7 @@ export async function lookAround(options: LookOptions): Promise<Looked> {
       title,
       screen,
       wall,
+      ...(covered ? { covered: true as const } : {}),
     });
     if (wall !== null) wallSeen = wall;
 
@@ -563,6 +624,12 @@ export async function lookAround(options: LookOptions): Promise<Looked> {
     }
   }
 
+  const covers: LookCover[] = [];
+  for (const [index, cover] of (entryActor?.covers ?? []).entries()) {
+    const page = coverPages[index];
+    if (page !== undefined) covers.push({ ...cover, n: page });
+  }
+
   return {
     pages,
     forSlots,
@@ -573,6 +640,8 @@ export async function lookAround(options: LookOptions): Promise<Looked> {
     firstPage,
     wall: wallSeen,
     candidateCount: nextId,
+    entry: entryActor?.records ?? [],
+    covers,
   };
 }
 

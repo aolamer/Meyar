@@ -31,6 +31,8 @@ export interface CommonArgs {
   readonly maxMinutes: number | null;
   readonly sandbox: boolean;
   readonly headed: boolean;
+  /** The config file, or null for the one in the working folder. */
+  readonly config: string | null;
 }
 
 export interface RunArgs extends Omit<CommonArgs, "url" | "pack"> {
@@ -38,7 +40,6 @@ export interface RunArgs extends Omit<CommonArgs, "url" | "pack"> {
   readonly url: string | null;
   /** A folder or the id of a bundled pack, or null to take it from the config file or the country. */
   readonly pack: string | null;
-  readonly config: string | null;
   readonly countries: readonly string[] | null;
   readonly stage: Stage | null;
   readonly flags: readonly string[];
@@ -120,6 +121,8 @@ export interface ScenariosArgs {
 export interface InspectArgs extends CommonArgs {
   readonly scenario: string | null;
   readonly steps: number | null;
+  /** True with --cover: only what covers the page is outlined, and nothing is pressed (spec 010, FR-025). */
+  readonly cover: boolean;
 }
 
 export interface MapCheckArgs extends CommonArgs {
@@ -483,6 +486,7 @@ const OPTIONS = {
   port: { type: "string" },
   for: { type: "string" },
   steps: { type: "string" },
+  cover: { type: "boolean" },
   out: { type: "string" },
   country: { type: "string", multiple: true },
   stage: { type: "string" },
@@ -544,7 +548,7 @@ export const COMMAND_OPTIONS = {
   inspect: [
     ...FILE_OPTIONS,
     ...BROWSER_OPTIONS,
-    ...(["platform", "steps", "max-minutes"] as const),
+    ...(["platform", "steps", "max-minutes", "cover"] as const),
     "scenario",
   ],
   "map check": [
@@ -730,6 +734,10 @@ function parseOperands(values: ParsedValues, positionals: readonly string[]): Pa
   ) {
     return fail("--production-scope takes read_only or full.");
   }
+  // --cover belongs to inspect alone; every other command refuses it as an unknown option.
+  if (values.cover !== undefined && first !== "inspect") {
+    return fail("An option is not known or is missing its value. See meyar --help.");
+  }
   // --apps presets the init interview's app question; every other command refuses it as an unknown option.
   if (values.apps !== undefined && command !== "init") {
     return fail("An option is not known or is missing its value. See meyar --help.");
@@ -795,6 +803,7 @@ function parseOperands(values: ParsedValues, positionals: readonly string[]): Pa
     if (values.scenario !== undefined || values.steps !== undefined) {
       return fail("--scenario and --steps are not available on iOS.");
     }
+    if (values.cover === true) return fail("--cover is not available on iOS.");
     if (
       values.udid !== undefined &&
       !/^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$/u.test(values.udid)
@@ -819,6 +828,7 @@ function parseOperands(values: ParsedValues, positionals: readonly string[]): Pa
     if (values.scenario !== undefined || values.steps !== undefined) {
       return fail("--scenario and --steps are not available on Android.");
     }
+    if (values.cover === true) return fail("--cover is not available on Android.");
   }
   if (command === "run") {
     if (values.persona !== undefined) {
@@ -878,6 +888,7 @@ function parseOperands(values: ParsedValues, positionals: readonly string[]): Pa
     maxMinutes,
     sandbox: values["no-sandbox"] !== true,
     headed: values.headed === true,
+    config: values.config ?? null,
   };
   const productionScope: ProductionScope | null =
     values["production-scope"] === "read_only"
@@ -908,6 +919,12 @@ function parseOperands(values: ParsedValues, positionals: readonly string[]): Pa
     };
   }
   if (command === "inspect") {
+    if (values.cover === true && values.scenario !== undefined) {
+      return fail("--cover and --scenario cannot be given together.");
+    }
+    if (values.cover === true && values.steps !== undefined) {
+      return fail("--cover and --steps cannot be given together.");
+    }
     if (values.scenario === undefined && steps !== null)
       return fail("--steps goes with --scenario.");
     if (values.scenario !== undefined && values.scenario.length > 1)
@@ -916,7 +933,12 @@ function parseOperands(values: ParsedValues, positionals: readonly string[]): Pa
       return fail("--scenario needs --pack as well.");
     return {
       command,
-      args: { ...common, scenario: values.scenario?.[0] ?? null, steps },
+      args: {
+        ...common,
+        scenario: values.scenario?.[0] ?? null,
+        steps,
+        cover: values.cover === true,
+      },
     };
   }
   if (command === "run") {
@@ -1833,6 +1855,7 @@ Usage:
   meyar scenarios propose|approve|status [options]    choose the journeys a run walks, with your approval
   meyar run [<address>] [options]                     decide the rules that apply to the project
   meyar inspect <address> [options]                   outline a page, to build the store map
+  meyar inspect <address> --cover                     outline only what covers the page, presses nothing
   meyar map check <address> --pack <folder> [options] check every mapped element, with photos
   meyar map accept [<element-id>...] [--all] [--slots] [--from <file>] [--map <file>]  write the proposed map into the map
   meyar explore <address> [options]                   find the pages and elements, and propose the map and the journeys
@@ -2012,6 +2035,8 @@ Other options:
   --list                run: print the areas and journeys to choose from; checks nothing (--json for an agent)
   --target <where>      skill install: agents (Codex, OpenCode, agy), claude, or all (default)
   --steps <n>           inspect: stop the scenario after n steps
+  --cover               inspect: outline only what covers the page (a dialog, a sheet, a frame of
+                        another site), with nothing pressed; waits up to 3 s for a cover to open
   --out <folder>        map check: where the photos go (default meyar-map-check)
   --max-minutes <n>     time cap in minutes (default 5)
   --json                print JSON instead of text

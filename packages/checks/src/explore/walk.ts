@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import type { ScreenshotSaver } from "../browser/screenshot.js";
 import type { Contact } from "../config/schema.js";
+import type { EntryRecord } from "../entry/act.js";
+import type { EntryPlan } from "../entry/plan.js";
 import type { MapElement, MeyarMap } from "../map/schema.js";
 import type { LoadedPack } from "../pack/load.js";
 import { type JourneyWalk, type PageFound, REASON_CODES } from "../report/explore-file.js";
@@ -11,7 +13,13 @@ import { approvalStatus, type Scenario } from "../run/scenario.js";
 import type { StepRecord } from "../run/types.js";
 import { chooseCandidate } from "./choose.js";
 import type { ExploreHints } from "./hints.js";
-import { draftsOn, type ElementState, type ExploreSurface, PHOTOS_PER_ELEMENT } from "./look.js";
+import {
+  draftsOn,
+  type ElementState,
+  type ExploreSurface,
+  type LookCover,
+  PHOTOS_PER_ELEMENT,
+} from "./look.js";
 
 /** The presses of a walk, counted by verb from its step records (research 12). */
 export interface Presses {
@@ -57,6 +65,8 @@ export interface WalkInput {
   readonly evidenceDir: string | null;
   /** The runner; the run's own by default. A test may stand in for it and call `afterPage` itself. */
   readonly runScenario?: typeof runScenario;
+  /** The project's entry steps, passed to every walk as the run gets them (spec 010). Absent: no plan. */
+  readonly entry?: EntryPlan;
 }
 
 export interface Walked {
@@ -66,6 +76,13 @@ export interface Walked {
   /** The step page names reached, so an element on one of them is looked for, not "not reached". */
   readonly reached: Set<string>;
   readonly timedOut: boolean;
+  /** The entry steps the walks took, in order (spec 010); empty without a plan. */
+  readonly entry: readonly EntryRecord[];
+  /**
+   * The covers the walks met, each with the number of its step's page (spec 010). A cover with no page, or with a page no
+   * walk page named, has no number to be found by, so it is not kept.
+   */
+  readonly covers: readonly LookCover[];
 }
 
 const PRESS_VERBS = new Set<string>(Object.keys(NO_PRESSES));
@@ -140,6 +157,8 @@ export async function walkApproved(input: WalkInput): Promise<Walked> {
   const presses: Presses = { ...NO_PRESSES };
   const pages: PageFound[] = [];
   const reached = new Set<string>();
+  const entry: EntryRecord[] = [];
+  const covers: LookCover[] = [];
   let timedOut = false;
 
   for (const scenario of input.scenarios) {
@@ -164,6 +183,8 @@ export async function walkApproved(input: WalkInput): Promise<Walked> {
     addChosen();
     input.recorder?.beginScenario(scenario.id);
     const surface = await input.open();
+    /** The number of the walk's last page with each step page name, for the covers the journey met. */
+    const numberOf = new Map<string, number>();
     try {
       const afterPage = async (page: string): Promise<void> => {
         reached.add(page);
@@ -172,6 +193,7 @@ export async function walkApproved(input: WalkInput): Promise<Walked> {
           input.screenSaver === null ? null : await surface.screenPicture(input.screenSaver);
         input.recorder?.screen(page, screen, await sizeOf(input.evidenceDir, screen));
         const n = input.firstPage + pages.length;
+        numberOf.set(page, n);
         pages.push({
           n,
           address: read.address.slice(0, 2048),
@@ -233,7 +255,13 @@ export async function walkApproved(input: WalkInput): Promise<Walked> {
         contact: input.contact,
         afterPage,
         ...(input.recorder === null ? {} : { path: input.recorder }),
+        ...(input.entry === undefined ? {} : { entry: input.entry }),
       });
+      entry.push(...outcome.entry);
+      for (const cover of outcome.covers) {
+        const n = cover.page === null ? undefined : numberOf.get(cover.page);
+        if (n !== undefined) covers.push({ ...cover, n });
+      }
       for (const step of outcome.steps) {
         if (step.outcome === "done" && PRESS_VERBS.has(step.verb)) {
           presses[step.verb as keyof Presses] += 1;
@@ -253,5 +281,5 @@ export async function walkApproved(input: WalkInput): Promise<Walked> {
       await surface.close();
     }
   }
-  return { walks, presses, pages, reached, timedOut };
+  return { walks, presses, pages, reached, timedOut, entry, covers };
 }

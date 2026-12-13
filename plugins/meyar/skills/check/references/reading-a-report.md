@@ -29,7 +29,8 @@ has not given in `contact`), `not_found_unconfirmed` (the page was read and no l
 there; if the store really has none, the developer confirms it absent in the map), `empty_shell` (the
 address serves an empty page that scripts fill in, so the static layer cannot read it),
 `element_not_found`, `element_ambiguous`, `guard_failed` (found, but not the right words),
-`unreadable_value`, `step_failed`, `evaluation_error`, `not_settled` (an app screen kept changing, so the value
+`unreadable_value`, `step_failed`, `evaluation_error`, `covered` (something such as a popup covered the page or the
+element, and no approved entry step closed it, so nothing was pressed), `not_settled` (an app screen kept changing, so the value
 was not measured), `partial_list` (an app list is longer than the screen, so not every line was read) and
 `not_on_page` (an app screen was not shown to be the page the step reaches: no other element of that page in the map
 was on it, so an element that could be on any screen, such as the page's layout, was not read; map one more element

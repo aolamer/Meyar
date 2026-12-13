@@ -6,6 +6,7 @@ import { ScreenshotSaver } from "../browser/screenshot.js";
 import type { BlockedNavigation } from "../browser/session.js";
 import { createBrowserSession } from "../browser/session.js";
 import type { Contact, UnconfirmedField } from "../config/schema.js";
+import type { CoverRecord, EntryRecord } from "../entry/act.js";
 import type { EntryStep } from "../entry/load.js";
 import { namesIn } from "../expr/expr.js";
 import { checkPageElements } from "../map/check.js";
@@ -450,6 +451,9 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
   const steps: StepRecord[] = [];
   const blockedNavigations: BlockedNavigationRecord[] = [];
   const leftApp: (LeftAppRecord | IosLeftAppRecord)[] = [];
+  /** The entry steps and covers of every journey (spec 010); empty unless the run was given entry steps. */
+  const entryRecords: EntryRecord[] = [];
+  const coverRecords: CoverRecord[] = [];
   let blocking: Blocking | null = null;
   let timedOut = false;
   /** The Simulator's screen as the helper reads it; "unknown" when no run of the helper read it. */
@@ -546,6 +550,21 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
                   },
                 }),
             path: recorder,
+            ...(options.entrySteps === undefined || platform !== "web"
+              ? {}
+              : {
+                  entry: {
+                    steps: options.entrySteps,
+                    language: profile.languages[0] ?? null,
+                    ...(saver === null
+                      ? {}
+                      : {
+                          // A picture that cannot be taken gives null and changes nothing (spec 010, T049).
+                          photo: async (): Promise<string | null> =>
+                            surface.screenPicture(saver).catch(() => null),
+                        }),
+                  },
+                }),
             afterPage:
               saver === null
                 ? undefined
@@ -598,6 +617,8 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           }
           blocking ??= outcome.blocking;
           leftApp.push(...outcome.leftApp);
+          entryRecords.push(...outcome.entry);
+          coverRecords.push(...outcome.covers);
           if (outcome.blocking?.kind === "time_cap") timedOut = true;
           for (const blocked of opened.blockedNavigations()) {
             blockedNavigations.push({ url: blocked.url, via: blocked.via });
@@ -701,6 +722,10 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
     score: scoreOf(results),
     timedOut,
     evidence: [...evidence.values()],
+    ...(options.entrySteps !== undefined && options.entrySteps.length > 0
+      ? { entry: entryRecords }
+      : {}),
+    ...(coverRecords.length > 0 ? { covers: coverRecords } : {}),
     // With no surface opened (no rule applies, or no scenario) the persona is still stated as asked.
     ...(options.persona === undefined
       ? {}

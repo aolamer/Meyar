@@ -3,6 +3,9 @@ import path from "node:path";
 import { ScreenshotSaver } from "../browser/screenshot.js";
 import { createBrowserSession } from "../browser/session.js";
 import type { ConfigFile } from "../config/schema.js";
+import type { Cover } from "../entry/cover.js";
+import type { EntryStep } from "../entry/load.js";
+import type { EntryPlan } from "../entry/plan.js";
 import type { OutlineItem } from "../map/inspect.js";
 import { UNTRUSTED_NOTICE } from "../map/inspect.js";
 import { loadMap } from "../map/load.js";
@@ -11,7 +14,9 @@ import type { LoadedPack } from "../pack/load.js";
 import { PRODUCT_NAME } from "../product.js";
 import { groupOf, type Profile } from "../profile.js";
 import {
+  COVER_RECORDS_MAX,
   type ElementResult,
+  ENTRY_RECORDS_MAX,
   type Exploration,
   type ExplorePreferences,
   parseExplorationFile,
@@ -91,6 +96,10 @@ export interface ExploreOptions {
   /** The date the proposed journeys are written with (YYYY-MM-DD). */
   readonly today: string;
   readonly now?: () => number;
+  /**
+   * The project's entry steps (spec 010, T050). Absent means no plan: no cover is looked for and nothing acts.
+   */
+  readonly entrySteps?: readonly EntryStep[];
 }
 
 /** What an exploration wrote, for the terminal summary. */
@@ -263,6 +272,23 @@ class RecordingSurface implements ExploreSurface {
     return this.#base.photo(handle, saver);
   }
 
+  // The cover reads and the choice of an option are the web surface's own: an entry step needs them to act (spec 010).
+  async cover(): Promise<Cover | null> {
+    return this.#base.cover();
+  }
+
+  async coverOf(handle: Handle): Promise<Cover | null> {
+    return this.#base.coverOf(handle);
+  }
+
+  async insideCover(handle: Handle, over?: Handle): Promise<boolean> {
+    return this.#base.insideCover(handle, over);
+  }
+
+  async choose(handle: Handle, option: string): Promise<void> {
+    return this.#base.choose(handle, option);
+  }
+
   async screenPicture(saver: ScreenshotSaver): Promise<string | null> {
     return this.#base.screenPicture(saver);
   }
@@ -426,6 +452,15 @@ export async function runExplore(options: ExploreOptions): Promise<ExploreOutcom
     signals: signalsFor(),
   });
   const surface = new RecordingSurface(new WebSurface(session));
+  const entry: EntryPlan | undefined =
+    options.entrySteps === undefined
+      ? undefined
+      : {
+          steps: options.entrySteps,
+          language: options.profile.languages[0] ?? null,
+          // A picture that cannot be taken gives null and changes nothing.
+          photo: () => surface.photo(null, photoSaver).catch(() => null),
+        };
   let looked: Looked;
   try {
     looked = await lookAround({
@@ -448,6 +483,7 @@ export async function runExplore(options: ExploreOptions): Promise<ExploreOutcom
       recorder,
       evidenceDir: options.outDir,
       now,
+      ...(entry === undefined ? {} : { entry }),
     });
   } finally {
     await surface.close();
@@ -497,6 +533,7 @@ export async function runExplore(options: ExploreOptions): Promise<ExploreOutcom
           photoSaver,
           recorder,
           evidenceDir: options.outDir,
+          ...(entry === undefined ? {} : { entry }),
         })
       : null;
 
@@ -533,6 +570,8 @@ export async function runExplore(options: ExploreOptions): Promise<ExploreOutcom
       })
     : { text: "", proposed: [], notProposed: [] };
 
+  const entryRecords = [...looked.entry, ...(walked?.entry ?? [])];
+  const coverRecords = [...looked.covers, ...(walked?.covers ?? [])];
   const exploration: Exploration = parseExplorationFile(
     JSON.stringify({
       version: 1,
@@ -564,6 +603,9 @@ export async function runExplore(options: ExploreOptions): Promise<ExploreOutcom
       stopped_by:
         looked.stoppedBy === "done" && walked?.timedOut === true ? "time_cap" : looked.stoppedBy,
       kinds_not_reached: kindsNotReached([...looked.pages, ...(walked?.pages ?? [])], hints),
+      // Absent when there are none (spec 010, T050): the look pass's, then the walks'.
+      ...(entryRecords.length === 0 ? {} : { entry: entryRecords.slice(0, ENTRY_RECORDS_MAX) }),
+      ...(coverRecords.length === 0 ? {} : { covers: coverRecords.slice(0, COVER_RECORDS_MAX) }),
     } satisfies Exploration),
   );
 

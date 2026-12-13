@@ -308,6 +308,8 @@ function fakeRunner(
       observations: new Map(),
       blocking: null,
       leftApp: [],
+      entry: [],
+      covers: [],
     };
   };
   return { ran, run };

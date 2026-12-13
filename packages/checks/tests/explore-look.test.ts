@@ -1,6 +1,9 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Repeated } from "../src/browser/repeated.js";
+import type { Cover } from "../src/entry/cover.js";
+import { type EntryStep, entryHash } from "../src/entry/load.js";
+import type { EntryPlan } from "../src/entry/plan.js";
 import { EXPLORE_PAUSE_MS } from "../src/explore/explore.js";
 import type { ExploreHints } from "../src/explore/hints.js";
 import {
@@ -13,10 +16,16 @@ import { kindsNotReachedLine } from "../src/explore/text.js";
 import type { OutlineItem } from "../src/map/inspect.js";
 import { type LoadedPack, loadPack } from "../src/pack/load.js";
 import type { Wall } from "../src/run/walls.js";
+import type { ElementFacts } from "../src/safety/gate.js";
 import type { DetectionResult } from "../src/safety/payment-detect.js";
 import { PhaseController } from "../src/safety/phases.js";
 import { createSiteScope } from "../src/safety/scope.js";
-import type { CandidatesResult, SafetyReading } from "../src/surface/surface.js";
+import type {
+  CandidatesResult,
+  FoundMapElement,
+  Handle,
+  SafetyReading,
+} from "../src/surface/surface.js";
 import type { ExplorePageRead } from "../src/surface/web.js";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
@@ -523,5 +532,315 @@ describe("the order of links (spec 010, research 18)", () => {
     await lookAround(optionsFor(surface));
 
     expect(surface.opened).toEqual([START, product, PAGE_A]);
+  });
+});
+
+/** A sheet over a page: what it says, and the box it covers. */
+function sheet(text: string): Cover {
+  return { kind: "dialog", text, box: { x: 0, y: 0, width: 300, height: 200 }, share: 0.8 };
+}
+
+const SHEET_TEXT = "Choose a language";
+const CLOSE_NAME = "Close";
+const SHEET_HANDLE = { css: ".sheet" };
+const CLOSE_HANDLE = { css: ".close", name: CLOSE_NAME };
+const PAGE_P = "http://store.test/product/dates";
+
+/**
+ * A store whose pages may carry a sheet (spec 010). The sheet shows once the page has been read `after` times (a late
+ * sheet has a larger number) and closes when its control is pressed. It logs the presses, the settles and the reads in
+ * turn, so a test can check the order. Every other method refuses, as FakeSurface's do (S1).
+ */
+class SheetStore implements ExploreSurface {
+  readonly platform = "web" as const;
+  readonly phaseController = new PhaseController();
+  readonly scope = createSiteScope(START);
+  readonly opened: string[] = [];
+  readonly pressed: string[] = [];
+  readonly events: string[] = [];
+  coverCalls = 0;
+  readonly #pages: ReadonlyMap<string, FakePage>;
+  readonly #sheets: ReadonlyMap<string, number>;
+  readonly #closed = new Set<string>();
+  #current: string | null = null;
+  #reads = 0;
+
+  constructor(pages: ReadonlyMap<string, FakePage>, sheets: ReadonlyMap<string, number>) {
+    this.#pages = pages;
+    this.#sheets = sheets;
+  }
+
+  #shown(): boolean {
+    const address = this.#current;
+    if (address === null || this.#closed.has(address)) return false;
+    const after = this.#sheets.get(address);
+    return after !== undefined && this.#reads >= after;
+  }
+
+  #last(): { address: string; page: FakePage } {
+    const address = this.#current;
+    const page = address === null ? undefined : this.#pages.get(address);
+    if (address === null || page === undefined) throw new Error("no page is open");
+    return { address, page };
+  }
+
+  async open(target: string): Promise<"opened" | "refused" | "failed"> {
+    this.opened.push(target);
+    this.#current = this.#pages.has(target) ? target : null;
+    this.#reads = 0;
+    return this.#current === null ? "failed" : "opened";
+  }
+
+  async cover(): Promise<Cover | null> {
+    this.coverCalls += 1;
+    this.#reads += 1;
+    return this.#shown() ? sheet(SHEET_TEXT) : null;
+  }
+
+  async insideCover(): Promise<boolean> {
+    return this.#shown();
+  }
+
+  async candidates(mapped: FoundMapElement): Promise<CandidatesResult> {
+    const css = (mapped.find as { css?: string }).css;
+    if (!this.#shown()) return { state: "not_found" };
+    if (css === ".sheet") {
+      return {
+        state: "ok",
+        items: [{ visible: true, text: SHEET_TEXT, label: "" }],
+        handleOf: () => SHEET_HANDLE,
+      };
+    }
+    if (css === ".close") {
+      return {
+        state: "ok",
+        items: [{ visible: true, text: CLOSE_NAME, label: "" }],
+        handleOf: () => CLOSE_HANDLE,
+      };
+    }
+    return { state: "not_found" };
+  }
+
+  async facts(handle: Handle): Promise<ElementFacts | null> {
+    if (handle !== CLOSE_HANDLE) return null;
+    return {
+      role: "button",
+      name: CLOSE_NAME,
+      visibleText: CLOSE_NAME,
+      value: "",
+      tag: "button",
+      inputType: null,
+      submits: false,
+      formMethod: null,
+      formAction: null,
+      formFields: [],
+      fieldKind: null,
+      linkTarget: null,
+    };
+  }
+
+  async press(handle: Handle): Promise<void> {
+    if (handle !== CLOSE_HANDLE) throw new Error("S1: only the sheet's close control is pressed");
+    this.events.push("press");
+    this.pressed.push(CLOSE_NAME);
+    if (this.#current !== null) this.#closed.add(this.#current);
+  }
+
+  async settle(): Promise<"settled"> {
+    this.events.push("settle");
+    return "settled";
+  }
+
+  async checkSafety(): Promise<SafetyReading> {
+    const { page } = this.#last();
+    return { payment: NOTHING_FOUND, wall: page.wall ?? null, departure: null };
+  }
+
+  async readForExplore(): Promise<ExplorePageRead> {
+    this.events.push("read");
+    const { address, page } = this.#last();
+    return {
+      address,
+      language: page.language,
+      title: page.title,
+      links: page.links,
+      repeated: page.repeated,
+      unselectedChoice: page.unselectedChoice,
+      declares: page.declares ?? [],
+    };
+  }
+
+  async outline(): Promise<OutlineItem[]> {
+    return this.#last().page.outline;
+  }
+
+  async photo(): Promise<string | null> {
+    return null;
+  }
+
+  async screenPicture(): Promise<string | null> {
+    return null;
+  }
+
+  async environment(): Promise<null> {
+    return null;
+  }
+
+  async close(): Promise<void> {}
+
+  async begin(): Promise<never> {
+    throw new Error("S1: begin was called");
+  }
+
+  async readLayout(): Promise<never> {
+    throw new Error("S1: readLayout was called");
+  }
+
+  async fill(): Promise<never> {
+    throw new Error("S1: fill was called");
+  }
+
+  async enter(): Promise<never> {
+    throw new Error("S1: enter was called");
+  }
+
+  async clear(): Promise<never> {
+    throw new Error("S1: clear was called");
+  }
+
+  async leaveField(): Promise<never> {
+    throw new Error("S1: leaveField was called");
+  }
+
+  async rejects(): Promise<never> {
+    throw new Error("S1: rejects was called");
+  }
+
+  async listIsPartial(): Promise<never> {
+    throw new Error("S1: listIsPartial was called");
+  }
+
+  async pressPoint(): Promise<never> {
+    throw new Error("S1: pressPoint was called");
+  }
+}
+
+/** A step of the sheet's control: a close step over the sheet, unless the test says otherwise. */
+function entryStep(overrides: Partial<EntryStep> & { readonly id: string }): EntryStep {
+  return {
+    kind: "close",
+    value: null,
+    language: null,
+    pages: "any",
+    expect: SHEET_HANDLE,
+    do: [{ press: { css: ".close" } }],
+    approval: null,
+    ...overrides,
+  };
+}
+
+/** The step with an approval whose hash matches what it says now (spec 010, FR-026). */
+function approvedStep(step: EntryStep): EntryStep {
+  return {
+    ...step,
+    approval: { on: "2026-12-13", how: "chat", hash: entryHash({ ...step, approval: null }) },
+  };
+}
+
+function planOf(steps: readonly EntryStep[]): EntryPlan {
+  return { steps, language: "en", photo: async () => null };
+}
+
+/** The pages of a store where the start page links to a product page, and the product page is plain. */
+function productStore(): Map<string, FakePage> {
+  return new Map<string, FakePage>([
+    [START, makePage({ links: [{ address: PAGE_P, name: "Dates" }] })],
+    [PAGE_P, makePage({ title: "Dates" })],
+  ]);
+}
+
+describe("looking around with the entry steps (spec 010, T050)", () => {
+  it("with no plan, no cover is asked for and nothing is recorded", async () => {
+    const store = new SheetStore(linkedStore(), new Map([[START, 1]]));
+    const looked = await lookAround(optionsFor(store, { pages: 2 }));
+    expect(store.coverCalls).toBe(0);
+    expect(store.pressed).toEqual([]);
+    expect(looked.entry).toEqual([]);
+    expect(looked.covers).toEqual([]);
+    expect(looked.pages[0]?.covered).toBeUndefined();
+  });
+
+  it("an approved step acts once, and the page is read after the press and its settle", async () => {
+    const store = new SheetStore(linkedStore(), new Map([[START, 1]]));
+    const plan = planOf([approvedStep(entryStep({ id: "close-sheet" }))]);
+    const looked = await lookAround(optionsFor(store, { entry: plan, pages: 1 }));
+    expect(store.pressed).toEqual([CLOSE_NAME]);
+    expect(looked.entry.map((record) => [record.id, record.outcome])).toEqual([
+      ["close-sheet", "done"],
+    ]);
+    expect(store.events).toEqual(["press", "settle", "read"]);
+    expect(looked.pages[0]?.covered).toBeUndefined();
+    expect(looked.covers).toEqual([
+      expect.objectContaining({ n: 1, page: "home", step: null, handledBy: "close-sheet" }),
+    ]);
+  });
+
+  it("an unapproved step is not pressed: the page is marked covered and the visit finds its links", async () => {
+    const store = new SheetStore(linkedStore(), new Map([[START, 1]]));
+    const plan = planOf([entryStep({ id: "close-sheet" })]);
+    const looked = await lookAround(optionsFor(store, { entry: plan, pages: 2 }));
+    expect(store.pressed).toEqual([]);
+    expect(looked.pages[0]?.covered).toBe(true);
+    expect(looked.entry.map((record) => record.outcome)).toEqual(["not_approved"]);
+    expect(looked.covers).toEqual([expect.objectContaining({ n: 1, handledBy: null })]);
+    expect(store.opened).toContain(PAGE_A);
+  });
+
+  it("the first page alone waits for a late sheet of an approved step", async () => {
+    const store = new SheetStore(linkedStore(), new Map([[START, 3]]));
+    const plan = planOf([approvedStep(entryStep({ id: "close-sheet" }))]);
+    const looked = await lookAround(optionsFor(store, { entry: plan, pages: 1 }));
+    expect(store.pressed).toEqual([CLOSE_NAME]);
+    expect(looked.entry.map((record) => record.outcome)).toEqual(["done"]);
+  });
+
+  it("a later page does not wait for a late sheet", async () => {
+    const store = new SheetStore(linkedStore(), new Map([[PAGE_A, 3]]));
+    const plan = planOf([approvedStep(entryStep({ id: "close-sheet" }))]);
+    const looked = await lookAround(optionsFor(store, { entry: plan, pages: 2 }));
+    expect(store.pressed).toEqual([]);
+    // The start page has no sheet, so the first page alone waits for it and records that it was not shown.
+    expect(looked.entry.map((record) => [record.page, record.outcome])).toEqual([
+      ["home", "not_shown"],
+    ]);
+    expect(looked.covers).toEqual([]);
+  });
+
+  it("a step for pages: [product] acts on a page whose address looks like a product, and not on another", async () => {
+    const store = new SheetStore(
+      productStore(),
+      new Map([
+        [START, 1],
+        [PAGE_P, 1],
+      ]),
+    );
+    const plan = planOf([approvedStep(entryStep({ id: "close-sheet", pages: ["product"] }))]);
+    const looked = await lookAround(optionsFor(store, { entry: plan, pages: 2 }));
+    expect(store.pressed).toEqual([CLOSE_NAME]);
+    expect(looked.covers.filter((cover) => cover.handledBy !== null)).toEqual([
+      expect.objectContaining({ n: 2, page: "product", handledBy: "close-sheet" }),
+    ]);
+    expect(looked.covers.find((cover) => cover.n === 1)?.handledBy).toBeNull();
+  });
+
+  it("the budget of pages is the same with and without a sheet", async () => {
+    const plain = new SheetStore(linkedStore(), new Map());
+    const withoutPlan = await lookAround(optionsFor(plain, { pages: 3 }));
+    const covered = new SheetStore(linkedStore(), new Map([[START, 1]]));
+    const plan = planOf([approvedStep(entryStep({ id: "close-sheet" }))]);
+    const withPlan = await lookAround(optionsFor(covered, { pages: 3, entry: plan }));
+    expect(withPlan.pages.length).toBe(withoutPlan.pages.length);
+    expect(covered.opened.length).toBe(plain.opened.length);
+    expect(withPlan.stoppedBy).toBe(withoutPlan.stoppedBy);
   });
 });

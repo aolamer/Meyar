@@ -1,5 +1,6 @@
 import type { PersonaRecord } from "../browser/persona.js";
 import type { ProductionScope, RunBackend } from "../cli/backend.js";
+import type { CoverRecord, EntryRecord } from "../entry/act.js";
 import type { Measure } from "../measure.js";
 import type { Profile, Severity } from "../profile.js";
 import type { StepSignals } from "../signals/recorder.js";
@@ -41,6 +42,7 @@ export type Reason =
   | "not_settled"
   | "partial_list"
   | "not_on_page"
+  | "covered"
   | "not_reachable_order"
   | "not_reachable_form"
   | "not_reachable_sign_in"
@@ -78,7 +80,10 @@ export type Observation =
     }
   | { readonly state: "stale"; readonly why: StaleWhy }
   /** Android only: the screen never settled, or the list holds more lines than the screen shows. */
-  | { readonly state: "blocked"; readonly reason: "not_settled" | "partial_list" | "not_on_page" }
+  | {
+      readonly state: "blocked";
+      readonly reason: "not_settled" | "partial_list" | "not_on_page" | "covered";
+    }
   /**
    * The static layer read the page and could not settle the element: nothing matching was on it, or
    * the page could not be read. Only the developer's confirmation, in the map, turns "nothing
@@ -263,6 +268,10 @@ export interface RunReport {
   readonly tracking?: ReportTracking;
   /** What the run was asked to check (spec 010); absent on a run that checked everything the profile says. */
   readonly choice?: Choice;
+  /** The entry steps this run took (spec 010), in order; present when the run was given steps and it is not empty. */
+  readonly entry?: readonly EntryRecord[];
+  /** Each cover the run saw on a page or an element (spec 010); present when at least one was seen. */
+  readonly covers?: readonly CoverRecord[];
   /** Rules and events that apply to the profile and were not chosen; present with `choice`. */
   readonly notChosen?: readonly string[];
   /**

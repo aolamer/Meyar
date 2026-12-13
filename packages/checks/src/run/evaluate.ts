@@ -21,6 +21,8 @@ export type Blocking =
   | { readonly kind: "safety" }
   | { readonly kind: "wall" }
   | { readonly kind: "not_settled" }
+  /** A layer covered the page or the element, and no approved entry step closed it (spec 010). */
+  | { readonly kind: "covered"; readonly element: string }
   | { readonly kind: "time_cap" }
   | { readonly kind: "failed" };
 
@@ -64,6 +66,13 @@ function unreachedResult(
     return resultFor(rule, profile, {
       status: "map_stale",
       reason: blocking.why,
+      elements: [blocking.element],
+    });
+  }
+  if (blocking?.kind === "covered") {
+    return resultFor(rule, profile, {
+      status: "could_not_test",
+      reason: "covered",
       elements: [blocking.element],
     });
   }
@@ -120,7 +129,7 @@ export function evaluateRule(rule: LoadedRule, context: EvaluationContext): Rule
   let missing: { element: string; reason: StaticMissing } | null = null;
   let blockedRead: {
     element: string;
-    reason: "not_settled" | "partial_list" | "not_on_page";
+    reason: "not_settled" | "partial_list" | "not_on_page" | "covered";
   } | null = null;
   let absent: string | null = null;
   let notApplicableBecauseAbsent: string | null = null;

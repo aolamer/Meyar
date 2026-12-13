@@ -2,7 +2,7 @@ import type { Locator, Page } from "playwright";
 import { readDeclaredTypes } from "../browser/declared.js";
 import { locatorFacts } from "../browser/elements.js";
 import { readLinks } from "../browser/links.js";
-import { outlinePage } from "../browser/outline.js";
+import { OUTLINE_SELECTOR, outlinePage, outlinePicked } from "../browser/outline.js";
 import { type Repeated, readRepeatedValues } from "../browser/repeated.js";
 import type { ScreenshotSaver } from "../browser/screenshot.js";
 import type { BlockedNavigation, BrowserSession } from "../browser/session.js";
@@ -331,6 +331,40 @@ export class WebSurface implements Surface {
       return await anchor.evaluate(readCover, { ask }, { timeout: COVER_READ_MS });
     } catch {
       return null;
+    }
+  }
+
+  /**
+   * The outline of what lies inside the cover over the page (`inspect --cover`). Each match is asked on its own, by its
+   * place in the document, so a selector that matches a control inside and one outside never mixes them up.
+   */
+  async outlineInside(): Promise<OutlineItem[]> {
+    const count = await this.#page.evaluate(
+      (selector) => document.querySelectorAll(selector).length,
+      OUTLINE_SELECTOR,
+    );
+    const pick: number[] = [];
+    for (let position = 0; position < count; position += 1) {
+      if (await this.#insideAt(position)) pick.push(position);
+    }
+    return outlinePicked(this.#page, pick);
+  }
+
+  /** Whether the match at this place in the document is inside the page's cover. False on any failure. */
+  async #insideAt(position: number): Promise<boolean> {
+    const match = await this.#page.evaluateHandle(
+      ({ selector, index }) => document.querySelectorAll(selector)[index] ?? null,
+      { selector: OUTLINE_SELECTOR, index: position },
+    );
+    try {
+      const element = match.asElement();
+      if (element === null) return false;
+      const reading = await element.evaluate(readCover, { ask: "inside" as const });
+      return reading.inside;
+    } catch {
+      return false;
+    } finally {
+      await match.dispose();
     }
   }
 

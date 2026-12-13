@@ -1,4 +1,7 @@
 import { z } from "zod";
+import type { EntryOutcome } from "../entry/act.js";
+import type { EntryRefusal } from "../entry/safety.js";
+import { ENTRY_KINDS } from "../entry/schema.js";
 import { FileError } from "../files.js";
 import { AppFindSchema, ElementIdSchema, FindSchema, PAGE_NAME, SLOT_NAME } from "../map/schema.js";
 import { LANGUAGE_CODE, MODES, PLATFORMS, STAGES } from "../profile.js";
@@ -87,6 +90,29 @@ const FINDING_KINDS = [
   "needs_a_choice",
 ] as const;
 const STOPPED_BY = ["done", "budget", "time_cap", "wall", "error"] as const;
+/** What an entry step did, and why it was refused: the words of entry/act.ts and entry/safety.ts, listed here as the file's. */
+const ENTRY_OUTCOMES = [
+  "done",
+  "not_shown",
+  "stale",
+  "refused",
+  "not_approved",
+  "failed",
+] as const satisfies readonly EntryOutcome[];
+const ENTRY_REFUSALS = [
+  "outside_cover",
+  "words",
+  "consent",
+  "form",
+  "off_site",
+  "phase",
+  "kind",
+  "nameless",
+  "gate",
+] as const satisfies readonly EntryRefusal[];
+/** The most entry records and cover records one exploration keeps; a visit past them is cut, as skipped links are. */
+export const ENTRY_RECORDS_MAX = 200;
+export const COVER_RECORDS_MAX = 200;
 const SOURCES = ["kept", "option", "default"] as const;
 const BACKEND_KINDS = ["test", "production"] as const;
 const BACKEND_SCOPES = ["read_only", "full"] as const;
@@ -154,6 +180,41 @@ const PageFoundSchema = z
     title: StoreText80,
     screen: ScreenPath.nullable(),
     wall: z.enum(WALL_KINDS).nullable(),
+    /** A cover stayed over the page after the entry steps (spec 010). Only ever true; absent otherwise. */
+    covered: z.literal(true).optional(),
+  })
+  .strict();
+
+const StepName = z.string().min(1).max(60);
+/** An entry step's record, as entry/act.ts makes it; the names are the ones the act makes. */
+const EntryRecordSchema = z
+  .object({
+    scenario: z.string().min(1).max(60).nullable(),
+    step: Count.nullable(),
+    page: z.string().regex(PAGE_NAME, { message: "a page is one lower-case word" }).nullable(),
+    id: StepName,
+    kind: z.enum(ENTRY_KINDS),
+    value: z.string().max(200).nullable(),
+    outcome: z.enum(ENTRY_OUTCOMES),
+    reason: z.enum(ENTRY_REFUSALS).optional(),
+    control: StoreText80.optional(),
+    uncertain: z.literal(true).optional(),
+  })
+  .strict();
+
+/** A cover the look pass met: where it was, the photo of it and the step that closed it, with the page's number. */
+const CoverRecordSchema = z
+  .object({
+    n: PageNumber,
+    scenario: z.string().min(1).max(60).nullable(),
+    step: Count.nullable(),
+    page: z.string().regex(PAGE_NAME, { message: "a page is one lower-case word" }).nullable(),
+    extent: z.enum(["page", "element"]),
+    element: ElementIdSchema.nullable(),
+    inFrame: z.boolean(),
+    photo: ScreenshotPath.nullable(),
+    handledBy: StepName.nullable(),
+    returned: z.boolean(),
   })
   .strict();
 
@@ -305,6 +366,9 @@ export const ExplorationSchema = z
     stopped_by: z.enum(STOPPED_BY),
     // The kinds the pack's hints know that no page was opened for (spec 010, T039). Optional: older files lack it.
     kinds_not_reached: z.array(z.enum(PAGE_KINDS)).max(PAGE_KINDS.length).optional(),
+    // The entry steps and covers of the look pass (spec 010, T050). Absent when there are none: older files lack them.
+    entry: z.array(EntryRecordSchema).max(ENTRY_RECORDS_MAX).optional(),
+    covers: z.array(CoverRecordSchema).max(COVER_RECORDS_MAX).optional(),
   })
   .strict();
 

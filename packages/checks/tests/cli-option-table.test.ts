@@ -38,6 +38,7 @@ const VALUES: Readonly<Record<string, string | null>> = {
   port: "4180",
   for: "5",
   steps: "1",
+  cover: null,
   out: "o",
   country: "SA",
   stage: "live",

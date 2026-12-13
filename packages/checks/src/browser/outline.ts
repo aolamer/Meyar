@@ -3,8 +3,20 @@ import type { OutlineItem } from "../map/inspect.js";
 
 export const OUTLINE_LIMIT = 200;
 
+/** The elements an outline lists: every control, heading, cell and role. Only the page's own script reads it. */
+export const OUTLINE_SELECTOR =
+  "a[href], button, input, select, textarea, h1, h2, h3, dd, dt, td, th, [role]";
+
+/** What the outline script reads: the selector, the most items, and the positions to list (null: all). */
+export interface OutlineRequest {
+  readonly selector: string;
+  readonly limit: number;
+  /** Positions in document order among the matches of the selector; a position not here is not listed. */
+  readonly pick: readonly number[] | null;
+}
+
 /** Runs inside the page: must stay self-contained. Reads only; nothing on the page changes. */
-function readOutline(limit: number): OutlineItem[] {
+function readOutline(request: OutlineRequest): OutlineItem[] {
   const clean = (text: string, max: number): string =>
     text
       // biome-ignore lint/suspicious/noControlCharactersInRegex: control and direction marks are removed
@@ -106,10 +118,14 @@ function readOutline(limit: number): OutlineItem[] {
     const previous = element.previousElementSibling;
     return previous === null ? "" : clean(previous.textContent ?? "", 80);
   };
-  const wanted = "a[href], button, input, select, textarea, h1, h2, h3, dd, dt, td, th, [role]";
+  // A position is the place of the element among the matches, so a selector that matches several is never confused.
+  const picked = request.pick === null ? null : new Set(request.pick);
   const items: OutlineItem[] = [];
-  for (const element of document.querySelectorAll(wanted)) {
-    if (items.length >= limit) break;
+  for (const [position, element] of Array.from(
+    document.querySelectorAll(request.selector),
+  ).entries()) {
+    if (items.length >= request.limit) break;
+    if (picked !== null && !picked.has(position)) continue;
     if (!visible(element)) continue;
     // biome-ignore lint/performance/useDomNodeTextContent: innerText is the rendered text
     const rendered = (element as HTMLElement).innerText;
@@ -141,5 +157,18 @@ function readOutline(limit: number): OutlineItem[] {
 }
 
 export async function outlinePage(page: Page): Promise<OutlineItem[]> {
-  return page.evaluate(readOutline, OUTLINE_LIMIT);
+  return page.evaluate(readOutline, {
+    selector: OUTLINE_SELECTOR,
+    limit: OUTLINE_LIMIT,
+    pick: null,
+  });
+}
+
+/** The outline of the listed positions only: `pick` comes from asking each match whether it is inside the cover. */
+export async function outlinePicked(page: Page, pick: readonly number[]): Promise<OutlineItem[]> {
+  return page.evaluate(readOutline, {
+    selector: OUTLINE_SELECTOR,
+    limit: OUTLINE_LIMIT,
+    pick,
+  });
 }

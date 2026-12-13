@@ -188,9 +188,9 @@ describe("meyar map accept: parsing", () => {
     expect(parseCommand(["map", "accept", "--cart", "yes"]).command).toBe("error");
   });
 
-  it("refuses --all, --slots and --from on every other command", () => {
+  it("refuses --slots and --from on every other command, and --all where it chooses nothing", () => {
     for (const argv of [
-      ["run", "https://shop.example", "--all"],
+      ["inspect", "https://shop.example", "--all"],
       ["run", "https://shop.example", "--slots"],
       ["map", "check", "https://shop.example", "--pack", "sa-commerce", "--from", "x.json"],
       ["inspect", "https://shop.example", "--from", "x.json"],

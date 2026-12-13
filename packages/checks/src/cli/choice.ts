@@ -110,7 +110,7 @@ async function askForChoice(
 function describe(resolved: ResolvedChoice, configFile: string | null): string {
   const source: Record<Choice["source"], string> = {
     option: "the options given",
-    profile: `the saved scope in ${configFile ?? "the profile"}`,
+    profile: `${resolved.choice.kind === "all" ? '"scope: all"' : "the saved scope"} in ${configFile ?? "the profile"}`,
     asked: "your answer",
   };
   const what =
@@ -150,7 +150,6 @@ export async function chooseForRun(
     if (fromScope !== null) {
       request = fromScope;
       source = "profile";
-      if (scope === "all") io.err('everything, as "scope: all" in the profile says\n');
     }
   }
   if (request === null && deps.interactive && io.ask !== undefined) {

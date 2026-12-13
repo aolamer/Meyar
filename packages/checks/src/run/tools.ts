@@ -4,8 +4,11 @@ import { AndroidSurface } from "../android/session.js";
 import { ScreenshotSaver } from "../browser/screenshot.js";
 import { createBrowserSession } from "../browser/session.js";
 import type { Contact } from "../config/schema.js";
+import { EntryActor } from "../entry/act.js";
+import type { Cover } from "../entry/cover.js";
+import type { EntryPlan } from "../entry/plan.js";
 import { callChecks, checkPageElements, type ElementCheck } from "../map/check.js";
-import { formatAndroidOutline, formatOutline } from "../map/inspect.js";
+import { formatAndroidOutline, formatCoverOutline, formatOutline } from "../map/inspect.js";
 import type { MeyarMap } from "../map/schema.js";
 import type { LoadedPack } from "../pack/load.js";
 import { PRODUCT_NAME } from "../product.js";
@@ -72,12 +75,52 @@ export interface InspectOptions extends ToolOptions {
     readonly map: MeyarMap;
     readonly steps?: number;
   };
+  /** The project's entry steps (spec 010): the approved ones may close what covers the page before it is outlined. */
+  readonly entry?: EntryPlan;
 }
 
-/** The outline of one page of the store, for building the map. Read only. */
-export async function inspectStore(options: InspectOptions): Promise<string> {
+/** The outline text, and whether something still covers the page once it was read. */
+export interface InspectReading {
+  readonly text: string;
+  readonly covered: boolean;
+}
+
+/** The deadline a visit gets when the developer gave no time: five minutes, as a run has. */
+function deadlineOf(maxMinutes: number | undefined): number {
+  return Date.now() + (maxMinutes ?? 5) * 60_000;
+}
+
+/**
+ * Lets the approved entry steps close what covers the page on its first look, as a run does. The actor presses only
+ * what the entry gate allows; a step that does not fit the page is never pressed.
+ */
+async function clearEntry(
+  surface: WebSurface,
+  plan: EntryPlan,
+  page: string | null,
+  deadline: number,
+): Promise<void> {
+  // Asked first, so that a page that turns out to be the payment locks the phase before an entry step may press.
+  await surface.checkSafety();
+  const actor = new EntryActor({
+    surface,
+    steps: plan.steps,
+    scenario: null,
+    language: plan.language,
+    // A visit to read a page gives no consent: the consent words of a project are not read here.
+    consentWords: [],
+    mayPress: true,
+    deadline: () => deadline,
+  });
+  await actor.clearPage({ page, step: null, firstPage: true });
+  if (actor.records.some((record) => record.outcome === "done")) await surface.settle();
+}
+
+/** The outline of one page of the store, for building the map. Presses nothing unless an approved entry step fits. */
+export async function inspectStore(options: InspectOptions): Promise<InspectReading> {
   const url = parseStore(options.storeUrl);
   const surface = await openWeb(options, url);
+  const deadline = deadlineOf(options.maxMinutes);
   try {
     if (options.journey === undefined) {
       if ((await surface.open(url.href)) !== "opened") {
@@ -85,6 +128,10 @@ export async function inspectStore(options: InspectOptions): Promise<string> {
           "store_unreachable",
           `The store page could not be opened: ${url.origin}`,
         );
+      }
+      if (options.entry !== undefined && options.entry.steps.length > 0) {
+        // Only the store's own first page is known by its address: a step for another page waits for a journey.
+        await clearEntry(surface, options.entry, url.pathname === "/" ? "home" : null, deadline);
       }
     } else {
       await runScenario({
@@ -94,13 +141,50 @@ export async function inspectStore(options: InspectOptions): Promise<string> {
         map: options.journey.map,
         needsByPage: new Map(),
         storeUrl: url,
-        deadline: Date.now() + (options.maxMinutes ?? 5) * 60_000,
+        deadline,
         maxSteps: options.journey.steps,
+        ...(options.entry === undefined ? {} : { entry: options.entry }),
       });
     }
     await surface.checkSafety();
+    const covered = (await surface.cover()) !== null;
     const items = await surface.outline();
-    return formatOutline(items, surface.currentPath());
+    return { text: formatOutline(items, surface.currentPath()), covered };
+  } finally {
+    await surface.close();
+  }
+}
+
+/** How long `inspect --cover` waits for something to cover the page, and how often it looks. */
+const COVER_WAIT_MS = 3_000;
+const COVER_POLL_MS = 100;
+
+/** The cover the page shows now, or null when none appears within the wait. Reads only. */
+async function waitForCover(surface: WebSurface): Promise<Cover | null> {
+  const end = Date.now() + COVER_WAIT_MS;
+  for (;;) {
+    const cover = await surface.cover();
+    if (cover !== null || Date.now() >= end) return cover;
+    await new Promise((resolve) => setTimeout(resolve, COVER_POLL_MS));
+  }
+}
+
+/**
+ * The outline of only what covers the page (`inspect --cover`): the controls and texts inside the cover, under the same
+ * first lines as every outline. It presses nothing, approved entry steps included: it exists to show the cover.
+ */
+export async function inspectCover(options: ToolOptions): Promise<string> {
+  const url = parseStore(options.storeUrl);
+  const surface = await openWeb(options, url);
+  try {
+    if ((await surface.open(url.href)) !== "opened") {
+      throw new RunError("store_unreachable", `The store page could not be opened: ${url.origin}`);
+    }
+    await surface.checkSafety();
+    const cover = await waitForCover(surface);
+    // Another site's frame has no text Meyar can read: nothing inside it is outlined.
+    const items = cover === null || cover.kind === "frame" ? [] : await surface.outlineInside();
+    return formatCoverOutline(items, surface.currentPath(), cover);
   } finally {
     await surface.close();
   }
@@ -111,6 +195,8 @@ export interface MapCheckOptions extends ToolOptions {
   readonly map: MeyarMap;
   readonly scenarios: readonly Scenario[];
   readonly outDir: string;
+  /** The project's entry steps (spec 010): approved ones may close a cover on the pages the journeys reach. */
+  readonly entry?: EntryPlan;
 }
 
 /** Walks the scenarios and checks every mapped element on the pages reached, with an outlined photo of each. */
@@ -119,7 +205,7 @@ export async function checkMap(options: MapCheckOptions): Promise<ElementCheck[]
   const saver = new ScreenshotSaver(path.resolve(options.outDir));
   const checks: ElementCheck[] = [];
   // One time cap for the whole check, not one for each scenario.
-  const deadline = Date.now() + (options.maxMinutes ?? 5) * 60_000;
+  const deadline = deadlineOf(options.maxMinutes);
   for (const scenario of options.scenarios) {
     const surface = await openWeb(options, url);
     try {
@@ -131,6 +217,7 @@ export async function checkMap(options: MapCheckOptions): Promise<ElementCheck[]
         needsByPage: new Map(),
         storeUrl: url,
         deadline,
+        ...(options.entry === undefined ? {} : { entry: options.entry }),
         afterPage: async (page) => {
           const seen = new Set(checks.map((check) => check.element));
           const found = await checkPageElements(surface, page, options.map, options.pack, saver);
