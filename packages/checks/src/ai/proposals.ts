@@ -17,6 +17,7 @@ import {
   SORT_ORDERS,
   stepToFile,
 } from "../run/scenario.js";
+import { isStorePath } from "../store-path.js";
 import { cleanNote } from "./clean.js";
 import type { ProjectView } from "./project-view.js";
 import type { DefinedElement } from "./regress.js";
@@ -109,7 +110,6 @@ const SEARCH_CHARS = /^[\p{L}\p{N} -]+$/u;
 const DIGIT_RUN = /\p{Nd}{4}/u;
 const SEARCH_BANNED = ["password", "passcode", "otp", "cvv", "pin", "كلمة المرور", "رمز التحقق"];
 const DATE = /^\d{4}-\d{2}-\d{2}$/u;
-const CONTROL_OR_SPACE = /[\s\p{Cc}]/u;
 
 /** The command that approves a proposal once it is accepted: it depends on what the proposal is. */
 const APPROVE_COMMAND: Readonly<Record<"journey" | "check" | "persona", string>> = {
@@ -205,17 +205,6 @@ function isSearchTerm(term: string): boolean {
   if (DIGIT_RUN.test(term.replace(/[ -]/gu, ""))) return false;
   const padded = ` ${term.toLowerCase().replaceAll("-", " ")} `;
   return !SEARCH_BANNED.some((word) => padded.includes(` ${word} `));
-}
-
-/** An address the engine may open: a path of the store itself, never an address of another site. */
-export function isStorePath(value: string): boolean {
-  return (
-    value.startsWith("/") &&
-    !value.startsWith("//") &&
-    !value.includes("\\") &&
-    !value.includes("://") &&
-    !CONTROL_OR_SPACE.test(value)
-  );
 }
 
 interface ParsedStep {

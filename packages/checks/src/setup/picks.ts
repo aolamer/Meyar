@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import { z } from "zod";
-import { isStorePath } from "../ai/proposals.js";
 import type { EntryStep } from "../entry/load.js";
 import { StepSchema } from "../entry/schema.js";
 import { FileError, type ParsedFile, parseStructured, validateFile } from "../files.js";
 import { AppMapSchema, ElementIdSchema, type Find, FindSchema, PAGE_NAME } from "../map/schema.js";
+import { isStorePath } from "../store-path.js";
 
 /** An element the coding agent thinks is right: its id, the page it is on, how to find it, and why. */
 export interface ElementPick {
