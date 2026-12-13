@@ -236,6 +236,25 @@ describe("the paste-mode files", () => {
       expect(text, file).toMatch(/never claim/u);
     }
   });
+
+  it("gives the approve command to the developer only: no tool input, no skill step and no paste step approves for the agent", () => {
+    // A mention of `meyar scenarios approve` must sit beside a step the developer takes in their own terminal.
+    const SKILL = path.join(SKILLS, "check", "SKILL.md");
+    for (const file of [
+      SKILL,
+      path.join(AGENTS, "claude-project.md"),
+      path.join(AGENTS, "chatgpt.md"),
+    ]) {
+      const lines = read(file).split("\n");
+      lines.forEach((line, index) => {
+        if (!/scenarios approve/u.test(line)) return;
+        const near = lines.slice(Math.max(0, index - 4), index + 2).join("\n");
+        expect(near, `${file}:${index + 1}`).toMatch(
+          /developer|they\s+run|their\s+(own\s+)?terminal|theirs|they\s+approve|yourself/iu,
+        );
+      });
+    }
+  });
 });
 
 describe("the Claude Desktop extension", () => {
@@ -262,7 +281,7 @@ describe("the Claude Desktop extension", () => {
       version: PACKAGE_VERSION,
       run: async () => ({ code: 0, out: "", err: "" }),
     });
-    expect(manifest.tools).toHaveLength(16);
+    expect(manifest.tools).toHaveLength(17);
     expect(manifest.tools.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["meyar_explore", "meyar_map_accept"]),
     );
@@ -525,5 +544,44 @@ describe("the iOS part of the agent surfaces", () => {
     const text = read(AGENTS, "README.md");
     expect(text).toContain('platform: "ios"');
     expect(text).toMatch(/ios\.app/u);
+  });
+});
+
+describe("the journeys drafted from the developer's words (US7)", () => {
+  const SKILL = path.join(SKILLS, "check", "SKILL.md");
+  const AGENTS = path.join(ROOT, "agents");
+  const OFFER = "Tell me what a shopper does, and I will write it as a journey.";
+  const FILES = [SKILL, path.join(AGENTS, "claude-project.md"), path.join(AGENTS, "chatgpt.md")];
+
+  it("offers the scenario by name in the check skill and in both paste-mode files", () => {
+    for (const file of FILES) {
+      const text = fs.readFileSync(file, "utf8");
+      expect(text, file).toContain(OFFER);
+      expect(text, file).toMatch(/cannot/u);
+      expect(text, file).toMatch(/\bwhy\b/u);
+      expect(text, file).toMatch(/never invent a step|never invents? a step/iu);
+    }
+  });
+
+  it("shows a chain with follows, starts, then and carries, and names no command that does not exist", () => {
+    for (const file of FILES) {
+      const text = fs.readFileSync(file, "utf8");
+      for (const key of ["follows:", "starts:", "then:", "carries:"]) {
+        expect(text, `${file}: ${key}`).toContain(key);
+      }
+      expect(text, file).not.toMatch(/meyar (watch|orders)\b/u);
+    }
+  });
+
+  it("names the desktop tool that checks a draft, and says it approves nothing", () => {
+    expect(fs.readFileSync(SKILL, "utf8")).toContain("meyar_draft_journey");
+  });
+
+  it("no longer asks for --pack with map check in a project that has a config", () => {
+    for (const file of FILES) {
+      for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+        if (/meyar map check/u.test(line)) expect(line, file).not.toMatch(/--pack/u);
+      }
+    }
   });
 });

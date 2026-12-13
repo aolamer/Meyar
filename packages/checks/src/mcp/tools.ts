@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
 import { type ResearchCommandDeps, runResearchCommand, storiesPlanOf } from "../cli/research.js";
+import { resolveProject } from "../cli/resolve.js";
 import { loadConfig } from "../config/load.js";
 import { FileError } from "../files.js";
 import { ANDROID_UNTRUSTED_NOTICE, UNTRUSTED_NOTICE } from "../map/inspect.js";
@@ -50,6 +51,8 @@ import {
 import type { runResearch } from "../research/visit.js";
 import { approvalStatus, journeyText, loadScenarios, SCENARIO_ID } from "../run/scenario.js";
 import { RunError } from "../scan/errors.js";
+import { hideCode } from "../scenarios/draft.js";
+import { draftJson, problemLines, proposeDraft } from "../scenarios/propose-draft.js";
 import {
   AGENT_MAY_NEVER,
   absenceChanges,
@@ -664,7 +667,8 @@ export function createMcpHandlers(options: {
             status.scenarios = loadScenarios(file(PROJECT_FILES.scenarios)).map((scenario) => ({
               id: scenario.id,
               status: approvalStatus(scenario),
-              journey: journeyText(scenario.steps),
+              // A coupon code is never given to an agent (FR-072): the journey shows (code) instead.
+              journey: journeyText(scenario.steps.map((step) => hideCode(step, true))),
             }));
           }
           const report = path.join(file(PROJECT_FILES.reportDir), "report.json");
@@ -1026,6 +1030,52 @@ export function createMcpHandlers(options: {
         ]);
         if (!result.ok) return problem(result.err || result.out);
         return { content: photoContent(out, result.out) };
+      },
+    }),
+    define({
+      name: "meyar_draft_journey",
+      description:
+        "Checks a journey drafted from the developer's words (YAML or JSON: version 1, scenarios, and cannot), the way `meyar scenarios propose --from` does: every step, element and page is checked against the map, the pack and the project, and no store is opened. Writes only meyar.scenarios.proposed.yaml, and only when every check passes. A problem refuses the whole draft and names each line; then nothing is written. Returns the journeys in plain words, with the controls each presses, and the parts no journey can do with why. It approves nothing: the developer approves in their own terminal with `meyar scenarios approve --from meyar.scenarios.proposed.yaml`, after reading each step back.",
+      shape: {
+        draft: z
+          .string()
+          .min(1)
+          .max(60000)
+          .describe("The draft's text: YAML or JSON, at most 60,000 characters"),
+        platform: Platform,
+      },
+      readOnly: false,
+      run: ({ draft, platform }) => {
+        const config = exists(PROJECT_FILES.config) ? file(PROJECT_FILES.config) : null;
+        const { pack } = resolveProject(
+          {
+            config,
+            pack: config === null ? packFolder("sa-commerce") : null,
+            countries: null,
+            stage: null,
+            flags: [],
+          },
+          dir,
+        );
+        const outcome = proposeDraft({
+          draftName: "draft",
+          text: draft,
+          platform,
+          elements: new Set(pack.elements.keys()),
+          map: loadMap(file(PROJECT_FILES.map)),
+          scenariosName: PROJECT_FILES.scenarios,
+          scenariosFile: file(PROJECT_FILES.scenarios),
+          outName: PROJECT_FILES.proposed,
+          outFile: file(PROJECT_FILES.proposed),
+          today: new Date().toISOString().slice(0, 10),
+          hideCodes: true,
+        });
+        const notice = platform === "web" ? UNTRUSTED_NOTICE : ANDROID_UNTRUSTED_NOTICE;
+        if (outcome.refused) {
+          const lines = problemLines("draft", outcome.problems);
+          return problem(`${notice}\n\n${lines.join("\n")}\n`);
+        }
+        return text(`${notice}\n\n${JSON.stringify(draftJson(outcome.report), null, 2)}\n`);
       },
     }),
     define({

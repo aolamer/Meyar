@@ -599,3 +599,28 @@ describe("meyar scenarios propose --from: the arguments", () => {
     );
   });
 });
+
+const COUPON_SCENARIOS = `version: 1
+scenarios:
+  - id: coupon-journey
+    title: A coupon lowers the total
+    steps:
+      - add_to_cart: true
+        page: cart
+      - apply_coupon: WELCOME-2026
+        page: cart
+`;
+
+describe("a coupon code is never given to a machine", () => {
+  it("scenarios status --json shows (code) for the coupon, and the terminal keeps the words", async () => {
+    const dir = project(COUPON_SCENARIOS);
+    const scenarios = path.join(dir, "meyar.scenarios.yaml");
+    const machine = await cli(["scenarios", "status", "--scenarios", scenarios, "--json"]);
+    expect(machine.code).toBe(0);
+    expect(machine.out).not.toContain("WELCOME-2026");
+    const rows = JSON.parse(machine.out) as { journey: string }[];
+    expect(rows[0]?.journey).toContain("apply coupon (code)");
+    const terminal = await cli(["scenarios", "status", "--scenarios", scenarios]);
+    expect(terminal.out).toContain("apply coupon WELCOME-2026");
+  });
+});

@@ -62,6 +62,10 @@
       "description": "Propose journeys to walk. Approves nothing: the developer approves in a terminal."
     },
     {
+      "name": "meyar_draft_journey",
+      "description": "Checks a journey drafted from the developer's words against the map and the project, and writes only the proposal. Approves nothing: the developer approves in a terminal."
+    },
+    {
       "name": "meyar_scenarios_status",
       "description": "Which scenarios are approved."
     },

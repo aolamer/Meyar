@@ -526,7 +526,7 @@ export interface JourneyView {
 }
 
 /** A step's text, with a coupon code hidden when the view is for a machine. */
-function hideCode(step: RawStep, hideCodes: boolean): RawStep {
+export function hideCode(step: RawStep, hideCodes: boolean): RawStep {
   return hideCodes && step.verb === "apply_coupon" ? { ...step, target: "(code)" } : step;
 }
 

@@ -82,6 +82,7 @@ describe("the server as the official client sees it", () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       "meyar_ai_status",
+      "meyar_draft_journey",
       "meyar_explore",
       "meyar_inspect",
       "meyar_map_accept",
@@ -111,6 +112,11 @@ describe("the server as the official client sees it", () => {
     const client = await connect(project(), recorder().run);
     const { tools } = await client.listTools();
     for (const tool of tools) expect(tool.name).not.toMatch(/approve|init|absent|confirm/u);
+    // No input of any tool can approve a journey either: the draft tool checks and never takes an approval.
+    for (const tool of tools) {
+      const inputs = Object.keys((tool.inputSchema.properties ?? {}) as Record<string, unknown>);
+      for (const input of inputs) expect(input, tool.name).not.toMatch(/approv|confirm/iu);
+    }
     const mapSave = tools.find((tool) => tool.name === "meyar_map_save");
     expect(mapSave?.description).toMatch(/cannot add, change or drop an absent entry/u);
   });
@@ -282,7 +288,7 @@ describe("meyar mcp over streams", () => {
     const lines = written.trim().split("\n");
     expect(lines).toHaveLength(2);
     for (const line of lines) expect(JSON.parse(line).jsonrpc).toBe("2.0");
-    expect(JSON.parse(lines[1] as string).result.tools.length).toBe(16);
+    expect(JSON.parse(lines[1] as string).result.tools.length).toBe(17);
   });
 
   it("works in the project folder, so a config is found by its usual name there", async () => {
@@ -754,6 +760,7 @@ describe("the platform option", () => {
     "meyar_inspect",
     "meyar_map_check",
     "meyar_scenarios_propose",
+    "meyar_draft_journey",
     "meyar_run",
   ];
 
@@ -767,7 +774,7 @@ describe("the platform option", () => {
     return dir;
   }
 
-  it("is in the schema of the five tools that take it, web by default, and in no other", async () => {
+  it("is in the schema of the six tools that take it, web by default, and in no other", async () => {
     const client = await connect(project(), recorder().run);
     const { tools } = await client.listTools();
     for (const tool of tools) {
@@ -1171,5 +1178,168 @@ describe("the choice meyar_run takes", () => {
       expect(valuesOf(argv, "--scenario")).toEqual(["product-to-checkout"]);
       expect(parseCommand(argv)).toMatchObject({ args: { journeys: ["product-to-checkout"] } });
     }
+  });
+});
+
+describe("meyar_draft_journey", () => {
+  const DRAFT_MAP = {
+    version: 1,
+    slots: { product: "/product/a" },
+    elements: {
+      "product.add_to_cart": { page: "product", find: { role: "button", name: "Add to cart" } },
+      "cart.checkout": { page: "cart", find: { role: "link", name: "Checkout" } },
+    },
+  };
+  const DRAFT = `version: 1
+scenarios:
+  - id: product-to-checkout
+    title: From the product to the checkout
+    steps:
+      - open: /product/a
+        page: product
+      - add_to_cart: true
+        page: cart
+      - checkout
+cannot:
+  - part: Sign in before paying
+    why: sign_in
+`;
+
+  /** A project with its config and map, and no scenarios file: a draft is checked against these. */
+  function draftProject(): string {
+    const dir = project();
+    fs.writeFileSync(
+      path.join(dir, "meyar.config.yaml"),
+      "version: 1\nmode: builder\ncountries: [SA]\nlanguages: [en]\n",
+    );
+    fs.writeFileSync(path.join(dir, "meyar.map.json"), JSON.stringify(DRAFT_MAP));
+    return dir;
+  }
+
+  function answerOf(result: Awaited<ReturnType<Client["callTool"]>>): unknown {
+    const body = textOf(result);
+    return JSON.parse(body.slice(body.indexOf("\n{") + 1)) as unknown;
+  }
+
+  it("writes only the proposal file, and answers with the journey and the notice", async () => {
+    const dir = draftProject();
+    const before = listing(dir);
+    const client = await connect(dir, recorder().run);
+    const result = await client.callTool({
+      name: "meyar_draft_journey",
+      arguments: { draft: DRAFT, platform: "web" },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(textOf(result)).toMatch(/^UNTRUSTED PAGE CONTENT/u);
+    const answer = answerOf(result) as {
+      journeys: { id: string; steps: unknown[] }[];
+      written: string;
+    };
+    expect(answer.journeys.map((journey) => journey.id)).toEqual(["product-to-checkout"]);
+    expect(answer.written).toBe("meyar.scenarios.proposed.yaml");
+    expect(listing(dir).filter((file) => !before.includes(file))).toEqual([
+      "meyar.scenarios.proposed.yaml",
+    ]);
+  });
+
+  it("refuses an approval and names its line, and writes nothing", async () => {
+    const dir = draftProject();
+    const client = await connect(dir, recorder().run);
+    const result = await client.callTool({
+      name: "meyar_draft_journey",
+      arguments: {
+        draft: `version: 1\napproved: true\n${DRAFT.split("\n").slice(1).join("\n")}`,
+        platform: "web",
+      },
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toMatch(/draft:2: A draft cannot hold an approval \(approved\)/u);
+    expect(textOf(result)).toMatch(/Nothing was written/u);
+    expect(fs.existsSync(path.join(dir, "meyar.scenarios.proposed.yaml"))).toBe(false);
+  });
+
+  it("names the line of a step it does not know, and writes nothing", async () => {
+    const dir = draftProject();
+    const client = await connect(dir, recorder().run);
+    const broken = DRAFT.replace("      - checkout", "      - chekout");
+    const result = await client.callTool({
+      name: "meyar_draft_journey",
+      arguments: { draft: broken, platform: "web" },
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toMatch(/draft:10: unknown step "chekout"/u);
+    expect(fs.existsSync(path.join(dir, "meyar.scenarios.proposed.yaml"))).toBe(false);
+  });
+
+  it("shows a coupon code as (code), in its answer and nowhere else", async () => {
+    const dir = draftProject();
+    const client = await connect(dir, recorder().run);
+    const coupon = `version: 1
+scenarios:
+  - id: coupon-journey
+    title: A coupon
+    steps:
+      - add_to_cart: true
+        page: cart
+      - apply_coupon: WELCOME-2026
+        page: cart
+      - checkout
+`;
+    const result = await client.callTool({
+      name: "meyar_draft_journey",
+      arguments: { draft: coupon, platform: "web" },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(textOf(result)).not.toContain("WELCOME-2026");
+    expect(textOf(result)).toContain("apply coupon (code)");
+    const proposal = fs.readFileSync(path.join(dir, "meyar.scenarios.proposed.yaml"), "utf8");
+    expect(proposal).toContain("WELCOME-2026");
+  });
+
+  it("is the same check as the command: the same JSON for the same draft", async () => {
+    const dir = draftProject();
+    fs.writeFileSync(path.join(dir, "draft.yaml"), DRAFT);
+    let out = "";
+    const io: Io = {
+      out: (text) => {
+        out += text;
+      },
+      err: () => {},
+    };
+    // The command runs in the folder, as a developer runs it, so its paths are the tool's own names.
+    const before = process.cwd();
+    process.chdir(dir);
+    try {
+      expect(await main(["scenarios", "propose", "--from", "draft.yaml", "--json"], io)).toBe(0);
+    } finally {
+      process.chdir(before);
+    }
+    const client = await connect(dir, recorder().run);
+    const result = await client.callTool({
+      name: "meyar_draft_journey",
+      arguments: { draft: DRAFT, platform: "web" },
+    });
+    expect(answerOf(result)).toEqual(JSON.parse(out));
+  });
+
+  it("hides a coupon code in the project status too", async () => {
+    const dir = draftProject();
+    fs.writeFileSync(
+      path.join(dir, "meyar.scenarios.yaml"),
+      `version: 1
+scenarios:
+  - id: coupon-journey
+    title: A coupon
+    steps:
+      - add_to_cart: true
+        page: cart
+      - apply_coupon: WELCOME-2026
+        page: cart
+`,
+    );
+    const client = await connect(dir, recorder().run);
+    const status = await client.callTool({ name: "meyar_project_status", arguments: {} });
+    expect(textOf(status)).not.toContain("WELCOME-2026");
+    expect(textOf(status)).toContain("apply coupon (code)");
   });
 });
