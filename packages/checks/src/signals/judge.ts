@@ -17,9 +17,21 @@ import type {
   TrackingDetail,
   TrackingVerdict,
 } from "../run/types.js";
-import type { Expectation, PlannedEvent, Reachability, TrackingPlan } from "./plan.js";
+import type {
+  Expectation,
+  FieldExpectation,
+  PlannedEvent,
+  Reachability,
+  TrackingPlan,
+} from "./plan.js";
 import { eventsDuringStep, type VisitRecord } from "./recorder.js";
-import type { TrackingEndpoint, TrackingEvent } from "./types.js";
+import type { ParamValue, RawParamValue, TrackingEndpoint, TrackingEvent } from "./types.js";
+
+/** The expectations that compare a value with the value itself: text, number, type or pattern. */
+type ValueExpectation = Exclude<FieldExpectation, { readonly kind: "present" }>;
+
+/** The expectation of an `each` block (T076). */
+type ProductsExpectation = Extract<Expectation, { readonly kind: "products" }>;
 
 /** A plan number is compared within this much (contracts/tracking-plan.md). */
 const LITERAL_TOLERANCE = 0.000001;
@@ -131,7 +143,13 @@ interface Occurrence {
 /** What one parameter expectation decided on one sent event. */
 type Check =
   | { readonly state: "ok"; readonly reading: Reading }
-  | { readonly state: "fail"; readonly reading: Reading; readonly text: TextFinding | null }
+  | {
+      readonly state: "fail";
+      readonly reading: Reading;
+      readonly text: TextFinding | null;
+      /** The parameter, or the product's place and field (`items.2.item_list_id`), that failed. */
+      readonly param?: string;
+    }
   | { readonly state: "stale"; readonly element: string; readonly why: StaleWhy }
   | { readonly state: "blocked"; readonly reason: Reason; readonly element?: string };
 
@@ -255,28 +273,8 @@ function fail(reading: Reading, text: TextFinding | null): Check {
   return { state: "fail", reading, text };
 }
 
-/**
- * One parameter expectation against one sent event. Presence is checked first: a parameter the
- * store did not send fails with `present` 0, whatever the expectation.
- */
-function checkParam(
-  name: string,
-  expectation: Expectation,
-  sent: TrackingEvent,
-  visitStep: number,
-  scenario: string,
-  env: Environment,
-): Check {
-  const has = Object.hasOwn(sent.params, name) || sent.identifying.includes(name);
-  if (expectation.kind === "present") {
-    return has ? ok(presenceReading(true)) : fail(presenceReading(false), null);
-  }
-  if (!has) return fail(presenceReading(false), null);
-  // An identifying name may only be planned as present (plan.ts refuses the rest), so a value here is a
-  // defensive stop: its value is never kept, so there is nothing to compare.
-  const value = sent.params[name];
-  if (value === undefined) return fail(matchReading(false), null);
-
+/** A value against a text, number, type or pattern expectation. Its text is kept only for signals.json. */
+function compareValue(name: string, expectation: ValueExpectation, value: RawParamValue): Check {
   switch (expectation.kind) {
     case "text": {
       const matches = typeof value === "string" && value === expectation.value;
@@ -308,6 +306,99 @@ function checkParam(
         ? ok(matchReading(true))
         : fail(matchReading(false), textOf(name, value, expectation.pattern));
     }
+  }
+}
+
+/**
+ * One field of one product. A product holds a field only when it has a value: an empty one is
+ * absent, so `present` fails on it (T076).
+ */
+function checkField(
+  name: string,
+  expectation: FieldExpectation,
+  product: Readonly<Record<string, ParamValue>>,
+): Check {
+  const value = Object.hasOwn(product, name) ? product[name] : undefined;
+  if (value === undefined || value === "") return fail(presenceReading(false), null);
+  if (expectation.kind === "present") return ok(presenceReading(true));
+  return compareValue(name, expectation, value);
+}
+
+/**
+ * Every field of one product, in the order the plan lists them. The first one that fails names the
+ * product's place (1-based) and the field, never the value (T076).
+ */
+function checkFields(
+  list: string,
+  index: number,
+  each: ProductsExpectation["each"],
+  product: Readonly<Record<string, ParamValue>>,
+): Check {
+  for (const [field, expectation] of Object.entries(each)) {
+    const check = checkField(field, expectation, product);
+    if (check.state === "ok") continue;
+    if (check.state !== "fail") return check;
+    // No text finding: a product field may hold a shopper's search word, and a finding is written to a file.
+    return { ...check, text: null, param: `${list}.${index + 1}.${field}` };
+  }
+  return ok(matchReading(true));
+}
+
+/**
+ * A product block against the event's product list: every product holds the fields, or with `any`
+ * one does. An event with no products fails as a missing list does.
+ */
+function checkProducts(
+  name: string,
+  expectation: ProductsExpectation,
+  value: RawParamValue,
+): Check {
+  if (!Array.isArray(value)) return fail(matchReading(false), null);
+  const products = value as readonly Readonly<Record<string, ParamValue>>[];
+  if (products.length === 0) return fail(presenceReading(false), null);
+  let first: Check | null = null;
+  for (const [index, product] of products.entries()) {
+    const check = checkFields(name, index, expectation.each, product);
+    if (expectation.any) {
+      if (check.state === "ok") return check;
+      first ??= check;
+    } else if (check.state !== "ok") {
+      return check;
+    }
+  }
+  return expectation.any ? (first ?? fail(presenceReading(false), null)) : ok(matchReading(true));
+}
+
+/**
+ * One parameter expectation against one sent event. Presence is checked first: a parameter the
+ * store did not send fails with `present` 0, whatever the expectation.
+ */
+function checkParam(
+  name: string,
+  expectation: Expectation,
+  sent: TrackingEvent,
+  visitStep: number,
+  scenario: string,
+  env: Environment,
+): Check {
+  const has = Object.hasOwn(sent.params, name) || sent.identifying.includes(name);
+  if (expectation.kind === "present") {
+    return has ? ok(presenceReading(true)) : fail(presenceReading(false), null);
+  }
+  if (!has) return fail(presenceReading(false), null);
+  // An identifying name may only be planned as present (plan.ts refuses the rest), so a value here is a
+  // defensive stop: its value is never kept, so there is nothing to compare.
+  const value = sent.params[name];
+  if (value === undefined) return fail(matchReading(false), null);
+
+  switch (expectation.kind) {
+    case "text":
+    case "number":
+    case "type":
+    case "pattern":
+      return compareValue(name, expectation, value);
+    case "products":
+      return checkProducts(name, expectation, value);
     case "equals":
     case "at_least":
     case "at_most": {
@@ -422,7 +513,7 @@ function judgeOccurrence(
       }
       if (check.state === "blocked") return check;
       if (check.state === "fail") {
-        return judged("fail_param", check.reading, name, check.text);
+        return judged("fail_param", check.reading, check.param ?? name, check.text);
       }
       if (index === 0) {
         if (expectation.kind === "present") presence = check.reading;

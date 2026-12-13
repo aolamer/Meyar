@@ -76,6 +76,38 @@ const PatternText = z
     }
   });
 
+/**
+ * What a field of a product may hold: the expectations a parameter takes, without the three that
+ * compare with an element or constant of the pack (T076).
+ */
+const FieldExpectationInput = z.union([
+  z.literal("present"),
+  z.string().max(MAX_VALUE_LENGTH),
+  z.number().finite(),
+  z.object({ type: z.enum(["number", "string", "list"]) }).strict(),
+  z.object({ pattern: PatternText }).strict(),
+]);
+
+const MAX_PRODUCT_FIELDS = 20;
+
+/**
+ * `items` (or `contents` for Meta) with an `each` block: every product of the event must hold the
+ * fields, or with `any: true` at least one must (T076).
+ */
+const ProductBlockInput = z
+  .object({
+    each: z
+      .record(z.string().min(1).max(100), FieldExpectationInput)
+      .refine((fields) => Object.keys(fields).length >= 1, {
+        message: "at least one field",
+      })
+      .refine((fields) => Object.keys(fields).length <= MAX_PRODUCT_FIELDS, {
+        message: `at most ${MAX_PRODUCT_FIELDS} fields`,
+      }),
+    any: z.literal(true).optional(),
+  })
+  .strict();
+
 /** What a parameter must look like, as written. Read into an Expectation below. */
 const ExpectationInput = z.union([
   z.literal("present"),
@@ -86,26 +118,53 @@ const ExpectationInput = z.union([
   z.object({ equals: ExpressionText, within: z.number().finite().nonnegative() }).strict(),
   z.object({ at_least: ExpressionText }).strict(),
   z.object({ at_most: ExpressionText }).strict(),
+  ProductBlockInput,
 ]);
 
 /**
- * One parameter expectation, tagged by kind. The string `present` is presence; any other string is
- * a text value. Keeping the kinds apart here means the judge never has to guess what was written.
+ * One expectation of a field of a product, or of a parameter that takes no pack name. The string
+ * `present` is presence; any other string is a text value. The judge never has to guess what was written.
  */
-export type Expectation =
+export type FieldExpectation =
   | { readonly kind: "present" }
   | { readonly kind: "text"; readonly value: string }
   | { readonly kind: "number"; readonly value: number }
   | { readonly kind: "type"; readonly type: "number" | "string" | "list" }
-  | { readonly kind: "pattern"; readonly pattern: string }
+  | { readonly kind: "pattern"; readonly pattern: string };
+
+/** One parameter expectation, tagged by kind (T076 adds `products`, the `each` block). */
+export type Expectation =
+  | FieldExpectation
   | { readonly kind: "equals"; readonly expr: Expr; readonly within: number }
   | { readonly kind: "at_least"; readonly expr: Expr }
-  | { readonly kind: "at_most"; readonly expr: Expr };
+  | { readonly kind: "at_most"; readonly expr: Expr }
+  | {
+      readonly kind: "products";
+      readonly each: Readonly<Record<string, FieldExpectation>>;
+      readonly any: boolean;
+    };
+
+function toFieldExpectation(value: z.infer<typeof FieldExpectationInput>): FieldExpectation {
+  if (value === "present") return { kind: "present" };
+  if (typeof value === "string") return { kind: "text", value };
+  if (typeof value === "number") return { kind: "number", value };
+  if ("type" in value) return { kind: "type", type: value.type };
+  return { kind: "pattern", pattern: value.pattern };
+}
 
 function toExpectation(value: z.infer<typeof ExpectationInput>): Expectation {
   if (value === "present") return { kind: "present" };
   if (typeof value === "string") return { kind: "text", value };
   if (typeof value === "number") return { kind: "number", value };
+  if ("each" in value) {
+    return {
+      kind: "products",
+      each: Object.fromEntries(
+        Object.entries(value.each).map(([field, raw]) => [field, toFieldExpectation(raw)]),
+      ),
+      any: value.any === true,
+    };
+  }
   if ("type" in value) return { kind: "type", type: value.type };
   if ("pattern" in value) return { kind: "pattern", pattern: value.pattern };
   if ("equals" in value) {
@@ -160,6 +219,15 @@ const EventSchema = z
       ctx.addIssue({
         code: "custom",
         message: "give exactly one of platform or endpoint",
+      });
+    }
+    for (const [name, value] of Object.entries(event.params ?? {})) {
+      if (typeof value !== "object" || !("each" in value)) continue;
+      if (name === "items" || name === "contents") continue;
+      ctx.addIssue({
+        code: "custom",
+        path: ["params", name],
+        message: "an each block belongs to items, or to contents for Meta, not to this parameter",
       });
     }
   });
@@ -385,6 +453,9 @@ export function validatePlan(
     "firebase",
   ]);
   const planEndpointIds = new Set(plan.endpoints.map((endpoint) => endpoint.id));
+  const platformOfEndpoint = new Map(
+    [...plan.endpoints, ...packEndpoints].map((endpoint) => [endpoint.id, endpoint.platform]),
+  );
   const identifying = pack.tracking?.identifying ?? identifyingNames();
   const names = new Set<string>([...pack.elements.keys(), ...pack.constants.keys()]);
   const approved = approvedOnly(approvedScenarios);
@@ -444,6 +515,24 @@ export function validatePlan(
       const line = event.paramLines[name] ?? event.line;
       if (isIdentifying(name, identifying) && expectation.kind !== "present") {
         fail(line, `${name} is an identifying parameter; the plan may only say it is present`);
+      }
+      if (expectation.kind === "products") {
+        // The platform's own product list: `contents` for Meta, `items` for the others (T076).
+        const platform = event.platform ?? platformOfEndpoint.get(event.endpoint ?? "") ?? null;
+        const list = platform === "meta" ? "contents" : "items";
+        if (platform !== null && name !== list) {
+          fail(line, `${name} is not the product list of ${platform}; write ${list}`);
+        }
+        for (const field of Object.keys(expectation.each)) {
+          const fieldExpectation = expectation.each[field];
+          if (isIdentifying(field, identifying) && fieldExpectation?.kind !== "present") {
+            fail(
+              line,
+              `${field} is an identifying product field; the plan may only say it is present`,
+            );
+          }
+        }
+        continue;
       }
       if (
         expectation.kind === "equals" ||

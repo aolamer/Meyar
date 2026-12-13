@@ -65,13 +65,33 @@ function cut(value: ParamValue): ParamValue {
     : value;
 }
 
-function cutValue(value: RawParamValue): RawParamValue {
+/**
+ * What a file holds in place of a value that is not kept: a product field whose name identifies a
+ * person, or a field of a product that signals.json does not show (contracts/report.md).
+ */
+export const NOT_KEPT = "(not kept)";
+
+/**
+ * One product of a list parameter. An identifying field keeps its name and says it is there with
+ * NOT_KEPT; an empty one stays empty, so a plan that asks for it to be present fails (T076).
+ */
+function keepProduct(
+  product: Readonly<Record<string, ParamValue>>,
+  identifying: readonly string[],
+): Record<string, ParamValue> {
+  return Object.fromEntries(
+    Object.entries(product).map(([key, inner]) => [
+      key,
+      isIdentifying(key, identifying) && inner !== "" ? NOT_KEPT : cut(inner),
+    ]),
+  );
+}
+
+function cutValue(value: RawParamValue, identifying: readonly string[]): RawParamValue {
   if (!Array.isArray(value)) return cut(value as ParamValue);
-  return (value as readonly Readonly<Record<string, ParamValue>>[]).map((item) => {
-    const kept: Record<string, ParamValue> = {};
-    for (const [key, inner] of Object.entries(item)) kept[key] = cut(inner);
-    return kept;
-  });
+  return (value as readonly Readonly<Record<string, ParamValue>>[]).map((item) =>
+    keepProduct(item, identifying),
+  );
 }
 
 /**
@@ -90,7 +110,7 @@ export function splitParams(
   const otherNames: string[] = [];
   for (const [name, value] of Object.entries(raw)) {
     if (isIdentifying(name, identifying)) present.push(name);
-    else if (wanted.has(name)) params[name] = cutValue(value);
+    else if (wanted.has(name)) params[name] = cutValue(value, identifying);
     else otherNames.push(name);
   }
   return { params, identifying: present.sort(), otherNames: otherNames.sort() };

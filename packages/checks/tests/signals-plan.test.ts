@@ -742,3 +742,98 @@ describe("closestNames offers only the close names (T036)", () => {
     expect(editDistance("same", "same")).toBe(0);
   });
 });
+
+// Spec 010, T076: the products of an event, held by an `each` block under `items` (or `contents` for Meta).
+describe("the products of an event (T076)", () => {
+  const PRODUCTS = `  - id: ga4-view
+    platform: ga4
+    name: view_item
+    on: { page: product }
+    params:
+      items:
+        each:
+          item_id: present
+          item_list_id: search_results
+`;
+
+  it("accepts an each block, with or without any", () => {
+    expect(event(PRODUCTS.trimEnd())).toMatchObject({ id: "ga4-view" });
+    expect(
+      event(PRODUCTS.replace("      items:\n", "      items:\n        any: true\n").trimEnd()),
+    ).toMatchObject({ id: "ga4-view" });
+  });
+
+  it("refuses an each block with no fields or with more than 20, with its line", () => {
+    const none = refusal(
+      plan(
+        PRODUCTS.replace(
+          "          item_id: present\n          item_list_id: search_results\n",
+          "          {}\n",
+        ),
+      ),
+    );
+    expect(none.line).toBeGreaterThan(0);
+    const many = Array.from({ length: 21 }, (_, n) => `          f${n}: present`).join("\n");
+    const tooMany = refusal(
+      plan(PRODUCTS.replace(/ {8}each:\n[\s\S]*$/, `        each:\n${many}\n`)),
+    );
+    expect(tooMany.line).toBeGreaterThan(0);
+  });
+
+  it("refuses an unknown key beside each, and an equals inside each", () => {
+    const unknown = refusal(
+      plan(
+        PRODUCTS.replace(
+          "        each:\n",
+          "        every:\n          item_id: present\n        each:\n",
+        ),
+      ),
+    );
+    expect(unknown.line).toBeGreaterThan(0);
+    const equals = refusal(
+      plan(
+        PRODUCTS.replace(
+          "          item_list_id: search_results\n",
+          "          item_list_id: { equals: checkout.total, within: 0.01 }\n",
+        ),
+      ),
+    );
+    expect(equals.line).toBeGreaterThan(0);
+  });
+
+  it("refuses a product block on a parameter that is not the product list", () => {
+    const refused = refusal(plan(PRODUCTS.replace("      items:\n", "      search:\n")));
+    expect(refused.line).toBeGreaterThan(0);
+  });
+
+  it("names an identifying product field that is not only present, with the parameter's line", () => {
+    const text = plan(
+      PRODUCTS.replace("          item_list_id: search_results\n", "          user_id: 42\n"),
+    );
+    const found = problemsOf(text);
+    expect(found).toEqual([
+      expect.objectContaining({
+        eventId: "ga4-view",
+        line: lineOf(text, "        each:"),
+        message: expect.stringContaining("user_id is an identifying product field"),
+      }),
+    ]);
+  });
+
+  it("refuses a Meta event that writes its products as items, and takes contents for Meta", () => {
+    const meta = (key: string) =>
+      plan(`  - id: meta-view
+    platform: meta
+    name: ViewContent
+    on: { page: product }
+    params:
+      ${key}:
+        each:
+          id: present
+`);
+    expect(problemsOf(meta("items")).map((problem) => problem.message)).toEqual([
+      expect.stringContaining("write contents"),
+    ]);
+    expect(problemsOf(meta("contents"))).toEqual([]);
+  });
+});

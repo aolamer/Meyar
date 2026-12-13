@@ -4,6 +4,7 @@ import {
   identifyingNames,
   isIdentifying,
   MAX_VALUE_LENGTH,
+  NOT_KEPT,
   splitParams,
 } from "../src/signals/identifying.js";
 
@@ -63,5 +64,26 @@ describe("splitParams", () => {
     for (const planted of ["PLANTED-UID-123", "PLANTED-HASH-EMAIL", "PLANTED-TOKEN", "SKU1"]) {
       expect(text).not.toContain(planted);
     }
+  });
+});
+
+// Spec 010, T076 (A): a product field whose name identifies a person keeps its name, and its value is NOT_KEPT.
+describe("splitParams and the products of an event (T076)", () => {
+  it("replaces an identifying product field's value with NOT_KEPT, and keeps the other fields", () => {
+    expect(NOT_KEPT).toBe("(not kept)");
+    const split = splitParams(
+      { items: [{ item_id: "A", user_id: "u-42", search_term: "coffee" }] },
+      ["items"],
+      IDS,
+    );
+    expect(split.params.items).toEqual([
+      { item_id: "A", user_id: NOT_KEPT, search_term: "coffee" },
+    ]);
+    expect(split.identifying).toEqual([]);
+  });
+
+  it("keeps an empty identifying product field empty, so present can fail on it", () => {
+    const split = splitParams({ items: [{ item_id: "A", user_id: "" }] }, ["items"], IDS);
+    expect(split.params.items).toEqual([{ item_id: "A", user_id: "" }]);
   });
 });

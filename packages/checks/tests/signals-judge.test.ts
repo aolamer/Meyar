@@ -916,3 +916,92 @@ events:
     expect(result.tracking?.verdict).toBeNull();
   });
 });
+
+// Spec 010, T076: a product block judges every product of the event, or one with `any`, and names the place and the field.
+const PRODUCT_PLAN = (extra: string) => `
+version: 1
+events:
+  - id: ga4-add-to-cart
+    platform: ga4
+    name: add_to_cart
+    on: { step: add_to_cart }
+    params:
+      items:
+${extra}
+`;
+
+function judgeProducts(plan: string, items: readonly Record<string, string>[] | null) {
+  const extra: Partial<TrackingEvent> = items === null ? {} : { params: { items } };
+  return judgeTracking(
+    input(plan, {
+      visits: [cartVisit({ tracking: [sentEvent("add_to_cart", {}, extra)] })],
+    }),
+  );
+}
+
+function productsCheck(plan: string, items: readonly Record<string, string>[] | null): RuleResult {
+  return only(judgeProducts(plan, items).results);
+}
+
+describe("a product block (T076)", () => {
+  const EACH = `        each:
+          item_id: present
+          search_term: coffee`;
+
+  it("passes when every product holds the planned fields, and a search word is judged in memory", () => {
+    const result = productsCheck(PRODUCT_PLAN(EACH), [
+      { item_id: "A", search_term: "coffee" },
+      { item_id: "B", search_term: "coffee" },
+    ]);
+    expect(result.status).toBe("pass");
+  });
+
+  it("fails on the product's place and field, and never prints the value", () => {
+    const result = productsCheck(PRODUCT_PLAN(EACH), [
+      { item_id: "A", search_term: "coffee" },
+      { item_id: "B", search_term: "secret-word" },
+    ]);
+    expect(result.status).toBe("fail");
+    expect(result.tracking?.verdict).toBe("fail_param");
+    expect(result.tracking?.param).toBe("items.2.search_term");
+    expect(JSON.stringify(result)).not.toContain("secret-word");
+  });
+
+  it("puts the shopper's word in no finding either, since findings are written to signals.json", () => {
+    const judged = judgeProducts(PRODUCT_PLAN(EACH), [
+      { item_id: "A", search_term: "secret-word" },
+    ]);
+    expect(JSON.stringify(judged)).not.toContain("secret-word");
+  });
+
+  it("with any: true passes when one product holds the fields, and fails when none does", () => {
+    const any = `        any: true\n${EACH}`;
+    expect(
+      productsCheck(PRODUCT_PLAN(any), [
+        { item_id: "A", search_term: "tea" },
+        { item_id: "B", search_term: "coffee" },
+      ]).status,
+    ).toBe("pass");
+    const none = productsCheck(PRODUCT_PLAN(any), [
+      { item_id: "A", search_term: "tea" },
+      { item_id: "B", search_term: "milk" },
+    ]);
+    expect(none.status).toBe("fail");
+    expect(none.tracking?.param).toBe("items.1.search_term");
+  });
+
+  it("fails when the event carries no products, as a missing items does", () => {
+    const result = productsCheck(PRODUCT_PLAN(EACH), null);
+    expect(result.status).toBe("fail");
+    expect(result.tracking?.param).toBe("items");
+  });
+
+  it("counts an empty product field as absent, so present fails on it", () => {
+    const result = productsCheck(
+      PRODUCT_PLAN("        each:\n          item_id: present\n          user_id: present"),
+      [{ item_id: "A", user_id: "" }],
+    );
+    expect(result.status).toBe("fail");
+    expect(result.tracking?.param).toBe("items.1.user_id");
+  });
+});

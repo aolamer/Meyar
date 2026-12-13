@@ -6,7 +6,12 @@ import { formatReport } from "../src/cli/format.js";
 import { normalizeProfile } from "../src/profile.js";
 import { renderHtml } from "../src/report/html.js";
 import { promptFor } from "../src/report/prompt.js";
-import { SIGNALS_NOTICE, type SignalsFile } from "../src/report/signals-file.js";
+import {
+  buildSignalsFile,
+  SIGNALS_NOTICE,
+  type SignalsFile,
+  writeSignalsFile,
+} from "../src/report/signals-file.js";
 import { writeReports } from "../src/report/write.js";
 import {
   countResults,
@@ -16,7 +21,8 @@ import {
   type StepRecord,
   scoreOf,
 } from "../src/run/types.js";
-import type { StepSignals } from "../src/signals/recorder.js";
+import { NOT_KEPT } from "../src/signals/identifying.js";
+import type { StepSignals, VisitRecord } from "../src/signals/recorder.js";
 
 /**
  * Trap T-S6 for calls (spec 008, contracts/report.md): the store's own text is in signals.json and
@@ -182,5 +188,99 @@ describe("report-signals: the store's text stays in signals.json and report.html
   it("shows no summary line when no step recorded signals", () => {
     const report = reportWith({ steps: [{ ...STEP, signals: undefined }] });
     expect(formatReport(report)).not.toContain("Store calls:");
+  });
+});
+
+// Spec 010, T076 (B): signals.json keeps the value of an ordinary product field only; every other is NOT_KEPT.
+describe("products in signals.json (T076)", () => {
+  const visit: VisitRecord = {
+    scenario: "buy",
+    step: 1,
+    page: "cart",
+    openedAtMs: 0,
+    consent: "not_asked",
+    recordable: true,
+    calls: [],
+    consoleErrors: 0,
+    tracking: [
+      {
+        platform: "ga4",
+        endpoint: "ga4",
+        name: "add_to_cart",
+        atMs: 1,
+        consentSignal: null,
+        delivered: false,
+        params: {
+          currency: "SAR",
+          items: [
+            {
+              item_id: "SKU-1",
+              item_name: "Tea",
+              price: 9.5,
+              item_list_id: "search_results",
+              search_term: "coffee",
+              coupon: "SAVE10",
+              user_id: NOT_KEPT,
+            },
+          ],
+        },
+        identifying: [],
+        otherNames: [],
+      },
+    ],
+    unreadable: {},
+    dropped: { calls: 0, tracking: 0 },
+  };
+
+  it("keeps the ordinary product fields, and writes every other with its name and NOT_KEPT", () => {
+    const file = buildSignalsFile([visit], []);
+    expect(file.steps[0]?.tracking[0]?.params).toEqual({
+      currency: "SAR",
+      items: [
+        {
+          item_id: "SKU-1",
+          item_name: "Tea",
+          price: 9.5,
+          item_list_id: "search_results",
+          search_term: NOT_KEPT,
+          coupon: NOT_KEPT,
+          user_id: NOT_KEPT,
+        },
+      ],
+    });
+  });
+
+  it("never writes a search word or a coupon into the text of signals.json", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "signals-products-"));
+    try {
+      const file = buildSignalsFile([visit], []);
+      const target = fs.readFileSync(await writeSignalsFile(dir, file), "utf8");
+      expect(target).not.toContain("coffee");
+      expect(target).not.toContain("SAVE10");
+      expect(target).toContain("search_term");
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("writes the Meta products of contents with the same rule", () => {
+    const meta = {
+      ...visit,
+      tracking: [
+        {
+          ...visit.tracking[0],
+          platform: "meta",
+          endpoint: "meta",
+          name: "AddToCart",
+          params: {
+            contents: [{ id: "P1", quantity: 1, content_name: "Shirt", search_string: "shirt" }],
+          },
+        },
+      ],
+    } as VisitRecord;
+    const [event] = buildSignalsFile([meta], []).steps[0]?.tracking ?? [];
+    expect(event?.params).toEqual({
+      contents: [{ id: "P1", quantity: 1, content_name: "Shirt", search_string: NOT_KEPT }],
+    });
   });
 });

@@ -1,7 +1,8 @@
 import path from "node:path";
+import { NOT_KEPT } from "../signals/identifying.js";
 import type { StoreTextFinding } from "../signals/judge.js";
 import { isFailed, type StoreCall, type VisitRecord } from "../signals/recorder.js";
-import type { TrackingEvent } from "../signals/types.js";
+import type { ParamValue, TrackingEvent } from "../signals/types.js";
 import { writeFileAtomic } from "./files.js";
 
 export const SIGNALS_JSON_FILE = "signals.json";
@@ -49,6 +50,65 @@ export interface SignalsFile {
   readonly results: readonly StoreTextFinding[];
 }
 
+/**
+ * The ordinary product fields whose values signals.json keeps: GA4's `items`, TikTok's and Firebase's
+ * (the same names) and Meta's `contents` (id, content_* and the rest). `coupon` and `search_term` are
+ * deliberately not here: a search word is the shopper's, and a coupon can be a person's (T076).
+ */
+const KEPT_PRODUCT_FIELDS: ReadonlySet<string> = new Set([
+  "item_id",
+  "item_name",
+  "item_brand",
+  "item_category",
+  "item_category2",
+  "item_category3",
+  "item_category4",
+  "item_category5",
+  "item_variant",
+  "item_list_id",
+  "item_list_name",
+  "price",
+  "quantity",
+  "index",
+  "discount",
+  "currency",
+  "affiliation",
+  "location_id",
+  "promotion_id",
+  "promotion_name",
+  "creative_name",
+  "creative_slot",
+  "id",
+  "content_id",
+  "content_name",
+  "content_type",
+  "content_category",
+  "brand",
+  "item_price",
+]);
+
+/** One product as signals.json writes it: its ordinary fields as they are, every other with NOT_KEPT. */
+function productForFile(product: Readonly<Record<string, ParamValue>>): Record<string, ParamValue> {
+  return Object.fromEntries(
+    Object.entries(product).map(([field, value]) => [
+      field,
+      KEPT_PRODUCT_FIELDS.has(field) ? value : NOT_KEPT,
+    ]),
+  );
+}
+
+/** A tracking event's parameters as signals.json writes them: only the product lists change. */
+function paramsForFile(params: TrackingEvent["params"]): TrackingEvent["params"] {
+  return Object.fromEntries(
+    Object.entries(params).map(([name, value]) => [
+      name,
+      Array.isArray(value)
+        ? (value as readonly Readonly<Record<string, ParamValue>>[]).map(productForFile)
+        : value,
+    ]),
+  );
+}
+
 function callOf(call: StoreCall): SignalsFileCall {
   return {
     method: call.method,
@@ -88,7 +148,7 @@ export function buildSignalsFile(
         platform: event.platform,
         endpoint: event.endpoint,
         name: event.name,
-        params: event.params,
+        params: paramsForFile(event.params),
         identifying: event.identifying,
         otherNames: event.otherNames,
         consent: event.consentSignal,
