@@ -1,3 +1,4 @@
+import * as path from "node:path";
 import {
   ensureStateDir,
   loadOrCreateKey,
@@ -8,6 +9,9 @@ import {
   utcMidnight,
   writeStateFileAtomic,
 } from "../approval/signed-state.js";
+import { type LimitsOrders, METHOD_NAME } from "../config/orders.js";
+import { SCENARIO_ID } from "../run/scenario.js";
+import { ORDERS_LOCK_FILE, withOrdersLock } from "./lock.js";
 
 /*
  * The orders this machine placed, or was about to place, kept in the user's configuration folder beside the
@@ -37,7 +41,7 @@ export interface OrderFacts {
   readonly host: string;
   /** The calendar day the order was counted, YYYY-MM-DD in UTC. */
   readonly day: string;
-  /** The journey's id, lower-case words joined by hyphens or underscores. */
+  /** The journey's id, as a scenario's id: lower-case words joined by hyphens or underscores. */
   readonly journey: string;
   /** The payment method's id, such as `store_credit`. */
   readonly method: string;
@@ -69,6 +73,7 @@ export interface OrderList {
 
 export type OrderRefusal =
   | "damaged"
+  | "locked"
   | "bad_facts"
   | "bad_number"
   | "duplicate_id"
@@ -82,6 +87,23 @@ export interface Refused {
   readonly ok: false;
   readonly reason: OrderRefusal;
   /** For a developer: what is wrong and what to do. */
+  readonly message: string;
+}
+
+/** Which of the day's limits an order breaks. `wrong_currency` is the limits' own currency check. */
+export type LimitStop =
+  | "wrong_currency"
+  | "above_order"
+  | "above_day"
+  | "too_many"
+  | "open_order"
+  | "day_ahead";
+
+export interface LimitRefused {
+  readonly ok: false;
+  readonly reason: "limit";
+  readonly stop: LimitStop;
+  /** For a developer: the limit, the sum with this order, and what to change. */
   readonly message: string;
 }
 
@@ -103,13 +125,17 @@ interface Loaded {
   readonly entries: readonly (SignedOrder | DamagedOrder)[];
 }
 
-type Edit = { readonly ok: true; readonly orders: readonly StoredOrder[] } | Refused;
+/** A change to the list: the new records, or the refusal. Refusals about limits are a `LimitRefused`. */
+type Edit<R extends Refused | LimitRefused = Refused> =
+  | { readonly ok: true; readonly orders: readonly StoredOrder[] }
+  | R;
+
+/** The records of a list that verifies, or the refusal that says why it cannot be used. */
+type Sound = { readonly ok: true; readonly orders: readonly StoredOrder[] } | Refused;
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/u;
 const HOST =
   /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/u;
-const JOURNEY = /^[a-z][a-z0-9_-]{0,63}$/u;
-const METHOD = /^[a-z][a-z_]{0,39}$/u;
 const CURRENCY = /^[A-Z]{3}$/u;
 const NUMBER = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/u;
 
@@ -153,11 +179,12 @@ function factsProblem(facts: OrderFacts): string | null {
   if (utcMidnight(facts.day) === null) {
     return `The day "${facts.day}" must be a real day, written YYYY-MM-DD.`;
   }
-  if (!JOURNEY.test(facts.journey)) {
-    return `The journey id "${facts.journey}" must be lower-case words joined by hyphens.`;
+  // The same rule as a scenario's id, so every journey Meyar can run can be recorded.
+  if (!SCENARIO_ID.test(facts.journey)) {
+    return `The journey id "${facts.journey}" must start with a lower-case letter, then lower-case letters, digits, hyphens or underscores.`;
   }
-  if (!METHOD.test(facts.method)) {
-    return `The method "${facts.method}" must be lower-case words joined by underscores.`;
+  if (!METHOD_NAME.test(facts.method)) {
+    return `The method "${facts.method}" must start with a lower-case letter, then lower-case letters, digits or underscores.`;
   }
   if (!Number.isSafeInteger(facts.total) || facts.total < 0) {
     return `The total ${facts.total} must be a whole number of minor units, zero or more.`;
@@ -306,8 +333,8 @@ function commit(dir: string, orders: readonly StoredOrder[]): void {
   writeStateFileAtomic(dir, ORDERS_FILE, text);
 }
 
-/** Reads the list, applies the edit when the list is sound, and writes the result. Refuses on damage. */
-function mutate(dir: string, edit: (orders: readonly StoredOrder[]) => Edit): OrderChange {
+/** The records of the list when every one verifies, else the refusal. Never writes. */
+function soundOrders(dir: string): Sound {
   const loaded = loadStored(dir);
   if (!loaded.readable) return DAMAGED;
   const orders: StoredOrder[] = [];
@@ -315,10 +342,34 @@ function mutate(dir: string, edit: (orders: readonly StoredOrder[]) => Edit): Or
     if (entry.damaged) return DAMAGED;
     orders.push(entry.order);
   }
-  const next = edit(orders);
-  if (!next.ok) return next;
-  commit(dir, next.orders);
-  return { ok: true };
+  return { ok: true, orders };
+}
+
+/** The refusal when another process holds the lock: it names the file to delete after a crash. */
+function lockedRefusal(dir: string): Refused {
+  return refused(
+    "locked",
+    `Another Meyar is changing the list of orders. Wait for it to finish. If none is running, a crash left the lock: once no other Meyar is running, delete ${path.join(dir, ORDERS_LOCK_FILE)}.`,
+  );
+}
+
+/**
+ * Reads the list, applies the edit when the list is sound, and writes the result. The whole step runs under the lock,
+ * reading included, so no change is lost. Refuses on damage, and writes nothing on any refusal.
+ */
+function mutate<R extends Refused | LimitRefused>(
+  dir: string,
+  edit: (orders: readonly StoredOrder[]) => Edit<R>,
+): { readonly ok: true } | R | Refused {
+  const locked = withOrdersLock(dir, () => {
+    const sound = soundOrders(dir);
+    if (!sound.ok) return sound;
+    const next = edit(sound.orders);
+    if (!next.ok) return next;
+    commit(dir, next.orders);
+    return { ok: true } as const;
+  });
+  return locked.ok ? locked.value : lockedRefusal(dir);
 }
 
 function replaceAt(
@@ -374,28 +425,164 @@ function settleAt(orders: readonly StoredOrder[], index: number): Edit {
   return { ok: true, orders: replaceAt(orders, index, { ...current, state: "settled" }) };
 }
 
+/** The record written before a press: only the listed fields are copied, so nothing else a caller passes is stored. */
+function writtenOrder(facts: OrderFacts): StoredOrder {
+  return {
+    id: facts.id,
+    host: facts.host,
+    day: facts.day,
+    journey: facts.journey,
+    method: facts.method,
+    total: facts.total,
+    currency: facts.currency,
+    order_number: null,
+    state: "written",
+  };
+}
+
+function duplicateRefusal(id: string): Refused {
+  return refused("duplicate_id", `An order with the id "${id}" is already on the list.`);
+}
+
 /** Writes an order down before its press: it is `written` until the press is known. */
 export function writeWritten(dir: string, facts: OrderFacts): OrderChange {
   const problem = factsProblem(facts);
   if (problem !== null) return refused("bad_facts", problem);
-  return mutate(dir, (orders) => {
-    if (orders.some((order) => order.id === facts.id)) {
-      return refused("duplicate_id", `An order with the id "${facts.id}" is already on the list.`);
-    }
-    // Only the listed fields are copied, so nothing else a caller passes is stored.
-    const written: StoredOrder = {
-      id: facts.id,
-      host: facts.host,
-      day: facts.day,
-      journey: facts.journey,
-      method: facts.method,
-      total: facts.total,
-      currency: facts.currency,
-      order_number: null,
-      state: "written",
-    };
-    return { ok: true, orders: [...orders, written] };
+  return mutate<Refused>(dir, (orders) => {
+    if (orders.some((order) => order.id === facts.id)) return duplicateRefusal(facts.id);
+    return { ok: true, orders: [...orders, writtenOrder(facts)] };
   });
+}
+
+/** Halalas for a limit in riyals, rounded down: a limit is never raised by rounding. */
+function halalas(riyals: number): number {
+  return Math.floor(riyals * 100 + 1e-6);
+}
+
+function riyalsText(minor: number): string {
+  return `${(minor / 100).toFixed(2)} SAR`;
+}
+
+function sumOf(orders: readonly StoredOrder[]): number {
+  return orders.reduce((sum, order) => sum + order.total, 0);
+}
+
+/** The records of one host. Every state counts: a crash counts, and settling an order gives nothing back. */
+function hostOrders(orders: readonly StoredOrder[], host: string): readonly StoredOrder[] {
+  return orders.filter((order) => order.host === host);
+}
+
+/** The refusals that do not depend on an amount: an earlier open order, or a record from a later day. */
+function clockStop(orders: readonly StoredOrder[], host: string, day: string): LimitRefused | null {
+  const mine = hostOrders(orders, host);
+  const open = mine.find((order) => order.day < day && order.state !== "settled");
+  if (open !== undefined) {
+    return limited(
+      "open_order",
+      `The earlier order "${open.order_number ?? open.id}" from ${open.day} on ${host} is not settled. Run "meyar orders list"; once it is cancelled or closed, run "meyar orders settle <number>" (or settle it by its id when it has no number). No automatic order is placed on ${host} until then.`,
+    );
+  }
+  if (mine.some((order) => order.day > day)) {
+    return limited(
+      "day_ahead",
+      `The list holds an order on ${host} dated after ${day}: the clock was turned back, or the list was copied from another machine. Check the date of this machine before ordering again.`,
+    );
+  }
+  return null;
+}
+
+function limited(stop: LimitStop, message: string): LimitRefused {
+  return { ok: false, reason: "limit", stop, message };
+}
+
+/** The first limit the order breaks, in the order the rules are read: the currency, each amount, the count, the clock. */
+function orderStop(
+  orders: readonly StoredOrder[],
+  facts: OrderFacts,
+  limits: LimitsOrders,
+): LimitRefused | null {
+  if (facts.currency !== "SAR") {
+    return limited(
+      "wrong_currency",
+      `The limits are in riyals, so the order must be in SAR, not ${facts.currency}. Check the store's currency and the limits in the profile.`,
+    );
+  }
+  const perOrder = halalas(limits.per_order);
+  if (facts.total > perOrder) {
+    return limited(
+      "above_order",
+      `This order is ${riyalsText(facts.total)}, above the per-order limit of ${riyalsText(perOrder)}. Lower the order, or raise orders.live.limits.per_order.`,
+    );
+  }
+  const today = hostOrders(orders, facts.host).filter((order) => order.day === facts.day);
+  const perDay = halalas(limits.per_day);
+  const daySum = sumOf(today) + facts.total;
+  if (daySum > perDay) {
+    return limited(
+      "above_day",
+      `Orders on ${facts.host} today would total ${riyalsText(daySum)}, above the per-day limit of ${riyalsText(perDay)}. Raise orders.live.limits.per_day, or wait for tomorrow.`,
+    );
+  }
+  if (today.length + 1 > limits.orders_per_day) {
+    return limited(
+      "too_many",
+      `This would be order ${today.length + 1} today on ${facts.host}, above orders_per_day of ${limits.orders_per_day}. Raise orders.live.limits.orders_per_day, or wait for tomorrow.`,
+    );
+  }
+  return clockStop(orders, facts.host, facts.day);
+}
+
+/**
+ * Counts an order against the day's limits and writes it down as `written`, as one step under the lock. Called just
+ * before the press: the press is made only after this says ok.
+ */
+export function writeWithinLimits(
+  dir: string,
+  facts: OrderFacts,
+  limits: LimitsOrders,
+): { readonly ok: true } | Refused | LimitRefused {
+  const problem = factsProblem(facts);
+  if (problem !== null) return refused("bad_facts", problem);
+  return mutate<Refused | LimitRefused>(dir, (orders) => {
+    if (orders.some((order) => order.id === facts.id)) return duplicateRefusal(facts.id);
+    const stop = orderStop(orders, facts, limits);
+    if (stop !== null) return stop;
+    return { ok: true, orders: [...orders, writtenOrder(facts)] };
+  });
+}
+
+/**
+ * The same answer as writeWithinLimits, without writing, for the start of a run. It has no order's amount, so it
+ * checks the count and the clock only, and returns the day's count and sum for the report. Not a promise: the real check
+ * is the one above, made just before each press. It takes no lock: the file is replaced whole, so a read is never half.
+ */
+export function roomToday(
+  dir: string,
+  host: string,
+  day: string,
+  limits: LimitsOrders,
+): { readonly ok: true; readonly orders: number; readonly minor: number } | Refused | LimitRefused {
+  const sound = soundOrders(dir);
+  if (!sound.ok) return sound;
+  const today = hostOrders(sound.orders, host).filter((order) => order.day === day);
+  if (today.length + 1 > limits.orders_per_day) {
+    return limited(
+      "too_many",
+      `Orders on ${host} today have reached orders_per_day of ${limits.orders_per_day}. Raise orders.live.limits.orders_per_day, or wait for tomorrow.`,
+    );
+  }
+  const stop = clockStop(sound.orders, host, day);
+  if (stop !== null) return stop;
+  return { ok: true, orders: today.length, minor: sumOf(today) };
+}
+
+/** Orders that are not settled, oldest first; those of `host` only when it is named. Check listIsSound first. */
+export function openOrders(list: OrderList, host?: string): readonly OrderRecord[] {
+  const open = list.orders.filter(
+    (order): order is OrderRecord =>
+      !order.damaged && order.state !== "settled" && (host === undefined || order.host === host),
+  );
+  return [...open].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
 }
 
 /** The press ended without a known answer: the order is `unknown` until its number is known. */

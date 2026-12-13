@@ -270,3 +270,23 @@ describe("two records", () => {
     expect(readOrders(dir).orders).toHaveLength(1);
   });
 });
+
+describe("the method and the journey id take what the rest of Meyar takes", () => {
+  it("takes a method with a digit, such as pay_in_4, as the config takes it", () => {
+    expect(writeWritten(dir, { ...FACTS, method: "pay_in_4" })).toEqual({ ok: true });
+  });
+
+  it("takes every journey id the scenario rule takes, including one longer than 64 characters", () => {
+    expect(writeWritten(dir, { ...FACTS, journey: "buy_coffee-2" })).toEqual({ ok: true });
+    expect(writeWritten(dir, { ...FACTS, id: "ord-2", journey: "a".repeat(80) })).toEqual({
+      ok: true,
+    });
+  });
+
+  it("refuses a journey id that starts with a digit", () => {
+    expect(writeWritten(dir, { ...FACTS, journey: "2buy" })).toMatchObject({
+      ok: false,
+      reason: "bad_facts",
+    });
+  });
+});

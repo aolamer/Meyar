@@ -67,8 +67,8 @@ the project, signed for this machine, holds for 30 days, and is void when any fi
 more, with the number of orders and the most they can cost.
 
 **After it.** The order number goes in the report and in the list on this machine. `meyar orders list` shows those still open;
-`meyar orders settle <number>` is the developer's word that one was cancelled or closed. While one is open for more than a day, no
-further automatic order is placed on that store.
+`meyar orders settle <number>` is the developer's word that one was cancelled or closed. While one is open from an
+earlier day (UTC), no further automatic order is placed on that store.
 
 ## The steps
 

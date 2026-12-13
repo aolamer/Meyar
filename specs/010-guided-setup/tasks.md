@@ -245,7 +245,7 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 **Independent test**: quickstart 39 to 42.
 
 - [ ] T120 [US10] Failing tests for O-S5 (the amount limits), O-S6, O-S7 and O-S9 in `packages/checks/tests/orders-limits.test.ts`: each limit broken by one unit, a crash after writing down, two runs at once, another machine's key
-- [x] T122 [US10] `orders/permission.ts` and `meyar orders allow` in `cli/orders.ts`: host typed, 30 days, hash of the limits, this machine (FR-080) (depends on T120, T121)
+- [ ] T122 [US10] `orders/permission.ts` and `meyar orders allow` in `cli/orders.ts`: host typed, 30 days, hash of the limits, this machine (FR-080) (depends on T120, T121)
 - [ ] T123 [US10] `orders/list.ts` gains the day's limits under a lock on Windows and Linux, open orders; `list` and `settle` in `cli/orders.ts` (FR-081, O-S7) (depends on T122)
 - [ ] T124 [US10] `orders/limits.ts`: the automatic methods in code (store credit, gift card), and method, total, account and product read again just before the press (FR-078, FR-079) (depends on T123)
 - [ ] T125 [US10] `orders run --on live` in `cli/orders.ts`: the question of each run with the most it can cost, what cannot be held back, the handover for the other methods (FR-077, FR-080, FR-083) (depends on T098, T124)

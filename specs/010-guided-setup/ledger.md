@@ -208,3 +208,7 @@ records below use the old ones. New, with no old number: T031, T095.
 - **T122**: built by Haiku, nothing changed in review. The permission for automatic orders on a live store (`orders/permission.ts`): given by typing the store's host in a terminal, signed for this machine under a key of its own, void
   when any field of `orders.live` changes, over after 30 days. A permissions file that cannot be read is a no, and is never replaced. Each run asks for the number of orders to be typed. No option, variable or file answers either
   question. The Arabic waits for a native reader.
+- **T123, the limits and the lock**: built by Haiku, nothing changed in review. `writeWithinLimits` counts an order against the day and writes it down as one step, under a lock file that no process ever takes over: a lock left by a crash
+  blocks, and the message names the file. Every order of the host counts, settled ones too. "Open for more than a day" is applied as "open from an earlier day (UTC)", since only the day is stored, which is the stricter reading;
+  `contracts/orders.md` says so now. A method name with a digit and a long journey id are taken.
+- **T122 and T123 stay open** until `allow`, `list` and `settle` are in `cli/orders.ts`, which comes with T116.
