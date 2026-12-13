@@ -269,6 +269,7 @@ See [`docs/research.md`](docs/research.md).
 | have my coding agent map the store and run it          | install the skill for it (the table above)                                               | [`agents/README.md`](agents/README.md)            |
 | check a store that is not mine, with permission        | `npx meyar init --mode audit --confirm-permission` records that you said you may test it | [`agents/README.md`](agents/README.md)            |
 | map a store that is not mine, for UX research          | confirm the site in your terminal, then run a research visit                             | [`docs/research.md`](docs/research.md)            |
+| place test orders on my own sandbox store              | set up the sandbox mark and test account, then run an order test                         | [`docs/orders.md`](docs/orders.md)                |
 
 Each example is run by a test. [`examples/README.md`](examples/README.md) has the commands to try them on the
 demo store.
@@ -316,8 +317,9 @@ also apply to an Android app and to an iOS app; see [Android apps](#android-apps
 
 ## What Meyar will not do
 
-- **Pay or place an order.** No verb exists that does, no field takes a card number or a password, and the
-  demo store's tests prove nothing was ordered. Contact details for checkout fields are the ones you put in
+- **Pay or place an order in a check.** `meyar run` refuses a journey that ends with an order. Only `meyar orders run`
+  places one, on a sandbox store that proved itself ([`docs/orders.md`](docs/orders.md)). No field takes a card number or
+  a password. Contact details for checkout fields are the ones you put in
   your own config; Meyar never makes one up and never submits the form.
 - **Leave the store.** Every request is checked against the store's own site, redirects included. On an Android
   or an iOS app it stays inside the app under test, and returns to the app when a step would leave it.

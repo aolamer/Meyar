@@ -332,8 +332,8 @@ handover. Use `--json` for the report as JSON.
 
 ## Out of reach, and why
 
-Some events Meyar can never produce, because they need an order, a form or a sign-in. Meyar never places an order, never
-submits a form, and never types credentials. Those events are listed before a run, with a reason, and they are "could not
+Some events Meyar can never produce, because they need an order, a form or a sign-in. A check never places an order (only
+an order test on a sandbox does, see [`docs/orders.md`](orders.md)), never submits a form, and never types credentials. Those events are listed before a run, with a reason, and they are "could not
 test", never "fail":
 
 | Reason                    | Events (the `sa-commerce` pack)                                                                                                                                                                                                                   |

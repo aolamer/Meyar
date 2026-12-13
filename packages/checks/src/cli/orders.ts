@@ -277,23 +277,23 @@ async function markOnFirstPage(
   const liveHosts = new Set(
     [...liveHostsOf(live?.address ?? null)].filter((host) => host !== sandboxHost),
   );
-  let session: BrowserSession | null = null;
+  // A browser that cannot start is not a store that cannot be read: its own message says what to do, as in a run.
+  const session: BrowserSession = await createBrowserSession({
+    scope: withoutLive(createSiteScope(new URL(address).origin), liveHosts),
+    startUrl: address,
+    productName: PRODUCT_NAME,
+    productVersion: version,
+    sandbox: sandboxOn,
+    headed: false,
+    launchArgs: liveLaunchArgs(liveHosts),
+  });
   try {
-    session = await createBrowserSession({
-      scope: withoutLive(createSiteScope(new URL(address).origin), liveHosts),
-      startUrl: address,
-      productName: PRODUCT_NAME,
-      productVersion: version,
-      sandbox: sandboxOn,
-      headed: false,
-      launchArgs: liveLaunchArgs(liveHosts),
-    });
     await session.goto(address);
     return await proveMark(session.page, address);
   } catch {
     return { ok: false, why: "cannot_read" };
   } finally {
-    await session?.close();
+    await session.close();
   }
 }
 

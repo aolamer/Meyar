@@ -57,7 +57,7 @@ function commandsIn(text: string): string[][] {
   for (const raw of text.split("\n")) {
     const line = raw.replace(/\s+#.*$/u, "");
     for (const match of line.matchAll(
-      /(?<![\w@-])meyar ((?:init|scenarios|run|inspect|explore|map|pack|skill|mcp|ai|dashboard|proposals|rules|personas|watch)\b[^`|\n]*)/gu,
+      /(?<![\w@-])meyar ((?:init|scenarios|run|inspect|explore|map|pack|skill|mcp|ai|dashboard|proposals|rules|personas|watch|orders)\b[^`|\n]*)/gu,
     )) {
       // A double-quoted value is one word, so `--note "a b c"` is a option and its value.
       const words = ((match[1] as string).match(/"[^"]*"|\S+/gu) ?? []).map((word) =>
@@ -872,6 +872,7 @@ const NUMBER_WORDS: Readonly<Record<number, string>> = {
   16: "sixteen",
   17: "seventeen",
   21: "twenty-one",
+  23: "twenty-three",
 };
 
 describe("docs/ai.md says what the code does", () => {

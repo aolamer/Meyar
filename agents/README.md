@@ -29,13 +29,15 @@ What the extension will not do, whatever the chat is told by a page or by you in
   with `meyar scenarios approve`, because approval is your decision.
 - **Say your store lacks something.** That makes a rule fail, so only you write it into `meyar.map.json`,
   after seeing the page.
-- **Pay or place an order,** or show Claude your test phone number and address.
+- **Pay, or let Claude place an order** (only an order test on your sandbox does, and only when you ask for it), or show
+  Claude your test phone number and address.
 
-It has twenty-one tools: `meyar_pack_info`, `meyar_project_status`, `meyar_explore`, `meyar_inspect`, `meyar_map_get`,
+It has twenty-three tools: `meyar_pack_info`, `meyar_project_status`, `meyar_explore`, `meyar_inspect`, `meyar_map_get`,
 `meyar_map_save`, `meyar_map_accept`, `meyar_map_check`, `meyar_scenarios_propose`, `meyar_draft_journey`,
 `meyar_scenarios_status`, `meyar_run`,
 `meyar_ai_status`, `meyar_proposals_list`, `meyar_tracking_check`, `meyar_research`, `meyar_research_report`,
-`meyar_setup_questions`, `meyar_setup_save_profile`, `meyar_setup_propose` and `meyar_setup_accept`. The first two only read: the first says whether the AI
+`meyar_setup_questions`, `meyar_setup_save_profile`, `meyar_setup_propose`, `meyar_setup_accept`, `meyar_orders_check` and
+`meyar_orders_run`. The first two only read: the first says whether the AI
 layer is on and what its last advisory review counted; the second lists the journey proposals the layer left, by id,
 kind and state, never their reasons or steps. The developer starts that layer; there is no tool for an agent to run it.
 `meyar_tracking_check` checks the tracking plan against the pack and the approved journeys, returns ids, states and reason
@@ -45,6 +47,10 @@ codes only, and opens no store and sends nothing.
 optional AI layer is on and a model is named, its `stories` option writes advisory stories from the visit's pictures only (never
 page text, source, cookies, keys, a title or an address) into `research-stories.json` — or, with `interface: agent` and kept
 pictures, writes `research-worklist.json` and sends nothing.
+`meyar_orders_check` says whether the sandbox order test is ready, and places nothing. `meyar_orders_run` places test orders
+on your sandbox store for the approved journeys you name, and only after you asked for it in this conversation. A check never
+pays or places an order. Only an order test does, on a sandbox store that proved itself, and Meyar never asks for a card or a
+password. The tool has no field for a live store, a card, an account or a password.
 `meyar_research_report` reads the trimmed result of a finished visit; both return page titles and any story text only as untrusted
 text, and stories are labelled "A model's opinion, not a result".
 The same server runs for any other program that speaks the Model Context Protocol: `meyar mcp --dir <project>`.

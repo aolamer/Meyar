@@ -79,7 +79,17 @@ const PLACEHOLDERS: Readonly<Record<string, string>> = {
   "<the address of the service>": "http://127.0.0.1:11434/v1",
   "05XXXXXXXX": "0512345678",
 };
-const CONFIG_KEYS = ["explore", "android", "ios", "apps", "ai", "tracking", "contact", "watch"];
+const CONFIG_KEYS = [
+  "explore",
+  "android",
+  "ios",
+  "apps",
+  "ai",
+  "tracking",
+  "contact",
+  "watch",
+  "orders",
+];
 
 /** Loads the example as the file it is a part of, by the keys it holds. Returns the kind, or throws. */
 function load(example: Example): string {

@@ -105,6 +105,10 @@ describe("the skills are portable and match the tool", () => {
       "setup propose",
       "setup accept",
       "watch",
+      "orders check",
+      "orders run",
+      "orders list",
+      "orders mark",
     ];
     for (const name of SKILL_NAMES) {
       for (const file of skillFiles(name).filter((f) => f.endsWith(".md"))) {
@@ -285,7 +289,7 @@ describe("the Claude Desktop extension", () => {
       version: PACKAGE_VERSION,
       run: async () => ({ code: 0, out: "", err: "" }),
     });
-    expect(manifest.tools).toHaveLength(21);
+    expect(manifest.tools).toHaveLength(23);
     expect(manifest.tools.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["meyar_explore", "meyar_map_accept"]),
     );
@@ -335,7 +339,11 @@ describe("the Claude Desktop extension", () => {
 
   it("tells the developer about the one thing the bundle cannot carry, and about the permission", () => {
     expect(manifest.long_description).toContain("npx playwright install chromium");
-    expect(manifest.long_description).toMatch(/never pays or places an order/u);
+    // A check never pays or places an order; only an order test does, on a sandbox store that proved itself.
+    expect(manifest.long_description).toMatch(/A check never pays or places an order/u);
+    expect(manifest.long_description).toMatch(
+      /Only an order test does, on a sandbox store that proved itself/u,
+    );
     expect(manifest.long_description).toMatch(/meyar init/u);
     for (const text of [
       manifest.long_description,
@@ -573,7 +581,6 @@ describe("the journeys drafted from the developer's words (US7)", () => {
       for (const key of ["follows:", "starts:", "then:", "carries:"]) {
         expect(text, `${file}: ${key}`).toContain(key);
       }
-      expect(text, file).not.toMatch(/meyar orders\b/u);
     }
   });
 
@@ -660,7 +667,6 @@ describe("the guided setup in the agent surfaces (spec 010, FR-003, FR-004, FR-0
     const text = fs.readFileSync(CHECK, "utf8");
     expect(text).toContain("setup skill");
     expect(text).toContain("meyar setup accept --chat <fingerprint>");
-    expect(text).not.toMatch(/meyar orders\b/u);
   });
 
   it("gives the developer meyar watch to type, and never orders, answers or confirms for them (FR-058)", () => {
@@ -701,7 +707,88 @@ describe("the guided setup in the agent surfaces (spec 010, FR-003, FR-004, FR-0
       const text = fs.readFileSync(file, "utf8");
       expect(text, file).toMatch(/they run/iu);
       expect(text, file).toContain("meyar setup accept --chat");
-      expect(text, file).not.toMatch(/meyar orders\b/u);
     }
+  });
+});
+
+describe("the order tools (spec 010, T119)", () => {
+  const ORDER_TOOLS = ["meyar_orders_check", "meyar_orders_run"];
+  const context = { progress: () => {} };
+  // A field that would hand the agent a password, a card, a code, a live store or an account.
+  const FORBIDDEN_FIELD = /pass|card|code|one.?time|otp|live|account|token|secret/iu;
+
+  /** Every property name in a schema, nested ones too. */
+  function fieldNames(node: unknown): string[] {
+    if (Array.isArray(node)) return node.flatMap(fieldNames);
+    if (typeof node !== "object" || node === null) return [];
+    return Object.entries(node).flatMap(([key, value]) =>
+      key === "properties" && typeof value === "object" && value !== null
+        ? [...Object.keys(value), ...Object.values(value).flatMap(fieldNames)]
+        : fieldNames(value),
+    );
+  }
+
+  /** A server that records each command it would run, and runs none. */
+  function recording() {
+    const calls: string[][] = [];
+    const handlers = createMcpHandlers({
+      projectDir: path.join(ROOT, "fixtures", "demo-store"),
+      version: "9.9.9",
+      run: async (argv) => {
+        calls.push([...argv]);
+        return { code: 0, out: "{}\n", err: "" };
+      },
+    });
+    return { handlers, calls };
+  }
+
+  it("has no field for a password, a card, a code or a live store, in any tool, nested ones too", () => {
+    const { handlers } = recording();
+    for (const tool of handlers.tools) {
+      for (const name of fieldNames(tool.inputSchema)) {
+        expect(name, tool.name).not.toMatch(FORBIDDEN_FIELD);
+      }
+    }
+    const run = handlers.tools.find((tool) => tool.name === "meyar_orders_run");
+    const fields = (run?.inputSchema as { properties?: object } | undefined)?.properties ?? {};
+    expect(Object.keys(fields).sort()).toEqual(["minutes", "scenarios"]);
+  });
+
+  it("refuses meyar_orders_run given on live, and runs nothing", async () => {
+    const { handlers, calls } = recording();
+    const result = await handlers.call(
+      "meyar_orders_run",
+      { scenarios: ["buy"], on: "live" },
+      context,
+    );
+    expect(result.isError).toBe(true);
+    expect(calls).toEqual([]);
+  });
+
+  it("gives the command meyar_orders_run always --on sandbox and never live", async () => {
+    const { handlers, calls } = recording();
+    await handlers.call("meyar_orders_run", { scenarios: ["buy", "browse"], minutes: 3 }, context);
+    expect(calls).toHaveLength(1);
+    const argv = calls[0] as string[];
+    expect(argv.slice(0, 2)).toEqual(["orders", "run"]);
+    const at = argv.indexOf("--on");
+    expect(at).toBeGreaterThan(-1);
+    expect(argv[at + 1]).toBe("sandbox");
+    expect(argv).not.toContain("live");
+    expect(argv.filter((word) => word === "--scenario")).toHaveLength(2);
+    expect(argv).toContain("--max-minutes");
+  });
+
+  it("runs only orders check and orders run, never allow, settle or watch", async () => {
+    const { handlers, calls } = recording();
+    await handlers.call("meyar_orders_check", {}, context);
+    await handlers.call("meyar_orders_run", { scenarios: ["buy"] }, context);
+    expect(calls.map((argv) => argv.slice(0, 2))).toEqual([
+      ["orders", "check"],
+      ["orders", "run"],
+    ]);
+    const source = read(ROOT, "packages", "checks", "src", "mcp", "tools.ts");
+    expect(source).not.toMatch(/"(?:allow|settle|watch)"/u);
+    for (const name of ORDER_TOOLS) expect(handlers.tools.map((tool) => tool.name)).toContain(name);
   });
 });

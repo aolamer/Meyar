@@ -4,7 +4,7 @@
   "display_name": "Meyar (معيار)",
   "version": "0.3.3",
   "description": "Deterministic QA checks for Arabic-first web and app projects, a complement to your AI coding tools. The first rule pack covers Saudi e-commerce. Every result is decided by code, not by a model.",
-  "long_description": "Meyar applies fixed rules to the pages of a web project or an app: Arabic layout, the page's own calls and console errors, tracking and consent and, with the Saudi e-commerce pack, VAT and totals, mada and other payments, search, sort and checkout forms. The rules are open YAML; no model decides a result. Claude helps you build the map, proposes journeys and explains the report.\n\nMeyar reads pages like a user and never pays or places an order. It visits only localhost, or the address you name as target.url in meyar.config.yaml (run `meyar init` in a terminal once; for an audit of a site that is not on your computer it asks you to confirm that you own it or may test it). You approve the journeys it walks yourself, in a terminal. Apart from a read-only research visit of a public site, which runs only after you confirmed that site yourself in a terminal (`meyar research confirm`), it never goes anywhere else. It never changes your project's code.\n\nBefore first use, install the browser once: `npx playwright install chromium`.",
+  "long_description": "Meyar applies fixed rules to the pages of a web project or an app: Arabic layout, the page's own calls and console errors, tracking and consent and, with the Saudi e-commerce pack, VAT and totals, mada and other payments, search, sort and checkout forms. The rules are open YAML; no model decides a result. Claude helps you build the map, proposes journeys and explains the report.\n\nMeyar reads pages like a user. A check never pays or places an order. Only an order test does, on a sandbox store that proved itself, and Meyar never asks for a card or a password. It visits only localhost, or the address you name as target.url in meyar.config.yaml (run `meyar init` in a terminal once; for an audit of a site that is not on your computer it asks you to confirm that you own it or may test it). You approve the journeys it walks yourself, in a terminal. Apart from a read-only research visit of a public site, which runs only after you confirmed that site yourself in a terminal (`meyar research confirm`), it never goes anywhere else. It never changes your project's code.\n\nBefore first use, install the browser once: `npx playwright install chromium`.",
   "author": {
     "name": "Meyar contributors"
   },
@@ -100,6 +100,14 @@
     {
       "name": "meyar_tracking_check",
       "description": "Checks the tracking plan against the rule pack and the approved journeys: each event's state and reason code, as ids only; opens no store and sends nothing."
+    },
+    {
+      "name": "meyar_orders_check",
+      "description": "Says whether the sandbox order test is ready: the orders block of the profile, the names of the test account's environment variables (set or not, never their values), the sandbox's mark on its first page, each payment method, and an approved journey that ends with an order. Each point is ok or missing, with what to do. Takes no address: the sandbox is the profile's orders.sandbox address. It opens only the sandbox's first page; it places no order, types nothing, presses nothing and never opens the live store."
+    },
+    {
+      "name": "meyar_orders_run",
+      "description": "Places test orders on the developer's sandbox store, for the approved journeys named by scenarios, and only after the developer asked for it in this conversation. Each journey walks to its payment step, checks the sandbox's mark and limits, signs in with the profile's test account (by its variable names) and presses the order once. It always runs on the sandbox: it has no field for a live store, a payment method, a card, an account or a password. Only a journey that ends with place_order is ordered. The answer lists each order's journey, method, total, number and state. Run meyar_orders_check first. Never places an order on a live store."
     },
     {
       "name": "meyar_research",

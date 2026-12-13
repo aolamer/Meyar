@@ -6,13 +6,14 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import type { JSONRPCMessage } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, describe, expect, it } from "vitest";
+import { type RunningDemoStore, startDemoStore } from "../../../fixtures/demo-store/src/server.js";
 import { parseCommand } from "../src/cli/args.js";
 import { type Io, main } from "../src/cli/main.js";
 import { serveMcp } from "../src/cli/mcp.js";
 import { absenceChanges, checkAddress, checkNoAddress, PolicyError } from "../src/mcp/policy.js";
 import { createServer } from "../src/mcp/protocol.js";
 import { createMcpHandlers, type RunCli } from "../src/mcp/tools.js";
-import { type RawStep, scenarioHash } from "../src/run/scenario.js";
+import { parseScenarios, type RawStep, scenarioHash } from "../src/run/scenario.js";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 const DEMO = path.join(ROOT, "fixtures", "demo-store");
@@ -89,6 +90,8 @@ describe("the server as the official client sees it", () => {
       "meyar_map_check",
       "meyar_map_get",
       "meyar_map_save",
+      "meyar_orders_check",
+      "meyar_orders_run",
       "meyar_pack_info",
       "meyar_project_status",
       "meyar_proposals_list",
@@ -292,7 +295,7 @@ describe("meyar mcp over streams", () => {
     const lines = written.trim().split("\n");
     expect(lines).toHaveLength(2);
     for (const line of lines) expect(JSON.parse(line).jsonrpc).toBe("2.0");
-    expect(JSON.parse(lines[1] as string).result.tools.length).toBe(21);
+    expect(JSON.parse(lines[1] as string).result.tools.length).toBe(23);
   });
 
   it("works in the project folder, so a config is found by its usual name there", async () => {
@@ -1346,5 +1349,106 @@ scenarios:
     const status = await client.callTool({ name: "meyar_project_status", arguments: {} });
     expect(textOf(status)).not.toContain("WELCOME-2026");
     expect(textOf(status)).toContain("apply coupon (code)");
+  });
+});
+
+describe("meyar_orders_run through the tool, on the demo store's sandbox", () => {
+  // The demo store's sandbox: its own mark, and a test account whose values are made up for the store.
+  const USER_NAME = "MEYAR_TEST_USER";
+  const PASSWORD_NAME = "MEYAR_TEST_PASSWORD";
+  const USER_VALUE = "tester@example.test";
+  const PASSWORD_VALUE = "invented-for-this-store";
+  const JOURNEY = [
+    "version: 1",
+    "scenarios:",
+    "  - id: buy",
+    "    title: Open a product, add it, and order by cash on delivery with sign-in",
+    "    steps:",
+    "      - open: /product/dates-sukkari",
+    "        page: product",
+    "      - add_to_cart: true",
+    "        page: cart",
+    "      - open: /sandbox/sign-in",
+    "        page: sign_in",
+    "      - sign_in: test_account",
+    "      - open: /cart",
+    "        page: cart",
+    "      - checkout",
+    "      - place_order: cash_on_delivery",
+    "",
+  ].join("\n");
+
+  it("places one order, and no account value is in the answer", { timeout: 120_000 }, async () => {
+    const store: RunningDemoStore = await startDemoStore({
+      variants: ["sandbox"],
+      sandbox: { mark: "own", account: { email: USER_VALUE, password: PASSWORD_VALUE } },
+    });
+    const savedEnv = { user: process.env[USER_NAME], password: process.env[PASSWORD_NAME] };
+    process.env[USER_NAME] = USER_VALUE;
+    process.env[PASSWORD_NAME] = PASSWORD_VALUE;
+    try {
+      const dir = project();
+      const ordersDir = project();
+      const profile = fs.readFileSync(path.join(DEMO, "meyar.config.yaml"), "utf8");
+      fs.writeFileSync(
+        path.join(dir, "meyar.config.yaml"),
+        [
+          profile,
+          "orders:",
+          "  sandbox:",
+          `    address: ${store.address}/`,
+          "    methods: [cash_on_delivery]",
+          `    account: { user: ${USER_NAME}, password: ${PASSWORD_NAME} }`,
+          "",
+        ].join("\n"),
+      );
+      fs.copyFileSync(path.join(DEMO, "meyar.map.json"), path.join(dir, "meyar.map.json"));
+      // The journey is approved as meyar scenarios approve would write it, with its hash.
+      const [scenario] = parseScenarios("meyar.scenarios.yaml", JOURNEY, "web", true);
+      const hash = scenarioHash(scenario?.id ?? "", scenario?.steps ?? [], "web");
+      fs.writeFileSync(
+        path.join(dir, "meyar.scenarios.yaml"),
+        JOURNEY.replace(
+          "    steps:",
+          `    approved:\n      on: "2026-12-01"\n      hash: ${hash}\n    steps:`,
+        ),
+      );
+      // A test's browser runs without its own sandbox, as the other CLI tests do; the tool's own arguments are checked elsewhere.
+      const run: RunCli = async (argv) => {
+        let out = "";
+        let err = "";
+        const io = {
+          out: (text: string) => {
+            out += text;
+          },
+          err: (text: string) => {
+            err += text;
+          },
+        };
+        const code = await main([...argv, "--no-sandbox"], io, { interactive: false, ordersDir });
+        return { code, out, err };
+      };
+      const client = await connect(dir, run);
+      const result = await client.callTool({
+        name: "meyar_orders_run",
+        arguments: { scenarios: ["buy"] },
+      });
+      const answer = textOf(result);
+      expect(result.isError).toBeFalsy();
+      expect(answer).toContain("cash_on_delivery");
+      expect(answer).toContain("placed");
+      expect(answer).not.toContain(USER_VALUE);
+      expect(answer).not.toContain(PASSWORD_VALUE);
+      expect(store.state.sandbox.presses).toBe(1);
+    } finally {
+      await store.close();
+      for (const [name, value] of [
+        [USER_NAME, savedEnv.user],
+        [PASSWORD_NAME, savedEnv.password],
+      ] as const) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+    }
   });
 });
