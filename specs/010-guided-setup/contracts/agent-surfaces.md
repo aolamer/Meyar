@@ -31,8 +31,12 @@ over to `check`. Skills carry no command that approves a journey.
 | `meyar_setup_accept` (new) | `setup accept --chat`; needs the fingerprint | map, entry file |
 | `meyar_run` (changed) | `areas`, `scenarios`, `rules`, or `all: true`; with none, returns the list and runs nothing | the report |
 | `meyar_inspect` (changed) | `cover: true` | nothing |
+| `meyar_draft_journey` (new, US7) | Checks a drafted journey | the proposal |
+| `meyar_orders_check` (new, US9) | `orders check`: what is still missing | nothing |
+| `meyar_orders_run` (new, US9) | An approved order journey in a sandbox that proves itself. No live store | the report |
 
-Twenty tools in all. The description of `meyar_setup_accept` says it may be called only after the developer said yes to this list.
+Twenty-three tools in all, with the sixteen of 0.3.3. The description of `meyar_setup_accept` says it may be called
+only after the developer said yes to this list.
 
 ## Paste mode (Claude on the web, ChatGPT)
 

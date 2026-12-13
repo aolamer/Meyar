@@ -19,12 +19,43 @@
 | 2026-12-13 | G5: handover, sandbox orders, and orders on the live store within limits. Constitution 12.0.0, the wording of contracts/safety.md unchanged | Owner: "yes to all 3" |
 | 2026-12-13 | The plan was made again as a whole, after four stories had joined. Found: the network cannot be opened again after the latch, so it is kept (research 24, tried on the demo store); rules mix journeys when they compare pages (26); card payments leave the store (25); GA4's custom product fields measured (19) | Agent |
 | 2026-12-13 | **Open, G6**: after a handover, may the person's payment go on to the gateway's and the bank's pages? | Waits for the owner |
+| 2026-12-13 | The task list was made again from the whole plan. Found: the dashboard shows scores too, so it needs "partial" (T031); the CI examples and documents call `meyar run` with no choice, which will check nothing (T032); an order in a sandbox needs the handover's network change (T094). US5 moved before the orders, so that everything that never orders can be released alone | Agent |
+| 2026-12-13 | **Open**: one release, or two (0.4.0 after phase 10, 0.5.0 with the orders)? One, unless the owner says two | Waits for the owner |
 
 ## Exceptions to the standing rule (one gate, one landing, at the end)
 
 | What | Reason |
 |---|---|
 | Phase 2 lands, passes the gate and is tagged `v0.3.3` before the rest is built | The owner said so on 2026-12-13: 0.3.2 is public and gives two false tracking fails |
+
+## The old task numbers
+
+`tasks.md` was made again in the order of work, from the whole plan. T001 to T018 kept their numbers. Commits up to `335cdb6` and the
+records below use the old ones. New, with no old number: T031, T095.
+
+| Old → new | | | | |
+|---|---|---|---|---|
+| T019 → T019 | T020 → T020 | T021 → T021 | T022 → T022 | T023 → T023, T024 |
+| T024 → T025 | T025 → T026 | T026 → T027 | T027 → T028 | T028 → T034 |
+| T029 → T030 | T030 → T032, T033 | T031 → T035 | T032 → T036 | T033 → T037 |
+| T034 → T038 | T035 → T039 | T036 → T040 | T037 → T042 | T038 → T043 |
+| T039 → T044 | T040 → T045 | T041 → T046 | T042 → T047 | T043 → T048 |
+| T044 → T049 | T045 → T050 | T046 → T051 | T047 → T052 | T048 → T053 |
+| T049 → T054 | T050 → T055 | T051 → T056 | T052 → T057 | T053 → T058 |
+| T054 → T059 | T055 → T060 | T056 → T061 | T057 → T029, T086 | T058 → T087 |
+| T059 → T088 | T060 → T041 | T061 → T089 | T062 → T090 | T063 → T129 |
+| T064 → T131 | T065 → T132 | T066 → T134 | T067 → T130 | T068 → T135 |
+| T069 → T136 | T070 → T137 | T071 → T140 | T072 → T062 | T073 → T064, T065, T066 |
+| T074 → T067 | T075 → T072 | T076 → T081 | T077 → T076 | T078 → T077 |
+| T079 → T078 | T080 → T079 | T081 → T080 | T082 → T085 | T083 → T091 |
+| T084 → T093 | T085 → T096 | T086 → T094, T097, T098 | T087 → T099 | T088 → T100 |
+| T089 → T101 | T090 → T102 | T091 → T103 | T092 → T138 | T093 → T084 |
+| T094 → T068 | T095 → T069 | T096 → T070 | T097 → T073, T074 | T098 → T071 |
+| T099 → T063, T075 | T100 → T082 | T101 → T083 | T102 → T133 | T103 → T092 |
+| T104 → T106 | T105 → T107 | T106 → T108, T109 | T107 → T110 | T108 → T111 |
+| T109 → T112 | T110 → T113 | T111 → T114, T115 | T112 → T116 | T113 → T117 |
+| T114 → T118 | T115 → T120 | T116 → T123 | T117 → T121, T122 | T118 → T124, T125 |
+| T119 → T126 | T120 → T119, T127 | T121 → T128 | T122 → T139 | T123 → T104, T105 |
 
 ## Record
 

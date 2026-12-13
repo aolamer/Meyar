@@ -3,7 +3,7 @@
 Additions to `report.json` (a minor version of its schema), `report.html` in both languages, and the terminal summary.
 
 - `choice`: kind, areas, scenarios, rules, source. For a part: the word "partial" and the choice beside every score, in the
-  title and in the JUnit suite name.
+  title, in the JUnit suite name and in the dashboard.
 - `not_chosen`: ids of rules that apply to the profile and were not chosen. Shown apart, with no result and outside every count,
   so that each decided check still has exactly one of the five results.
 - `unconfirmed`: facts that took a default, each with the rules that did not apply because of it. For an older profile: one

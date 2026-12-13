@@ -50,7 +50,7 @@ included. One press for an order, never a second.
 **Scale/Scope**: 85 requirements; 20 entry steps, 40 journeys, 60 own elements and 20 chains per project.
 
 **Unknowns**: all resolved but two, which are measured by a task and fail closed until then: how HyperPay shows test mode (its pages
-answered 503 on 2026-12-13; T104), and whether card fields can be filled in each gateway's frame (T104).
+answered 503 on 2026-12-13; T106), and whether card fields can be filled in each gateway's frame (T106).
 
 ## Constitution Check
 
@@ -122,11 +122,12 @@ packages/checks/src/
 ├── pack/schema.ts, map/schema.ts, map/accept.ts      # CHANGED: areas, gateways, the accepted stamp
 ├── signals/plan.ts, judge.ts, parsers/*.ts           # CHANGED: products of an event, chains, accounts, names, GA4's custom fields
 ├── report/*                      # CHANGED: contracts/report.md
+├── dashboard/runs.ts, api.ts, ui/app.ts              # CHANGED (US3): "partial" beside every score
 └── mcp/tools.ts                  # CHANGED: contracts/agent-surfaces.md
 
 packs/sa-commerce/                # CHANGED: areas, elements, templates; NEW gateways.yaml
 fixtures/demo-store/src/          # CHANGED: variants, the ten scenarios, traps, a sandbox mark, a fake gateway, a test account
-examples/journeys/                # NEW: the ten examples
+examples/journeys/                # NEW files: the ten examples. examples/ci/ CHANGED: a run names its choice
 plugins/meyar/skills/setup/       # NEW; skills/check CHANGED; agents/*.md, mcpb/manifest.json CHANGED
 docs/setup.md, journeys.md, orders.md   # NEW; README, CHANGELOG, docs/explore.md, docs/tracking.md CHANGED
 ```
@@ -151,15 +152,17 @@ the name (FR-066, FR-084).
 3. **Covers and entry steps** (US1).
 4. **Picks and the one list** (US4).
 5. **Any scenario** (US7). The steps and chains go beside 3 and 4. Drafts need 4 for elements not yet found.
-6. **The handover** (US8). It needs chains.
-7. **Orders in a sandbox** (US9), then **on a live store** (US10), the second only after the first is proven.
-8. **Agent surfaces and documents** (US5), an independent review of `orders/` and `watch/` (T121), then one gate, one landing, one release.
+6. **Agent surfaces and documents** (US5) for everything so far. Nothing up to here orders anything.
+7. **The handover** (US8). It needs chains.
+8. **Orders in a sandbox** (US9), then **on a live store** (US10), the second only after the first is proven. Each brings its own part of the
+   skills, tools and documents.
+9. An independent review of `orders/` and `watch/` (T128), then one gate, one landing, one release.
 
 **Risks**
 
 | Risk | Answer |
 |---|---|
-| The specification grew from six stories to ten, and one release carries all | Steps 2 to 5 stand alone. The owner may release them first as 0.4.0 and orders as 0.5.0; the standing rule is one landing unless the owner says so |
+| The specification grew from six stories to ten, and one release carries all | Steps 2 to 6 stand alone. The owner may release them first as 0.4.0 and orders as 0.5.0; the standing rule is one landing unless the owner says so |
 | A gateway gives no evidence of test mode | Handover only, said by `meyar orders check` before anything runs |
 | A store's test account signs in by a code on a phone | Meyar cannot order alone there. A person can, by a handover at the first page |
 | An agent that runs as the developer's own user could imitate a terminal or read the signing key | Meyar cannot prevent that on one account. This is why the store's own balance, and not Meyar's limit, is the ceiling on a live store |

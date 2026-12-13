@@ -269,7 +269,7 @@ pr1=idSKU1~nmOne~pr57.5~qt1~lisearch_results~lnSearch results~lp2~piP1~pnPromo~c
 each in the body. `transaction_id` and `coupon` of an order are `ep.` fields of the event.
 
 **A defect found on the way**: the parser of 0.3.3 splits at every `~`, so a product name that holds one is cut, and its rest is read as
-another field. It also keeps `kA` and later as fields of that name. Both are put right with the custom fields (T078).
+another field. It also keeps `kA` and later as fields of that name. Both are put right with the custom fields (T077).
 
 ## 20. General steps instead of one for each scenario
 
@@ -350,7 +350,7 @@ code, and cash on delivery has no ceiling and may ship.
 | HyperPay | Not known: its pages answered 503 | Not known |
 
 The key is read from the page's script and from the requests to the gateway, and both must agree. A live key anywhere refuses. The key
-itself is not written down. None of the documents says whether the card fields are in a frame, so T104 measures it, on pages in test
+itself is not written down. None of the documents says whether the card fields are in a frame, so T106 measures it, on pages in test
 mode only.
 
 **3-D Secure in a sandbox**: both send the shopper away from the store to it. For an order by Meyar the gateway's host is the one
