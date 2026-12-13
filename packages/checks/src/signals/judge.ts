@@ -183,6 +183,16 @@ function timesCount(times: "once" | number): number {
   return times === "once" ? 1 : times;
 }
 
+/**
+ * The sends of each account the events went to, in the order the accounts first appear. An event
+ * with no account counts as one nameless account, so a run whose tags name none counts as before.
+ */
+function sendsPerAccount(sent: readonly TrackingEvent[]): number[] {
+  const counts = new Map<string | undefined, number>();
+  for (const item of sent) counts.set(item.account, (counts.get(item.account) ?? 0) + 1);
+  return [...counts.values()];
+}
+
 /** The plan event's name on the recorded event: the endpoint when the plan names one, else the platform. */
 function sameEvent(event: PlannedEvent, sent: TrackingEvent): boolean {
   if (sent.name !== event.name) return false;
@@ -386,10 +396,12 @@ function judgeOccurrence(
   }
   if (event.times !== null) {
     const planned = timesCount(event.times);
-    if (sent.length !== planned) {
+    // Each account is counted on its own: an event sent to two accounts is one send to each (T035).
+    const wrong = sendsPerAccount(sent).find((count) => count !== planned);
+    if (wrong !== undefined) {
       return judged(
         "fail_times",
-        { as: "times", value: sent.length, expected: equalsTo(planned, 0) },
+        { as: "times", value: wrong, expected: equalsTo(planned, 0) },
         null,
         null,
       );

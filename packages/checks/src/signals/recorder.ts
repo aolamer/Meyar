@@ -253,6 +253,7 @@ export class SignalRecorder {
         params: raw.params,
         consentSignal: raw.consentSignal ?? null,
         delivered: input.delivered,
+        account: raw.account,
       });
     }
   }
@@ -323,6 +324,7 @@ export class SignalRecorder {
       readonly params: RawEvent["params"];
       readonly consentSignal: TrackingEvent["consentSignal"];
       readonly delivered: boolean;
+      readonly account?: string;
     },
   ): void {
     if (this.runTracking >= PER_RUN_CAP) {
@@ -346,6 +348,7 @@ export class SignalRecorder {
         atMs,
         consentSignal: event.consentSignal,
         delivered: event.delivered,
+        ...(event.account === undefined ? {} : { account: event.account }),
         params: split.params,
         identifying: split.identifying,
         otherNames: split.otherNames,

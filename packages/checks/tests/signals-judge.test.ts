@@ -806,3 +806,47 @@ describe("an element of the plan that the map has no place for", () => {
     });
   }
 });
+
+// Spec 010, T035: an event that goes to two accounts is one send to each, not a double.
+describe("verdict fail_times with two accounts (T035)", () => {
+  const plan = CART_PLAN.replace("    params:", "    times: once\n    params:");
+  const params = { currency: "SAR", value: 57.5 };
+
+  it("passes a once event that each of two accounts received once", () => {
+    const tracking = [
+      sentEvent("add_to_cart", params, { account: "G-ACCOUNTA" }),
+      sentEvent("add_to_cart", params, { account: "G-ACCOUNTB" }),
+    ];
+    const result = only(judgeTracking(input(plan, { visits: [cartVisit({ tracking })] })).results);
+    expect(result.status).toBe("pass");
+    expect(result.tracking?.verdict).toBe("pass");
+  });
+
+  it("fails when one account received the event twice, with that account's count as measured", () => {
+    const tracking = [
+      sentEvent("add_to_cart", params, { account: "G-ACCOUNTA" }),
+      sentEvent("add_to_cart", params, { account: "G-ACCOUNTB" }),
+      sentEvent("add_to_cart", params, { account: "G-ACCOUNTB" }),
+    ];
+    const result = only(judgeTracking(input(plan, { visits: [cartVisit({ tracking })] })).results);
+    expect(result.status).toBe("fail");
+    expect(result.tracking?.verdict).toBe("fail_times");
+    expect(result.measured).toEqual({ element: "tracking.ga4-add-to-cart", value: 2, as: "times" });
+  });
+
+  it("counts events with no account as one nameless account, as before", () => {
+    const tracking = [sentEvent("add_to_cart", params), sentEvent("add_to_cart", params)];
+    const result = only(judgeTracking(input(plan, { visits: [cartVisit({ tracking })] })).results);
+    expect(result.status).toBe("fail");
+    expect(result.measured).toEqual({ element: "tracking.ga4-add-to-cart", value: 2, as: "times" });
+  });
+
+  it("does not let a second account's send make a once event fail when no account got two", () => {
+    const tracking = [
+      sentEvent("add_to_cart", params, { account: "G-ACCOUNTA" }),
+      sentEvent("add_to_cart", params),
+    ];
+    const result = only(judgeTracking(input(plan, { visits: [cartVisit({ tracking })] })).results);
+    expect(result.status).toBe("pass");
+  });
+});

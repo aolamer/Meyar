@@ -51,6 +51,11 @@ export interface RawEvent {
   readonly params: Readonly<Record<string, RawParamValue>>;
   /** GA4 only: the consent state the request declares (`gcs`). */
   readonly consentSignal?: ConsentSignal;
+  /**
+   * The account that received the event, when the format names one: GA4's `tid`, Meta's pixel `id`.
+   * Held in memory only, for counting per account; it never goes to a file (T035).
+   */
+  readonly account?: string;
 }
 
 /**
@@ -81,4 +86,6 @@ export interface TrackingEvent extends SplitParams {
   readonly consentSignal: ConsentSignal | null;
   /** False when Meyar refused the request (the default), true when it was let through. */
   readonly delivered: boolean;
+  /** The receiving account, as RawEvent's: in memory only, never written to a file (T035). */
+  readonly account?: string;
 }

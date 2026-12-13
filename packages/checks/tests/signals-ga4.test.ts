@@ -154,3 +154,37 @@ describe("parseGa4", () => {
     expect(parseGa4(garbage[0] as TrackingRequestInput, ENDPOINT)).toEqual([]);
   });
 });
+
+// Spec 010, T035: the account a GA4 event went to is its query's tid. It is kept in memory only.
+describe("parseGa4 account (T035)", () => {
+  it("names the account by the query's tid", () => {
+    const request: TrackingRequestInput = {
+      url: "https://www.google-analytics.com/g/collect?v=2&tid=G-TEST0001&en=page_view",
+      method: "GET",
+      body: null,
+      contentType: null,
+    };
+    expect(parseGa4(request, ENDPOINT).map((event) => event.account)).toEqual(["G-TEST0001"]);
+  });
+
+  it("gives every event of a batch the query's account", () => {
+    const request: TrackingRequestInput = {
+      url: "https://www.google-analytics.com/g/collect?v=2&tid=G-TEST0002",
+      method: "POST",
+      body: "en=view_item\nen=add_to_cart",
+      contentType: "text/plain",
+    };
+    const events = parseGa4(request, ENDPOINT);
+    expect(events.map((event) => event.account)).toEqual(["G-TEST0002", "G-TEST0002"]);
+  });
+
+  it("leaves the account undefined when the request names no tid", () => {
+    const request: TrackingRequestInput = {
+      url: "https://www.google-analytics.com/g/collect?v=2&en=page_view",
+      method: "GET",
+      body: null,
+      contentType: null,
+    };
+    expect(parseGa4(request, ENDPOINT)[0]?.account).toBeUndefined();
+  });
+});

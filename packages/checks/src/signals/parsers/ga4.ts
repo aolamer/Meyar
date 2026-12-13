@@ -97,10 +97,13 @@ function eventOf(fields: ReadonlyMap<string, string>): RawEvent | undefined {
     params.items = [...items.entries()].sort((a, b) => a[0] - b[0]).map(([, item]) => item);
   }
   const gcs = fields.get("gcs");
+  // The query's measurement id names the account the event went to (T035); a batch shares it.
+  const tid = fields.get("tid");
   return {
     name,
     params,
     ...(gcs === undefined ? {} : { consentSignal: consentOf(gcs) }),
+    ...(tid === undefined || tid === "" ? {} : { account: tid }),
   };
 }
 

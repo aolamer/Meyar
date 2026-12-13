@@ -117,3 +117,26 @@ describe("parseMeta", () => {
     expect(parseMeta(garbage[2] as TrackingRequestInput, ENDPOINT)).toEqual([]);
   });
 });
+
+// Spec 010, T035: the account a Meta event went to is its pixel id. It is kept in memory only.
+describe("parseMeta account (T035)", () => {
+  it("names the account by the pixel id", () => {
+    const request: TrackingRequestInput = {
+      url: "https://www.facebook.com/tr?id=1000000000000001&ev=AddToCart",
+      method: "GET",
+      body: null,
+      contentType: null,
+    };
+    expect(parseMeta(request, ENDPOINT)[0]?.account).toBe("1000000000000001");
+  });
+
+  it("leaves the account undefined when the request names no pixel", () => {
+    const request: TrackingRequestInput = {
+      url: "https://www.facebook.com/tr?ev=AddToCart",
+      method: "GET",
+      body: null,
+      contentType: null,
+    };
+    expect(parseMeta(request, ENDPOINT)[0]?.account).toBeUndefined();
+  });
+});

@@ -93,7 +93,9 @@ function readMeta(request: TrackingRequestInput): RawEvent[] {
         NUMERIC_CD.has(field) && value.trim() !== "" && Number.isFinite(numeric) ? numeric : value;
     }
   }
-  return [{ name, params }];
+  // The pixel id names the account the event went to (T035).
+  const pixel = fields.get("id");
+  return [{ name, params, ...(pixel === undefined || pixel === "" ? {} : { account: pixel }) }];
 }
 
 /** The Meta Pixel parser. A request without an `ev` field, or one that cannot be read, gives an empty list. */
