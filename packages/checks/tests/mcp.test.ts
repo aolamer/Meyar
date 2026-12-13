@@ -6,6 +6,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import type { JSONRPCMessage } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, describe, expect, it } from "vitest";
+import { parseCommand } from "../src/cli/args.js";
 import { type Io, main } from "../src/cli/main.js";
 import { serveMcp } from "../src/cli/mcp.js";
 import { absenceChanges, checkAddress, checkNoAddress, PolicyError } from "../src/mcp/policy.js";
@@ -565,14 +566,14 @@ describe("the commands the tools build", () => {
     );
     const bad = await failed.callTool({
       name: "meyar_run",
-      arguments: { url: "http://localhost:3000/" },
+      arguments: { url: "http://localhost:3000/", all: true },
     });
     expect(bad.isError).toBe(true);
     expect(textOf(bad)).toMatch(/map file cannot be read/u);
     const finding = await connect(project(), recorder({ code: 1, out: "1 rule failed\n" }).run);
     const result = await finding.callTool({
       name: "meyar_run",
-      arguments: { url: "http://localhost:3000/" },
+      arguments: { url: "http://localhost:3000/", all: true },
     });
     expect(result.isError).toBeFalsy();
   });
@@ -1010,5 +1011,165 @@ events:
     const text = (result.content as { text: string }[]).map((part) => part.text).join("\n");
     expect(text).toContain("no tracking plan");
     expect(text).not.toContain(dir);
+  });
+});
+
+describe("the choice meyar_run takes", () => {
+  /** The demo's config with its saved scope taken out, so no choice is saved. */
+  function unsavedProject(): string {
+    const dir = project();
+    const config = fs.readFileSync(path.join(DEMO, "meyar.config.yaml"), "utf8");
+    fs.writeFileSync(path.join(dir, "meyar.config.yaml"), config.replace(/^scope:.*\n/mu, ""));
+    return dir;
+  }
+
+  /** The demo's config as it is, with `scope: all` saved. */
+  function savedProject(): string {
+    const dir = project();
+    fs.writeFileSync(
+      path.join(dir, "meyar.config.yaml"),
+      fs.readFileSync(path.join(DEMO, "meyar.config.yaml")),
+    );
+    return dir;
+  }
+
+  /** The values an option is given, in order: `--area a --area b` gives [a, b]. */
+  const valuesOf = (argv: readonly string[], flag: string): string[] =>
+    argv.flatMap((value, index) => (argv[index - 1] === flag ? [value] : []));
+
+  it("passes each chosen id to the command, one option per id", async () => {
+    const { run, calls } = recorder();
+    const client = await connect(savedProject(), run);
+    await client.callTool({
+      name: "meyar_run",
+      arguments: {
+        url: "http://localhost:3000/",
+        areas: ["checkout", "search"],
+        scenarios: ["product-to-checkout"],
+        rules: ["tracking.add_to_cart"],
+      },
+    });
+    const [argv] = calls as [string[]];
+    expect(valuesOf(argv, "--area")).toEqual(["checkout", "search"]);
+    expect(valuesOf(argv, "--scenario")).toEqual(["product-to-checkout"]);
+    expect(valuesOf(argv, "--rule")).toEqual(["tracking.add_to_cart"]);
+    expect(argv).not.toContain("--all");
+  });
+
+  it("passes all as the one option --all", async () => {
+    const { run, calls } = recorder();
+    const client = await connect(savedProject(), run);
+    const result = await client.callTool({
+      name: "meyar_run",
+      arguments: { url: "http://localhost:3000/", all: true },
+    });
+    expect(result.isError).toBeFalsy();
+    const [argv] = calls as [string[]];
+    expect(argv).toContain("--all");
+    expect(argv).not.toContain("--area");
+  });
+
+  it("refuses an id that reads as a flag, or holds a comma or a space, before anything runs", async () => {
+    const { run, calls } = recorder();
+    const client = await connect(savedProject(), run);
+    const bad = [
+      { areas: ["--headed"] },
+      { areas: ["a,b"] },
+      { areas: ["Checkout"] },
+      { scenarios: ["a b"] },
+      { scenarios: ["--yes"] },
+      { rules: ["headed"] },
+      { rules: ["--force"] },
+      { areas: Array.from({ length: 51 }, (_, index) => `area${index}`) },
+    ];
+    for (const choice of bad) {
+      const result = await client.callTool({
+        name: "meyar_run",
+        arguments: { url: "http://localhost:3000/", ...choice },
+      });
+      expect(result.isError, JSON.stringify(choice)).toBe(true);
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it("refuses all with an area, a journey or a rule, and runs nothing", async () => {
+    const { run, calls } = recorder();
+    const client = await connect(savedProject(), run);
+    for (const choice of [{ areas: ["checkout"] }, { scenarios: ["a"] }, { rules: ["x.y"] }]) {
+      const result = await client.callTool({
+        name: "meyar_run",
+        arguments: { url: "http://localhost:3000/", all: true, ...choice },
+      });
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).toMatch(/all goes alone/u);
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it("lists the choices as a normal answer when none is chosen and none is saved, and runs nothing", async () => {
+    const list =
+      "Nothing was chosen, so nothing was checked. Choose one or more:\n  --area checkout\n";
+    const { run, calls } = recorder({ out: list });
+    const client = await connect(unsavedProject(), run);
+    const result = await client.callTool({
+      name: "meyar_run",
+      arguments: { url: "http://localhost:3000/" },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(textOf(result)).toBe(
+      `Nothing was checked: choose first. Ask the developer which areas to check, then call meyar_run again with areas, scenarios, rules or all.\n${list}`,
+    );
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain("--list");
+    expect(calls[0]).not.toContain("--report-dir");
+  });
+
+  it("runs with none chosen when the config saves a scope, such as all", async () => {
+    const { run, calls } = recorder();
+    const client = await connect(savedProject(), run);
+    const result = await client.callTool({
+      name: "meyar_run",
+      arguments: { url: "http://localhost:3000/" },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).not.toContain("--list");
+    expect(calls[0]).toContain("--report-dir");
+  });
+
+  it("passes the areas on Android, and the all option on iOS, with no address", async () => {
+    const { run, calls } = recorder();
+    const client = await connect(savedProject(), run);
+    const android = await client.callTool({
+      name: "meyar_run",
+      arguments: { platform: "android", areas: ["cart"] },
+    });
+    expect(android.isError).toBeFalsy();
+    const [argv] = calls as [string[]];
+    expect(argv.slice(0, 3)).toEqual(["run", "--platform", "android"]);
+    expect(valuesOf(argv, "--area")).toEqual(["cart"]);
+    expect(argv.some((value) => /^https?:/u.test(value))).toBe(false);
+    const ios = await client.callTool({
+      name: "meyar_run",
+      arguments: { platform: "ios", all: true },
+    });
+    expect(ios.isError).toBeFalsy();
+    expect(calls[1]).toContain("--all");
+    expect(calls[1]).toContain("ios");
+  });
+
+  it("passes a journey on Android and on iOS as on the web (FR-016)", async () => {
+    for (const platform of ["android", "ios"]) {
+      const { run, calls } = recorder();
+      const client = await connect(savedProject(), run);
+      const result = await client.callTool({
+        name: "meyar_run",
+        arguments: { platform, scenarios: ["product-to-checkout"] },
+      });
+      expect(result.isError).toBeFalsy();
+      const [argv] = calls as [string[]];
+      expect(valuesOf(argv, "--scenario")).toEqual(["product-to-checkout"]);
+      expect(parseCommand(argv)).toMatchObject({ args: { journeys: ["product-to-checkout"] } });
+    }
   });
 });

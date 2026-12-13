@@ -67,7 +67,7 @@
     },
     {
       "name": "meyar_run",
-      "description": "Run the approved journeys and decide every rule by code; writes the report folder."
+      "description": "Run the chosen checks (areas, scenarios, rules or all) and decide every rule by code; writes the report folder."
     },
     {
       "name": "meyar_ai_status",
