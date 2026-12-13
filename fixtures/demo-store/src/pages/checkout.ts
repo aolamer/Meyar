@@ -3,11 +3,13 @@ import type { PricedCart } from "../cart.js";
 import { escapeHtml, type PageContent } from "../html.js";
 import { acceptedMethods } from "../payment-methods.js";
 import type { VariantId } from "../switches.js";
+import { type Lang, type WordKey, word } from "../words.js";
 import { renderOrderSummary } from "./components.js";
 
 interface AddressInput {
   readonly name: AddressFieldName;
-  readonly label: string;
+  /** The word of the field's label, in the language the page is in (T065). */
+  readonly label: WordKey;
   readonly type: "text" | "tel";
   readonly inputMode?: "numeric";
   readonly autocomplete?: string;
@@ -17,34 +19,34 @@ interface AddressInput {
 }
 
 export const ADDRESS_INPUTS: readonly AddressInput[] = [
-  { name: "fullName", label: "الاسم الكامل", type: "text", autocomplete: "name" },
+  { name: "fullName", label: "fieldFullName", type: "text", autocomplete: "name" },
   {
     name: "buildingNumber",
-    label: "رقم المبنى",
+    label: "fieldBuildingNumber",
     type: "text",
     inputMode: "numeric",
     pattern: "[0-9]{4}",
   },
-  { name: "street", label: "اسم الشارع", type: "text" },
-  { name: "district", label: "الحي", type: "text" },
-  { name: "city", label: "المدينة", type: "text" },
+  { name: "street", label: "fieldStreet", type: "text" },
+  { name: "district", label: "fieldDistrict", type: "text" },
+  { name: "city", label: "fieldCity", type: "text" },
   {
     name: "postalCode",
-    label: "الرمز البريدي",
+    label: "fieldPostalCode",
     type: "text",
     inputMode: "numeric",
     pattern: "[0-9]{5}",
   },
   {
     name: "additionalNumber",
-    label: "الرقم الإضافي",
+    label: "fieldAdditionalNumber",
     type: "text",
     inputMode: "numeric",
     pattern: "[0-9]{4}",
   },
   {
     name: "mobile",
-    label: "رقم الجوال",
+    label: "fieldMobile",
     type: "tel",
     autocomplete: "tel",
     placeholder: "05XXXXXXXX",
@@ -73,14 +75,15 @@ export function renderCheckout(
   vatHalalas: number | null,
   variants: readonly VariantId[] = [],
   bugs: readonly string[] = [],
+  lang: Lang = "ar",
 ): PageContent {
   if (priced.lines.length === 0) {
     return {
-      title: "إتمام الشراء",
+      title: word(lang, "checkout"),
       body: [
-        "<h1>إتمام الشراء</h1>",
-        "<p>سلتك فارغة. أضف منتجًا قبل إتمام الشراء.</p>",
-        '<p><a class="button" href="/">متابعة التسوق</a></p>',
+        `<h1>${word(lang, "checkout")}</h1>`,
+        `<p>${word(lang, "emptyCheckout")}</p>`,
+        `<p><a class="button" href="/">${word(lang, "keepShopping")}</a></p>`,
       ].join(""),
     };
   }
@@ -93,20 +96,22 @@ export function renderCheckout(
           .join("")}</ul></div>`;
 
   return {
-    title: "إتمام الشراء",
+    title: word(lang, "checkout"),
     body: [
-      "<h1>إتمام الشراء</h1>",
+      `<h1>${word(lang, "checkout")}</h1>`,
       '<div class="checkout-layout">',
-      renderOrderSummary(priced, vatHalalas, variants, bugs),
-      renderAcceptedPayments(bugs),
+      renderOrderSummary(priced, vatHalalas, variants, bugs, lang),
+      renderAcceptedPayments(bugs, lang),
       '<section class="address-section" aria-labelledby="address-heading">',
-      '<h2 id="address-heading">عنوان التوصيل</h2>',
+      `<h2 id="address-heading">${word(lang, "deliveryAddress")}</h2>`,
       errorBox,
       '<form method="post" action="/payment">',
       '<div class="form-grid">',
-      ADDRESS_INPUTS.map((input) => renderField(input, form, patternFor(input, bugs))).join(""),
+      ADDRESS_INPUTS.map((input) => renderField(input, form, patternFor(input, bugs), lang)).join(
+        "",
+      ),
       "</div>",
-      '<p><button type="submit">متابعة</button></p>',
+      `<p><button type="submit">${word(lang, "continueButton")}</button></p>`,
       "</form>",
       "</section>",
       "</div>",
@@ -122,7 +127,12 @@ function shownError(error: string, bugs: readonly string[]): string {
   return error;
 }
 
-function renderField(input: AddressInput, form: AddressForm, pattern?: string): string {
+function renderField(
+  input: AddressInput,
+  form: AddressForm,
+  pattern: string | undefined,
+  lang: Lang,
+): string {
   const attributes = [
     `type="${input.type}"`,
     `name="${input.name}"`,
@@ -141,17 +151,17 @@ function renderField(input: AddressInput, form: AddressForm, pattern?: string): 
   if (input.placeholder !== undefined) {
     attributes.push(`placeholder="${escapeHtml(input.placeholder)}"`);
   }
-  return `<label class="field"><span>${escapeHtml(input.label)}</span><input ${attributes.join(" ")}></label>`;
+  return `<label class="field"><span>${escapeHtml(word(lang, input.label))}</span><input ${attributes.join(" ")}></label>`;
 }
 
 /** What the store says it accepts, as a plain list: nothing here can be chosen or paid with. */
-function renderAcceptedPayments(bugs: readonly string[]): string {
+function renderAcceptedPayments(bugs: readonly string[], lang: Lang): string {
   const items = acceptedMethods(bugs)
     .map((method) => `<li>${escapeHtml(method.label)}</li>`)
     .join("");
   return [
     '<section class="accepted-payments-section" aria-labelledby="accepted-payments-heading">',
-    '<h2 id="accepted-payments-heading">طرق الدفع المقبولة</h2>',
+    `<h2 id="accepted-payments-heading">${word(lang, "acceptedPayments")}</h2>`,
     `<ul class="accepted-payments">${items}</ul>`,
     "</section>",
   ].join("");

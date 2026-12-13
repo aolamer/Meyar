@@ -289,7 +289,7 @@ describe("with the lists variant", () => {
     });
     await withLists(async ({ address }) => {
       const cart = await (await get(address, "/cart", oldCookie)).text();
-      expect(normalise(cart)).toBe(normalise(plainCart));
+      expect(normalise(withoutCartControls(cart))).toBe(normalise(plainCart));
       const added = await post(
         address,
         "/cart",
@@ -406,6 +406,14 @@ function cookieOf(response: Response): string {
 
 function linesOf(cookie: string): unknown {
   return JSON.parse(decodeURIComponent(cookie.slice("cart=".length)));
+}
+
+/** The cart page without what T065 added to it under `lists`: the plus and minus buttons, the coupon and the language. */
+function withoutCartControls(html: string): string {
+  return html
+    .replace(/<form [^>]*class="quantity-buttons">.*?<\/form>/gs, "")
+    .replace(/<form [^>]*class="coupon-form">.*?<\/form>/gs, "")
+    .replace(/<a href="\/lang\?[^"]*">[^<]*<\/a>/g, "");
 }
 
 /** A store's port differs between runs, so the comparison leaves it out. */

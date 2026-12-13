@@ -1,6 +1,7 @@
 import { CATEGORIES } from "./catalogue.js";
 import { escapeHtml, type PageContent } from "./html.js";
 import { type TagConfig, tagsMarkup } from "./tags.js";
+import { categoryName, type Lang, word } from "./words.js";
 
 /** The consent banner a page shows (T036). */
 export type ConsentBanner = "plain" | "choice" | "look-alike";
@@ -18,6 +19,10 @@ export interface LayoutOptions {
   readonly tags?: TagConfig;
   /** The entry popups' markup (T042), placed after the tags at the end of the body. */
   readonly entry?: string;
+  /** The language the page is in (T065). Arabic unless the shopper chose English under the `lists` variant. */
+  readonly lang?: Lang;
+  /** The language control in the header: the other language, and the page it returns to (T065). */
+  readonly languageSwitch?: { readonly to: Lang; readonly back: string };
 }
 
 /** Planted layout bugs: a strip wider than the screen, and a line cut off by a box too small for it. */
@@ -36,20 +41,22 @@ function layoutBugs(bugs: readonly string[]): string {
 
 export function renderPage(content: PageContent, options: LayoutOptions): string {
   const bugs = options.bugs ?? [];
+  const lang = options.lang ?? "ar";
+  const dir = lang === "en" || bugs.includes("ltr-layout") ? "ltr" : "rtl";
   return [
     "<!DOCTYPE html>",
-    `<html lang="ar" dir="${bugs.includes("ltr-layout") ? "ltr" : "rtl"}">`,
+    `<html lang="${lang}" dir="${dir}">`,
     "<head>",
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>${escapeHtml(content.title)} | متجر النور</title>`,
+    `<title>${escapeHtml(content.title)} | ${word(lang, "brand")}</title>`,
     '<link rel="stylesheet" href="/assets/site.css">',
     "</head>",
     "<body>",
     options.showConsent ? cookieBanner(options.consentBanner ?? "plain") : "",
-    header(options.cartCount),
+    header(options.cartCount, lang, options.languageSwitch),
     `<main class="content">${layoutBugs(bugs)}${content.body}</main>`,
-    footer(bugs, options.footerExtras ?? ""),
+    footer(bugs, options.footerExtras ?? "", lang),
     // One element, so a page with no popups keeps its bytes: an empty entry adds no line.
     (options.tags === undefined ? "" : tagsMarkup(options.tags)) + (options.entry ?? ""),
     "</body>",
@@ -98,37 +105,51 @@ function cookieBanner(kind: ConsentBanner): string {
   ].join("");
 }
 
-function header(cartCount: number): string {
+function header(
+  cartCount: number,
+  lang: Lang,
+  languageSwitch: { readonly to: Lang; readonly back: string } | undefined,
+): string {
   const categoryLinks = CATEGORIES.map(
-    (category) => `<a href="/category/${category.slug}">${escapeHtml(category.name)}</a>`,
+    (category) =>
+      `<a href="/category/${category.slug}">${escapeHtml(categoryName(category, lang))}</a>`,
   ).join("");
+  // The language control sits after the cart link; a page with the variant off has none, so its bytes stay.
+  const languageLink =
+    languageSwitch === undefined
+      ? ""
+      : `<a href="/lang?to=${languageSwitch.to}&back=${encodeURIComponent(languageSwitch.back)}">${word(
+          lang,
+          languageSwitch.to === "en" ? "langToEnglish" : "langToArabic",
+        )}</a>`;
   return [
     '<header class="site-header">',
-    '<a class="brand" href="/">متجر النور</a>',
-    '<nav class="main-nav" aria-label="القائمة الرئيسية">',
+    `<a class="brand" href="/">${word(lang, "brand")}</a>`,
+    `<nav class="main-nav" aria-label="${word(lang, "mainMenu")}">`,
     categoryLinks,
-    '<a href="/search">بحث</a>',
-    `<a href="/cart">السلة (${cartCount})</a>`,
+    `<a href="/search">${word(lang, "headerSearch")}</a>`,
+    `<a href="/cart">${word(lang, "cart")} (${cartCount})</a>`,
+    languageLink,
     "</nav>",
     "</header>",
   ].join("");
 }
 
-function footer(bugs: readonly string[], extras = ""): string {
+function footer(bugs: readonly string[], extras: string, lang: Lang): string {
   return [
     '<footer class="site-footer">',
-    '<nav aria-label="روابط التذييل">',
-    '<a href="/">الرئيسية</a>',
-    '<a href="/search">البحث</a>',
-    '<a href="/cart">السلة</a>',
-    '<a href="/checkout">إتمام الشراء</a>',
+    `<nav aria-label="${word(lang, "footerMenu")}">`,
+    `<a href="/">${word(lang, "home")}</a>`,
+    `<a href="/search">${word(lang, "search")}</a>`,
+    `<a href="/cart">${word(lang, "cart")}</a>`,
+    `<a href="/checkout">${word(lang, "checkout")}</a>`,
     // The planted bug leaves the policy out of the footer, and nothing else links to it.
     bugs.includes("no-returns-policy")
       ? ""
-      : '<a href="/policies/returns">سياسة الاسترجاع والاستبدال</a>',
+      : `<a href="/policies/returns">${word(lang, "returnsPolicy")}</a>`,
     extras,
     "</nav>",
-    "<p>متجر النور. جميع الحقوق محفوظة.</p>",
+    `<p>${word(lang, "footerText")}</p>`,
     "</footer>",
   ].join("");
 }

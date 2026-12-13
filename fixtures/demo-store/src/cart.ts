@@ -4,6 +4,20 @@ import type { VariantId } from "./switches.js";
 
 export const CART_COOKIE = "cart";
 export const MAX_QUANTITY = 20;
+/** The coupon the shopper applied (T065): its own cookie, apart from the cart. */
+export const COUPON_COOKIE = "coupon";
+
+interface Coupon {
+  /** The share of the items the code takes off, in per cent. Zero for a code that takes off the shipping instead. */
+  readonly percent: number;
+  readonly freeShipping: boolean;
+}
+
+/** The codes the store knows. Any other code is refused, and a cookie holds only one of these. */
+const COUPONS: ReadonlyMap<string, Coupon> = new Map([
+  ["MEYAR10", { percent: 10, freeShipping: false }],
+  ["FREESHIP", { percent: 0, freeShipping: true }],
+]);
 
 export interface CartLine {
   readonly slug: string;
@@ -39,8 +53,25 @@ export interface PricedCart {
   readonly lines: readonly PricedLine[];
   readonly itemsHalalas: number;
   readonly shippingHalalas: number;
+  /** What the applied code takes off the items and shipping together (T065). Zero without a code. */
+  readonly discountHalalas: number;
   readonly totalHalalas: number;
   readonly vatHalalas: number;
+}
+
+/** The code the cookie holds, when it is one the store knows and the `lists` variant is on (T065). */
+export function readCoupon(
+  raw: string | undefined,
+  variants: readonly VariantId[] = [],
+): string | undefined {
+  if (raw === undefined || !variants.includes("lists")) {
+    return undefined;
+  }
+  return COUPONS.has(raw) ? raw : undefined;
+}
+
+export function isKnownCoupon(code: string): boolean {
+  return COUPONS.has(code);
 }
 
 export function parseCart(
@@ -127,6 +158,7 @@ export function removeFromCart(
 export function priceCart(
   lines: readonly CartLine[],
   variants: readonly VariantId[] = [],
+  coupon?: string,
 ): PricedCart {
   const priced: PricedLine[] = [];
   for (const line of lines) {
@@ -143,11 +175,14 @@ export function priceCart(
   const itemsHalalas = priced.reduce((sum, line) => sum + line.lineHalalas, 0);
   const shippingHalalas =
     itemsHalalas === 0 || itemsHalalas >= FREE_SHIPPING_FROM_HALALAS ? 0 : SHIPPING_HALALAS;
-  const totalHalalas = itemsHalalas + shippingHalalas;
+  // The discount comes off the gross prices, and the VAT is taken out of the total that remains.
+  const discountHalalas = discountFor(coupon, itemsHalalas, shippingHalalas);
+  const totalHalalas = itemsHalalas + shippingHalalas - discountHalalas;
   return {
     lines: priced,
     itemsHalalas,
     shippingHalalas,
+    discountHalalas,
     totalHalalas,
     vatHalalas: vatIncludedHalalas(totalHalalas),
   };
@@ -155,6 +190,22 @@ export function priceCart(
 
 export function cartItemCount(lines: readonly CartLine[]): number {
   return lines.reduce((sum, line) => sum + line.quantity, 0);
+}
+
+/** What a code takes off: a share of the items, or the whole shipping charge. Nothing for an empty cart. */
+function discountFor(
+  code: string | undefined,
+  itemsHalalas: number,
+  shippingHalalas: number,
+): number {
+  const coupon = code === undefined ? undefined : COUPONS.get(code);
+  if (coupon === undefined || itemsHalalas === 0) {
+    return 0;
+  }
+  if (coupon.freeShipping) {
+    return shippingHalalas;
+  }
+  return Math.round((itemsHalalas * coupon.percent) / 100);
 }
 
 function sameLine(line: CartLine, slug: string, size: string | undefined): boolean {

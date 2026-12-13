@@ -1,7 +1,7 @@
 import { alsoLike, type Category, type Product } from "../catalogue.js";
 import { escapeHtml, type PageContent } from "../html.js";
-import { formatSar } from "../money.js";
 import type { BugId, VariantId } from "../switches.js";
+import { categoryName, type Lang, priceText, productName, sizeLabel, word } from "../words.js";
 import { renderQuantitySelect } from "./components.js";
 
 /**
@@ -30,7 +30,7 @@ export const DELIVERY_ESTIMATE_SCRIPT = [
  * The size control of a product under `lists` (T064): a select, or radio buttons, as the product says. The
  * first size is chosen, so a sized product always sends one.
  */
-function renderSizeControl(product: Product): string {
+function renderSizeControl(product: Product, lang: Lang): string {
   const sizes = product.sizes ?? [];
   if (sizes.length === 0) {
     return "";
@@ -39,47 +39,50 @@ function renderSizeControl(product: Product): string {
   if (product.sizeControl === "radio") {
     return [
       '<fieldset class="sizes">',
-      "<legend>الحجم</legend>",
+      `<legend>${word(lang, "size")}</legend>`,
       ...sizes.map((size, index) => {
         const id = `size-${slug}-${index}`;
         const checked = index === 0 ? " checked" : "";
-        return `<input type="radio" id="${id}" name="size" value="${escapeHtml(size)}"${checked}><label for="${id}">${escapeHtml(size)}</label>`;
+        return `<input type="radio" id="${id}" name="size" value="${escapeHtml(size)}"${checked}><label for="${id}">${escapeHtml(sizeLabel(size, lang))}</label>`;
       }),
       "</fieldset>",
     ].join("");
   }
   const options = sizes.map(
     (size, index) =>
-      `<option value="${escapeHtml(size)}"${index === 0 ? " selected" : ""}>${escapeHtml(size)}</option>`,
+      `<option value="${escapeHtml(size)}"${index === 0 ? " selected" : ""}>${escapeHtml(sizeLabel(size, lang))}</option>`,
   );
   return [
-    `<label for="product-size-${slug}">الحجم</label>`,
+    `<label for="product-size-${slug}">${word(lang, "size")}</label>`,
     `<select id="product-size-${slug}" name="size">${options.join("")}</select>`,
   ].join("");
 }
 
 /** The "you may also like" list and the save-for-later button of the `lists` variant (T064). */
-function renderListsBlocks(product: Product): {
+function renderListsBlocks(
+  product: Product,
+  lang: Lang,
+): {
   readonly favourite: string;
   readonly related: string;
 } {
   const favourite = [
     '<form method="post" action="/favourites" class="favourite-form">',
     `<input type="hidden" name="slug" value="${escapeHtml(product.slug)}">`,
-    '<button type="submit" class="secondary">احفظ للاحقًا</button>',
+    `<button type="submit" class="secondary">${word(lang, "saveForLater")}</button>`,
     "</form>",
   ].join("");
   const items = alsoLike(product).map((other) =>
     [
       '<li class="card">',
-      `<a href="/product/${escapeHtml(other.slug)}">${escapeHtml(other.name)}</a>`,
-      `<p class="price">${formatSar(other.priceHalalas)}</p>`,
+      `<a href="/product/${escapeHtml(other.slug)}">${escapeHtml(productName(other, lang))}</a>`,
+      `<p class="price">${priceText(other.priceHalalas, lang)}</p>`,
       "</li>",
     ].join(""),
   );
   const related = [
-    '<section class="related-products" aria-label="قد يعجبك أيضًا">',
-    "<h2>قد يعجبك أيضًا</h2>",
+    `<section class="related-products" aria-label="${word(lang, "youMayAlsoLike")}">`,
+    `<h2>${word(lang, "youMayAlsoLike")}</h2>`,
     `<ul class="related-list">${items.join("")}</ul>`,
     "</section>",
   ].join("");
@@ -96,10 +99,11 @@ export function renderProduct(
   category: Category,
   variants: readonly VariantId[] = [],
   bugs: readonly BugId[] = [],
+  lang: Lang = "ar",
 ): PageContent {
   const slug = escapeHtml(product.slug);
   const imageSlug = escapeHtml(product.imageSlug ?? product.slug);
-  const name = escapeHtml(product.name);
+  const name = escapeHtml(productName(product, lang));
   const wishlistForm = variants.includes("look-alike")
     ? [
         '<form method="post" action="/wishlist" class="wishlist-form">',
@@ -108,28 +112,28 @@ export function renderProduct(
         "</form>",
       ].join("")
     : "";
-  const lists = variants.includes("lists") ? renderListsBlocks(product) : undefined;
+  const lists = variants.includes("lists") ? renderListsBlocks(product, lang) : undefined;
   return {
-    title: product.name,
+    title: productName(product, lang),
     body: [
-      '<nav class="breadcrumb" aria-label="مسار التصفح">',
-      `<a href="/category/${escapeHtml(category.slug)}">${escapeHtml(category.name)}</a>`,
+      `<nav class="breadcrumb" aria-label="${word(lang, "breadcrumb")}">`,
+      `<a href="/category/${escapeHtml(category.slug)}">${escapeHtml(categoryName(category, lang))}</a>`,
       "</nav>",
       '<article class="product">',
       `<img class="product-photo" src="/assets/images/${imageSlug}.svg" alt="${name}" width="320" height="320">`,
       "<div>",
       `<h1>${name}</h1>`,
-      `<p class="price">${formatSar(product.priceHalalas)}</p>`,
-      '<p class="stock">متوفر في المخزون</p>',
+      `<p class="price">${priceText(product.priceHalalas, lang)}</p>`,
+      `<p class="stock">${word(lang, "inStock")}</p>`,
       `<p>${escapeHtml(product.description)}</p>`,
       `<p class="delivery" id="delivery-estimate" data-product="${slug}"${bugs.includes("console-error") ? ' data-console-error="true"' : ""}></p>`,
       '<form method="post" action="/cart" class="add-form">',
       '<input type="hidden" name="action" value="add">',
       `<input type="hidden" name="slug" value="${slug}">`,
-      lists === undefined ? "" : renderSizeControl(product),
-      '<label for="product-quantity">الكمية</label>',
+      lists === undefined ? "" : renderSizeControl(product, lang),
+      `<label for="product-quantity">${word(lang, "quantity")}</label>`,
       renderQuantitySelect("product-quantity", 1),
-      '<button type="submit">أضف إلى السلة</button>',
+      `<button type="submit">${word(lang, "addToCart")}</button>`,
       "</form>",
       wishlistForm,
       lists?.favourite ?? "",

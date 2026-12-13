@@ -556,6 +556,8 @@ describe("set_quantity presses a quantity control of the right role", () => {
     ["Increase", "button"],
     ["إنقاص", "button"],
     ["Decrease", "button"],
+    ["تحديث", "button"],
+    ["Update cart", "button"],
   ])("allows %s as a %s", (name, role) => {
     expect(outcome(input("set_quantity", control(name, role)))).toBe("allowed");
   });
@@ -564,6 +566,8 @@ describe("set_quantity presses a quantity control of the right role", () => {
     ["Add to cart", "button", "wording"],
     ["Buy +", "button", "wording"],
     ["Remove", "button", "step_words"],
+    ["Update address", "button", "step_words"],
+    ["تحديث بيانات الحساب", "button", "step_words"],
     ["Coupon", "textbox", "step_words"],
     ["Quantity", "link", "step_words"],
     ["Quantity", "checkbox", "step_words"],

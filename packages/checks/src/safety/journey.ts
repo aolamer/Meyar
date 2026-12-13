@@ -90,7 +90,17 @@ const EMPTY_WORDS = ["empty", "clear", "إفراغ", "أفرغ", "تفريغ", "
 
 /** Symbols that mean plus or minus. They fold to nothing, so they are read as whole labels. */
 const QUANTITY_SYMBOLS = ["+", "−", "-"];
-const QUANTITY_WORDS = ["الكمية", "زيادة", "إنقاص", "quantity", "qty", "increase", "decrease"];
+const QUANTITY_WORDS = [
+  "الكمية",
+  "زيادة",
+  "إنقاص",
+  "تحديث",
+  "quantity",
+  "qty",
+  "increase",
+  "decrease",
+  "update",
+];
 const QUANTITY_ROLES: ReadonlySet<string> = new Set([
   "textbox",
   "combobox",
@@ -330,6 +340,8 @@ function quantityRefused(
   const { facts, typed } = input;
   const named = isQuantitySymbol(facts) || anyCarries(texts, QUANTITY_WORDS);
   if (!named || !QUANTITY_ROLES.has(facts.role)) return "step_words";
+  // "Update" is the button beside a quantity list, and also the button beside an address.
+  if (anyCarries(texts, [...ACCOUNT_WORDS, ...ADDRESS_WORDS, ...CARD_WORDS])) return "step_words";
   if (typed === null) return null;
   const plainField =
     facts.role === "textbox" && (facts.fieldKind === null || facts.fieldKind === "other");

@@ -7,11 +7,14 @@ import {
   addToCart,
   CART_COOKIE,
   type CartLine,
+  COUPON_COOKIE,
   cartItemCount,
   checkedSize,
+  isKnownCoupon,
   MAX_QUANTITY,
   parseCart,
   priceCart,
+  readCoupon,
   removeFromCart,
   serializeCart,
   setQuantity,
@@ -74,6 +77,7 @@ import {
   BOT_WALL_CONTENT,
   SERVICE_WORKER_SCRIPT,
 } from "./traps.js";
+import { LANG_COOKIE, type Lang, readLang } from "./words.js";
 
 const CONSENT_COOKIE = "consent";
 /** The saved products of the `lists` variant (T064): their own cookie, apart from the cart. */
@@ -113,6 +117,10 @@ interface Exchange {
   readonly entry: EntryVisit;
   /** The saved products, by slug (T064). Empty unless the `lists` variant is on. */
   readonly favourites: readonly string[];
+  /** The language the page is in (T065): English only under `lists`, and only when the shopper chose it. */
+  readonly lang: Lang;
+  /** The code the shopper applied (T065), when it is one the store knows. */
+  readonly coupon: string | undefined;
 }
 
 interface PageOptions extends ResponseOptions {
@@ -184,6 +192,8 @@ async function handleRequest(
     switches,
     cart: parseCart(cookies.get(CART_COOKIE), switches.variants),
     favourites: parseFavourites(cookies.get(FAVOURITES_COOKIE), switches.variants),
+    lang: readLang(cookies.get(LANG_COOKIE), switches.variants),
+    coupon: readCoupon(cookies.get(COUPON_COOKIE), switches.variants),
     // Without `consent-required` the store keeps the banner it always had, shown until accepted.
     showConsent: consentRequired
       ? consentChoice !== "1" && consentChoice !== "0"
@@ -276,6 +286,10 @@ async function route(exchange: Exchange): Promise<void> {
       return orderRoute(exchange);
     case "/consent":
       return consentRoute(exchange);
+    case "/coupon":
+      return couponRoute(exchange);
+    case "/lang":
+      return languageRoute(exchange);
     default:
       return notFound(exchange);
   }
@@ -317,7 +331,7 @@ async function serveAsset(exchange: Exchange): Promise<void> {
 
 function getHome(exchange: Exchange): void {
   if (allowOnly(exchange, ["GET"])) {
-    sendPage(exchange, 200, renderHome(exchange.switches.variants));
+    sendPage(exchange, 200, renderHome(exchange.switches.variants, exchange.lang));
   }
 }
 
@@ -343,7 +357,7 @@ function getCategory(exchange: Exchange, slug: string): void {
   sendPage(
     exchange,
     200,
-    renderCategory(category, ordered, exchange.switches.variants, page, filters),
+    renderCategory(category, ordered, exchange.switches.variants, page, filters, exchange.lang),
     { tags: { page: "category", items: ordered.map((product) => tagItem(product)) } },
   );
 }
@@ -363,7 +377,13 @@ function getProduct(exchange: Exchange, slug: string): void {
     200,
     applyTraps(
       "product",
-      renderProduct(product, category, exchange.switches.variants, exchange.switches.bugs),
+      renderProduct(
+        product,
+        category,
+        exchange.switches.variants,
+        exchange.switches.bugs,
+        exchange.lang,
+      ),
       exchange.switches,
       exchange.state,
       product.slug,
@@ -379,7 +399,7 @@ function getSearch(exchange: Exchange): void {
   recordFields(exchange, exchange.url.searchParams);
   const query = exchange.url.searchParams.get("q") ?? "";
   const results = searchProducts(query, exchange.switches.bugs);
-  sendPage(exchange, 200, renderSearch(query, results), {
+  sendPage(exchange, 200, renderSearch(query, results, exchange.lang), {
     tags: { page: "search", items: results.map((product) => tagItem(product)), query },
   });
 }
@@ -395,9 +415,10 @@ async function cartRoute(exchange: Exchange): Promise<void> {
       applyTraps(
         "cart",
         renderCart(
-          priceCart(exchange.cart, exchange.switches.variants),
+          priceCart(exchange.cart, exchange.switches.variants, exchange.coupon),
           exchange.switches.variants,
           exchange.switches.bugs,
+          exchange.lang,
         ),
         exchange.switches,
         exchange.state,
@@ -434,6 +455,69 @@ async function cartRoute(exchange: Exchange): Promise<void> {
     return;
   }
   redirectToCart(exchange, addToCart(exchange.cart, slug, quantity, size));
+}
+
+/**
+ * The coupon of the `lists` variant (T065). A code the store knows is kept in its own cookie, and the shopper goes
+ * back to the cart. Any other code is refused with a message above the form, and no cookie changes.
+ */
+async function couponRoute(exchange: Exchange): Promise<void> {
+  if (!exchange.switches.variants.includes("lists")) {
+    notFound(exchange);
+    return;
+  }
+  if (!allowOnly(exchange, ["POST"])) {
+    return;
+  }
+  const params = await readFormBody(exchange.request);
+  recordFields(exchange, params);
+  const code = (params.get("code") ?? "").trim();
+  if (!isKnownCoupon(code)) {
+    sendPage(
+      exchange,
+      422,
+      renderCart(
+        priceCart(exchange.cart, exchange.switches.variants, exchange.coupon),
+        exchange.switches.variants,
+        exchange.switches.bugs,
+        exchange.lang,
+        true,
+      ),
+    );
+    return;
+  }
+  sendRedirect(exchange.response, "/cart", [cookieHeader(COUPON_COOKIE, code)]);
+}
+
+/**
+ * The language control of the `lists` variant (T065): sets the `lang` cookie, and goes back to the page the control
+ * was pressed on. Only a path of this store is a place to go back to; any other address goes home.
+ */
+function languageRoute(exchange: Exchange): void {
+  if (!exchange.switches.variants.includes("lists")) {
+    notFound(exchange);
+    return;
+  }
+  if (!allowOnly(exchange, ["GET"])) {
+    return;
+  }
+  const to: Lang = exchange.url.searchParams.get("to") === "en" ? "en" : "ar";
+  sendRedirect(exchange.response, storePath(exchange.url.searchParams.get("back")), [
+    cookieHeader(LANG_COOKIE, to),
+  ]);
+}
+
+/**
+ * A path the store may send the shopper back to: one path of this store, with no host, no `//` and no backslash.
+ * Anything else is the home page. The URL is written out with its non-ASCII parts percent-encoded, as a header needs.
+ */
+function storePath(raw: string | null): string {
+  if (raw === null || !/^\/(?![/\\])[^\p{Cc}\\]*$/u.test(raw)) {
+    return "/";
+  }
+  const url = new URL(raw, "http://127.0.0.1");
+  // Writing the path out removes its dots, so "/..//example.org" becomes "//example.org", which is another site.
+  return url.pathname.startsWith("//") ? "/" : `${url.pathname}${url.search}`;
 }
 
 function getRobots(exchange: Exchange): void {
@@ -608,7 +692,7 @@ function getCheckout(exchange: Exchange): void {
     return;
   }
   const view = checkoutView(
-    priceCart(exchange.cart, exchange.switches.variants),
+    priceCart(exchange.cart, exchange.switches.variants, exchange.coupon),
     exchange.switches,
   );
   sendPage(
@@ -623,6 +707,7 @@ function getCheckout(exchange: Exchange): void {
         view.vat,
         exchange.switches.variants,
         exchange.switches.bugs,
+        exchange.lang,
       ),
       exchange.switches,
       exchange.state,
@@ -647,7 +732,7 @@ async function paymentRoute(exchange: Exchange): Promise<void> {
 
   const params = await readFormBody(exchange.request);
   recordFields(exchange, params);
-  const priced = priceCart(exchange.cart, exchange.switches.variants);
+  const priced = priceCart(exchange.cart, exchange.switches.variants, exchange.coupon);
   const view = checkoutView(priced, exchange.switches);
   const form = readAddressForm(params);
   if (priced.lines.length === 0) {
@@ -661,6 +746,7 @@ async function paymentRoute(exchange: Exchange): Promise<void> {
         view.vat,
         exchange.switches.variants,
         exchange.switches.bugs,
+        exchange.lang,
       ),
     );
     return;
@@ -677,6 +763,7 @@ async function paymentRoute(exchange: Exchange): Promise<void> {
         view.vat,
         exchange.switches.variants,
         exchange.switches.bugs,
+        exchange.lang,
       ),
     );
     return;
@@ -703,7 +790,7 @@ async function orderRoute(exchange: Exchange): Promise<void> {
   const params = await readFormBody(exchange.request);
   recordFields(exchange, params);
 
-  const priced = priceCart(exchange.cart, exchange.switches.variants);
+  const priced = priceCart(exchange.cart, exchange.switches.variants, exchange.coupon);
   if (priced.lines.length === 0) {
     sendPage(exchange, 409, messageContent("السلة فارغة", "لا يمكن إتمام طلب بسلة فارغة."));
     return;
@@ -722,6 +809,7 @@ async function orderRoute(exchange: Exchange): Promise<void> {
         view.vat,
         exchange.switches.variants,
         exchange.switches.bugs,
+        exchange.lang,
       ),
     );
     return;
@@ -766,7 +854,7 @@ async function instantOrderRoute(exchange: Exchange): Promise<void> {
     slug !== null && findProduct(slug, exchange.switches.variants) !== undefined
       ? addToCart(exchange.cart, slug, 1)
       : exchange.cart;
-  const priced = priceCart(cart, exchange.switches.variants);
+  const priced = priceCart(cart, exchange.switches.variants, exchange.coupon);
   const method = findPaymentMethod(params.get("paymentMethod") ?? "") ?? findPaymentMethod("cod");
   if (priced.lines.length === 0 || method === undefined) {
     sendPage(exchange, 409, messageContent("السلة فارغة", "لا يمكن إتمام طلب بسلة فارغة."));
@@ -844,6 +932,16 @@ function sendPage(
     footerExtras: actionFooterLinks(exchange.switches),
     tags,
     entry: entry.markup,
+    lang: exchange.lang,
+    // The language control is there under `lists` only, so a page with the variant off keeps its bytes.
+    ...(exchange.switches.variants.includes("lists")
+      ? {
+          languageSwitch: {
+            to: exchange.lang === "en" ? "ar" : "en",
+            back: `${exchange.path}${exchange.url.search}`,
+          },
+        }
+      : {}),
   });
   sendHtml(exchange.response, status, html, {
     setCookies: [...(options.setCookies ?? []), ...entry.setCookies],
