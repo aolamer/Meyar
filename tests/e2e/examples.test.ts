@@ -31,13 +31,18 @@ function project(): string {
   return dir;
 }
 
+/** --no-sandbox says how the browser starts: a command that opens none refuses it (spec 010, FR-014). */
+function opensBrowser(args: readonly string[]): boolean {
+  return args[0] === "run" || args[0] === "inspect" || args[0] === "map";
+}
+
 async function cli(dir: string, args: string[]) {
   let out = "";
   let err = "";
   const before = process.cwd();
   process.chdir(dir);
   try {
-    const code = await main([...args, "--no-sandbox"], {
+    const code = await main(opensBrowser(args) ? [...args, "--no-sandbox"] : [...args], {
       out: (text) => {
         out += text;
       },

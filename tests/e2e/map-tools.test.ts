@@ -158,6 +158,7 @@ describe("meyar inspect and meyar map check", () => {
     const checks = await checkJson(clean.address, DEMO_MAP, out);
     expect(checks.map((check) => [check.element, check.status])).toEqual([
       ["product.add_to_cart", "ok"],
+      ["product.price", "ok"],
       ["cart.checkout", "ok"],
       ["checkout.vat", "ok"],
       ["checkout.total", "ok"],
