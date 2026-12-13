@@ -23,7 +23,7 @@ written first and must fail before its code is written.
 ## Phase 1: Setup
 
 - [x] T001 Create `specs/010-guided-setup/ledger.md` with the owner's decisions (option C, G1, 10.1.0), the choice that all journeys stay terminal-approved, and a table for exceptions to the standing rule
-- [ ] T002 All switch lists of this spec in `fixtures/demo-store/src/switches.ts`, each in its own constant, so that later tasks do not meet there (only `tag-retries` is in): entry variants and traps (E-S), `tag-two-accounts`, the broken variants and traps of journeys (J-S), the sandbox variants and traps (O-S); `fixtures/demo-store/tests/entry-switches.test.ts` proves that none changes the plain store
+- [x] T002 All switch lists of this spec in `fixtures/demo-store/src/switches.ts`, each in its own constant, so that later tasks do not meet there (only `tag-retries` is in): entry variants and traps (E-S), `tag-two-accounts`, the broken variants and traps of journeys (J-S), the sandbox variants and traps (O-S); `fixtures/demo-store/tests/entry-switches.test.ts` proves that none changes the plain store
 
 ## Phase 2: The corrections (US2, US3, US6), released as 0.3.3
 
@@ -62,8 +62,8 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 
 **Independent test**: quickstart 1 to 3, and the questions read as JSON by a script that answers them.
 
-- [ ] T022 [P] [US2] Failing tests in `packages/checks/tests/init-questions.test.ts`: `init --questions`, its JSON, `--scope`, only modes a run supports, and which values land in `unconfirmed` (FR-002, FR-005, FR-006)
-- [ ] T023 [US2] Build `--questions [--json]`, the question on what a plain run checks, and the `unconfirmed` list for `--defaults` in `config/init.ts`, `cli/args.ts` and `cli/main.ts` (FR-001, FR-002, FR-013) (depends on T021, T022)
+- [x] T022 [P] [US2] Failing tests in `packages/checks/tests/init-questions.test.ts`: `init --questions`, its JSON, `--scope`, only modes a run supports, and which values land in `unconfirmed` (FR-002, FR-005, FR-006)
+- [x] T023 [US2] Build `--questions [--json]`, the question on what a plain run checks, and the `unconfirmed` list for `--defaults` in `config/init.ts`, `cli/args.ts` and `cli/main.ts` (FR-001, FR-002, FR-013) (depends on T021, T022)
 - [ ] T024 [US2] `run` and `explore` without a profile name `meyar init` and, for an agent, `meyar init --questions --json`, in `cli/main.ts` and `cli/explore.ts`; test in `packages/checks/tests/cli-config.test.ts` (FR-004) (depends on T019, T023)
 - [ ] T025 [US2] Name the unconfirmed facts and the rules each kept out in `report/text.ts`, `report/html.ts` and `report.json` (`report/write.ts`), with `packages/checks/tests/report-unconfirmed.test.ts`, an older profile included (FR-005) (depends on T023)
 
@@ -93,11 +93,11 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 **Independent test**: quickstart 17 and 20 to 23.
 
 - [ ] T034 [US6] Name each step of a chosen journey whose element the map lacks, with the command that proposes it, before a page is opened, in `run/choice.ts` and `cli/main.ts`; tests in `packages/checks/tests/run-choice.test.ts` (FR-047) (depends on T028)
-- [ ] T035 [P] [US6] The account of a request in `signals/parsers/` where the format has one, `tag-two-accounts` in `fixtures/demo-store/src/tags.ts`, and `times` judged for each account in `signals/judge.ts`; a test in `tests/e2e/run-tracking.test.ts` searches every written file for the account ids (research 16, FR-041)
+- [x] T035 [P] [US6] The account of a request in `signals/parsers/` where the format has one, `tag-two-accounts` in `fixtures/demo-store/src/tags.ts`, and `times` judged for each account in `signals/judge.ts`; a test in `tests/e2e/run-tracking.test.ts` searches every written file for the account ids (research 16, FR-041)
 - [ ] T036 [US6] The documented names of GA4's short parameters in `signals/parsers/ga4.ts`, both forms accepted in `signals/plan.ts`, the documented ones written by `signals/propose.ts`; tests in `packages/checks/tests/signals-ga4.test.ts` (FR-048) (depends on T035)
 - [ ] T037 [US6] A known page that no journey opens is out of reach in `signals/plan.ts`, for `tracking check` and for a run; unknown pages and elements get the closest names; tests in `packages/checks/tests/signals-plan.test.ts` (FR-046) (depends on T036)
 - [x] T038 [P] [US6] The template message for `slots` and for a title per language in `run/scenario.ts`, with tests in `packages/checks/tests/scenarios.test.ts` (FR-049)
-- [ ] T039 [P] [US6] `category-heavy` in `fixtures/demo-store/src/catalogue.ts`, and a failing test of SC-010 in `tests/e2e/explore-order.test.ts`
+- [x] T039 [P] [US6] `category-heavy` in `fixtures/demo-store/src/catalogue.ts`, and a failing test of SC-010 in `tests/e2e/explore-order.test.ts`
 - [ ] T040 [US6] The three groups of the queue in `explore/look.ts` (research 18), and the kinds not reached in `explore/text.ts` and `report/explore-file.ts`; the budget tests of a research visit stay green (FR-044) (depends on T039)
 - [x] T041 [P] [US6] `plugins/meyar/skills/new-pack/SKILL.md` and `docs/rule-guide.md`: tracking is planned for each project, with the link; the explore reference names `pages[].address` (FR-050)
 
