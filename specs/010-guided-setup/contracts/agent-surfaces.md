@@ -54,3 +54,9 @@ The same questions, then the `init` line to run; the same picks file to save. Th
 - No tool starts a watched journey. When the order's event is asked for, the agent gives the developer the `meyar watch` command,
   says that the person places the order, and reads the report afterwards. It never places the order by another way, such as its
   own browser tools.
+
+## Order tests (US9, US10)
+
+- The agent may draft the `orders` block and the journey, run `meyar orders check`, and start an approved order journey in a proven
+  sandbox. It never asks for a password or a card, and tells the developer to set the environment variables themselves.
+- For the live store it gives the command and explains what cannot be held back. It never starts, permits or settles one.

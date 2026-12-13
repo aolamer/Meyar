@@ -16,10 +16,11 @@ The work extends what exists: the interview, the profile's `scope`, the map's ch
 The new parts are a detector for covers, the entry file with its runner, and the `setup` command. The decisions and their
 rejected alternatives are in [research.md](research.md).
 
-Two stories joined on 2026-12-13. **Any scenario as a
-journey** (US7): general steps, elements the project names, an agent that drafts from the developer's words, and **chains** that say
-which details must follow from event to event. Search to cart is its first example. **Watched journeys** (US8): a person completes a purchase on a test
-store in a window where Meyar only records. The second needed a change to Principle I, which the owner approved (gate G4).
+Four stories joined on 2026-12-13. **Any scenario as a journey** (US7): general steps, elements the project
+names, an agent that drafts from the developer's words, and **chains** that say which details must follow from event to event. Search
+to cart is its first example. **Watched journeys** (US8): Meyar walks to the payment step of a test store and hands the window to a person, who places the order while Meyar only
+records. **Order tests** (US9, US10): Meyar places the order itself in a sandbox that proves itself, and on a live store within limits
+that the store enforces too. G4 allowed a person's purchase; the handover and order tests need gate G5, which is open.
 
 ## Technical Context
 
@@ -44,7 +45,7 @@ approved.
 
 **Constraints**: No model call in a run. At most 3 entry steps per page and 10 per journey. Old files stay valid.
 
-**Scale/Scope**: 73 requirements; 20 entry steps, 40 journeys, 60 own elements and 20 chains per project.
+**Scale/Scope**: 85 requirements; 20 entry steps, 40 journeys, 60 own elements and 20 chains per project.
 
 ## Constitution Check
 
@@ -52,7 +53,7 @@ approved.
 
 | Principle | Check | Result |
 |---|---|---|
-| **I. Never Buy by Accident** | Entry presses go through the gate and a narrower intent: inside the cover, no action words, never in the payment phase (research 7). An approval widens nothing. Unclear means refused. The new steps of US7 pass the same gate; the general press refuses what is unclear and is closed near the checkout (J-S4). **US8**: the tool still never orders, but it no longer closes the network at the payment step of a watched journey. Principle I allows that since 11.0.0, within the limits W-S1 to W-S10. | Pass |
+| **I. Never Buy by Accident** | Entry presses go through the gate and a narrower intent: inside the cover, no action words, never in the payment phase (research 7). An approval widens nothing. Unclear means refused. The new steps of US7 pass the same gate; the general press refuses what is unclear and is closed near the checkout (J-S4). **US8**: the tool still never orders, but it no longer closes the network at the payment step of a watched journey. Principle I allows that since 11.0.0, within the limits W-S1 to W-S10, but not yet that Meyar walks there first. **US9 and US10** place orders, which the principle forbids until G5. | Pass. **The handover, US9 and US10 wait for G5** |
 | **II. Stay in Bounds and Protect People** | Off-site choices are refused, and the redirect guard stays. Nothing is typed. A login, CAPTCHA, one-time code or bot wall is never an entry step. Location and notifications are refused. Store text reaches the agent only through the trimmed outline, the cover's outline included. Research mode keeps pressing nothing. A watched journey stays on the store and the one checkout site, keeps nothing typed and takes no picture. | Pass |
 | **III. Report Only What Was Observed** | Rules not chosen have no result and stand apart, so each decided check has one of the five. A cover is observed, with a photo. Only presses are stopped by it. Unconfirmed facts are named. A chain's links each have one result. In a watched journey, that the order was completed is marked as the person's word. | Pass |
 | **IV. Code Decides; an Agent Only Maps** | The run consults nobody. The agent proposes; code checks each pick and decides what is certain; the developer confirms. Entry steps and the chat approval are named since 10.1.0. | Pass |
@@ -70,6 +71,8 @@ amendment of gate G4, which is applied.
   ([contracts/safety.md](contracts/safety.md)).
 - **G4, passed on 2026-12-13**: the owner approved the bullet on watched journeys in Principle I. It is constitution 11.0.0
   ([contracts/safety.md](contracts/safety.md)).
+- **G5, open, before T084**: the owner approves the wording on order tests in [contracts/safety.md](contracts/safety.md), for US8, US9 and
+  US10 together or for some of them. What is not approved is left out, and nothing else waits for it.
 - **G2, before the release**: a native reader reads the new Arabic wording (questions, areas, report lines).
 - **G3, before the release**: the owner's walk on a new project (SC-008).
 
@@ -84,6 +87,7 @@ specs/010-guided-setup/
 │   ├── cli.md               # init, run, setup, inspect --cover
 │   ├── safety.md            # the limits of entry steps and watched journeys, and the constitution wording (G1, G4)
 │   ├── journeys.md          # the general steps, own elements, drafts, the ten examples
+│   ├── orders.md            # order tests: sandbox, live store, limits, traps
 │   ├── tracking-plan.md     # products inside an event, chains
 │   ├── agent-surfaces.md    # skills, Claude Desktop tools, paste mode
 │   └── report.md            # choice, covers, entry steps, approvals
@@ -106,6 +110,7 @@ packages/checks/src/
 │   ├── accept.ts                 #   write map and entry file with the stamp
 │   └── page.ts                   #   setup.html
 ├── watch/                        # NEW (US8): the watched window, its limits, its report
+├── orders/                       # NEW (US9, US10, after G5): proof, limits, the one press, permission, the list
 ├── signals/chain.ts              # NEW (US7): follow a product, or a detail, through the events
 ├── scenarios/draft.ts            # NEW (US7): check an agent's draft, name what no journey can do
 ├── pack/own-elements.ts          # NEW (US7): meyar-rules/elements.yaml
@@ -133,8 +138,9 @@ docs/setup.md                     # NEW; README, CHANGELOG, docs/explore.md CHAN
 
 **Structure Decision**: Two new folders in the one package, as specs 007 to 009 did. `entry/` is used by the explorer and the
 run and knows nothing of proposals. `setup/` is never imported by the run, which keeps FR-036 checkable by a test on imports.
-`watch/` is imported by the command line alone, and imports no runner, gate or entry step, so that FR-058 and FR-066 are
-checkable the same way.
+`watch/` is imported by the command line alone. It calls the run for the walk, and then holds a window through a type that has no
+action at all, so that FR-058 and FR-066 are checkable on types and imports. `orders/` holds the only code that can order, and only
+its own command imports it (FR-084).
 
 ## Order of work
 
@@ -144,7 +150,8 @@ checkable the same way.
 4. **Picks and the one list** (US4), which carries entry steps too.
 5. **Any scenario** (US7): the steps and chains beside 3 and 4. Drafts need the one list of US4 for elements not yet found.
 6. **Watched journeys** (US8). They need chains.
-7. **Agent surfaces, the command's form and the documents** (US5), then one gate, one landing, one release.
+7. **Orders in a sandbox** (US9), then **on a live store** (US10), in that order: the second only after the first is proven.
+8. **Agent surfaces, the command's form and the documents** (US5), then one gate, one landing, one release.
 
 ## Complexity Tracking
 

@@ -30,6 +30,11 @@ a fail, the field's name. Never a value. The terminal and the HTML report show a
 failed link says which event lost which field, and that a mark kept only in the browser is often lost at the payment page.
 
 **Watched journeys (US8).** A report of its own, `watched.json` and `watched.html` in `meyar-watched/`, which ignores itself in git.
-It holds when it was made, how it ended (`completed`, `closed`, `time_limit`, `left_site`), `order_completed_by_word` (`yes`, `no`,
-`not_answered`), the results of the plan's events and chains, and this sentence in both languages: "A person completed this
-journey. Meyar only watched." No score, no comparison, no picture.
+It holds when it was made, the journey and the step at which it was handed over, how it ended (`completed`, `closed`, `time_limit`, `left_site`), `order_completed_by_word` (`yes`, `no`,
+`not_answered`), the results of the plan's events and chains, and this sentence in both languages: "Meyar
+walked to the payment step. A person placed the order." No score, no comparison, no picture from after the handover.
+
+**Order tests (US9, US10).** A run's report, with `order`: where (`sandbox` or `live`), by whom (`meyar` or `person`), the method, the
+total, the order number, and `state` (`placed`, `unknown`, `not_placed` with the limit that stopped it). On a live store also what Meyar
+could not hold back, and the orders still open. Results of a sandbox and of a live store are never compared with each other. The account,
+the card and the codes are not in it.

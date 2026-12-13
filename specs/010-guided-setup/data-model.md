@@ -81,8 +81,16 @@ for what the agent already knows no journey can do.
 
 ## Watched journey (new)
 
-Profile: `watch: { confirmed_test_orders: <date> }`. Report: [contracts/report.md](contracts/report.md). States: asked → open →
+Profile: `watch: { confirmed_test_orders: <date> }`. Report: [contracts/report.md](contracts/report.md). States: asked → walking → handed over (never back) →
 (`completed` | `closed` | `time_limit` | `left_site`) → the person's word → judged. Never goes back to open.
+
+## Order tests (new)
+
+Profile: `orders`, as in [contracts/orders.md](contracts/orders.md). Pack: `gateways.yaml`, for each gateway its test evidence, test cards
+and codes, each with source and date. On the machine, outside the project: the permission (host, hash of `orders.live`, date, signature)
+and the list of orders (store, day, journey, method, total, number, state).
+
+**State of an order**: checked → written down → pressed → `placed` | `unknown` → settled. A crash after "written down" leaves `unknown`.
 
 ## Agent's picks (input file, strict)
 

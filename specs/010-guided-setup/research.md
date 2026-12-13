@@ -282,14 +282,14 @@ enough beside a one-click order button.
 
 ## 21. The order
 
-**Decision**: A person completes it, in a window of a command of its own, and Meyar only records. The window's browser session has
-no latch at the payment step, and no other code can ask for such a session.
+**Decision**: Meyar walks the approved journey to the payment step and hands the window over; the person places the order, and Meyar
+only records. The ability to act ends for good first, and only then is the network opened.
+
+**Changed on 2026-12-13**: the first draft had the person walk all of it, because a session in which Meyar can never press is simpler
+to prove. The owner asked what Meyar then adds, and was right: the person would repeat by hand what a run already does. The price is
+one more thing to prove, the order of the two steps of the handover (W-S1, W-S9).
 
 **Rejected**:
-- *Meyar buys on a test store.* Principle I refuses it in any mode, and the reason holds: the same code and map would one click
-  later meet a real store.
-- *`meyar run` pauses at the payment step and hands over.* The run's session holds approved presses and a map written by an
-  agent. A session in which Meyar cannot press at all is simpler to prove.
 - *Reading the order's event from the confirmation page opened again.* Many stores send it once for each order, or show the page
   once.
 - *Trusting DebugView alone.* It shows the event. It does not compare it with the click and the cart.
@@ -307,3 +307,29 @@ already comparable in a rule when the two pages have two names, as the rule on A
 no new kind of check is needed.
 
 **Rejected**: allowing undefined ids in the map (a typing mistake would become an element); asking every project to write a pack.
+
+## 23. Orders Meyar places itself
+
+**Decision**: Three cases (contracts/orders.md): a sandbox that proves itself, a handover, and a live store within limits that the store
+enforces too.
+
+**Why proof and not a setting**: until now the answer was "never", since the same code and map would one wrong entry later meet a real
+store. A setting does not change that, as an agent writes the files. A mark on the store's own pages does: the live store does not have
+it. The gateway's test key is a second proof that nobody on the project's side can write by mistake.
+
+**Why only published test cards**: on a live gateway they are refused, so even with every other guard broken no money moves. Moyasar's
+documents say that in test mode any other card fails; Tap publishes its own list (both read on 2026-12-13). HyperPay's pages could
+not be read that day, and Stripe's only in part.
+
+**Why store credit on a live store**: Meyar's own limit depends on reading the total rightly. A balance does not. Cards ask a person for a
+code, and cash on delivery has no ceiling and may ship.
+
+**Rejected**:
+- *A saved card with a limit.* The limit would be Meyar's alone.
+- *Cancelling the order automatically.* Another press on a live store, each store does it differently, and a failed one would be hidden.
+  The open list keeps it in sight.
+- *Permission in the profile.* An agent can write it.
+- *Live orders from CI.* The permission is a person's, on one machine.
+
+**To measure first**: each gateway's evidence of test mode in a page, recorded with a date, and whether its card fields can be filled
+in its own frame.

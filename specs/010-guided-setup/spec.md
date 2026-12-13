@@ -16,7 +16,8 @@ handled by entry steps the agent proposes when the user did not specify them, th
 **Added the same day** (owner, "add this to spec 010"): "a product clicked from search and added to cart based on this search
 term and bought because of the search, how can a developer track this scenario, could the purchase events be supervised by the
 user for completing the journey?" And then: "search to cart is an example, Meyar should support such dynamic journeys for other
-scenarios as well". User Stories 7 and 8.
+scenarios as well", and "enable sandbox payment methods on UAT or development environment, and for production for specific
+payment methods it could be handover in addition to automated within the limits". User Stories 7 to 10.
 
 ## Why this exists
 
@@ -53,6 +54,12 @@ gives the same answer.
   terminal for journeys, above all those that add to the cart or reach the checkout (owner, option C). FR-027.
 - Q: May the constitution name entry steps and the chat approval (gate G1)? → A: Yes (owner). Constitution 10.1.0.
 - Q: Where does following a sale from the search to the order belong? → A: In this specification (owner). User Stories 7 and 8.
+- Q: Must the person walk the whole journey to check the order? → A: No (owner). Meyar walks to the payment step and hands over. The
+  approved wording of Principle I says that Meyar presses nothing in that window at all, so it needs one more change (gate G5):
+  **open**, the wording is in [contracts/safety.md](contracts/safety.md).
+- Q: May Meyar place orders itself? → A: Yes, with sandbox payment methods on a UAT or development store. On a live store a person
+  orders by handover for the methods named, and Meyar also by itself, within limits, for those who still need it (owner). All in
+  this specification (owner: "make everything in spec 10"). User Stories 9 and 10; the rule change is in gate G5.
 - Q: Is User Story 7 about the search? → A: No (owner). The search is one example. It covers any scenario a shopper can walk without
   signing in or paying.
 - Q: May a person complete a purchase on a test store while Meyar watches (gate G4)? → A: Yes (owner). Constitution 11.0.0.
@@ -246,37 +253,97 @@ files alone. Each passes on the clean store, and each fails on a variant in whic
 9. **Given** a control whose words mean buying, or whose meaning is unclear near the checkout, **When** an approved journey asks to
    press it, **Then** it is refused.
 
-### User Story 8 - A person completes the purchase while Meyar watches (Priority: P3)
+### User Story 8 - Meyar walks to the payment step, a person places the order (Priority: P3)
 
-Meyar never buys. The developer may, on their own test store. They start a **watched journey** in their terminal, confirm that
-the store takes test orders only, and a browser window opens. They search, click, add to the cart and pay with a test payment.
-Meyar presses nothing and types nothing. It records the tracking events, holds them back as in every run, and says at the end
-whether the order's event was sent, once, with the details its chain carries. Any scenario of User Story 7 can be walked this way to its
-end, and every chain of the plan that began in the window is judged.
+Meyar never buys. The developer may, on their own test store. They start a **watched journey** in their terminal and confirm that the
+store takes test orders only. A window opens, and Meyar walks the approved journey in it, from the first page to the payment step,
+as in any run. There it **hands over**: from that moment it can press and type nothing, and the developer chooses the test payment and
+places the order. Meyar goes on recording the tracking events, holds them back as in every run, and then judges the whole
+chain, from the first click to the order: sent, once, with the details it carries.
 
-**Why this priority**: The order is the event a store cares about most and the only one Meyar cannot reach. It comes last
-because it needs a person each time, and a change to the first principle of the constitution.
+The person's part is the one step Meyar may not take, about a minute. A scenario that needs a person earlier, such as signing in, can be
+handed over at its first page instead.
 
-**Independent Test**: On the demo store, a scripted stand-in for the person buys with cash on delivery in the watched window.
-The chain passes on the clean store, and fails with a tag that sends the order twice and with one that drops the list.
+**Why this priority**: The order is the event a store cares about most and the only one a run cannot reach. It comes last because it
+needs a person, and a change to the first principle of the constitution. Orders that Meyar places itself are User
+Story 9, and orders on a live store User Story 10.
+
+**Independent Test**: On the demo store, a scripted stand-in for the person only chooses cash on delivery and places the order, after
+Meyar walked the search example to the payment step. The chain passes on the clean store, and fails with a tag that sends the
+order twice and with one that drops the list.
 
 **Acceptance Scenarios**:
 
 1. **Given** a store whose stage is live, or with no dated confirmation that it takes test orders only, **When** a watched
    journey is asked for, **Then** no window opens and the message says why.
-2. **Given** a watched journey, **When** it runs, **Then** every press and every word typed is the person's. Meyar does none, at
-   the payment step or before.
-3. **Given** the person completed the order and the event was sent twice for it, **When** it ends, **Then** the order's link
+2. **Given** an approved journey, **When** it is watched, **Then** Meyar walks it to the payment step under every limit of a run, and
+   says clearly in the window and the terminal that it is the person's turn.
+3. **Given** the window was handed over, **When** anything asks Meyar to press, type, choose or submit in it, **Then** it is refused,
+   and nothing can take the window back.
+4. **Given** a journey that stopped before the payment step, **When** it ends, **Then** nothing is handed over and the report names the
+   step, as a run does.
+5. **Given** the person completed the order and the event was sent twice for it, **When** it ends, **Then** the order's link
    fails with "sent twice".
-4. **Given** the person closed the window before the order, **When** it ends, **Then** the order's link is "could not test". It is
+6. **Given** the person closed the window before the order, **When** it ends, **Then** the order's link is "could not test". It is
    never "not sent".
-5. **Given** a watched journey ended, **When** the report is written, **Then** it says a person completed it, it has no score, and
-   it holds no card detail, no contact detail, no search words and no picture.
-6. **Given** a coding agent, **When** it wants a purchase checked, **Then** it can give the developer the command, and cannot
+7. **Given** a watched journey ended, **When** the report is written, **Then** it says which part Meyar walked and which a person did,
+   it has no score, and it holds no card detail, contact detail or search word, and no picture from after the handover.
+8. **Given** a coding agent, **When** it wants a purchase checked, **Then** it can give the developer the command, and cannot
    start or confirm it.
+
+### User Story 9 - Meyar places the order itself in a sandbox (Priority: P3)
+
+A team has a UAT or development store whose payment gateway is in test mode. They name the sandbox payment methods, put Meyar's mark on
+that store, and approve a journey that ends with an order. Meyar then walks it to the end with nobody present, after every
+release if they like: signs in with the test account, pays with the gateway's published test card, and judges the order's event with
+the rest of the chain.
+
+**Why this priority**: It turns the one check that needs a person into one that runs by itself, where no money can move.
+
+**Independent Test**: On the demo store with its mark and a fake gateway in test mode, the search example runs to the order ten times
+unattended and passes. Without the mark, or with a live key, no order is placed.
+
+**Acceptance Scenarios**:
+
+1. **Given** a marked sandbox and a gateway that shows test mode, **When** an approved order journey runs, **Then** one order is placed and
+   every link of the chain is judged, the order's included.
+2. **Given** a store that a file calls a sandbox but that does not carry the mark, **When** it runs, **Then** it stops before the order.
+3. **Given** a gateway with a live key, **When** the payment step is reached, **Then** no card is typed.
+4. **Given** several payment methods, **When** the developer names them all, **Then** one journey each places one order each, and the
+   report compares the order's event between methods.
+5. **Given** a payment the gateway declines in a test, **When** it ends, **Then** an order's event that was still sent is a fail.
+
+### User Story 10 - Testing orders on the live store, within limits (Priority: P4)
+
+Some things are only true in production: the real gateway, the real tags. The developer names, for their live store, the payment methods
+that a person completes by handover, and, if they still need it, those Meyar may use by itself: only with a test account, for a test
+product, up to an amount, so many times a day. They confirm it in their terminal, and each run asks once more.
+
+**Why this priority**: The most valuable proof and the most dangerous one. It comes last, after the same steps have been proven in a
+sandbox.
+
+**Independent Test**: On the demo store playing a live one, an order within the limits is placed once and listed as open. Each limit
+broken by one unit, and each trap of [contracts/orders.md](contracts/orders.md), places none.
+
+**Acceptance Scenarios**:
+
+1. **Given** a method named for handover, **When** the journey reaches the payment step of the live store, **Then** a person completes it,
+   told beforehand that the order is real.
+2. **Given** an automatic method, a valid permission and a total within the limit, **When** it runs, **Then** one order is placed and
+   its number is in the report and in the list of open orders.
+3. **Given** a total above the limit, or one that changed just before the press, **When** the order would be placed, **Then** it is not.
+4. **Given** an order still open after a day, **When** another automatic one is asked for, **Then** it is refused until the developer says
+   the first was settled.
+5. **Given** a coding agent or a CI job, **When** it asks for an order on the live store, **Then** it is refused.
+6. **Given** a limit that was edited after the permission, **When** a run starts, **Then** the permission is void.
 
 ### Edge Cases
 
+- **The press gets no answer.** The order may exist. It is listed as "state unknown", and nothing is pressed again.
+- **The sandbox sends real messages, or is joined to the real stock.** Meyar cannot know. The documents tell the developer to check.
+- **The live store was copied to UAT, mark and all, or the mark went live.** The live address is looked at first. If it has the mark,
+  every order test stops.
+- **The balance ends in mid-month.** The store refuses the method: "could not test", naming the method.
 - **The shopper comes back from the bank.** A mark kept in the browser may be lost on the way to a payment page and back. The
   chain finds it: the order's event lacks the details the cart event had.
 - **The same product, reached twice.** Clicked in the results, then opened from a category and added there. The last click before
@@ -462,22 +529,49 @@ The chain passes on the clean store, and fails with a tag that sends the order t
 
 #### A watched purchase
 
-- **FR-058**: In a watched journey Meyar MUST NOT press, type, choose or submit anything, at any step. The person does it all. No
-  journey, map, entry step, plan, agent or model may act in it.
+- **FR-058**: In a watched journey Meyar MUST walk the approved journey to the payment step under every limit of a run, and hand the
+  window over there, or at its first page when no journey is named. From the handover on it MUST NOT press, type, choose or submit
+  anything. No journey, map, entry step, plan, agent or model may act in the window, and nothing MUST be able to undo a handover.
 - **FR-059**: It MUST start only from the developer's own terminal, with a question answered there each time, for a store whose
   profile is not live, not an audit and not research, and holds a dated confirmation that the store takes test orders only.
 - **FR-060**: No agent surface MUST be able to start, confirm or answer it. A surface MAY show the command to the developer.
-- **FR-061**: The window MUST show at all times that Meyar is watching, and the developer MUST be able to end it by closing it.
+- **FR-061**: The window MUST show at all times whether it is Meyar's turn or the person's, and that Meyar is watching, and the developer MUST be able to end it by closing it.
   It MUST end by itself after a time limit.
 - **FR-062**: Tracking requests MUST be recorded and kept from leaving as in every run, the order's event included.
-- **FR-063**: It MUST NOT take a picture, and MUST NOT keep what was typed, page text, card details or contact details. It keeps
+- **FR-063**: After the handover it MUST NOT take a picture, and MUST NOT keep what was typed, page text, card details or contact details. It keeps
   what a run keeps of a tracking event: the details the plan names, with identifying ones never kept.
 - **FR-064**: Whether the order was completed MUST be asked of the person at the end, and the report MUST mark the answer as the
   person's word. Without a yes, an event of the order that was not seen MUST end as "could not test".
-- **FR-065**: Its results MUST stand apart from a run's: labelled as completed by a person, with no score, and never compared
+- **FR-065**: Its results MUST stand apart from a run's: labelled with what Meyar walked and what a person completed, with no score, and never compared
   with or added to a run's results.
-- **FR-066**: The ability to leave the network open at the payment step MUST NOT be reachable from any other command, and a test
-  MUST prove it. Every limit of Principle I stays as it is for all of them.
+- **FR-066**: The network MUST be opened at the payment step only after Meyar's ability to act in that window has ended for good, and
+  from no other command. A test MUST prove both. Every limit of Principle I stays as it is for all of them.
+
+#### Order tests (only after gate G5)
+
+- **FR-074**: A journey that ends with an order MUST be able to run by itself on a sandbox store, with the sandbox payment methods the
+  developer named, and nobody present.
+- **FR-075**: A store MUST be taken for a sandbox only on proof found on its pages just before the order: the mark the developer put
+  there and, for a card, the gateway's own sign of test mode. What a file says MUST NOT be enough, and a live store that carries the
+  mark MUST stop every order test.
+- **FR-076**: Meyar MUST type only card numbers and one-time codes that a gateway publishes for tests. There MUST be no way to give it
+  another card.
+- **FR-077**: On a live store, a person MUST be able to complete the order by handover for the methods the developer named.
+- **FR-078**: On a live store, Meyar MUST place an order by itself only for a method the developer named and the store limits to a
+  balance, with the test account, for the products named, within a limit for each order, each day and the number of orders.
+- **FR-079**: All limits MUST be checked again immediately before the press, by reading the page. When one cannot be read or anything
+  differs, Meyar MUST NOT press. It MUST press at most once and MUST NOT try again.
+- **FR-080**: Automatic orders on a live store MUST need a permission given in the developer's terminal, for this machine, for at most 30
+  days, void when a limit changes, and one more answer for each run. No agent, CI job, file or option can give either.
+- **FR-081**: Meyar MUST keep a list of the orders it placed, written before each press, MUST count it against the day's limits, and MUST
+  refuse a further automatic order on a live store while an earlier one is open for more than a day.
+- **FR-082**: Meyar MUST be able to sign in with a test account whose name and password come from the environment. It MUST stop at a
+  one-time code, a CAPTCHA or another site's sign-in. They MUST NOT appear in a file, a log, a picture, a prompt or an agent's answer.
+- **FR-083**: Before each order on a live store, and in its report, Meyar MUST say what it cannot hold back: invoice, stock, loyalty
+  points, messages, and events the store's server sends.
+- **FR-084**: No command but the one for order tests MUST be able to order. Every limit of Principle I stays as it is for the others.
+- **FR-085**: An order test MUST judge what a run judges, the order's event and chain links included, and its report MUST say where the
+  order was placed, by whom, with which method and for how much.
 
 ### Key Entities
 
@@ -490,8 +584,11 @@ The chain passes on the clean store, and fails with a tag that sends the order t
 - **Scenario**: what the developer says a shopper does. It becomes one journey and what must hold on it.
 - **Project element**: a control or a value of this store that the pack has no name for.
 - **Chain**: a first event, later ones, what is followed, and the details carried along.
-- **Watched journey**: a purchase a person makes on a test store while Meyar records the events: when, how it ended, the
+- **Watched journey**: a journey Meyar walks to the payment step and a person completes on a test store while Meyar records the events: when, how it ended, the
   person's word on the order, and the links of the chains it decided.
+- **Order test**: a journey that ends with an order, in a sandbox or on a live store, by Meyar or by a person.
+- **Permission**: the developer's dated yes to automatic orders on a live store, bound to the limits and to one machine.
+- **Open order**: one Meyar placed and the developer has not yet called settled.
 - **Setup proposal**: the one list of elements, pages and entry steps, each with its photo, origin, reason and certainty.
 
 ## Success Criteria *(mandatory)*
@@ -517,9 +614,13 @@ The chain passes on the clean store, and fails with a tag that sends the order t
   category and the search page.
 - **SC-011**: On the demo store, every planted break of a chain (a detail dropped, changed, or put on the wrong product) is found
   and named, and the clean store passes ten times out of ten.
-- **SC-012**: In every watched journey of the tests, Meyar itself makes no press and types nothing, the tracking sink receives
+- **SC-012**: In every watched journey of the tests, Meyar makes no press and types nothing after the handover, the tracking sink receives
   nothing, and a search of every file written finds no card number, contact detail or search word.
 - **SC-013**: The owner completes one test order on a test store of their own and gets a verdict on the order's event.
+- **SC-017**: On the demo store's sandbox, ten unattended order journeys place exactly ten orders and judge every one of them.
+- **SC-018**: Every trap of contracts/orders.md places no order, in every run of the suite, and no test orders anywhere but on the demo
+  store.
+- **SC-019**: The owner runs one unattended order on their own UAT store and gets a verdict on the order's event.
 - **SC-014**: The ten example scenarios run on the demo store from files alone: no line of Meyar's own code names any of them. Each
   finds its planted bug.
 - **SC-015**: A real agent, given five scenarios in plain words that are not among the examples, drafts at least four that the tool
@@ -543,6 +644,14 @@ The chain passes on the clean store, and fails with a tag that sends the order t
 - The defects found while checking the findings (defaults saved with nobody to answer, FR-001; `--scenario` ignored, FR-014;
   the two false tracking fails, FR-039 and FR-040) may ship earlier in a patch, if the owner says so. This specification
   stays their reference.
+- The handover of User Story 8, and User Stories 9 and 10, wait for gate G5. Nothing else does. With a no to the orders of Meyar
+  itself, stories 9 and 10 are left out.
+- Which methods may be automatic on a live store (store credit and gift card) is the agent's choice, made because the store itself limits
+  them to a balance. The owner may change it at gate G5.
+- A gateway's pages say how its test keys look (Moyasar: `pk_test_`, read on 2026-12-13) but not how a page shows test mode. The
+  evidence for each gateway is measured before it goes in the pack; one without evidence is for handover only.
+- A test account that signs in with a code sent to a phone cannot be used by Meyar alone. A person can do it by a handover at the
+  first page.
 - "Dynamic" means that the developer makes up the scenario, not that a run decides on the way. A run still replays approved steps.
 - Chains work for every platform whose requests Meyar reads, and for an app's debug log. The new steps and watched journeys are for
   the web first.

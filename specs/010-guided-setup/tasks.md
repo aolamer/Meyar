@@ -136,19 +136,48 @@ its targeted tests and is committed on the branch. The one possible exception is
 - [ ] T100 [US7] `scenarios/draft.ts` and `scenarios propose --from` in `cli/args.ts` and `cli/main.ts`: checks, missing elements, what no journey can do; the words of each control in `scenarios approve` (FR-069, FR-070) (depends on T097, T098)
 - [ ] T101 [US7] The agent's part: `plugins/meyar/skills/check/SKILL.md`, `agents/*.md` and the tool `meyar_draft_journey` in `mcp/tools.ts` and `mcpb/manifest.json`; a test that none approves (depends on T054, T100)
 
-## Phase 8c: US8, a person completes the purchase while Meyar watches (P3)
+## Phase 8c: US8, Meyar walks to the payment step, a person places the order (P3)
 
 **Independent test**: quickstart 27 to 30.
 
 - [x] T083 [US8] Owner (G4): the wording for Principle I in contracts/safety.md approved on 2026-12-13, and applied to `.specify/memory/constitution.md` as 11.0.0
+- [ ] T103 [US8] Owner (G5): approve the wording on order tests in contracts/safety.md, for US8, US9 and US10 or some of them; apply what is approved to `.specify/memory/constitution.md` as 12.0.0, and mark the tasks of the rest as left out
 - [ ] T084 [P] [US8] `watch.confirmed_test_orders` in `config/schema.ts`: a date, refused on a live stage, in audit and in research mode, with tests (depends on T083)
-- [ ] T085 [P] [US8] Failing tests for W-S1 to W-S10 in `packages/checks/tests/watch-safety.test.ts` and `tests/e2e/watch.test.ts`, with a scripted stand-in for the person, and a trap that redirects the payment to a third site in `fixtures/demo-store/src/traps.ts` (depends on T073, T083)
-- [ ] T086 [US8] `watch/session.ts`: a window with no latch at the payment step, tracking held back, the store and the one checkout site only, the time limit, the sign that Meyar is watching; no import of a runner, a gate or an entry step (depends on T084, T085)
+- [ ] T085 [P] [US8] Failing tests for W-S1 to W-S10 in `packages/checks/tests/watch-safety.test.ts` and `tests/e2e/watch.test.ts`, with a scripted stand-in who acts only after the handover, and a trap that redirects the payment to a third site in `fixtures/demo-store/src/traps.ts` (depends on T073, T103)
+- [ ] T086 [US8] `watch/session.ts`: the handover (the ability to act ended for good, then the network opened), a window type with no action in it, tracking held back, the store and the one checkout site only, the time limit, whose turn it is; `run/run.ts` walks an approved journey to the payment step and gives the window up (depends on T084, T085)
 - [ ] T087 [US8] `watch/judge.ts`: the plan's events and chains over what was seen, a repeated `purchase` per order number, and the person's word (FR-064) (depends on T080, T086)
 - [ ] T088 [US8] `watch/report.ts`: `watched.json` and `watched.html` in both languages, no score, refused as a side of a comparison in `report/diff.ts` (depends on T087)
 - [ ] T089 [US8] `meyar watch` in `cli/args.ts`, `cli/main.ts` and a new `cli/watch.ts`: the question each time, the refusals of contracts/cli.md (depends on T088)
 - [ ] T090 [US8] The tests of T085 pass, with the payment traps of every other command still green, and SC-012 proved by a search of every written file (depends on T089)
 - [ ] T091 [US8] `docs/tracking.md`, the check skill and `agents/*.md`: the agent gives the command and never places the order by another way; a test that no desktop tool reaches `watch/` (depends on T089)
+
+## Phase 8d: US9, Meyar places the order itself in a sandbox (P3)
+
+**Not started before T103.** Independent test: quickstart 36 to 38.
+
+- [ ] T104 [P] [US9] Measure, on the gateways' own public demo or test pages or the owner's UAT store with their yes, how Moyasar, Tap and HyperPay show test mode in a page, and whether their card frames can be filled; write it in research 23 with dates. One without evidence stays out
+- [ ] T105 [P] [US9] `packs/sa-commerce/gateways.yaml` and its schema in `pack/schema.ts`: evidence, published test cards and codes, each with source and date; tests that a number not marked as published is refused (depends on T104)
+- [ ] T106 [P] [US9] The demo store as a sandbox in `fixtures/demo-store/src/`: the mark, a fake gateway with a test and a live key in its own frame, a test account, a declined payment, and the traps of O-S2 to O-S6 and O-S8
+- [ ] T107 [P] [US9] `orders` in `config/schema.ts`: names of environment variables only, no shared host, with tests
+- [ ] T108 [US9] Failing tests for O-S1 to O-S6, O-S8 and O-S10 in `packages/checks/tests/orders-safety.test.ts` (depends on T105, T106, T107)
+- [ ] T109 [US9] `orders/proof.ts`: the mark, the live address looked at first, the gateway's evidence (depends on T108)
+- [ ] T110 [US9] `orders/sign-in.ts` and the step `sign_in`: the store's own page only, stopped at a code or a CAPTCHA, nothing kept (depends on T108)
+- [ ] T111 [US9] `orders/place.ts` and the step `place_order`: choose the method, fill a published test card, read everything again, write down, press once (depends on T109, T110)
+- [ ] T112 [US9] `meyar orders mark`, `check` and `run --on sandbox` in a new `cli/orders.ts`; every other command refuses the two steps; a test on imports (FR-084) (depends on T111)
+- [ ] T113 [US9] `order` in `report.json`, `report/html.ts`, `report/text.ts`; the order's event and links judged in an order test (depends on T080, T111)
+- [ ] T114 [US9] End to end in `tests/e2e/orders-sandbox.test.ts`: ten unattended orders, each method once, the declined payment, every trap with no order (SC-017, SC-018) (depends on T112, T113)
+
+## Phase 8e: US10, orders on the live store, within limits (P4)
+
+**Not started before T114 is green.** Independent test: quickstart 39 to 42.
+
+- [ ] T115 [P] [US10] Failing tests for O-S5 to O-S9 in `packages/checks/tests/orders-limits.test.ts`: each limit broken by one unit, a crash after writing down, two runs at once
+- [ ] T116 [US10] `orders/list.ts`: the list on this machine, written before the press, the day's limits under a lock, open orders, `list` and `settle` (depends on T115)
+- [ ] T117 [US10] `orders/permission.ts` and `meyar orders allow`, over the signing that research mode uses: host typed, 30 days, hash of the limits, this machine (depends on T115)
+- [ ] T118 [US10] `run --on live`: automatic methods in code (store credit, gift card), the question of each run with the most it can cost, what cannot be held back, and the handover for the other methods (depends on T086, T116, T117)
+- [ ] T119 [US10] End to end in `tests/e2e/orders-live.test.ts`, the demo store playing a live one: within the limits, every refusal, the handover (SC-018) (depends on T118)
+- [ ] T120 [P] [US9] `docs/orders.md` (new), in plain steps: the mark, the sandbox, what to set in the store before a live order, what cannot be held back; the skills, `agents/*.md` and `mcp/tools.ts` as in contracts/agent-surfaces.md, with a test that no tool reaches a live order (depends on T112, T118)
+- [ ] T121 Review `orders/`, `watch/` and their traps by a reader who did not write them, before the landing (depends on T119)
 
 ## Phase 9: US5, the agent surfaces and the documents (P3)
 
@@ -162,7 +191,7 @@ its targeted tests and is committed on the branch. The one possible exception is
 
 ## Phase 10: The one gate and the one landing
 
-- [ ] T064 Walk quickstart 1 to 34 on the demo store and record each row in `ledger.md`
+- [ ] T064 Walk quickstart 1 to 34 and 36 to 42 on the demo store and record each row in `ledger.md`
 - [ ] T065 Walk the setup headless with a real agent on the demo store with `language-sheet` (SC-001), and record the decisions it asked for
 - [ ] T102 [US7] Walk quickstart 35 headless with a real agent on the demo store: five scenarios in plain words that are not among the examples (SC-015), recorded in `ledger.md`
 - [ ] T066 Compare the shipped behaviour with the constitution then in force, clause by clause, in `ledger.md`
@@ -174,13 +203,14 @@ its targeted tests and is committed on the branch. The one possible exception is
 - [ ] T069 Owner (G2): a native reader reads the Arabic wording of the questions, areas, entry and report lines
 - [ ] T070 Owner (G3, SC-008): the first-use walk on a new project
 - [ ] T092 [US8] Owner (SC-013): one test order in a watched journey, on a test store of their own
+- [ ] T122 [US9] Owner (SC-019): the mark on your UAT store, and one unattended order there
 - [ ] T071 Owner: approve the release 0.4.0
 
 ## Dependencies
 
 - Phase 2 needs phase 1 only. Phase 3 needs nothing from phase 2 but comes after it, so that phase 2 can ship alone.
 - US2 and US3 need phase 3. US6's second part needs phase 1. US1 needs phase 3. US4 needs US1. US5 needs US2, US3 and US4.
-- US7 needs phase 3 and T032; only its agent part (T101) needs US4. US8 needs US7.
+- US7 needs phase 3 and T032; only its agent part (T101) needs US4. US8, US9 and US10 need US7 and the owner's yes (T103). US10 needs US8 and US9.
 
 ## In parallel
 

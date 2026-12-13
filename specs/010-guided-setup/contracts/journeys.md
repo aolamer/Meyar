@@ -74,4 +74,5 @@ A journey with none is walked and reported step by step with "nothing was checke
 
 Sign in or make an account, pass a CAPTCHA or a one-time code, pay or order, type anything but search words, a coupon code and the
 developer's own contact details, send a review or a form, or see an event the store's server sends. The proposal says so for the part
-of a scenario that needs one. On a test store a person can do that part in a watched journey (US8).
+of a scenario that needs one. On a test store a person can do that part in a watched journey (US8). Signing in with a test account and
+placing an order are possible in an order test only ([orders.md](orders.md), US9 and US10).

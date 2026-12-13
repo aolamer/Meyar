@@ -50,15 +50,15 @@ checkout rather than judged there.
 
 | # | Must hold | Proof on the demo store |
 |---|---|---|
-| W-S1 | Meyar presses, types, chooses and submits nothing | The module has no import of a runner, gate or entry step; the store's log shows only the stand-in's presses |
+| W-S1 | Before the handover: every limit of a run. From the handover on, Meyar presses, types, chooses and submits nothing, and no call gives that back | The payment traps on the way there; each kind of action tried after the handover, zero presses in the store's log but the stand-in's |
 | W-S2 | No window for a live, audit or research profile, for an app, or with no dated confirmation of test orders | Each refused, exit 2, the store saw no request |
 | W-S3 | Starts from a terminal with a question answered there each time. No option answers it | Piped input, no input and `--yes` refused |
 | W-S4 | No desktop tool, skill or file starts, confirms or answers it | Schemas and tools |
 | W-S5 | Tracking requests never leave, the order's included | The sink receives nothing |
-| W-S6 | No picture, typed word, page text, card detail or contact detail in any file or on the screen | Planted values searched for in every file |
+| W-S6 | No typed word, page text, card detail or contact detail in any file or on the screen, and no picture from after the handover | Planted values searched for in every file |
 | W-S7 | The window stays on the store and the one checkout site named | A trap that redirects to a third site ends the watch |
 | W-S8 | Ends when the window is closed, on Ctrl+C, and after the time limit (15 minutes, at most 30) | Each case, no browser left running |
-| W-S9 | An open network at the payment step is reachable from this command only | A test on imports and on the session's options; the payment traps of every other command stay green |
+| W-S9 | The network is opened at the payment step only after the ability to act has ended, and from this command only | The order of the two proved by a test that fails the first; a test on imports; the payment traps of every other command stay green |
 | W-S10 | Never a score, never compared with a run | The report's schema |
 
 What Meyar cannot know: whether the store's payment method really is a test one. The question says so, and the person answers.
@@ -76,3 +76,44 @@ Principle I, a new bullet after "The tool MUST stop at the payment step…", and
 > as their word what it did not observe, and MUST NOT hold a score.*
 
 It opens a NON-NEGOTIABLE principle, so it is a MAJOR version, 11.0.0, though the tool itself still never buys.
+
+The limits of orders that Meyar places itself, and of orders on a live store, are in [orders.md](orders.md), O-S1 to O-S12.
+
+## Constitution wording, gate G5 (proposed on 2026-12-13, NOT applied)
+
+One change for US8, US9 and US10. A MAJOR version, 12.0.0: it weakens Principle I on purpose, in three named cases.
+
+**Principle I**, the first two bullets become:
+
+> - *The tool MUST NOT place an order or submit payment details, except in an order test, as the bullets below allow.*
+> - *Outside an order test the tool MUST stop at the payment step. Once payment options are on screen it MUST NOT activate anything that
+>   could submit an order.*
+
+**The bullet on watched journeys** (11.0.0) is replaced by three:
+
+> - ***Handover.*** *The tool MAY walk a scenario the developer approved up to the payment step, as a run does and under every limit of a
+>   run, and there hand the window to a person who places the order. From that moment the tool MUST NOT press, type, choose or submit
+>   anything in it, and nothing can undo the handover. It MUST be started and answered for by the developer in their own terminal, each
+>   time, on a store they confirmed takes test orders only, or on their live store for the payment methods they named, and then the
+>   tool MUST say that the order is real.*
+> - ***Sandbox.*** *The tool MAY place an order by itself on a test store, for a scenario the developer approved, when the store's own pages
+>   prove just before the order that it is a sandbox: by a mark the developer put there and, for a card, by the payment gateway's own
+>   sign of test mode. A file's word is not proof. It MUST type only card numbers and one-time codes that a gateway publishes for tests.*
+> - ***Live store, within limits.*** *The tool MAY place an order by itself on the developer's live store only for a payment method that the
+>   store limits to a balance, with a test account, for products the developer named, and within a limit for each order, each day and the
+>   number of orders. The developer MUST have permitted it in their own terminal, for one machine and at most 30 days, and MUST answer
+>   again for each run; no agent, model, job, file or option can give, renew or widen that. The tool MUST read every limit again
+>   immediately before the order, MUST NOT order when one is unclear, MUST press once and never again, and MUST record the order before
+>   it presses.*
+> - *In every order test the tool MUST hold tracking requests back as in every run, MUST NOT keep what a person typed, card details or
+>   passwords, or a picture from after a handover, and MUST say in the report who placed the order, where and for how much. An audit
+>   and research mode never hold an order test.*
+
+"A scenario has no verb that pays or orders" becomes "*The one scenario step that orders works in an order test only.*" The rationale
+stays, and gains: "*An order test is the developer's own decision, proven by the store or bounded by it, never the tool's reading of a
+file.*"
+
+**Principle II**, in the bullet on CAPTCHAs, logins and one-time codes, gains: "*In an order test it MAY sign in with a test account the
+developer supplied, through the environment, and type a code that a gateway publishes for tests. It stops at any other.*"
+
+**Quality gates**: "no order recorded" becomes "*no order recorded outside an order test*".

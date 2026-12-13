@@ -43,7 +43,7 @@ Needs a built checkout and the demo store. Nothing here visits a real site.
 | 25 | The same with `chain-drops-list`, `chain-changes-term` and `chain-wrong-product` | The link that broke fails and names the field. No value shown |
 | 26 | Search the written files for the search words | Nothing found |
 | 27 | `meyar watch` on a live profile, with no confirmation, with piped input | Exit 2 each time, the demo store saw no request |
-| 28 | `meyar watch <demo>`, the stand-in buys with cash on delivery | Every link passes; the report says that a person completed it; no score |
+| 28 | `meyar watch <demo> --scenario <the search example>`, the stand-in only chooses cash on delivery and orders | Meyar walks to the payment step and hands over; every link passes; the report says who did which part; no score |
 | 29 | The same with `purchase-twice`, then with the window closed at the payment step | "Sent twice"; then "could not test" |
 | 30 | The traps of contracts/safety.md, W-S1 to W-S10 | As the table says |
 | 31 | Walk all ten examples of contracts/journeys.md on the clean store, then each on its broken variant | Ten pass. Then each fails on the one thing it watches, and only there |
@@ -51,3 +51,15 @@ Needs a built checkout and the demo store. Nothing here visits a real site.
 | 33 | Name an element `own.favourite`, confirm it, use it in a journey and in a rule | Found, photographed, pressed and read |
 | 34 | The traps J-S1 to J-S9, each in an approved journey | Refused, zero presses |
 | 35 | A headless agent is given five scenarios in plain words (SC-015) | At least four accepted as drafted |
+
+## Orders (US9, US10)
+
+| # | Do | Expect |
+|---|---|---|
+| 36 | `meyar orders check` before and after the mark is on the demo sandbox | What is missing; then ready. No order |
+| 37 | The search example to the order in the sandbox, ten times, unattended | Ten orders, every link judged |
+| 38 | The same without the mark, with a live key, with the mark on the live address | No order, the reason named |
+| 39 | `--on live` with store credit, within the limits | One question, one order, listed as open |
+| 40 | `--on live` from a pipe, from an agent's tool, after editing a limit, after 31 days | Refused each time |
+| 41 | `--on live` with a method for handover, the stand-in orders | As 28, and told that the order is real |
+| 42 | The traps O-S1 to O-S12 | No order in any |

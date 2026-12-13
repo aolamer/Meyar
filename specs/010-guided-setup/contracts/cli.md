@@ -62,12 +62,18 @@ closest names) or a draft that holds an approval. `--json` for an agent.
 
 | Call | Result |
 |---|---|
-| In a terminal, test store confirmed in the profile | Asks once: "You place the order, and Meyar only watches. Does this store take test orders only?" A yes opens the window |
+| `--scenario <id>`, in a terminal, test store confirmed in the profile | Asks once: "Meyar walks to the payment step, then you place the order. Does this store take test orders only?" A yes opens the window, Meyar walks, and then says that it is your turn |
+| Without `--scenario` | The same, handed over at the first page |
+| The journey stops before the payment step | Nothing is handed over. The step and its reason, exit 2 |
 | Not a terminal, `--yes`, live, audit, research, an app, no confirmation, no screen | Exit 2 with the reason. No page is opened |
 | The window is closed, or the time is over | Asks "Did the store confirm the order?", writes the report. Exit 0, 1 or 2 as everywhere |
 
 `--max-minutes` (15, at most 30), `--tracking`, `--config`, `--report-dir`, `--json`. It needs a tracking plan. The profile confirms
 with `watch: { confirmed_test_orders: <date> }`, which the developer writes; the interview does not ask for it.
+
+## `meyar orders` (US9, US10, only after gate G5)
+
+`mark`, `check`, `allow`, `run`, `list` and `settle`, as in [orders.md](orders.md). `--on sandbox` or `--on live` has no default.
 
 ## Changed words
 

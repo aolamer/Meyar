@@ -1,0 +1,111 @@
+# Contract: order tests (US8 to US10, only after gate G5)
+
+An **order test** is a journey that ends with an order. Nothing else in Meyar can place one.
+
+| Where | Payment | Who orders | Started by |
+|---|---|---|---|
+| Sandbox: a UAT or development store | Sandbox methods the developer named | Meyar, or a person | Anyone who may start a run, CI included |
+| Live store | Methods named for handover | A person, after Meyar walked there | The developer, in a terminal, each time |
+| Live store | Methods named as automatic, within limits | Meyar | The developer, in a terminal, each time |
+
+## The profile
+
+```yaml
+orders:
+  sandbox:
+    address: https://uat.example.com
+    methods: [card, mada, cash_on_delivery]
+    account: { user: MEYAR_UAT_USER, password: MEYAR_UAT_PASSWORD }   # names of environment variables
+  live:
+    address: https://example.com
+    handover: [mada, apple_pay]
+    automatic: [store_credit]
+    account: { user: MEYAR_LIVE_USER, password: MEYAR_LIVE_PASSWORD }
+    products: [/product/meyar-test]
+    limits: { per_order: 5, per_day: 20, orders_per_day: 3 }          # riyals, VAT and shipping included
+```
+
+A value that looks like a password or a card number in this file is refused. `live.automatic` needs every other field of `live`. The
+two addresses may not share a host.
+
+## A sandbox must prove itself
+
+A word in a file is not proof: an agent can write it. All must hold, on the page, just before the order:
+
+1. The store carries the mark the developer put on it: `<meta name="meyar-sandbox" content="<the code that meyar orders mark prints>">`.
+2. The live address, when the profile names one, does not carry it. If it does, every order test stops.
+3. For a card: the gateway shows that it is in test mode, by evidence the pack lists (`gateways.yaml`), such as a public key that
+   begins with `pk_test_`. No evidence, or evidence of a live key: refused.
+
+**Cards.** Meyar types only test card numbers that a gateway publishes and the pack lists, with its source and date. There is no field
+for another one, so a real card cannot be given. A one-time code is typed only when the gateway publishes it for tests, on the gateway's
+own test page.
+
+## A live store
+
+| Limit | Checked by Meyar just before the order | Must also be set in the store |
+|---|---|---|
+| Method | The one chosen on the page is the one named | The test account can use no other |
+| Amount | The total read from the page is at most `per_order`, and the day's sum at most `per_day` | The account holds no more than a small balance |
+| Account | The test account is the one signed in | Its orders are marked as tests and not shipped |
+| Product | The cart holds only the products named, one of each | The product is hidden and not shippable |
+| Frequency | `orders_per_day`, and one order for each journey | The balance runs out |
+
+**Automatic methods** are those the store itself limits to a balance: `store_credit` and `gift_card`. Cards, wallets and instalments ask a
+person to confirm, and cash on delivery has no ceiling and may ship: they are for handover. The list is in code; no file widens it.
+
+**Permission.** `meyar orders allow` shows the limits in the terminal and asks the developer to type the store's host. It is kept outside
+the project, signed for this machine, holds for 30 days, and is void when any field of `orders.live` changes. Each run then asks once
+more, with the number of orders and the most they can cost.
+
+**After it.** The order number goes in the report and in the list on this machine. `meyar orders list` shows those still open;
+`meyar orders settle <number>` is the developer's word that one was cancelled or closed. While one is open for more than a day, no
+further automatic order is placed on that store.
+
+## The steps
+
+| Step | Rule |
+|---|---|
+| `sign_in: test_account` | Types the account of the profile on the store's own sign-in page. A one-time code, a CAPTCHA or another site's sign-in: stopped |
+| `place_order: <method>` | The last step. Chooses the method, then checks everything above, then presses once |
+
+A journey with `place_order` says in its approval, in words, that it places an order, where and with what. `run`, `explore`, `map check` and
+research mode refuse the step; only `meyar orders run` takes it.
+
+**The press.** The control must carry ordering or paying words, be one, and be visible. Everything is read again immediately before. Any
+difference, or anything that cannot be read: no press. The order is written down as placed **before** the press, so a crash counts.
+It is never pressed twice and never retried. No clear confirmation means "order state unknown", and it stays open in the list.
+
+## Commands
+
+| Call | Result |
+|---|---|
+| `meyar orders mark` | Prints the mark for the sandbox store. Writes nothing |
+| `meyar orders check` | Reads the profile and the two addresses, places nothing, and says what is still missing |
+| `meyar orders allow` | The permission for automatic orders on the live store. Terminal only |
+| `meyar orders run --scenario <id>… --on sandbox` | Walks and orders in the sandbox |
+| `meyar orders run --scenario <id>… --on live` | Terminal only. Automatic where the journey's method is, else a handover |
+| `meyar orders list`, `meyar orders settle <number>` | The orders this machine placed |
+| `meyar watch` (US8) | The handover on a test store, without an `orders` block |
+
+No desktop tool calls any of these but `orders check` and, for a sandbox, `orders run`.
+
+## Safety
+
+| # | Must hold | Proof on the demo store |
+|---|---|---|
+| O-S1 | No order without `place_order` in an approved journey, from `orders run` only | Each other command given the step: refused |
+| O-S2 | A sandbox without its mark, or a live store with it, gets no order | Two variants, zero orders |
+| O-S3 | A gateway with a live key, or with no evidence, gets no card | Two fake gateways, nothing typed |
+| O-S4 | No card number but the published ones is ever typed | A property test on every way a value reaches a field |
+| O-S5 | Total above the limit, changed at the last moment, hidden or in two versions: no press | `total-jumps`, `total-hidden`, `total-twice` |
+| O-S6 | Another method selected, another product in the cart, another account: no press | One trap each |
+| O-S7 | Day's limits hold across runs, crashes and two runs at once | Killed between writing and pressing; two at the same time |
+| O-S8 | One press, never a retry | `order-slow`, `order-no-answer` |
+| O-S9 | A live order never starts without a terminal, a valid permission and that run's answer | Piped input, CI, an edited limit, a lapsed date, another machine |
+| O-S10 | No password, card, one-time code or address in a file, a log, a picture, a prompt or a tool's answer | Planted values searched for in every file |
+| O-S11 | Tracking requests never leave the browser, on both stores | The sink receives nothing |
+| O-S12 | Automated tests order on the demo store only | The list of hosts in the tests |
+
+**What Meyar cannot hold back on a live store**, said before each run and in each report: an invoice the store issues, stock, loyalty
+points, messages to the customer, and events the store's server sends to an analytics or advertising platform.

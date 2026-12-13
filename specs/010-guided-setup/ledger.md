@@ -13,6 +13,10 @@
 | 2026-12-13 | G4: a person may complete a purchase on a test store while Meyar watches. Constitution 11.0.0, the wording of contracts/safety.md unchanged | Owner: "approved, yes" |
 | 2026-12-13 | US7 is about any scenario, not the search: general steps, elements the project names, drafts from the developer's words, chains with nothing built in | Owner: "search to cart is an example" |
 | 2026-12-13 | The general press is closed on a page that leads to the checkout, and from there on; named steps do what is needed there | Agent |
+| 2026-12-13 | US8 becomes a handover: Meyar walks to the payment step, the person only places the order | Owner, after asking what Meyar adds when the person does the steps |
+| 2026-12-13 | Meyar places orders itself with sandbox methods on a UAT or development store, and on a live store by handover or within limits for named methods. All in this specification, as US9 and US10 | Owner: "make everything in spec 10" |
+| 2026-12-13 | Automatic on a live store: store credit and gift card only, since the store limits them | Agent, for the owner to confirm at G5 |
+| 2026-12-13 | **Open, G5**: the wording on order tests in Principles I and II (handover, sandbox, live store) | Waits for the owner |
 
 ## Exceptions to the standing rule (one gate, one landing, at the end)
 
