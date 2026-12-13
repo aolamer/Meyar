@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { ScreenshotSaver } from "../browser/screenshot.js";
 import { parseAmount } from "../checks/amounts.js";
+import type { EntryPlan } from "../entry/plan.js";
 import type { OutlineItem } from "../map/inspect.js";
 import type { LoadedPack } from "../pack/load.js";
 import type { ElementDefinition } from "../pack/schema.js";
@@ -96,6 +97,8 @@ export interface LookOptions {
   readonly sleep?: (ms: number) => Promise<void>;
   /** Extra rules; absent means the explorer's own. */
   readonly guards?: LookGuards;
+  /** The project's entry steps (spec 010). Absent in research mode: covers are neither looked for nor acted on. */
+  readonly entry?: EntryPlan;
 }
 
 /** What is known of one element so far. The first page that gives a chosen or tied candidate decides it. */

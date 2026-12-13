@@ -6,6 +6,7 @@ import { ScreenshotSaver } from "../browser/screenshot.js";
 import type { BlockedNavigation } from "../browser/session.js";
 import { createBrowserSession } from "../browser/session.js";
 import type { Contact, UnconfirmedField } from "../config/schema.js";
+import type { EntryStep } from "../entry/load.js";
 import { namesIn } from "../expr/expr.js";
 import { checkPageElements } from "../map/check.js";
 import { isAbsent, type MeyarMap } from "../map/schema.js";
@@ -129,6 +130,8 @@ export interface RunChecksOptions {
   readonly choice?: ResolvedChoice;
   /** The facts the profile took by default; null when it does not record them; absent with no profile file (FR-005). */
   readonly unconfirmed?: readonly UnconfirmedField[] | null;
+  /** The steps of the project's meyar.entry.yaml (web only); an empty list still records what covered the page. */
+  readonly entrySteps?: readonly EntryStep[];
 }
 
 /** The run's unconfirmed facts for the report. A part names only the rules kept out of the areas it chose. */

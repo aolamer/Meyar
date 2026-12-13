@@ -1,5 +1,6 @@
 import type { Contact } from "../config/schema.js";
 import { debugLog } from "../debug.js";
+import type { EntryPlan } from "../entry/plan.js";
 import { isAbsent, type MapElement, type MeyarMap } from "../map/schema.js";
 import type { LoadedPack } from "../pack/load.js";
 import { ActionGate } from "../safety/gate.js";
@@ -57,6 +58,8 @@ export interface RunnerInput {
   readonly path?: PathRecorder;
   /** The tracking plan's events and the wait for them (spec 008). Absent: no step waits for tracking. */
   readonly tracking?: TrackingWait;
+  /** The project's entry steps (spec 010). Absent: covers are neither looked for nor acted on. */
+  readonly entry?: EntryPlan;
 }
 
 /** What a step waits for: the planned events, and the most time (`wait_seconds`) it may spend on them. */
