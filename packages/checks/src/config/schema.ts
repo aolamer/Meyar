@@ -220,6 +220,23 @@ export const TrackingSchema = z
 
 export type TrackingConfig = z.infer<typeof TrackingSchema>;
 
+/**
+ * The facts a config may list under `unconfirmed`: the ones that took a default because nobody
+ * answered. Only these names are allowed, so the file cannot claim to confirm a fact never stated.
+ */
+export const UNCONFIRMED_FIELDS = [
+  "mode",
+  "url",
+  "countries",
+  "customer_type",
+  "languages",
+  "payment_methods",
+  "stage",
+  "vat_registered",
+] as const;
+
+export type UnconfirmedField = (typeof UNCONFIRMED_FIELDS)[number];
+
 export const ConfigFileSchema = z
   .object({
     version: z.literal(1),
@@ -273,6 +290,14 @@ export const ConfigFileSchema = z
     tracking: TrackingSchema.optional(),
     /** The layer's own loader validates it; a run never reads it. */
     ai: z.unknown().optional(),
+    /** Facts that took a default because nobody answered; each is asked again before use. */
+    unconfirmed: z
+      .array(z.enum(UNCONFIRMED_FIELDS))
+      .max(UNCONFIRMED_FIELDS.length)
+      .refine((names) => new Set(names).size === names.length, {
+        message: "each name once, with no repeats",
+      })
+      .optional(),
   })
   .strict();
 

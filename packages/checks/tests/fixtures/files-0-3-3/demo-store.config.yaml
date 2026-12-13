@@ -1,0 +1,22 @@
+# The profile of the demo store, as meyar init would write it. The address is left out because
+# the demo store starts on a free port each time.
+version: 1
+mode: builder
+countries: [SA]
+project:
+  business_type: store
+  customer_type: b2c
+languages: [ar, en]
+stage: pre_launch
+scope: all
+# Values for steps that type into the checkout form. They are made up for the local demo store, which
+# takes no order and sends nothing anywhere; in a real project they are your own test number and address.
+contact:
+  phone: "0512345678"
+  address:
+    building_number: "1234"
+    street: شارع الملك فهد
+    district: العليا
+    city: الرياض
+    postal_code: "12345"
+    additional_number: "5678"

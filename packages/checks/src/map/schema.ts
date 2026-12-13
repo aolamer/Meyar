@@ -142,10 +142,28 @@ export const IosFindSchema = AppFindSchema;
 export const IosElementSchema = AppElementSchema;
 export const IosMapSchema = AppMapSchema;
 
+const AcceptedDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u, {
+  message: "a date such as 2026-12-06",
+});
+
 export const MapFileSchema = z
   .object({
     version: z.literal(1),
     store: z.string().max(300).optional(),
+    /**
+     * The developer accepted this map: the day, how (in the chat or in the terminal), and a
+     * fingerprint of it. Nothing reads it yet.
+     */
+    accepted: z
+      .object({
+        on: AcceptedDate,
+        how: z.enum(["chat", "terminal"]),
+        hash: z.string().regex(/^sha256:[0-9a-f]{64}$/u, {
+          message: "sha256: followed by 64 lower-case hex digits",
+        }),
+      })
+      .strict()
+      .optional(),
     /** What the scenario templates need that is the store's own: the page of a product, a word to search for. */
     slots: z.record(SlotName, SlotValue).optional(),
     /** The web part. May be omitted only when an android or an ios part is present (checked below). */

@@ -6,3 +6,36 @@ countries: [SA]
 currency: SAR
 constants:
   rate: 0.15
+# The areas a developer chooses by. Each rule prefix (the part of a rule id before its first dot)
+# belongs to one area.
+areas:
+  - id: arabic
+    title:
+      ar: اتجاه النص العربي وقصّه وملاءمته لشاشة الجوال
+      en: Arabic text, its direction, clipping and fit on a phone
+    rules: [arabic]
+  - id: search
+    title:
+      ar: البحث يجد المنتجات نفسها لكتابات الكلمة الواحدة
+      en: Search finds the same products for each spelling of a word
+    rules: [search]
+  - id: catalogue
+    title:
+      ar: ترتيب قائمة المنتجات من الأقل سعرًا إلى الأعلى
+      en: Sorting the product list by lowest price
+    rules: [catalogue]
+  - id: checkout
+    title:
+      ar: ضريبة القيمة المضافة والإجماليات وطرق الدفع وحقول الدفع
+      en: VAT, totals, payment methods and checkout fields
+    rules: [checkout, payments]
+  - id: calls
+    title:
+      ar: الطلبات الفاشلة وأخطاء وحدة التحكم أثناء الرحلة
+      en: Failed calls and console errors during a journey
+    rules: [signals]
+  - id: trust
+    title:
+      ar: سياسة الاسترجاع والاستبدال ظاهرة في الصفحة
+      en: The returns and exchange policy is linked from the page
+    rules: [trust]

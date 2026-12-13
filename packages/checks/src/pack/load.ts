@@ -14,6 +14,7 @@ import {
 import type { AppliesTo, Severity, Stage } from "../profile.js";
 import { loadTemplates, type ScenarioTemplate } from "../scenarios/template.js";
 import { type LoadedTracking, TrackingPackFileSchema, trackingFrom } from "../signals/endpoints.js";
+import { type Area, prefixOf } from "./areas.js";
 import {
   type ElementDefinition,
   ElementsFileSchema,
@@ -91,6 +92,8 @@ export interface LoadedPack {
   readonly exploreHints?: ExploreHints | null;
   /** The pack's tracking.yaml, or null when it has none. Optional, as exploreHints is. */
   readonly tracking?: LoadedTracking | null;
+  /** The areas pack.yaml names, in file order; an empty list when it names none. Optional, as exploreHints is. */
+  readonly areas?: readonly Area[];
 }
 
 function readText(file: string): string {
@@ -332,11 +335,8 @@ export function loadRuleText(
  */
 export function loadPack(dir: string): LoadedPack {
   const packFile = path.join(dir, "pack.yaml");
-  const pack: PackFile = validateFile(
-    packFile,
-    parseStructured(packFile, readText(packFile)),
-    PackFileSchema,
-  );
+  const packParsed = parseStructured(packFile, readText(packFile));
+  const pack: PackFile = validateFile(packFile, packParsed, PackFileSchema);
   const constants = new Map(Object.entries(pack.constants ?? {}));
 
   const elementsFile = path.join(dir, "elements.yaml");
@@ -384,6 +384,7 @@ export function loadPack(dir: string): LoadedPack {
     rules.push(rule);
   }
 
+  checkAreaIds(packFile, packParsed, pack.areas, rules);
   const templates = loadTemplates(dir);
   return {
     dir,
@@ -397,7 +398,32 @@ export function loadPack(dir: string): LoadedPack {
     templates,
     exploreHints: loadExploreHints(dir, elements, templates),
     tracking: loadTracking(dir),
+    areas: pack.areas ?? [],
   };
+}
+
+/**
+ * An area whose id is a rule prefix must hold that prefix. Otherwise the prefix would fall in an area
+ * of its own with the same id, and two areas would share one id.
+ */
+function checkAreaIds(
+  file: string,
+  parsed: ParsedFile,
+  areas: PackFile["areas"],
+  rules: readonly LoadedRule[],
+): void {
+  if (areas === undefined) return;
+  const prefixes = new Set(rules.map((rule) => prefixOf(rule.id)));
+  areas.forEach((area, index) => {
+    if (!prefixes.has(area.id) || area.rules.includes(area.id)) return;
+    const owner = areas.find((other) => other.rules.includes(area.id));
+    const where = owner === undefined ? "no area" : `the area ${owner.id}`;
+    throw new FileError({
+      file,
+      line: parsed.lineOf(["areas", index, "id"]),
+      message: `area ${area.id} has the rule prefix ${area.id}, which belongs to ${where}: add ${area.id} to the rules of area ${area.id}, or rename the area`,
+    });
+  });
 }
 
 /** The pack's optional tracking.yaml, or null. A problem names the file and the line. */

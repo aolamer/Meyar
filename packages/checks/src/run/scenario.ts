@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { z } from "zod";
 import { FileError, parseStructured, validateFile } from "../files.js";
-import { PLATFORMS, type Platform } from "../profile.js";
+import { LANGUAGE_CODE, PLATFORMS, type Platform } from "../profile.js";
 import { RunError } from "../scan/errors.js";
 
 /** The verbs a scenario may use. None of them pays or places an order, and none ever will. */
@@ -121,6 +121,12 @@ const ScenarioFileSchema = z
             from: z.string().regex(SCENARIO_ID).optional(),
             /** The platform the journey runs on; absent means the web. */
             platform: z.enum(PLATFORMS).optional(),
+            /** The language the journey runs in. Absent when the file does not say; the approval
+             *  counts it only when present. */
+            language: z
+              .string()
+              .regex(LANGUAGE_CODE, { message: "a two-letter language code such as ar" })
+              .optional(),
             steps: z.array(StepSchema).min(1).max(40),
             approved: ApprovalSchema.optional(),
           })
@@ -169,6 +175,11 @@ export interface Scenario {
   readonly steps: readonly Step[];
   readonly approval: Approval | null;
   readonly platform: Platform;
+  /**
+   * The journey's language code, or null when the file gives none. Optional so that a scenario
+   * built by hand, as some tests build one, need not carry it; undefined counts as null.
+   */
+  readonly language?: string | null;
 }
 
 export function toStep(raw: z.infer<typeof StepSchema>): RawStep {
@@ -270,13 +281,23 @@ export function parseScenarios(file: string, text: string, platform: Platform = 
       steps,
       approval: scenario.approved ?? null,
       platform: journeyPlatform,
+      language: scenario.language ?? null,
     };
   });
   return loaded.filter((scenario) => scenario.platform === platform);
 }
 
-/** A fingerprint of what a scenario does: its id and its steps. A new title does not change it. */
-export function scenarioHash(id: string, steps: readonly RawStep[], platform?: Platform): string {
+/**
+ * A fingerprint of what a scenario does: its id and its steps. A new title does not change it.
+ * A language is added last, as one object, only when the journey has one, so it is never read
+ * as a platform.
+ */
+export function scenarioHash(
+  id: string,
+  steps: readonly RawStep[],
+  platform?: Platform,
+  language: string | null = null,
+): string {
   // A step without a variant hashes as it always did, and so does a web journey: the platform is
   // added only for the apps (Android and iOS), so every earlier approval stays valid.
   const stepsCanonical = steps.map((step) =>
@@ -284,10 +305,11 @@ export function scenarioHash(id: string, steps: readonly RawStep[], platform?: P
       ? [step.verb, step.target, step.page]
       : [step.verb, step.target, step.page, step.variant],
   );
+  const languagePart = language === null ? [] : [{ language }];
   const canonical = JSON.stringify(
     platform === undefined || platform === "web"
-      ? [id, stepsCanonical]
-      : [id, stepsCanonical, platform],
+      ? [id, stepsCanonical, ...languagePart]
+      : [id, stepsCanonical, platform, ...languagePart],
   );
   return `sha256:${createHash("sha256").update(canonical).digest("hex")}`;
 }
@@ -296,9 +318,13 @@ export type ApprovalStatus = "approved" | "unapproved" | "changed";
 
 export function approvalStatus(scenario: Scenario): ApprovalStatus {
   if (scenario.approval === null) return "unapproved";
-  return scenario.approval.hash === scenarioHash(scenario.id, scenario.steps, scenario.platform)
-    ? "approved"
-    : "changed";
+  const hash = scenarioHash(
+    scenario.id,
+    scenario.steps,
+    scenario.platform,
+    scenario.language ?? null,
+  );
+  return scenario.approval.hash === hash ? "approved" : "changed";
 }
 
 /** The shape a step has in a scenarios file. */

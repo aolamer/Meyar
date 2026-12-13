@@ -1,0 +1,17 @@
+# Scenarios approved for the demo store: proposed by meyar scenarios propose, then approved.
+# No verb pays or places an order. The pack also proposes two-products-to-checkout; it is not
+# approved here because every extra scenario adds a browser session to each test run.
+version: 1
+scenarios:
+  - id: product-to-checkout
+    title: إضافة منتج إلى السلة والوصول إلى صفحة إتمام الشراء
+    from: product-to-checkout
+    steps:
+      - open: /product/dates-sukkari
+        page: product
+      - add_to_cart: true
+        page: cart
+      - checkout
+    approved:
+      on: 2026-12-06
+      hash: sha256:b87c5a91861f473401f7c3d46a46aa866f5e05f701d660f3449688446c7754fd

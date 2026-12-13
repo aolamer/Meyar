@@ -25,6 +25,10 @@ A rule measures one thing on a page and says what it should be.
 A rule cannot run code, call a model, or read what the page says. A model's judgement does not belong here;
 a rule that cannot be written as a measurement and an expectation is not a Meyar rule.
 
+Tracking events are not rules either. Each project plans its own events in `meyar.tracking.yaml`; see
+[the tracking plan](tracking.md). A pack's `tracking.yaml` only describes the platforms' requests: where they are
+sent and the names that identify a shopper.
+
 ## Steps
 
 1. **Check the elements exist.** Every element a rule reads is declared in `elements.yaml` with its type and

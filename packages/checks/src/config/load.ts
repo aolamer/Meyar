@@ -7,9 +7,20 @@ import {
   type Profile,
   type Stage,
 } from "../profile.js";
-import { type AndroidConfig, type ConfigFile, ConfigFileSchema, type IosConfig } from "./schema.js";
+import {
+  type AndroidConfig,
+  type ConfigFile,
+  ConfigFileSchema,
+  type IosConfig,
+  type UnconfirmedField,
+} from "./schema.js";
 
 export const DEFAULT_CONFIG_FILE = "meyar.config.yaml";
+
+/** The facts the config lists as unconfirmed, or an empty list when it lists none. */
+export function unconfirmedOf(config: ConfigFile): readonly UnconfirmedField[] {
+  return config.unconfirmed ?? [];
+}
 
 /** The `android` block, or null when the config has none. A web run never reads it. */
 export function androidOf(config: ConfigFile): AndroidConfig | null {

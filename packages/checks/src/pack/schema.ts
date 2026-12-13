@@ -24,6 +24,70 @@ const CountryCode = z
   .string()
   .regex(/^[A-Z]{2}$/u, { message: "a two-letter country code such as SA" });
 
+/** An area id, or a rule prefix: the part of a rule id before its first dot, such as checkout in checkout.vat. */
+const AREA_WORD = /^[a-z][a-z0-9_-]*$/u;
+
+/** Area ids the engine itself uses; a pack may not take them. */
+const RESERVED_AREA_IDS = new Map<string, string>([
+  ["tracking", "tracking is reserved: the engine adds that area itself, so pick another id"],
+  ["all", "all is reserved: it selects every area, so pick another id"],
+]);
+
+const AreaSchema = z
+  .object({
+    id: z.string().regex(AREA_WORD, {
+      message: "lower-case words joined by hyphens or underscores, such as checkout",
+    }),
+    title: Bilingual,
+    rules: z
+      .array(
+        z.string().regex(AREA_WORD, {
+          message: "a rule prefix such as checkout: the part of a rule id before its first dot",
+        }),
+      )
+      .min(1)
+      .max(30),
+  })
+  .strict()
+  .superRefine((area, ctx) => {
+    const reserved = RESERVED_AREA_IDS.get(area.id);
+    if (reserved !== undefined) ctx.addIssue({ code: "custom", path: ["id"], message: reserved });
+  });
+
+/** The areas a pack names for the developer to choose by. Each area id and each rule prefix appears once. */
+const AreasSchema = z
+  .array(AreaSchema)
+  .min(1)
+  .max(30)
+  .superRefine((areas, ctx) => {
+    const firstAt = new Map<string, number>();
+    const areaOfPrefix = new Map<string, string>();
+    areas.forEach((area, index) => {
+      const first = firstAt.get(area.id);
+      if (first !== undefined) {
+        ctx.addIssue({
+          code: "custom",
+          path: [index, "id"],
+          message: `the area ${area.id} is listed twice; the first is area ${first + 1}`,
+        });
+      } else {
+        firstAt.set(area.id, index);
+      }
+      area.rules.forEach((prefix, position) => {
+        const owner = areaOfPrefix.get(prefix);
+        if (owner === undefined) {
+          areaOfPrefix.set(prefix, area.id);
+          return;
+        }
+        const message =
+          owner === area.id
+            ? `the prefix ${prefix} is listed twice in area ${area.id}`
+            : `the prefix ${prefix} is in two areas, ${owner} and ${area.id}; each prefix belongs to one area`;
+        ctx.addIssue({ code: "custom", path: [index, "rules", position], message });
+      });
+    });
+  });
+
 export const PackFileSchema = z
   .object({
     id: z.string().regex(/^[a-z][a-z0-9-]*$/u, { message: "lower-case words joined by hyphens" }),
@@ -36,6 +100,7 @@ export const PackFileSchema = z
         z.number(),
       )
       .optional(),
+    areas: AreasSchema.optional(),
   })
   .strict();
 
