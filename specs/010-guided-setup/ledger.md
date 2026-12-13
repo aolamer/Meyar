@@ -37,3 +37,8 @@
   documented example ended as `page_not_reached`. It is read now, and an element with no place in the map is `not_mapped` (or
   `confirmed_absent`) and named. The explorer proposes an amount that the pack has no words for.
 - **T017**: every YAML and JSON example of the documents loads. The tracking example was the only wrong one.
+- **The landing of phase 2 (0.3.3)**: the first full gate, on `cd06944`, failed 9 of 6,183 tests, all of them tests that were out
+  of date: two helpers gave `--no-sandbox` to commands that open no browser, and one list lacked `product.price`. On `ead3a20`
+  `npm run release:check` passed (6,164 passed, 19 skipped) and `ci` was green on Linux and Windows (run 49077955708, and
+  49079169552 on `main`). `main` went from `46badfb` to `ead3a20`, fast-forward. The tag `v0.3.3` is on that commit, and
+  release run 49080157496 waits for the owner's approval. T002 is done only as far as phase 2 needed it.
