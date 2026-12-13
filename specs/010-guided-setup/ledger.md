@@ -212,3 +212,6 @@ records below use the old ones. New, with no old number: T031, T095.
   blocks, and the message names the file. Every order of the host counts, settled ones too. "Open for more than a day" is applied as "open from an earlier day (UTC)", since only the day is stored, which is the stricter reading;
   `contracts/orders.md` says so now. A method name with a digit and a long journey id are taken.
 - **T122 and T123 stay open** until `allow`, `list` and `settle` are in `cli/orders.ts`, which comes with T116.
+- **T098**: built by Haiku in `run/handover.ts`, since `run/` and `watch/` may not import each other; `cli/watch.ts` ties them. Changed in review: a journey that came to the checkout and left it again counted as arrived, because the phase
+  never goes back; the page it ends on is looked at now. The brief named a fixture that has no payment options, so the one-page checkout of the tests is a small page of their own. The walk ends as soon as payment options are on
+  the page, and takes no picture.

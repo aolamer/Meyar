@@ -191,7 +191,7 @@ export class WebSurface implements Surface {
     if (!this.#session.mayAct) {
       throw new RunError(
         "invalid_options",
-        "Meyar may not act on this page: the window was handed to a person. Only the person acts from now on.",
+        "Meyar may not act in this window any more: the payment step was reached, or a person has it. Only a person acts from here.",
       );
     }
   }

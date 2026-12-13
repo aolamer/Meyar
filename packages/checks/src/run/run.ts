@@ -316,7 +316,7 @@ function parseStoreUrl(storeUrl: string): URL {
 }
 
 /** Elements the active rules and the tracking plan read, by the page they sit on in the map. */
-function needsByPage(
+export function needsByPage(
   rules: LoadedPack["rules"],
   planned: readonly string[],
   map: MeyarMap,
@@ -351,7 +351,7 @@ function unplacedElements(
 }
 
 /** The elements a plan's expressions compare with. Up to 0.3.2 one that no rule needed was never read. */
-function elementsOfPlan(plan: TrackingPlan | null, pack: LoadedPack): string[] {
+export function elementsOfPlan(plan: TrackingPlan | null, pack: LoadedPack): string[] {
   if (plan === null) return [];
   const names = plan.events.flatMap((event) =>
     Object.values(event.params).flatMap((param) => ("expr" in param ? namesIn(param.expr) : [])),
@@ -923,7 +923,7 @@ function plannedParamsOf(
  * Each journey's readings as the plan's expressions read them: an element counts on the first step
  * of that journey whose visit reached the page it sits on.
  */
-function measuredElements(
+export function measuredElements(
   journeys: readonly {
     scenario: string;
     observations: ReadonlyMap<string, ReadonlyMap<string, Observation>>;
@@ -1135,7 +1135,7 @@ function namedShapes(map: MeyarMap, projectDir: string, rules: LoadedPack["rules
 }
 
 /** A journey's steps for the tracking judge, each with the step that stopped the journey when it did not end as done. */
-function journeySteps(
+export function journeySteps(
   scenario: Scenario,
   records: readonly StepRecord[],
   timedOut: boolean,

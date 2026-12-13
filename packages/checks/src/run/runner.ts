@@ -73,6 +73,11 @@ export interface RunnerInput {
   readonly tracking?: TrackingWait;
   /** The project's entry steps (spec 010). Absent: covers are neither looked for nor acted on. */
   readonly entry?: EntryPlan;
+  /**
+   * Stop once a step has ended done and the phase is at the payment step (spec 010, handover). The later steps are not
+   * walked and get no record. Absent: the journey runs to its end, as it always did.
+   */
+  readonly stopAtPayment?: boolean;
 }
 
 /** What a step waits for: the planned events, and the most time (`wait_seconds`) it may spend on them. */
@@ -991,6 +996,10 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
           ...(result.page === null ? {} : { page: result.page }),
         }),
       );
+      // The handover stops here: the payment step is the last one a watched window's walk takes (spec 010).
+      if (input.stopAtPayment === true && surface.phaseController.current === "payment-latched") {
+        break;
+      }
     } else {
       blocking = result.blocking;
       steps.push(record(result.record));
