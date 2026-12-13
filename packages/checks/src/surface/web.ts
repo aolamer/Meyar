@@ -3,6 +3,7 @@ import { readDeclaredTypes } from "../browser/declared.js";
 import { locatorFacts } from "../browser/elements.js";
 import { readLinks } from "../browser/links.js";
 import { OUTLINE_SELECTOR, outlinePage, outlinePicked } from "../browser/outline.js";
+import type { PromptRecord } from "../browser/prompts.js";
 import { type Repeated, readRepeatedValues } from "../browser/repeated.js";
 import type { ScreenshotSaver } from "../browser/screenshot.js";
 import type { BlockedNavigation, BrowserSession } from "../browser/session.js";
@@ -321,6 +322,21 @@ export class WebSurface implements Surface {
     }
   }
 
+  /**
+   * The element's centre in pixels of the whole document: its box plus the scroll position. Null when it has no area or
+   * cannot be read. Reads only, and never throws.
+   */
+  async centreOf(handle: Handle): Promise<Point | null> {
+    try {
+      const box = await (handle as Locator).boundingBox({ timeout: POINT_TIMEOUT_MS });
+      if (box === null || box.width <= 0 || box.height <= 0) return null;
+      const scroll = await this.#page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
+      return { x: box.x + box.width / 2 + scroll.x, y: box.y + box.height / 2 + scroll.y };
+    } catch {
+      return null;
+    }
+  }
+
   async outline(): Promise<OutlineItem[]> {
     return outlinePage(this.#page);
   }
@@ -439,6 +455,11 @@ export class WebSurface implements Surface {
       unselectedChoice: head.unselectedChoice,
       declares,
     };
+  }
+
+  /** Message boxes and permission requests this session saw, by type (spec 010, FR-035). */
+  get prompts(): PromptRecord {
+    return this.#session.prompts;
   }
 
   /** Off-site navigations the request filter and the redirect guard refused, for the report. */
