@@ -1039,4 +1039,34 @@ describe("an event on a page and a step (T078)", () => {
     expect(result?.status).toBe("pass");
     expect(result?.tracking?.occurrences).toEqual({ judged: 1, passed: 1 });
   });
+
+  it("counts what the step's press sent from the page it left, as an event on the step alone does", () => {
+    const plan = parseTrackingPlan(
+      "meyar.tracking.yaml",
+      `version: 1\nevents:\n  - id: ga4-add\n    platform: ga4\n    name: add_to_cart\n    on: { page: cart, step: add_to_cart }\n`,
+    );
+    // Pressed during step 1, so the request came from the product page that step 0 landed on.
+    const pressed = { ...sentEvent("add_to_cart"), atMs: 25 };
+    const visits = [
+      visitOf({ step: 0, page: "product", openedAtMs: 10, tracking: [pressed] }),
+      visitOf({ step: 1, page: "cart", openedAtMs: 20 }),
+      visitOf({ step: 2, page: "checkout", openedAtMs: 30 }),
+    ];
+    const [result] = judgeTracking({
+      plan,
+      profile: normalizeProfile({ countries: ["SA"] }),
+      endpoints: [GA4, STORE_LOG],
+      reachability: plan.events.map((event): Reachability => ({ id: event.id, state: "ok" })),
+      visits,
+      steps: [
+        { scenario: SCENARIO, index: 0, kind: "open", page: "product" },
+        { scenario: SCENARIO, index: 1, kind: "add_to_cart", page: "cart" },
+        { scenario: SCENARIO, index: 2, kind: "checkout", page: "checkout" },
+      ],
+      pressed: [],
+      measured: [],
+      constants: new Map(),
+    }).results;
+    expect(result).toMatchObject({ status: "pass", tracking: { verdict: "pass" } });
+  });
 });

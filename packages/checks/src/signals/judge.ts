@@ -648,9 +648,12 @@ export function judgeTracking(input: JudgeInput): JudgeOutput {
           : step?.kind === event.on.step;
       // The visit opens before its step runs, so a step that never landed has one too. It is no occurrence.
       if (!matches || step?.stoppedAt !== undefined) continue;
-      // A step's occurrence holds what the step's press sent, from whichever page sent it.
+      // A step's occurrence holds what the step's press sent, from whichever page sent it. A page beside the step only
+      // says which step of that kind is meant.
       const judgedVisit =
-        "page" in event.on ? visit : { ...visit, tracking: eventsDuringStep(input.visits, visit) };
+        event.on.step === undefined
+          ? visit
+          : { ...visit, tracking: eventsDuringStep(input.visits, visit) };
       const sentHere = judgedVisit.tracking.filter((item) => sameEvent(event, item));
       occurrences.push({
         scenario: visit.scenario,

@@ -97,14 +97,40 @@ function productForFile(product: Readonly<Record<string, ParamValue>>): Record<s
   );
 }
 
-/** A tracking event's parameters as signals.json writes them: only the product lists change. */
+/**
+ * The parameters that hold a shopper's own words: a coupon code and a search word, as GA4, Firebase, Meta and TikTok name
+ * them. A plan may ask that one is there, so the judge reads it, but no file of a run holds its value (FR-073).
+ */
+const SHOPPER_TEXT: ReadonlySet<string> = new Set([
+  "coupon",
+  "search_term",
+  "search_string",
+  "query",
+]);
+
+/** Whether a parameter, by its name or as the field of a product (`items.coupon`), holds a shopper's own words. */
+function isShopperText(name: string): boolean {
+  return SHOPPER_TEXT.has(name.slice(name.lastIndexOf(".") + 1));
+}
+
+/** A failed text value as the files write it: a shopper's own words are there by name only. */
+function findingForFile(finding: StoreTextFinding): StoreTextFinding {
+  const { ruleId, param } = finding;
+  if (!isShopperText(param.name)) return finding;
+  const expected = param.expected === null ? null : NOT_KEPT;
+  return { ruleId, param: { name: param.name, sent: NOT_KEPT, expected } };
+}
+
+/** A tracking event's parameters as signals.json writes them: product lists and a shopper's own words change. */
 function paramsForFile(params: TrackingEvent["params"]): TrackingEvent["params"] {
   return Object.fromEntries(
     Object.entries(params).map(([name, value]) => [
       name,
       Array.isArray(value)
         ? (value as readonly Readonly<Record<string, ParamValue>>[]).map(productForFile)
-        : value,
+        : isShopperText(name) && value !== ""
+          ? NOT_KEPT
+          : value,
     ]),
   );
 }
@@ -164,7 +190,7 @@ export function buildSignalsFile(
       unreadable: [...unreadable].map(([endpoint, count]) => ({ endpoint, count })),
     });
   }
-  return { notice: SIGNALS_NOTICE, steps, results: storeText };
+  return { notice: SIGNALS_NOTICE, steps, results: storeText.map(findingForFile) };
 }
 
 /** Writes signals.json into the report folder. Its notice is its first key. */

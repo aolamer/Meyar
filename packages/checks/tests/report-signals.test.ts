@@ -283,4 +283,40 @@ describe("products in signals.json (T076)", () => {
       contents: [{ id: "P1", quantity: 1, content_name: "Shirt", search_string: NOT_KEPT }],
     });
   });
+
+  // A plan may ask that the checkout's event holds a coupon. The report says it was there, never which one (FR-073).
+  it("writes no coupon and no search word of an event, even when the plan names it, in the list or in a failed value", () => {
+    const planned = {
+      ...visit,
+      tracking: [
+        {
+          ...visit.tracking[0],
+          params: { coupon: "SAVE10", search_term: "coffee", search_string: "", currency: "SAR" },
+        },
+      ],
+    } as VisitRecord;
+    const file = buildSignalsFile(
+      [planned],
+      [
+        { ruleId: "tracking.a", param: { name: "coupon", sent: "SAVE10", expected: "SAVE20" } },
+        {
+          ruleId: "tracking.b",
+          param: { name: "items.search_term", sent: "coffee", expected: null },
+        },
+        { ruleId: "tracking.c", param: { name: "currency", sent: "USD", expected: "SAR" } },
+      ],
+    );
+    expect(file.steps[0]?.tracking[0]?.params).toEqual({
+      coupon: NOT_KEPT,
+      search_term: NOT_KEPT,
+      search_string: "",
+      currency: "SAR",
+    });
+    expect(file.results.map((result) => result.param)).toEqual([
+      { name: "coupon", sent: NOT_KEPT, expected: NOT_KEPT },
+      { name: "items.search_term", sent: NOT_KEPT, expected: null },
+      { name: "currency", sent: "USD", expected: "SAR" },
+    ]);
+    expect(JSON.stringify(file)).not.toMatch(/SAVE|coffee/u);
+  });
 });
