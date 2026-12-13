@@ -41,4 +41,5 @@
   of date: two helpers gave `--no-sandbox` to commands that open no browser, and one list lacked `product.price`. On `ead3a20`
   `npm run release:check` passed (6,164 passed, 19 skipped) and `ci` was green on Linux and Windows (run 49077955708, and
   49079169552 on `main`). `main` went from `46badfb` to `ead3a20`, fast-forward. The tag `v0.3.3` is on that commit, and
-  release run 49080157496 waits for the owner's approval. T002 is done only as far as phase 2 needed it.
+  release run 49080157496 published it on 2026-12-13 after the owner approved it in GitHub; npm listed it at 09:17 UTC, with
+  provenance, and the published package was installed and tried. T002 is done only as far as phase 2 needed it.
