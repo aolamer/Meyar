@@ -205,3 +205,6 @@ records below use the old ones. New, with no old number: T031, T095.
   it. Left for T102: the same through the command, and the search of every written file, so T096 and T105 stay open.
 - **Decided by the agent while preparing T098, to be confirmed with the approval list**: Meyar submits no address form, so on a store that asks for the address before the payment options the walk ends at the checkout page. The window is
   handed over there, the person types the address, and the report says "to the checkout page" in place of "to the payment step". A journey that ends before the checkout hands nothing over.
+- **T122**: built by Haiku, nothing changed in review. The permission for automatic orders on a live store (`orders/permission.ts`): given by typing the store's host in a terminal, signed for this machine under a key of its own, void
+  when any field of `orders.live` changes, over after 30 days. A permissions file that cannot be read is a no, and is never replaced. Each run asks for the number of orders to be typed. No option, variable or file answers either
+  question. The Arabic waits for a native reader.
