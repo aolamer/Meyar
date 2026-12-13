@@ -9,12 +9,14 @@ import {
   choiceFromScope,
   choosable,
   isEmptyChoice,
+  journeysNothingJudges,
   resolveChoice,
+  watchedEvents,
 } from "../src/run/choice.js";
 import { runChecksWithSignals } from "../src/run/run.js";
 import { type Scenario, scenarioHash } from "../src/run/scenario.js";
 import { RunError } from "../src/scan/errors.js";
-import type { PlannedEvent, TrackingPlan } from "../src/signals/plan.js";
+import type { PlannedChain, PlannedEvent, TrackingPlan } from "../src/signals/plan.js";
 import { type Site, send, startSite } from "./test-servers.js";
 
 /**
@@ -268,6 +270,128 @@ describe("the tracking plan in a choice", () => {
   });
 });
 
+/** A chain that starts with `first` and then holds the events in `then`; it carries nothing (T080). */
+function plannedChain(id: string, first: string, then: readonly string[]): PlannedChain {
+  return {
+    id,
+    line: 1,
+    platform: "ga4",
+    endpoint: null,
+    list: "items",
+    journeys: null,
+    follows: { kind: "product", field: "item_id" },
+    starts: { event: first, where: [] },
+    // biome-ignore lint/suspicious/noThenProperty: the plan's chain field is named then, as in the file format
+    then: [...then],
+    carries: [],
+    once: [],
+    severity: "advice",
+    appliesTo: plannedEvent("probe", { page: "category" }).appliesTo,
+    title: null,
+  };
+}
+
+/** A plan whose chain starts on the category page, where `buy` lands, and reaches the checkout (T080). */
+const CHAINED: TrackingPlan = {
+  ...PLAN,
+  events: [
+    plannedEvent("page-view", { page: "category" }),
+    plannedEvent("add_to_cart", { page: "category" }),
+    plannedEvent("begin_checkout", { page: "checkout" }),
+  ],
+  chains: [plannedChain("bought", "page-view", ["add_to_cart", "begin_checkout"])],
+};
+
+describe("the chains of a plan in a choice (T080)", () => {
+  const linksOf = (resolved: ReturnType<typeof resolveChoice>) => [...resolved.links].sort();
+
+  it("an area named tracking, or all, takes the links of every chain", () => {
+    const area = resolveChoice(
+      request({ areas: ["tracking"] }),
+      "option",
+      input({ plan: CHAINED }),
+    );
+    expect(linksOf(area)).toEqual([
+      "tracking.bought.add_to_cart",
+      "tracking.bought.begin_checkout",
+    ]);
+    const all = resolveChoice(request({ all: true }), "option", input({ plan: CHAINED }));
+    expect(linksOf(all)).toEqual(["tracking.bought.add_to_cart", "tracking.bought.begin_checkout"]);
+  });
+
+  it("a link named by its tracking name takes that link alone, and walks the journeys its chain judges", () => {
+    const resolved = resolveChoice(
+      request({ rules: ["tracking.bought.add_to_cart"] }),
+      "option",
+      input({ plan: CHAINED }),
+    );
+    expect(linksOf(resolved)).toEqual(["tracking.bought.add_to_cart"]);
+    expect(resolved.notChosen).toContain("tracking.bought.begin_checkout");
+    expect(walkIds(resolved)).toEqual(["buy"]);
+  });
+
+  it("a named journey takes the links of each chain that judges it", () => {
+    const judged = resolveChoice(
+      request({ scenarios: ["buy"] }),
+      "option",
+      input({ plan: CHAINED }),
+    );
+    expect(linksOf(judged)).toEqual([
+      "tracking.bought.add_to_cart",
+      "tracking.bought.begin_checkout",
+    ]);
+    const other = resolveChoice(
+      request({ scenarios: ["checkout-journey"] }),
+      "option",
+      input({ plan: CHAINED }),
+    );
+    expect(linksOf(other)).toEqual([]);
+  });
+
+  it("an unknown link name lists the links among the closest names", () => {
+    expect(() =>
+      resolveChoice(
+        request({ rules: ["tracking.bought.add_to_cat"] }),
+        "option",
+        input({ plan: CHAINED }),
+      ),
+    ).toThrow(/tracking\.bought\.add_to_cart/u);
+  });
+
+  it("a run that judges one link still waits for every event of its chain, and for no other", () => {
+    const plan = {
+      ...CHAINED,
+      events: [...CHAINED.events, plannedEvent("view_cart", { page: "cart" })],
+    };
+    const resolved = resolveChoice(
+      request({ rules: ["tracking.bought.begin_checkout"] }),
+      "option",
+      input({ plan }),
+    );
+    expect([...resolved.events]).toEqual([]);
+    expect(watchedEvents(plan, resolved).map((event) => event.name)).toEqual([
+      "page-view",
+      "add_to_cart",
+      "begin_checkout",
+    ]);
+    expect(watchedEvents(plan, undefined)).toEqual(plan.events);
+  });
+
+  it("counts the links in the tracking area with its events", () => {
+    const area = choosable(input({ plan: CHAINED })).areas.find((item) => item.id === "tracking");
+    expect(area?.rules).toBe(3 + 2);
+  });
+
+  it("a part whose chosen link judges the journey it walks leaves that journey unjudged out", () => {
+    const resolved = resolveChoice(
+      request({ rules: ["tracking.bought.add_to_cart"] }),
+      "option",
+      input({ plan: CHAINED }),
+    );
+    expect(journeysNothingJudges(input({ plan: CHAINED }), resolved.walk, resolved)).toEqual([]);
+  });
+});
+
 describe("names that are not known", () => {
   it("an unknown area names the closest ones and lists all of them", () => {
     const error = catchError(() => resolveChoice(request({ areas: ["shp"] }), "option", input()));
@@ -491,6 +615,33 @@ describe("a run with a choice", () => {
     expect(output.report.steps).toEqual([]);
     expect(output.report.choice).toMatchObject({ kind: "part", rules: ["trust.returns"] });
     expect(output.report.notChosen).toEqual(["catalogue.sort", "signals.console-errors"]);
+  });
+
+  it("walks a journey named by the developer, though no rule reads it", async () => {
+    const store = await startSite((_req, res) =>
+      send(res, 200, { "content-type": "text/html; charset=utf-8" }, "<main><p>متجر</p></main>"),
+    );
+    sites.push(store);
+    const scenario = approved({ ...checkout, id: "home-only", steps: [step("open", "home")] });
+    const none = { ...pack, rules: [] };
+    const output = await runChecksWithSignals({
+      storeUrl: `${store.origin}/`,
+      pack: none,
+      map,
+      scenarios: [scenario],
+      profile: { countries: ["SA"] },
+      version: "test",
+      sandbox: false,
+      choice: resolveChoice(
+        request({ scenarios: ["home-only"] }),
+        "option",
+        input({ pack: none, scenarios: [scenario] }),
+      ),
+    });
+    expect(output.report.steps.map((step) => [step.scenario, step.outcome])).toEqual([
+      ["home-only", "done"],
+    ]);
+    expect(output.report.nothingChecked).toEqual(["home-only"]);
   });
 });
 

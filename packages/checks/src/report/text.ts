@@ -10,10 +10,12 @@ import type { Choice } from "../run/choice.js";
 import type {
   AppLogRefusal,
   ApprovalFacts,
+  ChainLine,
   Reason,
   ResultStatus,
   RuleResult,
   StoppedStep,
+  TrackingVerdict,
 } from "../run/types.js";
 import type { UnconfirmedFact } from "../run/unconfirmed.js";
 import type { CallOutcome } from "../signals/recorder.js";
@@ -175,6 +177,81 @@ export const REASON_TEXT: Record<Reason, Bilingual> = {
   },
 };
 
+/**
+ * What a failed link of a chain says (T080): the verdict's sentence. Only the three chain verdicts have one; the detail's
+ * name is added after it, and no value is ever written.
+ */
+export const CHAIN_VERDICT_TEXT: Partial<Record<TrackingVerdict, Bilingual>> = {
+  chain_missing_product: {
+    ar: "أُرسل الحدث بعد الحدث الأول دون المنتج الذي تتبعه السلسلة",
+    en: "the event was sent after the first one without the product the chain follows",
+  },
+  chain_missing: {
+    ar: "المعلومة غائبة من هذا الحدث",
+    en: "the detail is missing from this event",
+  },
+  chain_changed: {
+    ar: "المعلومة في هذا الحدث تختلف عن معلومة الحدث الأول",
+    en: "the detail differs from the first event's",
+  },
+};
+
+/** The words a chain line uses for a link's status: lower case, as the line reads. */
+const CHAIN_WORD: Readonly<Record<ResultStatus, Bilingual>> = {
+  pass: { ar: "نجح", en: "pass" },
+  fail: { ar: "فشل", en: "fail" },
+  could_not_test: { ar: "تعذّر الاختبار", en: "could not test" },
+  not_applicable: { ar: "لا ينطبق", en: "not applicable" },
+  map_stale: { ar: "الخريطة قديمة", en: "map stale" },
+};
+
+/** Chain wording (T080): the report's chains section, and a link whose event a run never reaches. */
+export const CHAIN_TEXT = {
+  title: { ar: "سلاسل التتبع", en: "Tracking chains" },
+  reachOrder: {
+    ar: "لا يصل التشغيل إلى صفحة الطلب أبدًا، فلا يُفحص هذا الحدث",
+    en: "A run never reaches the order page, so this event is not checked by a run",
+  },
+} as const;
+
+/**
+ * The sentence that names the way to check an order's event (T102 writes it, once a watched journey exists). Null until
+ * then, so that no writer names a command that does not exist yet.
+ */
+export const ORDER_CHECK_WAY: Bilingual | null = null;
+
+/** One link of a chain as a phrase: its event, its status and, on a fail, the detail's name and the verdict's sentence. */
+function chainLinkPhrase(name: string, result: RuleResult): Bilingual {
+  const detail = result.tracking?.param ?? null;
+  const verdict = result.tracking?.verdict ?? null;
+  const sentence =
+    result.status === "fail" && verdict !== null ? CHAIN_VERDICT_TEXT[verdict] : undefined;
+  const after = (lang: Lang): string => {
+    const named = detail === null ? "" : ` (${detail})`;
+    return sentence === undefined ? named : `${named}: ${sentence[lang]}`;
+  };
+  return {
+    ar: `${name} ${CHAIN_WORD[result.status].ar}${after("ar")}`,
+    en: `${name} ${CHAIN_WORD[result.status].en}${after("en")}`,
+  };
+}
+
+/**
+ * A chain as one line of links (T080): its first event, then each link that has a result, in the plan's order. Event
+ * names, words and detail names only, never a value. Null when none of its links has a result.
+ */
+export function chainLineText(chain: ChainLine, results: readonly RuleResult[]): Bilingual | null {
+  const phrases = chain.links.flatMap((name) => {
+    const result = results.find((item) => item.ruleId === `tracking.${chain.id}.${name}`);
+    return result === undefined ? [] : [chainLinkPhrase(name, result)];
+  });
+  if (phrases.length === 0) return null;
+  return {
+    ar: [chain.first, ...phrases.map((phrase) => phrase.ar)].join(" → "),
+    en: [chain.first, ...phrases.map((phrase) => phrase.en)].join(" → "),
+  };
+}
+
 /** The rule groups the first packs use; any other group shows under its own id. */
 export const GROUP_TITLE: Readonly<Record<string, Bilingual>> = {
   checkout: { ar: "إتمام الشراء", en: "Checkout" },
@@ -301,7 +378,21 @@ export function describeResult(result: RuleResult, currency: string, lang: Lang)
   }
   if (result.reason !== null) {
     const element = result.elements.length > 0 ? ` (${result.elements.join(", ")})` : "";
-    lines.push(`${REASON_TEXT[result.reason][lang]}${element}`);
+    // A chain's link whose event is the order's: a run never reaches it, and the way to check it comes after (T080).
+    const orderLink =
+      result.reason === "not_reachable_order" && result.tracking?.chain !== undefined;
+    lines.push(
+      `${(orderLink ? CHAIN_TEXT.reachOrder : REASON_TEXT[result.reason])[lang]}${element}`,
+    );
+    if (orderLink && ORDER_CHECK_WAY !== null) lines.push(ORDER_CHECK_WAY[lang]);
+  }
+  // A failed link of a chain: the verdict's sentence, then the detail's name, never a value (T080).
+  const verdict = result.tracking?.verdict ?? null;
+  const chainSentence =
+    result.status === "fail" && verdict !== null ? CHAIN_VERDICT_TEXT[verdict] : undefined;
+  if (chainSentence !== undefined) {
+    const detail = result.tracking?.param ?? null;
+    lines.push(`${chainSentence[lang]}${detail === null ? "" : ` (${detail})`}`);
   }
   const accounts = result.tracking?.accounts;
   if (accounts !== undefined) lines.push(TRACKING_TEXT.accounts(accounts)[lang]);

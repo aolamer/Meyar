@@ -11,6 +11,7 @@ import { iosHelperLine, iosWalls, iosWarnings } from "../report/ios.js";
 import {
   ANDROID_TEXT,
   approvalSentences,
+  chainLineText,
   describeResult,
   ENTRY_KIND_TEXT,
   ENTRY_TEXT,
@@ -255,6 +256,11 @@ export function formatReport(report: RunReport, diff: ReportDiff | null = null):
       }).en,
       TRACKING_TEXT.delivery[report.tracking.delivery].sentence.en,
     );
+    // Each chain as one plain line of links, the same content as the report's (T080).
+    for (const chain of report.tracking.chains ?? []) {
+      const line = chainLineText(chain, report.results);
+      if (line !== null) lines.push(`${chain.id}: ${line.en}`);
+    }
   }
   if (report.timedOut) lines.push("The time cap ended the run early.");
   if (report.blockedNavigations.length > 0) {

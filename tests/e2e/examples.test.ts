@@ -401,6 +401,26 @@ describe("the ten journeys of contracts/journeys.md, on the lists variant (T081)
         expect(text, file).not.toContain("MEYAR10");
         expect(text, file).not.toContain("قهوه");
       }
+      // One link or one event chosen alone: its journeys are walked, and it is judged as in the whole run (T080).
+      for (const id of [
+        "tracking.bought-from-search.begin_checkout",
+        "tracking.ga4-add-to-cart-campaign",
+      ]) {
+        const one = await cli(dir, [
+          "run",
+          store.address,
+          "--json",
+          "--rule",
+          id,
+          "--report-dir",
+          reportDir,
+        ]);
+        const part = JSON.parse(one.out) as RunReport;
+        expect(part.results.map((result) => [result.ruleId, result.status])).toEqual([
+          [id, "pass"],
+        ]);
+        expect(one.code, one.err).toBe(0);
+      }
     } finally {
       await store.close();
     }

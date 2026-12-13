@@ -185,6 +185,7 @@ function resolved(
     choice: { kind, areas: [], scenarios: [], rules: [], source: "option" },
     rules: new Set(judges.rules ?? []),
     events: new Set(judges.events ?? []),
+    links: new Set(),
     walk,
     notChosen: [],
   };

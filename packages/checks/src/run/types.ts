@@ -233,6 +233,18 @@ export interface ReportTracking {
   readonly outOfReach: readonly { readonly id: string; readonly reason: string }[];
   /** An app run's debug log (spec 008, T044); absent on a web run and on an app run without a plan. */
   readonly appLog?: AppLogFacts;
+  /** The chains the run judged, in the plan's order (T080). Absent with no chain. */
+  readonly chains?: readonly ChainLine[];
+}
+
+/**
+ * A chain of the plan for the report (T080): its id, the name of its first event and the names of its later events, in
+ * the plan's order. Event names only, as the plan writes them.
+ */
+export interface ChainLine {
+  readonly id: string;
+  readonly first: string;
+  readonly links: readonly string[];
 }
 
 export interface BlockedNavigationRecord {

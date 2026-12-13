@@ -45,7 +45,12 @@ import {
   preflightAndroid,
   verifyAndroidPersona,
 } from "./android.js";
-import { journeysNothingJudges, type ResolvedChoice } from "./choice.js";
+import {
+  chainsWithChosenLinks,
+  journeysNothingJudges,
+  type ResolvedChoice,
+  watchedEvents,
+} from "./choice.js";
 import { type Blocking, evaluateRule, evaluateRuleByJourney, pagesOf } from "./evaluate.js";
 import {
   DEFAULT_IOS_MAX_MINUTES,
@@ -75,6 +80,7 @@ import {
   type AppLogFacts,
   type AppLogRefusal,
   type BlockedNavigationRecord,
+  type ChainLine,
   countResults,
   type EvidenceRecord,
   type IosEnvironmentReport,
@@ -181,6 +187,16 @@ function unconfirmedIn(
 /** The journeys a run walks: the choice's, or every journey the run was given when there is no choice. */
 function walkedOf(options: RunChecksOptions): readonly Scenario[] {
   return options.choice === undefined ? options.scenarios : options.choice.walk;
+}
+
+/** The chains the report lists: each judged chain with its first event and its links' names (T080). */
+function chainLinesOf(plan: TrackingPlan | null, choice: ResolvedChoice | undefined): ChainLine[] {
+  if (plan === null) return [];
+  return chainsWithChosenLinks(plan, choice).map((chain) => ({
+    id: chain.id,
+    first: chain.starts.event,
+    links: chain.then,
+  }));
 }
 
 /** The plan with only the events the choice judges; the whole plan when there is no choice. */
@@ -426,7 +442,9 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
   const deadline = Date.now() + maxMinutes * 60_000;
   const scope = appRun ? null : createSiteScope(storeUrl.origin);
   const tracking = options.tracking;
-  const plan = judgedPlan(tracking?.plan ?? null, choice);
+  /** The whole plan, as the chains need it: a link is judged by where the plan says its event is sent. */
+  const wholePlan = tracking?.plan ?? null;
+  const plan = judgedPlan(wholePlan, choice);
   // The page's calls to the store and its console are recorded on the web (spec 008). One recorder for
   // the run, one tap per scenario's session; each session's documents carry their own prefix. An app run
   // records only with a plan: its app's debug log is read then, and nothing is switched on without one.
@@ -521,8 +539,14 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
       appliesTo(rule.appliesTo, profile),
   );
   const needs = needsByPage(applicable, elementsOfPlan(plan, options.pack), map);
+  const watched = wholePlan === null ? [] : watchedEvents(wholePlan, choice);
+  // The store is opened for a rule, for a planned event or a chain's, and for a journey the developer named.
+  const opens =
+    applicable.length > 0 ||
+    watched.some((event) => appliesTo(event.appliesTo, profile)) ||
+    (choice?.choice.scenarios.length ?? 0) > 0;
 
-  if (applicable.length > 0) {
+  if (opens) {
     // The static layer first: it needs no browser, so it answers even when no scenario runs.
     if (scope !== null) {
       const staticRead = await readStaticElements({
@@ -586,11 +610,11 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
             contact: options.contact,
             deadline,
             ...(appRun ? { stepLimitMs: ios ? IOS_STEP_LIMIT_MS : ANDROID_STEP_LIMIT_MS } : {}),
-            ...(plan === null || signalRecorder === null
+            ...(wholePlan === null || signalRecorder === null
               ? {}
               : {
                   tracking: {
-                    events: plan.events,
+                    events: watched,
                     waitMs: (tracking?.waitSeconds ?? DEFAULT_WAIT_SECONDS) * 1000,
                   },
                 }),
@@ -738,18 +762,19 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           constants: options.pack.constants,
           unplaced: unplacedElements(elementsOfPlan(plan, options.pack), map),
         });
-  // A chain is judged only when the run judges the whole plan: a run that chose a part does not judge chains (T079).
+  // A chain is judged when the choice names one of its links; the report keeps only the chosen links (T079, T080).
+  const judgedChains = wholePlan === null ? [] : chainsWithChosenLinks(wholePlan, choice);
   const chainResults: RuleResult[] =
-    plan === null || signalRecorder === null || choice?.choice.kind === "part"
+    wholePlan === null || signalRecorder === null || judgedChains.length === 0
       ? []
       : judgeChains({
-          plan,
+          plan: { ...wholePlan, chains: judgedChains },
           profile,
-          endpoints: [...(options.pack.tracking?.endpoints ?? []), ...plan.endpoints],
-          reachability: chainReachability(plan, options.pack, platform),
+          endpoints: [...(options.pack.tracking?.endpoints ?? []), ...wholePlan.endpoints],
+          reachability: chainReachability(wholePlan, options.pack, platform),
           visits,
           steps: journeys.flatMap((scenario) => journeySteps(scenario, steps, timedOut)),
-        });
+        }).filter((result) => choice === undefined || choice.links.has(result.ruleId));
   const results = [...ruleResults, ...(judged?.results ?? []), ...chainResults];
   const stepsWithSignals =
     signalRecorder === null
@@ -758,17 +783,22 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           ...step,
           signals: signalRecorder.stepSignals(step.scenario, step.index),
         }));
+  // The chains the choice judges are listed in the report, with their first event's name (T080).
+  const chainLines = chainLinesOf(plan, choice);
   const trackingBlock: ReportTracking | null =
     signalRecorder === null
       ? null
-      : trackingBlockOf(
-          visits,
-          tracking,
-          plan,
-          options,
-          platform,
-          appLog === null ? null : appLogFacts,
-        );
+      : {
+          ...trackingBlockOf(
+            visits,
+            tracking,
+            plan,
+            options,
+            platform,
+            appLog === null ? null : appLogFacts,
+          ),
+          ...(chainLines.length === 0 ? {} : { chains: chainLines }),
+        };
 
   // The walked journeys nothing judges (spec 010, US7): read from the whole plan, since a part's events are judged only in its choice.
   const nothingChecked =

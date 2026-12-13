@@ -4,12 +4,15 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { formatReport } from "../src/cli/format.js";
 import { normalizeProfile } from "../src/profile.js";
+import { groupDiffEntries } from "../src/report/diff.js";
 import { renderHtml } from "../src/report/html.js";
+import { renderJunit } from "../src/report/junit.js";
 import { promptFor } from "../src/report/prompt.js";
 import { SIGNALS_NOTICE, type SignalsFile } from "../src/report/signals-file.js";
 import { describeResult } from "../src/report/text.js";
 import { writeReports } from "../src/report/write.js";
 import {
+  type ChainLine,
   countResults,
   REPORT_VERSION,
   type ReportTracking,
@@ -326,5 +329,162 @@ describe("report-tracking: the number of accounts (T036, FR-041)", () => {
     });
     expect(html).toContain("Sent to 2 accounts; each is counted on its own");
     expect(html).toContain("أُرسل إلى حسابين؛ يُحسب كل حساب وحده");
+  });
+});
+
+// Spec 010, T080 (US7, FR-054, FR-056): a chain's links in the report, the terminal, JUnit and the prompts.
+const CHAIN_ID = "bought-from-search";
+const CHAIN_SCENARIO = "product-to-checkout";
+
+const LINK_PASS: RuleResult = {
+  ruleId: `tracking.${CHAIN_ID}.add_to_cart`,
+  title: { ar: "الإضافة إلى السلة بعد البحث", en: "add_to_cart after a search" },
+  status: "pass",
+  severity: "advice",
+  reason: null,
+  measured: null,
+  expected: null,
+  elements: [],
+  scenario: CHAIN_SCENARIO,
+  legal: false,
+  source: null,
+  tracking: {
+    platform: "ga4",
+    name: "add_to_cart",
+    verdict: "pass",
+    param: null,
+    occurrences: { judged: 1, passed: 1 },
+    decidedBy: { scenario: CHAIN_SCENARIO, step: 1 },
+    chain: CHAIN_ID,
+  },
+};
+
+const LINK_FAIL: RuleResult = {
+  ruleId: `tracking.${CHAIN_ID}.begin_checkout`,
+  title: { ar: "بدء الدفع بعد البحث", en: "begin_checkout after a search" },
+  status: "fail",
+  severity: "blocker",
+  reason: null,
+  measured: null,
+  expected: null,
+  elements: [],
+  scenario: CHAIN_SCENARIO,
+  legal: false,
+  source: null,
+  tracking: {
+    platform: "ga4",
+    name: "begin_checkout",
+    verdict: "chain_missing",
+    param: "items.item_list_id",
+    occurrences: { judged: 1, passed: 0 },
+    decidedBy: { scenario: CHAIN_SCENARIO, step: 2 },
+    chain: CHAIN_ID,
+  },
+};
+
+const LINK_NOT_STARTED: RuleResult = {
+  ruleId: `tracking.${CHAIN_ID}.purchase`,
+  title: { ar: "الشراء بعد البحث", en: "purchase after a search" },
+  status: "could_not_test",
+  severity: "blocker",
+  reason: "chain_not_started",
+  measured: null,
+  expected: null,
+  elements: [],
+  scenario: CHAIN_SCENARIO,
+  legal: false,
+  source: null,
+  tracking: {
+    platform: "ga4",
+    name: "purchase",
+    verdict: null,
+    param: null,
+    occurrences: { judged: 0, passed: 0 },
+    decidedBy: null,
+    chain: CHAIN_ID,
+  },
+};
+
+const LINK_ORDER: RuleResult = { ...LINK_NOT_STARTED, reason: "not_reachable_order" };
+
+const CHAIN_LINES: readonly ChainLine[] = [
+  { id: CHAIN_ID, first: "select_item", links: ["add_to_cart", "begin_checkout", "purchase"] },
+];
+
+function chainReport(results: RuleResult[]): RunReport {
+  return reportWith({
+    tracking: { ...TRACKING, chains: CHAIN_LINES },
+    results,
+    counts: countResults(results),
+    score: scoreOf(results),
+  });
+}
+
+describe("report-tracking: a chain as one line of links (T080)", () => {
+  const report = chainReport([LINK_PASS, LINK_FAIL, LINK_NOT_STARTED]);
+  const LINE =
+    "select_item → add_to_cart pass → begin_checkout fail (items.item_list_id): the detail is missing from this event → purchase could not test";
+
+  it("shows the links in the HTML, in the plan's order, in both languages", () => {
+    const html = renderHtml(report, { evidence: new Map(), diff: null, signals: null });
+    expect(html).toContain(LINE);
+    expect(html).toContain("المعلومة غائبة من هذا الحدث");
+    expect(html).toContain("فشل");
+  });
+
+  it("writes the same chain as one plain line in the terminal", () => {
+    const text = formatReport(report);
+    expect(text).toContain(`${CHAIN_ID}: ${LINE}`);
+  });
+
+  it("keeps each failed link as a JUnit test case with its sentence and the detail's name", () => {
+    const junit = renderJunit(report);
+    expect(junit).toContain(`name="tracking.${CHAIN_ID}.begin_checkout `);
+    expect(junit).toContain("the detail is missing from this event (items.item_list_id)");
+    expect(junit).not.toContain("null");
+  });
+
+  it("prints no null in any writer for a failed link that has no measured value", () => {
+    expect(formatReport(report)).not.toContain("null");
+    expect(renderJunit(report)).not.toContain("null");
+    expect(promptFor(LINK_FAIL, report) ?? "").not.toContain("null");
+  });
+
+  it("names the event that lost the detail, the first event, and the payment step, with no generic line", () => {
+    const prompt = promptFor(LINK_FAIL, report) ?? "";
+    expect(prompt).toContain("begin_checkout");
+    expect(prompt).toContain("items.item_list_id");
+    expect(prompt).toContain("select_item");
+    expect(prompt).toContain("payment page");
+    expect(prompt).not.toContain("Find where this project computes or shows that value");
+  });
+
+  it("says a chain that did not start says nothing about the later events", () => {
+    const prompt = promptFor(LINK_NOT_STARTED, report) ?? "";
+    expect(prompt).toContain("says nothing about the later events");
+    expect(prompt).toContain("select_item");
+  });
+
+  it("says a run never reaches the order page, and names no command that does not exist yet", () => {
+    const orderReport = chainReport([LINK_ORDER]);
+    const html = renderHtml(orderReport, { evidence: new Map(), diff: null, signals: null });
+    expect(html).toContain("A run never reaches the order page");
+    expect(promptFor(LINK_ORDER, orderReport) ?? "").toContain("never reaches the order page");
+    expect(promptFor(LINK_ORDER, orderReport) ?? "").not.toContain("meyar watch");
+    expect(html).not.toContain("meyar watch");
+  });
+
+  it("compares a link with an earlier report like any tracking event", () => {
+    const grouped = groupDiffEntries([
+      {
+        ruleId: LINK_FAIL.ruleId,
+        title: LINK_FAIL.title,
+        change: "regressed",
+        from: "pass",
+        to: "fail",
+      },
+    ]);
+    expect(grouped.tracking).toHaveLength(1);
+    expect(grouped.rules).toHaveLength(0);
   });
 });

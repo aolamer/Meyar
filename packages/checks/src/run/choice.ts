@@ -14,7 +14,7 @@ import { approvalStatus, landingPageOf, type RawStep, type Scenario } from "./sc
 export interface ChoiceRequest {
   readonly areas: readonly string[];
   readonly scenarios: readonly string[];
-  /** Rule ids of the pack, or `tracking.<event id>` for a tracking event. */
+  /** Rule ids of the pack, `tracking.<event id>` for a tracking event, or `tracking.<chain>.<event>` for a link. */
   readonly rules: readonly string[];
   readonly all: boolean;
 }
@@ -42,9 +42,11 @@ export interface ResolvedChoice {
   readonly rules: ReadonlySet<string>;
   /** Ids of the plan's events to judge. */
   readonly events: ReadonlySet<string>;
+  /** The chains' links to judge, as `tracking.<chain>.<event>`, the id a result has (T080). */
+  readonly links: ReadonlySet<string>;
   /** The journeys to walk, in file order. Approval is checked by the caller. */
   readonly walk: readonly Scenario[];
-  /** Rules and events (as `tracking.<id>`, the id a result has) that apply to the profile and were not chosen. */
+  /** Rules, events and links (as `tracking.<id>`, the id a result has) that apply to the profile and were not chosen. */
   readonly notChosen: readonly string[];
 }
 
@@ -110,10 +112,30 @@ export function choiceFromScope(
   return { areas, scenarios: [], rules, all: false };
 }
 
-/** The rules and events a choice names directly, by an area, a rule id, or the tracking plan. */
+/** The rules, events and links a choice names directly, by an area, a rule id, or the tracking plan. */
 interface Picked {
   readonly rules: Set<string>;
   readonly events: Set<string>;
+  readonly links: Set<string>;
+}
+
+/** One link of a chain: its result id, the chain and the later event it judges (T080). */
+export interface ChainLink {
+  readonly id: string;
+  readonly chain: PlannedChain;
+  readonly event: string;
+}
+
+/** The id a link's result has: `tracking.<chain>.<event>`. */
+export function linkRuleId(chainId: string, event: string): string {
+  return `${TRACKING_PREFIX}${chainId}.${event}`;
+}
+
+/** Every link of every chain in the plan, in the plan's order. */
+function linksOf(plan: TrackingPlan | null): ChainLink[] {
+  return (plan?.chains ?? []).flatMap((chain) =>
+    chain.then.map((event) => ({ id: linkRuleId(chain.id, event), chain, event })),
+  );
 }
 
 /** Turns what the developer asked for into the rules, events and journeys a run uses. */
@@ -131,7 +153,8 @@ export function resolveChoice(
   const platform: Platform = input.profile.platform ?? "web";
   const platformJourneys = input.scenarios.filter((scenario) => scenario.platform === platform);
   const events = input.plan?.events ?? [];
-  const direct: Picked = { rules: new Set(), events: new Set() };
+  const links = linksOf(input.plan);
+  const direct: Picked = { rules: new Set(), events: new Set(), links: new Set() };
 
   if (request.all) {
     if (request.areas.length + request.scenarios.length + request.rules.length > 0) {
@@ -142,6 +165,7 @@ export function resolveChoice(
     }
     for (const rule of input.pack.rules) direct.rules.add(rule.id);
     for (const event of events) direct.events.add(event.id);
+    for (const link of links) direct.links.add(link.id);
     return finish(input, source, request, direct, direct, platformJourneys, new Set(), true);
   }
 
@@ -159,12 +183,16 @@ export function resolveChoice(
     for (const rule of input.pack.rules) {
       if (area.rules.includes(prefixOf(rule.id))) direct.rules.add(rule.id);
     }
-    if (area.id === TRACKING_AREA_ID) for (const event of events) direct.events.add(event.id);
+    if (area.id === TRACKING_AREA_ID) {
+      for (const event of events) direct.events.add(event.id);
+      for (const link of links) direct.links.add(link.id);
+    }
   }
 
   const ruleNames = [
     ...input.pack.rules.map((rule) => rule.id),
     ...events.map((event) => `${TRACKING_PREFIX}${event.id}`),
+    ...links.map((link) => link.id),
   ];
   for (const name of request.rules) {
     const rule = input.pack.rules.find((candidate) => candidate.id === name);
@@ -175,6 +203,11 @@ export function resolveChoice(
     const event = events.find((candidate) => `${TRACKING_PREFIX}${candidate.id}` === name);
     if (event !== undefined) {
       direct.events.add(event.id);
+      continue;
+    }
+    const link = links.find((candidate) => candidate.id === name);
+    if (link !== undefined) {
+      direct.links.add(link.id);
       continue;
     }
     throw unknownName("rule", name, ruleNames, false);
@@ -202,7 +235,11 @@ export function resolveChoice(
 
   // A named journey adds the rules and events the named journeys can decide together, and no journey.
   const named = platformJourneys.filter((scenario) => namedIds.has(scenario.id));
-  const chosen: Picked = { rules: new Set(direct.rules), events: new Set(direct.events) };
+  const chosen: Picked = {
+    rules: new Set(direct.rules),
+    events: new Set(direct.events),
+    links: new Set(direct.links),
+  };
   for (const rule of input.pack.rules) {
     if (
       appliesTo(rule.appliesTo, input.profile) &&
@@ -214,6 +251,15 @@ export function resolveChoice(
   for (const event of events) {
     if (appliesTo(event.appliesTo, input.profile) && decidedBy(readsOfEvent(event, input), named)) {
       chosen.events.add(event.id);
+    }
+  }
+  // A named journey takes the links of each chain that judges it (T080).
+  for (const link of links) {
+    if (
+      appliesTo(link.chain.appliesTo, input.profile) &&
+      named.some((scenario) => chainJudges(link.chain, events, scenario))
+    ) {
+      chosen.links.add(link.id);
     }
   }
 
@@ -236,6 +282,7 @@ function finish(
   all: boolean,
 ): ResolvedChoice {
   const events = input.plan?.events ?? [];
+  const links = linksOf(input.plan);
   const walkIds = new Set<string>(namedIds);
   if (all) for (const scenario of platformJourneys) walkIds.add(scenario.id);
   for (const rule of input.pack.rules) {
@@ -248,6 +295,13 @@ function finish(
     const reads = readsOfEvent(event, input);
     for (const scenario of platformJourneys) if (reaches(reads, scenario)) walkIds.add(scenario.id);
   }
+  // A chosen link adds the journeys its chain is judged on, as a chosen event adds the journeys it is on (T080).
+  for (const link of links) {
+    if (!direct.links.has(link.id)) continue;
+    for (const scenario of platformJourneys) {
+      if (chainJudges(link.chain, events, scenario)) walkIds.add(scenario.id);
+    }
+  }
   const notChosen = [
     ...input.pack.rules
       .filter((rule) => appliesTo(rule.appliesTo, input.profile) && !chosen.rules.has(rule.id))
@@ -255,6 +309,11 @@ function finish(
     ...events
       .filter((event) => appliesTo(event.appliesTo, input.profile) && !chosen.events.has(event.id))
       .map((event) => `${TRACKING_PREFIX}${event.id}`),
+    ...links
+      .filter(
+        (link) => appliesTo(link.chain.appliesTo, input.profile) && !chosen.links.has(link.id),
+      )
+      .map((link) => link.id),
   ];
   return {
     choice: {
@@ -266,6 +325,7 @@ function finish(
     },
     rules: chosen.rules,
     events: chosen.events,
+    links: chosen.links,
     walk: platformJourneys.filter((scenario) => walkIds.has(scenario.id)),
     notChosen,
   };
@@ -274,8 +334,8 @@ function finish(
 /**
  * The walked journeys that nothing in the run is set to judge (spec 010, US7). A journey is judged when a chosen rule
  * that applies to the profile reads one of its pages or steps (or every journey), a chosen event that applies is on one
- * of its pages or steps, or a chain that applies judges it: the chain names the journey, or the chain's first event is
- * on one of its pages or steps. Chains are judged only when the whole plan is (run.ts), so a part judges none. Pure.
+ * of its pages or steps, or a chain with a chosen link that applies judges it: the chain names the journey, or the
+ * chain's first event is on one of its pages or steps. Pure.
  */
 export function journeysNothingJudges(
   input: ChoiceInput,
@@ -289,10 +349,13 @@ export function journeysNothingJudges(
   const eventReads = events
     .filter((event) => chosen.events.has(event.id) && appliesTo(event.appliesTo, input.profile))
     .map((event) => readsOfEventOn(event));
-  const chains =
-    chosen.choice.kind === "all"
-      ? (input.plan?.chains ?? []).filter((chain) => appliesTo(chain.appliesTo, input.profile))
-      : [];
+  // A whole plan judges every chain that applies; a part judges only the chains with a chosen link (T080).
+  const chains = (input.plan?.chains ?? []).filter(
+    (chain) =>
+      appliesTo(chain.appliesTo, input.profile) &&
+      (chosen.choice.kind === "all" ||
+        chain.then.some((event) => chosen.links.has(linkRuleId(chain.id, event)))),
+  );
   return walk
     .filter((scenario) => {
       const judged =
@@ -305,7 +368,7 @@ export function journeysNothingJudges(
 }
 
 /** Whether a chain judges a journey: it names the journey, or its first event is on a page or step of it. */
-function chainJudges(
+export function chainJudges(
   chain: PlannedChain,
   events: readonly PlannedEvent[],
   scenario: Scenario,
@@ -313,12 +376,48 @@ function chainJudges(
   if (chain.journeys?.includes(scenario.id) === true) return true;
   // The plan's event of the chain's first event: the same name, on the chain's platform or endpoint.
   const first = events.find(
-    (event) =>
-      event.name === chain.starts.event &&
-      ((chain.endpoint !== null && event.endpoint === chain.endpoint) ||
-        (chain.platform !== null && event.platform === chain.platform)),
+    (event) => event.name === chain.starts.event && onChainsPlatform(chain, event),
   );
   return first !== undefined && touches(readsOfEventOn(first), scenario);
+}
+
+function onChainsPlatform(chain: PlannedChain, event: PlannedEvent): boolean {
+  return (
+    (chain.endpoint !== null && event.endpoint === chain.endpoint) ||
+    (chain.platform !== null && event.platform === chain.platform)
+  );
+}
+
+/** The chains with at least one chosen link, in the plan's order; all of them when there is no choice (T080). */
+export function chainsWithChosenLinks(
+  plan: TrackingPlan,
+  choice: ResolvedChoice | undefined,
+): readonly PlannedChain[] {
+  if (choice === undefined) return plan.chains;
+  return plan.chains.filter((chain) =>
+    chain.then.some((event) => choice.links.has(linkRuleId(chain.id, event))),
+  );
+}
+
+/**
+ * The events a run waits for: the chosen ones, and every event of a chain with a chosen link. Without the second, a
+ * link chosen alone would be read before its event was sent, and fail a store that sends it a moment later.
+ */
+export function watchedEvents(
+  plan: TrackingPlan,
+  choice: ResolvedChoice | undefined,
+): readonly PlannedEvent[] {
+  if (choice === undefined) return plan.events;
+  const chains = chainsWithChosenLinks(plan, choice);
+  return plan.events.filter(
+    (event) =>
+      choice.events.has(event.id) ||
+      chains.some(
+        (chain) =>
+          onChainsPlatform(chain, event) &&
+          (chain.starts.event === event.name || chain.then.includes(event.name)),
+      ),
+  );
 }
 
 /** The choosable areas and journeys for the profile's platform, for a list the developer picks from. */
@@ -331,7 +430,10 @@ export function choosable(input: ChoiceInput): {
   const events = input.plan?.events ?? [];
   const areas = areasWithTracking(input).map((area): ChoiceItem => {
     const rules = input.pack.rules.filter((rule) => area.rules.includes(prefixOf(rule.id)));
-    const areaEvents = area.id === TRACKING_AREA_ID ? events : [];
+    const isTracking = area.id === TRACKING_AREA_ID;
+    const areaEvents = isTracking ? events : [];
+    // The tracking area holds the chains' links as well, and the journeys their chains are judged on (T080).
+    const areaChains = isTracking ? (input.plan?.chains ?? []) : [];
     const reads = [
       ...rules.map((rule) => readsOfRule(rule, input.map)),
       ...areaEvents.map((event) => readsOfEvent(event, input)),
@@ -340,10 +442,14 @@ export function choosable(input: ChoiceInput): {
       id: area.id,
       title: area.title,
       journeys: platformJourneys
-        .filter((scenario) => reads.some((read) => reaches(read, scenario)))
+        .filter(
+          (scenario) =>
+            reads.some((read) => reaches(read, scenario)) ||
+            areaChains.some((chain) => chainJudges(chain, events, scenario)),
+        )
         .map((scenario) => scenario.id),
       everyJourney: reads.some((read) => read.everyJourney),
-      rules: rules.length + areaEvents.length,
+      rules: rules.length + areaEvents.length + (isTracking ? linksOf(input.plan).length : 0),
     };
   });
   const scenarios = platformJourneys.map((scenario) => ({

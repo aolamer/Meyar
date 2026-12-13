@@ -27,6 +27,8 @@ import {
   ANDROID_TEXT,
   approvalSentences,
   type Bilingual,
+  CHAIN_TEXT,
+  chainLineText,
   describeResult,
   ENTRY_KIND_TEXT,
   ENTRY_OUTCOME_TEXT,
@@ -282,6 +284,24 @@ function trackingDecisionHtml(result: RuleResult): string {
       ? `<p class="meta">${bi(TRACKING_TEXT.paramOf)}: <bdi dir="ltr">${esc(tracking.param)}</bdi></p>`
       : "";
   return `${decided}${param}`;
+}
+
+/**
+ * The plan's chains that the run judged, each as one line of links under its id (T080). The results stay where they are:
+ * this block only shows their order and their status. Nothing at all with no chain to show.
+ */
+function chainsHtml(report: RunReport): string {
+  const blocks = (report.tracking?.chains ?? []).flatMap((chain) => {
+    const line = chainLineText(chain, report.results);
+    return line === null
+      ? []
+      : [
+          `<div class="chain"><h3><code dir="ltr">${esc(chain.id)}</code></h3><p class="meta"><bdi>${bi(line)}</bdi></p></div>`,
+        ];
+  });
+  return blocks.length === 0
+    ? ""
+    : `<section class="chains"><h2>${bi(CHAIN_TEXT.title)}</h2>${blocks.join("")}</section>`;
 }
 
 /** The developer's note on a result, after its facts; nothing at all for a result without one. */
@@ -835,7 +855,7 @@ ${options.diff === null ? "" : diffHtml(options.diff)}${entrySectionHtml(
   <select id="group-filter" aria-label="${esc(UI.allGroups.en)}"><option value="">${esc(UI.allGroups.en)} / ${esc(UI.allGroups.ar)}</option>${groupOptions}</select>
 </div>
 ${isAppReport(report) && signedIn(report) ? `<p class="meta">${bi(ANDROID_TEXT.photoLine)}</p>` : ""}
-${sections}
+${chainsHtml(report)}${sections}
 ${notChosenHtml(report.notChosen)}${stepsHtml(report)}${storeText}
 ${isAppReport(report) ? leftAppHtml(report) : ""}${wallsHtml(report)}
 ${safetyHtml(report)}

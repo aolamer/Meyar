@@ -607,3 +607,13 @@ A later correction is sent as `row: new wording`.
 | 511 | `packages/checks/src/report/text.ts` (`NOTHING_CHECKED_TEXT.sentence`, beside a journey in the report's steps section) | لم يُفحص شيء في هذه الرحلة. | Nothing was checked in this journey. (`NOTHING_CHECKED_TEXT.sentence`) |  |
 | 512 | `packages/checks/src/report/text.ts` (`NOTHING_CHECKED_TEXT.place`, on an `open_item` step's line) | المكان ${place} من ${list} | place ${place} of ${list} (`NOTHING_CHECKED_TEXT.place`) |  |
 | 513 | `packages/checks/src/report/text.ts` (`NOTHING_CHECKED_TEXT.page`, on a step's line as "page: <name>") | الصفحة | page (`NOTHING_CHECKED_TEXT.page`) |  |
+| 514 | `packages/checks/src/report/text.ts` (`CHAIN_VERDICT_TEXT.chain_missing_product`, the verdict's sentence on a failed link of a chain, in the report and JUnit) | أُرسل الحدث بعد الحدث الأول دون المنتج الذي تتبعه السلسلة | the event was sent after the first one without the product the chain follows |  |
+| 515 | `packages/checks/src/report/text.ts` (`CHAIN_VERDICT_TEXT.chain_missing`, the verdict's sentence on a failed link of a chain) | المعلومة غائبة من هذا الحدث | the detail is missing from this event |  |
+| 516 | `packages/checks/src/report/text.ts` (`CHAIN_VERDICT_TEXT.chain_changed`, the verdict's sentence on a failed link of a chain) | المعلومة في هذا الحدث تختلف عن معلومة الحدث الأول | the detail differs from the first event's |  |
+| 517 | `packages/checks/src/report/text.ts` (`CHAIN_TEXT.title`, the heading of the chains in the report) | سلاسل التتبع | Tracking chains |  |
+| 518 | `packages/checks/src/report/text.ts` (`CHAIN_TEXT.reachOrder`, on a link whose event is the order's) | لا يصل التشغيل إلى صفحة الطلب أبدًا، فلا يُفحص هذا الحدث | A run never reaches the order page, so this event is not checked by a run |  |
+| 519 | `packages/checks/src/report/text.ts` (`CHAIN_WORD.pass`, the status of a link in a chain's line) | نجح | pass |  |
+| 520 | `packages/checks/src/report/text.ts` (`CHAIN_WORD.fail`, the status of a link in a chain's line) | فشل | fail |  |
+| 521 | `packages/checks/src/report/text.ts` (`CHAIN_WORD.could_not_test`, the status of a link in a chain's line) | تعذّر الاختبار | could not test |  |
+| 522 | `packages/checks/src/report/text.ts` (`CHAIN_WORD.not_applicable`, the status of a link in a chain's line) | لا ينطبق | not applicable |  |
+| 523 | `packages/checks/src/report/text.ts` (`CHAIN_WORD.map_stale`, the status of a link in a chain's line) | الخريطة قديمة | map stale |  |
