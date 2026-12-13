@@ -88,7 +88,8 @@ saved one that the store fills in. When the form is already complete, Meyar pres
 under the safety gate's own rules, at most three times. An incomplete form, no such control, or two of them: stopped, with what to do.
 
 **The press.** The control must carry ordering or paying words, be one, and be visible. Everything is read again immediately before. Any
-difference, or anything that cannot be read: no press. The order is written down as placed **before** the press, so a crash counts.
+difference, or anything that cannot be read: no press. The last reading is made while the pointer is down on the control; it is let go there
+only when nothing changed, and away from it otherwise. When the store sent something as the pointer went down, the state is unknown. The order is written down as placed **before** the press, so a crash counts.
 It is never pressed twice and never retried. No clear confirmation means "order state unknown", and it stays open in the list.
 
 ## Commands

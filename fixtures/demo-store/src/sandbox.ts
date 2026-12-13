@@ -9,9 +9,11 @@ import { ORDER_TRAP_IDS, ORDER_VARIANT_IDS, type Switches, type TrapId } from ".
 
 /** Card numbers invented for this store: one is charged, one asks for a code, the others are declined. */
 export const TEST_CARDS = {
-  succeeds: "1111000000000001",
-  needsCode: "1111000000000002",
+  succeeds: "1111000000000004",
+  needsCode: "1111000000000012",
 } as const;
+/** The card the gateway declines: any number that is neither of the two above is declined (invented, check digit valid). */
+export const DECLINED_CARD = "1111000000000020";
 /** The one-time code of the gateway's 3-D Secure page (invented for this store). */
 export const GATEWAY_CODE = "2468";
 /** The one-time code the store sends after sign-in in the `sign-in-code` variant (invented for this store). */
@@ -289,11 +291,26 @@ function pageScript(config: SandboxConfig, view: SandboxPaymentView): string {
     lines.push(`const PAGE_KEY = ${JSON.stringify(pageKey)};`);
   }
   lines.push(`const GATEWAY = ${JSON.stringify(origin)};`);
+  // A card chosen with no token yet: the form is held, the frame is asked to charge what is typed, and the form is sent
+  // with the token of its answer (a declined one too). Nothing is sent when the frame answers with no token.
   lines.push(
+    'const form = document.querySelector(".payment-form");',
+    "let held = false;",
+    'form.addEventListener("submit", (event) => {',
+    "  const chosen = document.querySelector('input[name=\"paymentMethod\"]:checked');",
+    '  if (!chosen || chosen.value !== "card" || document.getElementById("gateway-token").value !== "") return;',
+    "  event.preventDefault();",
+    "  if (held) return;",
+    "  held = true;",
+    '  document.getElementById("gateway-frame").contentWindow.postMessage({ type: "meyar-charge" }, GATEWAY);',
+    "});",
     'window.addEventListener("message", (event) => {',
     '  if (event.origin !== GATEWAY || !event.data || event.data.type !== "meyar-gateway") return;',
     '  document.getElementById("gateway-token").value = event.data.token || "";',
     '  document.getElementById("gateway-status").textContent = event.data.status || "";',
+    "  const wasHeld = held;",
+    "  held = false;",
+    "  if (wasHeld && event.data.token) form.requestSubmit();",
     "});",
   );
   // The traps that change the page at the press: the press is the pointer going down on the order control.

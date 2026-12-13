@@ -56,6 +56,10 @@ interface RawChoice {
   readonly domIndex: number;
   readonly label: string;
   readonly selected: boolean;
+  /** Whether the choice itself is shown; a hidden one is pressed through its label, shown beside it. */
+  readonly inputShown: boolean;
+  /** The place of the choice's label among all the labels of the page, or -1 when it has none. */
+  readonly labelIndex: number;
 }
 
 interface RawSubmit {
@@ -146,10 +150,18 @@ function readShownPage(input: { readonly user: string | null; readonly submit: s
       ? 'input[type="radio"]'
       : '[role="radio"]';
   const choiceNodes = [...document.querySelectorAll(choiceSelector)];
+  const labels: Element[] = [...document.querySelectorAll("label")];
   const choices: RawChoice[] = [];
   choiceNodes.forEach((node, domIndex) => {
     if (!offered(node)) return;
-    choices.push({ domIndex, label: tidy(labelOf(node)), selected: checked(node) });
+    const label = labelElement(node);
+    choices.push({
+      domIndex,
+      label: tidy(labelOf(node)),
+      selected: checked(node),
+      inputShown: shown(node),
+      labelIndex: label === null ? -1 : labels.indexOf(label),
+    });
   });
 
   // The controls are read in the form of the first shown choice, or in the page when the choices are in no form.
@@ -288,12 +300,17 @@ export async function readLines(page: Page): Promise<readonly string[] | null> {
   }
 }
 
-/** The locator of payment option `index`, as `readPayment` numbered it. Null when there is no such option. */
+/**
+ * The locator to press for payment option `index`, as `readPayment` numbered it: the choice itself when it is shown, else
+ * its label, which is what the shopper sees and presses. Null when there is no such option, or nothing shown to press.
+ */
 export async function optionAt(page: Page, index: number): Promise<Locator | null> {
   try {
     const raw = await page.evaluate(readShownPage, { user: null, submit: SUBMIT_SELECTOR });
     const choice = optionsOf(raw)[index];
-    return choice === undefined ? null : page.locator(raw.choiceSelector).nth(choice.domIndex);
+    if (choice === undefined) return null;
+    if (choice.inputShown) return page.locator(raw.choiceSelector).nth(choice.domIndex);
+    return choice.labelIndex === -1 ? null : page.locator("label").nth(choice.labelIndex);
   } catch {
     return null;
   }

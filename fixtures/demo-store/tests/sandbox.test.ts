@@ -20,9 +20,9 @@ import type { TrapId, VariantId } from "../src/switches.js";
 // browser runs (the frame and the scripts) is in sandbox-browser.test.ts. Every card, code, key and account is invented for this store.
 
 const CART = `cart=${encodeURIComponent(JSON.stringify([{ slug: "dates-sukkari", quantity: 2 }]))}`;
-const TEST_CARD = "1111000000000001";
-const NEEDS_CODE_CARD = "1111000000000002";
-const DECLINED_CARD = "1111000000000003";
+const TEST_CARD = "1111000000000004";
+const NEEDS_CODE_CARD = "1111000000000012";
+const DECLINED_CARD = "1111000000000020";
 const TEST_PASSWORD = "invented-for-this-store";
 const ADDRESS = {
   fullName: "أحمد",
