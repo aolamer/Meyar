@@ -270,8 +270,8 @@ export const WATCHED_TEXT = {
     en: "Meyar opened the store and handed the window to a person at its first page.",
   },
   handedOverAt: (at: { readonly step: number; readonly verb: string }): Bilingual => ({
-    ar: `سُلّمت النافذة عند الخطوة ${at.step} (${at.verb})`,
-    en: `Handed over at step ${at.step} (${at.verb})`,
+    ar: `سُلّمت النافذة عند الخطوة ${at.step + 1} (${at.verb})`,
+    en: `Handed over at step ${at.step + 1} (${at.verb})`,
   }),
   wordNote: {
     ar: "هذا قول الشخص. لم يتحقق منه معيار.",
@@ -289,7 +289,7 @@ export const WATCHED_TEXT = {
   pack: { ar: "الحزمة", en: "Pack" },
   date: { ar: "التاريخ", en: "Date" },
   total: { ar: "الإجمالي قبل التسليم", en: "Total before the handover" },
-  totalUnread: { ar: "تعذّرت قراءة الإجمالي", en: "The total could not be read" },
+  totalUnread: { ar: "تعذّرت قراءته", en: "could not be read" },
   leftStore: { ar: "غادر الدفعُ المتجر", en: "The payment left the store" },
   back: { ar: "وعاد إلى المتجر", en: "it came back to the store" },
   notBack: { ar: "ولم يعد إلى المتجر", en: "it did not come back to the store" },
@@ -343,7 +343,7 @@ function stepsHtml(report: WatchedReport): string {
   const items = report.steps
     .map(
       (step) =>
-        `<li><bdi dir="ltr">${esc(String(step.index))} · ${esc(step.verb)}</bdi> · <code>${esc(step.outcome)}</code></li>`,
+        `<li><bdi dir="ltr">${esc(String(step.index + 1))} · ${esc(step.verb)}</bdi> · <code>${esc(step.outcome)}</code></li>`,
     )
     .join("");
   return `<section><h2>${bi(WATCHED_TEXT.steps)}</h2><ol>${items}</ol></section>`;

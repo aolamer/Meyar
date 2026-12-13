@@ -83,6 +83,10 @@ page under another page's name and call the map stale. Opening an address presse
 opened again, it counts as covered. Without an approved step Meyar does not wait for a popup, so a late one hides a page in
 one run and not in the next; what it hides is always `covered`, never a failure.
 
+**Changed on 2026-12-13 (the walk, T131)**: That last rule now holds for runs only. On a first visit nobody has a step yet, so the
+explorer never reported a sheet that opened after 800 ms, and FR-024 was not met. `explore`, `inspect` and `setup` now watch the
+first page of a visit for up to 3 seconds, whether or not a step exists.
+
 **Rejected**: pressing Escape or beside the sheet (it may choose for the shopper, and nothing is named that the developer
 could approve); removing the layer from the page (the store under test would no longer be the store).
 

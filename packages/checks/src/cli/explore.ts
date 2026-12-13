@@ -15,6 +15,7 @@ import { notMacosError } from "../ios/types.js";
 import type { LoadedPack } from "../pack/load.js";
 import type { Profile } from "../profile.js";
 import type { Exploration, SkipReason } from "../report/explore-file.js";
+import { ENTRY_TEXT } from "../report/text.js";
 import type { AdbFactory } from "../run/android.js";
 import type { IosSimFactory } from "../run/ios.js";
 import { RunError } from "../scan/errors.js";
@@ -134,6 +135,8 @@ export function formatExploreSummary(outcome: ExploreOutcome): string {
   if (stopped !== null) lines.push(stopped);
   const notReached = kindsNotReachedLine(exploration.kinds_not_reached);
   if (notReached !== null) lines.push(notReached);
+  const stayed = (exploration.covers ?? []).filter((cover) => cover.handledBy === null).length;
+  lines.push(...ENTRY_TEXT.coverLines(stayed, exploration.store));
   if (files.map === null || files.journeys === null) {
     lines.push(`Nothing proposed. Report: ${files.report}`);
     return `${lines.join("\n")}\n`;

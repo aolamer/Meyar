@@ -282,6 +282,19 @@ describe("meyar inspect without --cover, with an entry file", () => {
     );
   });
 
+  it("says so for a sheet that opens late, with no entry file at all (FR-024)", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const late = `<main><a href="/shop">Shop</a></main>
+<script>setTimeout(() => { document.body.insertAdjacentHTML("beforeend",
+'<div style="position:fixed;inset:0;background:#fff" role="dialog" aria-modal="true"><button>Choose</button></div>'); }, 1500);</script>`;
+    const target = await open(late);
+    const result = await run(["inspect", `${target.origin}/`, "--map", mapIn(dir), NOSANDBOX]);
+    expect(result.code).toBe(0);
+    expect(result.err).toContain("Something covers this page.");
+    expect(result.out).toContain('button "Choose"');
+  });
+
   it("stops with exit 2, before any page is opened, when the entry file is invalid", {
     timeout: TIMEOUT,
   }, async () => {

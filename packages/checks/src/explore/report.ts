@@ -396,7 +396,7 @@ function walkHtml(walk: JourneyWalk): string {
   const stopped =
     walk.stopped_at === null
       ? ""
-      : `<p class="meta">${bi(STOPPED_AT_STEP(walk.stopped_at.step))}: ${bi(REASON_TEXT[walk.stopped_at.reason])}</p>`;
+      : `<p class="meta">${bi(STOPPED_AT_STEP(walk.stopped_at.step + 1))}: ${bi(REASON_TEXT[walk.stopped_at.reason])}</p>`;
   return `<article class="result"><header><h3>${code(walk.journey)}</h3></header>
   <p class="meta">${bi(walk.walked ? WALKED_YES : WALKED_NO)}${why} · ${bi(STEPS_COUNT(walk.steps.length))}</p>
   ${stopped}

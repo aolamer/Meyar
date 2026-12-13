@@ -51,6 +51,11 @@ export interface EntryActorOptions {
   /** Epoch milliseconds. Past it, nothing more is pressed. */
   readonly deadline: () => number;
   readonly waitMs?: number;
+  /**
+   * True where Meyar looks at a store to set it up: the first page is watched for a late cover whether or not a step
+   * is approved for it (FR-024), or nobody would learn of it. A run waits for an approved step's cover only.
+   */
+  readonly waitForAny?: boolean;
 }
 
 /** At most this many steps act on one page load. */
@@ -138,7 +143,7 @@ export class EntryActor {
     return [...this.#covers];
   }
 
-  /** Handles what covers the page now. `firstPage` true: waits up to `waitMs` for an approved step's cover to open. */
+  /** Handles what covers the page now. `firstPage` true: waits up to `waitMs` for a cover to open late. */
   async clearPage(at: {
     readonly page: string | null;
     readonly step: number | null;
@@ -370,7 +375,7 @@ export class EntryActor {
     return fitting;
   }
 
-  /** Waits on a first page for the cover of an approved step; null when none opened in time. */
+  /** Waits on a first page for a cover that opens late; null when none opened in time. */
   async #waitFor(read: Reader): Promise<Cover | null> {
     const end = Date.now() + (this.#options.waitMs ?? DEFAULT_WAIT_MS);
     for (;;) {
@@ -388,13 +393,14 @@ export class EntryActor {
       const waiting = this.#options.steps.filter(
         (step) => entryStatus(step) === "approved" && this.#fitsPage(step, turn.page),
       );
-      if (!(turn.waitFirst && this.#canAct() && waiting.length > 0)) {
+      const expected = this.#canAct() && waiting.length > 0;
+      if (!(turn.waitFirst && (expected || this.#options.waitForAny === true))) {
         this.#load.currentKey = null;
         return "clear";
       }
       cover = await this.#waitFor(read);
       if (cover === null) {
-        for (const step of waiting) {
+        for (const step of expected ? waiting : []) {
           if (this.#notShown.has(step.id)) continue;
           this.#notShown.add(step.id);
           this.#record(turn, step, "not_shown");

@@ -221,8 +221,8 @@ describe("money, left store and results", () => {
     expect(WatchedSchema.safeParse(report).error?.issues ?? []).toEqual([]);
     for (const text of [renderWatchedHtml(report), watchedText(report)]) {
       expect(text).toContain(`${TRACKING_TEXT.paramOf.en}: value`);
-      expect(text).toContain("stopped at step 3 (press)");
-      expect(text).toContain("Handed over at step 4 (open_payment)");
+      expect(text).toContain("stopped at step 4 (press)");
+      expect(text).toContain("Handed over at step 5 (open_payment)");
     }
   });
 

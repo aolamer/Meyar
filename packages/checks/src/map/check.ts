@@ -32,6 +32,18 @@ export interface ElementCheck {
 }
 
 /**
+ * Adds the checks of one more page. Journeys reach different pages under one name (two products are both `product`), and an
+ * element may be on one and not on another: the first page that has it decides, so it is stale only when none had it.
+ */
+export function keepBest(checks: ElementCheck[], found: readonly ElementCheck[]): void {
+  for (const check of found) {
+    const index = checks.findIndex((kept) => kept.element === check.element);
+    if (index === -1) checks.push(check);
+    else if (check.status === "ok" && checks[index]?.status !== "ok") checks[index] = check;
+  }
+}
+
+/**
  * Resolves every element the map holds for a page the scenario reached and photographs each one
  * found with an outline round it, so a person can see whether the map points where it should.
  * The outline is drawn and removed in the throwaway browser; the store is not changed.

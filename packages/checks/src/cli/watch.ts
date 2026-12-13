@@ -176,7 +176,7 @@ export async function runWatch(args: WatchArgs, io: Io, deps: WatchCommandDeps):
   const storeUrl = config.target?.url;
   if (storeUrl === undefined) {
     refuse(
-      "meyar watch needs a web store: set target.url in meyar.config.yaml. An app is not watched.",
+      "meyar watch opens one store only: the web store in target.url, which your confirmation is for. Set target.url in meyar.config.yaml. An app is not watched.",
     );
   }
   const address = args.url ?? storeUrl;
@@ -352,7 +352,7 @@ async function walkAndWatch(options: WalkOptions): Promise<number> {
     });
     if (!walked.arrived) {
       io.err(
-        `Meyar stopped at step ${walked.stop.step} (${walked.stop.verb})${walked.stop.element === null ? "" : `, on ${walked.stop.element}`}: ${reasonEnglish(walked.stop.reason)}. Nothing was handed over, and no report was written.\n`,
+        `Meyar stopped at step ${walked.stop.step + 1} (${walked.stop.verb})${walked.stop.element === null ? "" : `, on ${walked.stop.element}`}: ${reasonEnglish(walked.stop.reason)}. Nothing was handed over, and no report was written.\n`,
       );
       return 2;
     }

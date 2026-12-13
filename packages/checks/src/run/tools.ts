@@ -7,7 +7,7 @@ import type { Contact } from "../config/schema.js";
 import { EntryActor } from "../entry/act.js";
 import type { Cover } from "../entry/cover.js";
 import type { EntryPlan } from "../entry/plan.js";
-import { callChecks, checkPageElements, type ElementCheck } from "../map/check.js";
+import { callChecks, checkPageElements, type ElementCheck, keepBest } from "../map/check.js";
 import { formatAndroidOutline, formatCoverOutline, formatOutline } from "../map/inspect.js";
 import type { MeyarMap } from "../map/schema.js";
 import type { LoadedPack } from "../pack/load.js";
@@ -110,6 +110,7 @@ async function clearEntry(
     // A visit to read a page gives no consent: the consent words of a project are not read here.
     consentWords: [],
     mayPress: true,
+    waitForAny: true,
     deadline: () => deadline,
   });
   await actor.clearPage({ page, step: null, firstPage: true });
@@ -132,7 +133,7 @@ export async function inspectStore(options: InspectOptions): Promise<InspectRead
           `The store page could not be opened: ${url.origin}`,
         );
       }
-      if (options.entry !== undefined && options.entry.steps.length > 0) {
+      if (options.entry !== undefined) {
         // Only the store's own first page is known by its address: a step for another page waits for a journey.
         await clearEntry(surface, options.entry, url.pathname === "/" ? "home" : null, deadline);
       }
@@ -223,9 +224,10 @@ export async function checkMap(options: MapCheckOptions): Promise<ElementCheck[]
         deadline,
         ...(options.entry === undefined ? {} : { entry: options.entry }),
         afterPage: async (page) => {
-          const seen = new Set(checks.map((check) => check.element));
-          const found = await checkPageElements(surface, page, options.map, options.pack, saver);
-          checks.push(...found.filter((check) => !seen.has(check.element)));
+          keepBest(
+            checks,
+            await checkPageElements(surface, page, options.map, options.pack, saver),
+          );
         },
       });
     } finally {
@@ -355,9 +357,7 @@ export async function checkAndroidMap(options: AndroidMapCheckOptions): Promise<
         stepLimitMs: ANDROID_STEP_LIMIT_MS,
         contact: options.contact ?? null,
         afterPage: async (page) => {
-          const seen = new Set(checks.map((check) => check.element));
-          const found = await checkPageElements(surface, page, map, options.pack, saver);
-          checks.push(...found.filter((check) => !seen.has(check.element)));
+          keepBest(checks, await checkPageElements(surface, page, map, options.pack, saver));
         },
       });
     } finally {

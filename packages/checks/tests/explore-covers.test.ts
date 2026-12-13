@@ -272,7 +272,17 @@ describe("looking around the demo store's language sheet (spec 010, T050)", () =
     );
     expect(choices).toEqual([]);
     expect(looked.entry.every((record) => record.outcome !== "done")).toBe(true);
+    expect(looked.covers[0]).toMatchObject({ n: 1, page: "home", handledBy: null });
     expect(looked.covers.every((cover) => cover.handledBy === null)).toBe(true);
     expect(looked.pages.length).toBeGreaterThan(1);
+  });
+
+  it("with no entry step at all, as on a first visit, the late sheet is still found (FR-024)", {
+    timeout: STORE_TIMEOUT,
+  }, async () => {
+    const { looked, choices } = await lookInStore([], 2);
+    expect(choices).toEqual([]);
+    expect(looked.covers[0]).toMatchObject({ n: 1, page: "home", handledBy: null });
+    expect(looked.pages[0]?.covered).toBe(true);
   });
 });

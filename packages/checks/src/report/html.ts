@@ -256,7 +256,7 @@ function storeStepHtml(step: SignalsFileStep): string {
     step.tracking.length === 0
       ? ""
       : `<p class="meta">${bi(TRACKING_TEXT.block)}</p><ul class="calls">${step.tracking.map(trackingEventHtml).join("")}</ul>`;
-  return `<div class="store-step"><h3>${bi(SIGNALS_TEXT.step)} <bdi>${esc(step.scenario)} · ${esc(String(step.step))}</bdi></h3><p class="meta">${bi(SIGNALS_TEXT.callsTitle)}</p>${calls}${tracking}</div>`;
+  return `<div class="store-step"><h3>${bi(SIGNALS_TEXT.step)} <bdi>${esc(step.scenario)} · ${esc(String(step.step + 1))}</bdi></h3><p class="meta">${bi(SIGNALS_TEXT.callsTitle)}</p>${calls}${tracking}</div>`;
 }
 
 /**
@@ -280,7 +280,7 @@ function trackingDecisionHtml(result: RuleResult): string {
   const decided =
     tracking.decidedBy === null
       ? ""
-      : `<p class="meta">${bi(TRACKING_TEXT.decidedBy)}: <bdi>${esc(tracking.decidedBy.scenario)} · ${esc(String(tracking.decidedBy.step))}</bdi></p>`;
+      : `<p class="meta">${bi(TRACKING_TEXT.decidedBy)}: <bdi>${esc(tracking.decidedBy.scenario)} · ${esc(String(tracking.decidedBy.step + 1))}</bdi></p>`;
   const param =
     tracking.verdict === "fail_param" && tracking.param !== null
       ? `<p class="meta">${bi(TRACKING_TEXT.paramOf)}: <bdi dir="ltr">${esc(tracking.param)}</bdi></p>`
@@ -510,7 +510,7 @@ function wallsHtml(report: RunReport): string {
   const items = walls
     .map(
       (wall) =>
-        `<li><bdi>${esc(plainText(wall.scenario))}</bdi> · ${esc(String(wall.step))} · ${bi(IOS_TEXT.wallReason)}</li>`,
+        `<li><bdi>${esc(plainText(wall.scenario))}</bdi> · ${esc(String(wall.step + 1))} · ${bi(IOS_TEXT.wallReason)}</li>`,
     )
     .join("");
   return `<section class="walls"><h2>${bi(IOS_TEXT.wallsTitle)}</h2><ul>${items}</ul></section>`;
@@ -538,7 +538,7 @@ function leftAppHtml(report: RunReport): string {
   const items = report.leftApp
     .map(
       (left) =>
-        `<li><bdi>${esc(plainText(left.scenario))}</bdi> · ${esc(String(left.step))} · <bdi dir="ltr">${esc(plainText(leftAppName(left)))}</bdi></li>`,
+        `<li><bdi>${esc(plainText(left.scenario))}</bdi> · ${esc(String(left.step + 1))} · <bdi dir="ltr">${esc(plainText(leftAppName(left)))}</bdi></li>`,
     )
     .join("");
   return `<section class="left"><h2>${bi(ANDROID_TEXT.leftAppTitle)}</h2><ul>${items}</ul><p class="meta">${bi(ANDROID_TEXT.leftAppSentence)}</p></section>`;

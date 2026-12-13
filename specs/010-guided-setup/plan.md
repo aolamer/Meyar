@@ -41,8 +41,9 @@ interview and chains: web, Android, iOS. A handover needs a screen; a sandbox or
 **Project Type**: One package (`packages/checks`): library, CLI, MCP server, skills, plugin.
 
 **Performance Goals**: A run of one area on the demo store takes less than half the time of everything (SC-003). Detecting a cover adds
-less than 100 ms per page. Waiting for a late sheet: at most 3 seconds, on a visit's first page, only when a step is approved. The
-last reading before an order and the press are less than 1 second apart.
+less than 100 ms per page. Waiting for a late sheet: at most 3 seconds, on a visit's first page. A run waits only when a step is
+approved; `explore`, `inspect` and `setup` always do, since they look for what has no step yet. The last reading before an order and
+the press are less than 1 second apart.
 
 **Constraints**: No model call in a run. At most 3 entry steps per page and 10 per journey. Files of 0.3.3 stay valid, approvals
 included. One press for an order, never a second.

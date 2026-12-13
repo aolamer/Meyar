@@ -349,7 +349,7 @@ describe("Left the app and Walls", () => {
     expect(html).toContain(esc(IOS_TEXT.wallReason.ar));
     const text = formatReport(walled);
     expect(text).toContain(`${IOS_TEXT.wallsTitle.en}:`);
-    expect(text).toContain(`product-to-checkout · step 3 · ${IOS_TEXT.wallReason.en}`);
+    expect(text).toContain(`product-to-checkout · step 4 · ${IOS_TEXT.wallReason.en}`);
   });
 
   it("writes no Walls section when no step was a wall", async () => {

@@ -251,7 +251,7 @@ describe("Left the app", () => {
     const text = formatReport(left);
     expect(text).toContain(`${ANDROID_TEXT.leftAppTitle.en}:`);
     expect(text).toContain(PACKAGE_ESCAPE);
-    expect(text).toContain("step 4");
+    expect(text).toContain("step 5");
     expect(text).toContain(ANDROID_TEXT.leftAppSentence.en);
   });
 

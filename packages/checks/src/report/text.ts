@@ -204,6 +204,11 @@ export const CHAIN_VERDICT_TEXT: Partial<Record<TrackingVerdict, Bilingual>> = {
     ar: "أُرسل الحدث رغم رفض الدفع",
     en: "the event was sent although the payment was declined",
   },
+  // Said only where no count stands beside it: an order's event, or a chain's. The Arabic waits for a native reader.
+  fail_times: {
+    ar: "أُرسل الحدث نفسه أكثر من مرة",
+    en: "the same event was sent more than once",
+  },
 };
 
 /** The words a chain line uses for a link's status: lower case, as the line reads. */
@@ -350,13 +355,13 @@ function comparisonText(
   }
 }
 
-/** Which step stopped a journey, and why: ids and fixed words, never the store's own. */
+/** Which step stopped a journey, counted from 1 as people do, and why: ids and fixed words, never the store's own. */
 export function stoppedStepText(stopped: StoppedStep): Bilingual {
   const why = (lang: Lang): string =>
     stopped.reason === null ? "" : `: ${REASON_TEXT[stopped.reason][lang]}`;
   return {
-    ar: `توقفت الرحلة ${stopped.scenario} عند الخطوة ${stopped.step} (${stopped.verb})${why("ar")}`,
-    en: `the journey ${stopped.scenario} stopped at step ${stopped.step} (${stopped.verb})${why("en")}`,
+    ar: `توقفت الرحلة ${stopped.scenario} عند الخطوة ${stopped.step + 1} (${stopped.verb})${why("ar")}`,
+    en: `the journey ${stopped.scenario} stopped at step ${stopped.step + 1} (${stopped.verb})${why("en")}`,
   };
 }
 
@@ -364,7 +369,10 @@ export function stoppedStepText(stopped: StoppedStep): Bilingual {
 export function describeResult(result: RuleResult, currency: string, lang: Lang): string[] {
   const lines: string[] = [];
   if (result.measured !== null && result.expected !== null) {
-    if (result.measured.as === "present") {
+    if (result.measured.as === "present" && result.tracking !== undefined) {
+      // An event is sent or not; it is never "on the page" as an element is.
+      lines.push(TRACKING_TEXT.sentOrNot(result.measured.value === 1)[lang]);
+    } else if (result.measured.as === "present") {
       const shown = (value: number | null): string =>
         lang === "ar"
           ? value === 1
@@ -399,7 +407,9 @@ export function describeResult(result: RuleResult, currency: string, lang: Lang)
   // A failed link of a chain: the verdict's sentence, then the detail's name, never a value (T080).
   const verdict = result.tracking?.verdict ?? null;
   const chainSentence =
-    result.status === "fail" && verdict !== null ? CHAIN_VERDICT_TEXT[verdict] : undefined;
+    result.status === "fail" && verdict !== null && result.measured === null
+      ? CHAIN_VERDICT_TEXT[verdict]
+      : undefined;
   if (chainSentence !== undefined) {
     const detail = result.tracking?.param ?? null;
     lines.push(`${chainSentence[lang]}${detail === null ? "" : ` (${detail})`}`);
@@ -735,6 +745,11 @@ export const TRACKING_TEXT = {
   sent: { ar: "المُرسل", en: "sent" },
   expected: { ar: "المتوقع", en: "expected" },
   decidedBy: { ar: "حكم عليه", en: "Decided by" },
+  /** A planned event, or a planned value of it: sent or not. The Arabic waits for a native reader. */
+  sentOrNot: (sent: boolean): Bilingual =>
+    sent
+      ? { ar: "أُرسل كما خُطط له", en: "sent, as planned" }
+      : { ar: "لم يُرسل ما خُطط له", en: "what was planned was not sent" },
   /**
    * How many accounts received the deciding occurrence's event (FR-041): the number only, never which. The Arabic
    * plural is the dual for 2, the plural for 3 to 10, and the accusative singular from 11 on.
@@ -1029,6 +1044,14 @@ export const ENTRY_TEXT = {
   noPhoto: { en: "no photo", ar: "لا توجد صورة" },
   page: { en: "page", ar: "الصفحة" },
   journey: { en: "journey", ar: "الرحلة" },
+  /** How many covers no entry step closed, and the command that shows one; nothing for none. For a terminal. */
+  coverLines: (stayed: number, store: string): readonly string[] =>
+    stayed === 0
+      ? []
+      : [
+          ENTRY_TEXT.coversStayed(stayed).en,
+          `${ENTRY_TEXT.inspect.en} meyar inspect ${store} --cover`,
+        ],
   coversStayed: (count: number): Bilingual => ({
     en: `Covers that stayed: ${count}.`,
     ar: `نوافذ بقيت تغطي الصفحة: ${count}.`,
@@ -1160,7 +1183,7 @@ export const ORDER_TEXT = {
   number: { ar: "رقم الطلب", en: "Order number" },
   total: { ar: "الإجمالي", en: "Total" },
   method: { ar: "الطريقة", en: "Method" },
-  totalUnread: { ar: "تعذّرت قراءة الإجمالي", en: "The total could not be read" },
+  totalUnread: { ar: "تعذّرت قراءته", en: "could not be read" },
   state: {
     placed: { ar: "مُودع", en: "placed" },
     declined: { ar: "رفضه الدفع", en: "declined by the payment" },

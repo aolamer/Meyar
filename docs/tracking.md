@@ -300,9 +300,11 @@ meyar watch --scenario <id>
 `<id>` is a journey you have approved. Leave out `--scenario` and the window opens at the store's first page instead.
 
 Meyar asks in your terminal, each time, whether the store takes test orders only. Nothing answers that question for you.
-It opens only when your profile holds the date of that answer, written by you:
+It opens only when your profile names the store and holds the date of that answer, written by you:
 
 ```yaml
+target:
+  url: https://uat.your-store.example
 watch:
   confirmed_test_orders: 2026-12-13
 ```

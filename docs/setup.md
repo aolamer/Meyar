@@ -84,7 +84,7 @@ meyar inspect https://your-store.example/product/coffee --cover
 
 This outlines the cover, waits up to 3 seconds for one to open, and presses nothing.
 
-An **entry step** is the press or the choice that gets past a cover, such as closing a banner or choosing a country.
+An **entry step** is the press or the choice that gets past a cover, such as closing a newsletter or choosing a country.
 Entry steps are kept in `meyar.entry.yaml`. Each one has an `id`, a `kind` (`close`, `country`, `language` or `store`),
 a `value` for every kind but `close`, the `pages` it may act on, what it expects to see (`expect`), and up to four
 actions in `do`. Each action is one press or one choice. An entry step never types. Only an approved step acts, and
@@ -93,17 +93,21 @@ actions in `do`. Each action is one press or one choice. An entry step never typ
 ```yaml
 version: 1
 steps:
-  - id: close-cookie-banner
+  - id: close-newsletter
     kind: close
     pages: any
     expect:
       role: dialog
-      name: Cookies
+      name: Newsletter
     do:
       - press:
           role: button
-          name: Accept
+          name: No thanks
 ```
+
+A cookie banner is different. Accepting or refusing cookies is a choice about the shopper's data, so it is never an entry
+step, and Meyar refuses one that tries. A journey says it openly, with its own `consent` step (see
+[journeys](journeys.md)).
 
 A cover inside a frame of another site cannot be pressed, because the frame belongs to that other site. A check that
 needs the page under that cover is not measured. It ends as "could not test", and the report names the cover. That is

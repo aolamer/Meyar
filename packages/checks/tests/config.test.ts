@@ -646,6 +646,12 @@ describe("testOrderConfirmation", () => {
 
   it("is missing when the profile has no watch block", () => {
     expect(testOrderConfirmation({ mode: "builder" }, today)).toEqual({ state: "missing" });
+    // On a live store or in an audit, adding a confirmation would not help, so it is not what is said.
+    expect(testOrderConfirmation({ mode: "builder", stage: "live" }, today)).toEqual({
+      state: "refused",
+      reason: "live",
+    });
+    expect(testOrderConfirmation({ mode: "audit" }, today)).toMatchObject({ state: "refused" });
   });
 
   it("is confirmed with its date and the days it has been, today included", () => {

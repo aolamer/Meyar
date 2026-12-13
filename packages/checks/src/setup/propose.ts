@@ -295,6 +295,7 @@ async function runVisits(ctx: Ctx, surface: WebSurface): Promise<void> {
     language: ctx.input.profile.languages[0] ?? null,
     consentWords: [],
     mayPress: true,
+    waitForAny: true,
     deadline: () => ctx.deadline,
   });
   let loads = 0;

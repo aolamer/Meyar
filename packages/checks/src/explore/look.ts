@@ -299,6 +299,7 @@ export async function lookAround(options: LookOptions): Promise<Looked> {
           consentWords: [],
           mayPress: true,
           photo: options.entry.photo,
+          waitForAny: true,
           deadline: () => options.deadline,
         });
   /** The page number of each cover record the actor has made, in the actor's order. */

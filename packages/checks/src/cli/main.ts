@@ -30,7 +30,7 @@ import { FileError } from "../files.js";
 import { stopOnInterrupt } from "../ios/interrupt.js";
 import { IosSurface } from "../ios/session.js";
 import { IosRunError, notMacosError, type Sim } from "../ios/types.js";
-import { checkPageElements, type ElementCheck } from "../map/check.js";
+import { checkPageElements, type ElementCheck, keepBest } from "../map/check.js";
 import { formatAndroidOutline } from "../map/inspect.js";
 import { loadMap } from "../map/load.js";
 import type { MeyarMap } from "../map/schema.js";
@@ -418,9 +418,7 @@ async function checkIosMap(options: {
           contact: options.contact,
           deadline,
           afterPage: async (page) => {
-            const seen = new Set(checks.map((check) => check.element));
-            const found = await checkPageElements(surface, page, map, options.pack, saver);
-            checks.push(...found.filter((check) => !seen.has(check.element)));
+            keepBest(checks, await checkPageElements(surface, page, map, options.pack, saver));
           },
         });
       } finally {

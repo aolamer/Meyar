@@ -1107,7 +1107,7 @@ function stepCard(step: StoreStep, labels: StoreLabels): HTMLElement {
   return h(
     "article",
     { class: "step-card" },
-    h("h3", {}, bi(labels.step), " ", isolated(`${step.scenario} · ${step.step}`)),
+    h("h3", {}, bi(labels.step), " ", isolated(`${step.scenario} · ${step.step + 1}`)),
     h("p", { class: "quiet" }, bi(labels.callsTitle)),
     calls,
     h(

@@ -52,10 +52,11 @@ export function watchRefusal(config: {
  * an input: this function never reads the clock, so it can be tested at any date.
  */
 export function testOrderConfirmation(config: WatchInput, today: string): TestOrderConfirmation {
-  const watch = config.watch;
-  if (watch === undefined) return { state: "missing" };
+  // First: where no window ever opens, "add a confirmation" would be the wrong advice.
   const reason = watchRefusal(config);
   if (reason !== null) return { state: "refused", reason };
+  const watch = config.watch;
+  if (watch === undefined) return { state: "missing" };
 
   const date = watch.confirmed_test_orders;
   const days = dayNumber(today) - dayNumber(date);

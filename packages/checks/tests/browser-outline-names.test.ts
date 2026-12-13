@@ -68,6 +68,20 @@ describe("the outline names a field as a role find matches it (W1)", () => {
 });
 
 describe("the outline tells a link of the header from the same link of the footer", () => {
+  it("gives a section that is listed itself a selector that matches it", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const body = `<section class="sheet" role="dialog" aria-label="Choose"><button class="pick">A</button></section>`;
+    await withPage(body, async (page) => {
+      const items = await outlinePage(page);
+      expect(items.map((item) => [item.role, item.css, item.matches])).toEqual([
+        ["dialog", "section.sheet", 1],
+        ["button", "section button.pick", 1],
+      ]);
+      for (const item of items) expect(await page.locator(item.css).count()).toBe(1);
+    });
+  });
+
   it("names the part of the page when the address alone matches both, and only then", {
     timeout: TIMEOUT,
   }, async () => {

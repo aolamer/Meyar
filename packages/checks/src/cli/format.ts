@@ -155,12 +155,7 @@ function entryTerminal(report: RunReport): string[] {
             .map((record) => `${ENTRY_KIND_TEXT[record.kind].en} ${record.value ?? ""}`)
             .join(", ")}`,
         ]),
-    ...(stayed === 0
-      ? []
-      : [
-          ENTRY_TEXT.coversStayed(stayed).en,
-          `${ENTRY_TEXT.inspect.en} meyar inspect ${report.store} --cover`,
-        ]),
+    ...ENTRY_TEXT.coverLines(stayed, report.store),
   ];
 }
 
@@ -283,7 +278,7 @@ export function formatReport(report: RunReport, diff: ReportDiff | null = null):
       `${ANDROID_TEXT.leftAppTitle.en}:`,
       ...report.leftApp.map(
         (left) =>
-          `  ${plainText(left.scenario)} · step ${left.step} · ${plainText(leftAppName(left))}`,
+          `  ${plainText(left.scenario)} · step ${left.step + 1} · ${plainText(leftAppName(left))}`,
       ),
       ANDROID_TEXT.leftAppSentence.en,
     );
@@ -294,7 +289,8 @@ export function formatReport(report: RunReport, diff: ReportDiff | null = null):
       "",
       `${IOS_TEXT.wallsTitle.en}:`,
       ...walls.map(
-        (wall) => `  ${plainText(wall.scenario)} · step ${wall.step} · ${IOS_TEXT.wallReason.en}`,
+        (wall) =>
+          `  ${plainText(wall.scenario)} · step ${wall.step + 1} · ${IOS_TEXT.wallReason.en}`,
       ),
     );
   }

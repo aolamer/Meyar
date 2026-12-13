@@ -315,6 +315,17 @@ describe("report-tracking: the number of accounts (T036, FR-041)", () => {
     );
   });
 
+  it("says an event was sent, or not, and never that it is on the page", () => {
+    const of = (value: number): RuleResult => ({
+      ...TRACKING_PASS,
+      measured: { element: "tracking.ga4", as: "present", value },
+      expected: { comparison: "equals", value: 1, tolerance: 0 },
+    });
+    expect(describeResult(of(1), "SAR", "en")).toEqual(["sent, as planned"]);
+    expect(describeResult(of(0), "SAR", "en")).toEqual(["what was planned was not sent"]);
+    expect(describeResult(of(1), "SAR", "ar").join()).not.toContain("الصفحة");
+  });
+
   it("says nothing about accounts for one account, or none", () => {
     const one = describeResult(TRACKING_PASS, "SAR", "en");
     expect(one.join("\n")).not.toContain("accounts");

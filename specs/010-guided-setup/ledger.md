@@ -268,3 +268,32 @@ records below use the old ones. New, with no old number: T031, T095.
   sandbox only: corrected.
 - **T126** (`tests/e2e/orders-live.test.ts`, 35 tests; with the sandbox file 59): built by Haiku; no product defect found. Made stronger in review: the tracking sink's test now proves that events were recorded (in the sandbox file too), the handover's report has no score and says `by: person`, and the search for planted values proves that the
   window was handed over. The district of the planted address is a two-letter Arabic word, so it is searched as a whole word.
+
+## The constitution, clause by clause (T134), 2026-12-13
+
+Constitution 13.0.0 against the behaviour of `3d8b693`, for every clause that changed since 10.0.1 and every clause the new commands touch. All tests named here ran in the gate.
+
+| Clause | What holds it |
+|---|---|
+| I: no order outside an order test; the one step that orders works there only | `orders-sandbox` (O-S1: the step given to `run`, `explore`, `map check`, `watch` and `research`: no order, no press), `order-steps`, `orders-boundary` (only `cli/` and `orders/` may import the order code; the desktop tools import none of it) |
+| I: the stop at the payment step in every other run | `journey-safety` and `scenarios-any` (J-S2), `entry-traps` (E-S7), `run-handover` (W-S1) |
+| I, handover: from then on the tool acts on nothing, and it cannot be undone | `watch-safety`, `watch` (W-S1), `orders-live-run`, `orders-live` (the store saw no press by Meyar in all three answers) |
+| I, handover: started and answered in the developer's terminal, each time; test orders confirmed, or a live store's named methods, said to be real | `cli-watch`, `watch-terminal` (W-S2, W-S3), `cli-orders-live` (the question says that the order is real) |
+| I, sandbox: the mark, and for a card the gateway's test mode, read just before the order; published cards only | `orders-proof`, `orders-sandbox` (O-S2, O-S3), `orders-safety` (O-S4). No one-time code is typed at all: no gateway in the pack lists one |
+| I, live: a balance method, a test account, named products, three limits | `config-orders` (no other method can be named), `orders-live-limits`, `orders-live` (O-S5, O-S6, O-S7) |
+| I, live: permission in the terminal, one machine, 30 days; an answer for each run | `orders-permission`, `cli-orders-live`, `orders-live` (O-S9) |
+| I, live: limits read again, unclear is no, one press, written down first | `orders-run`, `orders-live` (the trap table; O-S8), `orders-limits` (two processes at once) |
+| I, every order test: tracking held back, nothing typed kept, no picture after a handover | O-S10 and O-S11 in both files, `watch-report`, `watch` (W-S5, W-S6) |
+| I: the report says who, where and for how much | `report-orders`. For a person's order the amount is "not read": after the handover Meyar reads nothing, which the same principle asks for |
+| I: no order test in an audit or in research | `config-orders`, `cli-orders`, `cli-watch` |
+| II: after a handover the payment may go on to the gateway and the bank, where nothing is read or kept | `watch-safety` (W-S7) |
+| II: a test account's sign-in from the environment; a stop at a code, a CAPTCHA or another site | `orders-sign-in`, the sign-in rows of both trap tables |
+| IV: entry steps: what is refused whoever approved it | `entry-safety`, `entry-traps` (E-S1 to E-S9) |
+| IV: which way a thing was confirmed is recorded, and the report says that a chat's yes cannot be checked | `setup-accept`, `report-approvals` |
+| IV: journeys are confirmed in a terminal only | `journey-safety` (J-S1, J-S9), `agent-surfaces` |
+| IV: the engine makes no AI request | the import tests of `agent-tools` and `setup-boundary`; the ten runs of `entry-steps` (E-S12) |
+| V: one engine, rules as data | `watch/judge.ts` and the order doors use the run's own judge; areas and gateways are YAML in the pack |
+| VI: a time cap on every run | `cli-orders-live` (a window that does not fit is refused), `orders-live-run` (`time_cap`) |
+| VII: a trap for every limit; no real store in a test | the two tables that fail when a new switch is in neither; O-S12 |
+
+Nothing departs from it. One reading to confirm with the owner: "for how much" is unknown for a person's order, and the report says so.

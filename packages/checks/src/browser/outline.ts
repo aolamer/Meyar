@@ -86,7 +86,9 @@ function readOutline(request: OutlineRequest): OutlineItem[] {
       .filter((name) => /^[A-Za-z][\w-]*$/u.test(name))
       .slice(0, 2);
     const base = `${tag}${classes.map((name) => `.${name}`).join("")}`;
-    const parent = element.closest("main, header, footer, nav, form, section, article");
+    // From its parent on: an element that is itself a section is not inside itself, and such a selector matches nothing.
+    const parent =
+      element.parentElement?.closest("main, header, footer, nav, form, section, article") ?? null;
     return parent === null ? base : `${parent.tagName.toLowerCase()} ${base}`;
   };
   /** The header's or the footer's own link, when the same address is linked from elsewhere too; null when that is not one element. */

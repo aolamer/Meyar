@@ -383,6 +383,30 @@ describe("formatExploreSummary", () => {
     expect(summary([])).not.toContain("Kinds not reached");
   });
 
+  it("names the covers that stayed and the command that shows them, and nothing without one (FR-024)", () => {
+    const cover = {
+      n: 1,
+      scenario: null,
+      step: null,
+      page: "home",
+      extent: "page" as const,
+      element: null,
+      inFrame: false,
+      photo: null,
+      returned: false,
+    };
+    const summary = (handledBy: string | null) =>
+      formatExploreSummary({
+        code: 0,
+        exploration: { ...makeExploration(), covers: [{ ...cover, handledBy }] },
+        seconds: 1,
+        files: { map: null, journeys: null, report: "explore.html" },
+      });
+    expect(summary(null)).toContain("\nCovers that stayed: 1.\n");
+    expect(summary(null)).toContain("meyar inspect http://127.0.0.1:4100 --cover\n");
+    expect(summary("close-sheet")).not.toContain("--cover");
+  });
+
   it("summarises an exploration with a proposal", () => {
     const outcome: ExploreOutcome = {
       code: 0,

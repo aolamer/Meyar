@@ -232,6 +232,7 @@ describe("meyar watch on the demo store", () => {
         status: "fail",
         tracking: { verdict: "fail_times" },
       });
+      expect(io.stdout()).toContain("the same event was sent more than once");
       await expectNoBrowser(port);
       expect(store.trackingSink.hits()).toBe(0);
     },
