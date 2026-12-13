@@ -122,6 +122,10 @@ journey in their own terminal; you never approve it. Ask them to run `meyar orde
 missing point. Only after they ask for the order in this chat do they run `meyar orders run --scenario ID --on sandbox`
 in their terminal. `meyar orders allow` and `meyar orders settle NUMBER` are for their own terminal only.
 
+A live order is the developer's own, placed in their own terminal with `meyar orders run --scenario ID --on live`.
+Never start, permit, confirm or settle one, never answer its questions, and never write the `live` block. If they ask
+about one, say that the command exists and that they run it themselves.
+
 ## Any scenario, from the developer's words
 
 When they ask for a journey that is not among the proposed ones, offer it by name:

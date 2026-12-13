@@ -15,6 +15,7 @@ import { PLUGIN_ONLY_SKILLS } from "../src/skills/bundled.js";
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 const PLUGIN = path.join(ROOT, "plugins", "meyar");
 const SKILLS = path.join(PLUGIN, "skills");
+const AGENT_FILES = path.join(ROOT, "agents");
 const read = (...parts: string[]) => fs.readFileSync(path.join(...parts), "utf8");
 const json = (...parts: string[]) => JSON.parse(read(...parts)) as Record<string, unknown>;
 
@@ -790,5 +791,52 @@ describe("the order tools (spec 010, T119)", () => {
     const source = read(ROOT, "packages", "checks", "src", "mcp", "tools.ts");
     expect(source).not.toMatch(/"(?:allow|settle|watch)"/u);
     for (const name of ORDER_TOOLS) expect(handlers.tools.map((tool) => tool.name)).toContain(name);
+  });
+
+  it("names no live store as something a tool can do, and no tool allows or settles (FR-083)", () => {
+    const { handlers } = recording();
+    for (const tool of handlers.tools) {
+      expect(tool.name, tool.name).not.toMatch(/allow|settle|permit|approve|confirm/iu);
+      for (const sentence of tool.description.split(/(?<=\.)\s+/u)) {
+        // A sentence that names the live store must say that no tool does it.
+        if (!/\blive\b/iu.test(sentence)) continue;
+        expect(sentence, tool.name).toMatch(/\b(never|not|no|refuses?)\b/iu);
+      }
+    }
+  });
+
+  it("says in each skill and agent file that a live order is the developer's own (FR-083)", () => {
+    const SKILL = path.join(SKILLS, "check", "SKILL.md");
+    const DEVELOPER = /developer|their|theirs|yourself|own terminal/iu;
+    const FILES = [
+      SKILL,
+      path.join(AGENT_FILES, "claude-project.md"),
+      path.join(AGENT_FILES, "chatgpt.md"),
+      path.join(AGENT_FILES, "README.md"),
+    ];
+    for (const file of FILES) {
+      const lines = read(file).split("\n");
+      const named = lines.filter((line) => /\blive\b/iu.test(line) && /order/iu.test(line));
+      expect(named.length, file).toBeGreaterThan(0);
+      // A line about a live order names the developer, so the agent never reads it as its own.
+      for (const line of named) expect(line, file).toMatch(DEVELOPER);
+    }
+  });
+
+  it("shows no --on live in any skill or agent file except as the developer's own command (FR-083)", () => {
+    const SKILL = path.join(SKILLS, "check", "SKILL.md");
+    const DEVELOPER = /developer|their|theirs|yourself|own terminal/iu;
+    const FILES = [
+      SKILL,
+      path.join(AGENT_FILES, "claude-project.md"),
+      path.join(AGENT_FILES, "chatgpt.md"),
+      path.join(AGENT_FILES, "README.md"),
+    ];
+    for (const file of FILES) {
+      for (const line of read(file).split("\n")) {
+        if (!/--on live/u.test(line)) continue;
+        expect(line, file).toMatch(DEVELOPER);
+      }
+    }
   });
 });

@@ -4,12 +4,18 @@ An order test is a journey that ends with an order. Its last step is `place_orde
 a check, `meyar run`, `explore`, `map check` and a research visit refuse that step. A check never pays or places an
 order.
 
-An order test runs in one place only: **a sandbox store**, a UAT or development store that takes the sandbox payment
-methods you name. Meyar never orders on a live store. `meyar orders run --on live` is not built yet: it opens no store
-and places no order.
+An order test runs in one of two places.
 
-You start an order test. Run `meyar orders run` in your own terminal. An agent may start one through
-`meyar_orders_run`, only after you asked for it in the conversation.
+- **A sandbox store**: a UAT or development store that takes the sandbox payment methods you name. Anyone who may start
+  a run can start one, CI included. Meyar walks there, checks the sandbox's mark, and presses the order itself.
+- **The live store**: your real store. Only you can start one, in your own terminal, each time. A method you name as
+  `handover` is placed by you: Meyar walks to the payment step and presses nothing. A method you name as `automatic`
+  is placed by Meyar, within the limits you set, after you give a permission. Nothing else places a live order.
+
+A sandbox test needs no permission. An agent may start a sandbox test through `meyar_orders_run`, only after you asked
+for it in the conversation. An agent never starts a live one.
+
+Run `meyar orders run` in your own terminal, with `--on sandbox` or `--on live`.
 
 ## The mark
 
@@ -38,6 +44,13 @@ orders:
     methods: [cash_on_delivery, mada]
     checkout_site: api.example-gateway.com # optional: the one other site, for 3-D Secure in tests
     account: { user: MEYAR_UAT_USER, password: MEYAR_UAT_PASSWORD }
+  live:
+    address: https://example.com
+    handover: [mada, cash_on_delivery]
+    automatic: [store_credit]
+    account: { user: MEYAR_LIVE_USER, password: MEYAR_LIVE_PASSWORD }
+    products: [/product/meyar-test]
+    limits: { per_order: 5, per_day: 20, orders_per_day: 3 }
 ```
 
 - `address` is an http or https address with no user name or password.
@@ -48,8 +61,21 @@ orders:
 - `account` names two environment variables. The values are never written in this file. A value that is not a variable
   name is refused, and so is a card number.
 
-The profile may also hold a `live` block. `orders check` reads it only to compare the two hosts. Nothing is ordered on
-the live store yet.
+The `live` block is optional. `orders check` reads it only to compare the two hosts, and it never opens the live store.
+Its fields are:
+
+- `address`: an https address with no user name or password. Its host must not be the sandbox's host.
+- `handover`: the payment methods you place yourself, in the window Meyar opens. Any method name.
+- `automatic`: the payment methods Meyar places itself. Only `store_credit` and `gift_card` may be listed here, because
+  the store limits them to a balance. Cards, wallets and instalments are not automatic: a card by handover goes on to
+  the bank's page, where Meyar reads and keeps nothing. A method is in one list only.
+- `account`: the test account's two environment variable names. Needed when `automatic` names a method, and when a
+  journey signs in.
+- `products`: the product paths Meyar may order, such as `/product/meyar-test`. Needed when `automatic` names a method.
+- `limits`: `per_order` and `per_day` in riyals, VAT and shipping included, and `orders_per_day` as a whole number.
+  `per_order` must not be above `per_day`. Needed when `automatic` names a method.
+
+A value that looks like a password or a card number is refused, as it is in the sandbox block.
 
 ## The test account
 
@@ -74,11 +100,13 @@ for one after the press, no confirmation comes and the order ends as `unknown`.
 | `meyar orders mark`                             | Prints the mark for the sandbox host and says that the host is a sandbox. Writes nothing.                                                                                                                              |
 | `meyar orders check`                            | Reads the profile and opens only the sandbox's first page. Lists each point as ok or missing, with what to do. Exit 0 when every point holds, 1 when one is missing. It places nothing and never opens the live store. |
 | `meyar orders run --scenario <id> --on sandbox` | Walks each named journey to its payment step, checks the mark and the method, and presses the order once. `--scenario` can be repeated. `--json` prints only the report.                                               |
-| `meyar orders list`                             | The orders this machine placed, newest first. `meyar orders list --json` prints them as JSON.                                                                                                                          |
+| `meyar orders run --scenario <id> --on live`    | Your terminal only, never CI. Places the `automatic` journeys first, then walks the `handover` ones to their payment step for you to place. Asks its questions each time. See "The live store".                        |
+| `meyar orders list`                             | The orders this machine placed, newest first. `meyar orders list --json` prints them as JSON. Handover orders you place are not in it.                                                                                 |
 | `meyar orders settle <number>`                  | Your word, in the terminal, that an order was cancelled or closed. It asks you first. `--store <host>` names the store when two stores gave the same number; `--id <id>` names an order that has no number.            |
-| `meyar orders allow`                            | The permission for automatic orders on a live store. Terminal only. A sandbox test does not need it.                                                                                                                   |
+| `meyar orders allow`                            | The permission for automatic orders on a live store. Terminal only. It holds for 30 days. A sandbox test does not need it.                                                                                             |
 
-`orders settle` and `orders allow` are for your own terminal. Meyar refuses them when no person is typing.
+`orders allow`, `orders settle` and `orders run --on live` are for your own terminal. Meyar refuses them when no person is
+typing.
 
 ## An order journey on the demo store
 
@@ -175,9 +203,46 @@ Meyar asks whether you looked and settled it in the store, and marks it settled 
 
 `meyar orders run --on sandbox` needs no terminal, so it runs in CI as well: the sandbox proves itself on its pages each
 time. Commit the approved journeys, give the job the two variables of the test account as secrets, and read the exit code:
-0 when every order is as its journey expects, 1 when one is not, 2 when the command was refused. `orders allow` and
-`orders settle` are refused there.
+0 when every order is as its journey expects, 1 when one is not, 2 when the command was refused. `orders allow`,
+`orders settle` and `orders run --on live` are refused there: the live store is never ordered by a job that nobody
+watches.
 
 ## The live store
 
-Not there yet. There is no order test on a live store in this release.
+On the live store, you run the order test yourself, in your own terminal, and only on the journeys you approved. Each run
+is a fresh decision. Follow these steps in order.
+
+1. **Set the store first.** Make the test account and the test products safe in the store, before any run:
+   - the test account can use no other payment method than the ones you name;
+   - the account holds no more than a small balance, so that a run cannot cost much;
+   - its orders are marked as tests and are not shipped;
+   - the test product is hidden and not shippable;
+   - the account has a saved address, because Meyar types no address;
+   - the balance runs out at the limit, so that `automatic` orders stop there.
+2. **Give the permission with `meyar orders allow`.** It shows the limits in the terminal and asks you to type the
+   store's host. It holds for 30 days, on this machine only. An edit to any field of `orders.live` ends it, and you
+   give it again.
+3. **Run it in your own terminal.** `meyar orders run --scenario <id>... --on live`. It refuses a run with no terminal,
+   a run in CI, or a `handover` run with no screen to open the window on. When the run has automatic orders, it shows
+   the most they can cost in all and asks you to type how many there are. When it has handovers, it asks you to say yes.
+   It asks once for each kind, every run. Automatic orders run first. Each handover window stays open for at most 15
+   minutes. Every order is a real order.
+4. **What Meyar checks just before it presses an automatic order.** The method is one that `automatic` names. The store shows the
+   test account's e-mail at the payment step. Every line of the order is a product the journey opened and
+   `products` names, with quantity one. The total is above
+   zero, and at most `per_order`. The day's total and count stay within `per_day` and `orders_per_day`, including
+   orders from earlier runs. The permission still holds, and no order from an earlier day is still open. A store that
+   carries a sandbox's mark is refused. If any of this fails, Meyar presses nothing.
+5. **The handover.** Meyar walks to the payment step, or to the checkout when the store asks for an address first. It
+   then presses nothing. You place the order in its window. When the window closes, Meyar asks whether the store
+   confirmed the order. The answer is your word. The order is not written to `meyar orders list`, and the run has no
+   score.
+6. **Ctrl+C.** It means no more orders. An order that was already pressed is given time for the store's answer. In a
+   handover window, the first Ctrl+C ends only that window, and the run then asks you the question.
+7. **Afterwards.** Cancel the order in the store if it is not wanted. Then run `meyar orders settle <number>`, which
+   asks you first. An open order from an earlier day (UTC) stops the next automatic order on that store, until you
+   settle it. `meyar orders list` shows the orders still open.
+8. **What Meyar cannot hold back.** Each live run says this before it starts, and each report says it:
+
+> Meyar cannot hold back: the invoice the store issues, stock, loyalty points, messages to the customer, and the events
+> the store's server sends to an analytics or advertising platform.

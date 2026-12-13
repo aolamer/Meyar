@@ -169,9 +169,12 @@ payment methods they named. Offer one only when a journey ends with an order and
 - Only after the developer asks for the order in this conversation, run `meyar_orders_run` with the journeys' ids. Report
   each order's journey, method, total, number and state, as the answer gives them. In a terminal the same is
   `meyar orders run --scenario <id> --on sandbox`.
-- `meyar orders allow` (the permission for automatic orders on a live store) and `meyar orders settle <number>` (marking an
-  order cancelled or closed) are for the developer's own terminal. Never run them, and never suggest a way round them.
-- The live store is not there yet: never place an order on a live store.
+- `meyar orders allow` (the developer's permission for automatic orders on a live store) and `meyar orders settle <number>`
+  (marking an order cancelled or closed) are for the developer's own terminal. Never run them, and never suggest a way
+  round them.
+- A live order is the developer's own, placed in their own terminal with `meyar orders run --scenario <id> --on live`.
+  Never start, permit, confirm or settle one, never answer its questions, and never write the `live` block. If the
+  developer asks about one, say that the command exists and that they run it themselves.
 
 ```
 meyar orders check

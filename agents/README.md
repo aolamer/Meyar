@@ -51,6 +51,7 @@ pictures, writes `research-worklist.json` and sends nothing.
 on your sandbox store for the approved journeys you name, and only after you asked for it in this conversation. A check never
 pays or places an order. Only an order test does, on a sandbox store that proved itself, and Meyar never asks for a card or a
 password. The tool has no field for a live store, a card, an account or a password.
+A live order is yours alone: Claude never starts, permits, confirms or settles one, so you run `meyar orders run --on live` yourself, in your own terminal.
 `meyar_research_report` reads the trimmed result of a finished visit; both return page titles and any story text only as untrusted
 text, and stories are labelled "A model's opinion, not a result".
 The same server runs for any other program that speaks the Model Context Protocol: `meyar mcp --dir <project>`.
