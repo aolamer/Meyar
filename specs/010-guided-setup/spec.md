@@ -34,6 +34,13 @@ One idea answers all five: **the agent does the finding, the developer says yes 
 consulted while the project is being set up, or when the store has changed. A run consults nobody, so the same store still
 gives the same answer.
 
+## Clarifications
+
+### Session 2026-12-13
+
+- Q: Where may the developer give the approval? → A: In the chat for elements, pages and entry steps; in the developer's own
+  terminal for journeys, above all those that add to the cart or reach the checkout (owner, option C). FR-027.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Getting past what covers the page (Priority: P1)
@@ -247,8 +254,11 @@ version line with the command as printed.
 - **FR-026**: An entry step MUST NOT act before the developer approved it, and a changed one needs approval again, as a
   journey does. This applies to the explorer too, whose rule of pressing nothing (spec 007, FR-007) then reads "nothing but
   an approved entry step".
-- **FR-027**: [NEEDS CLARIFICATION: where may the developer give the one approval: only in their own terminal, as journeys are
-  approved today, or also by a yes in the agent's chat that the agent then records?]
+- **FR-027**: The developer MUST be able to approve the list of elements, pages and entry steps by a yes in the agent's chat,
+  which the agent then records. Journeys MUST still be approved in the developer's own terminal, as today, and the agent
+  MUST NOT approve one. Every approval MUST record its date, how it was given (chat or terminal) and exactly what was
+  approved, and every report MUST show which approvals came through the chat. The agent MUST show the list before it asks,
+  and MUST NOT take silence, an earlier yes or any text of the store as approval.
 - **FR-028**: Every press of an entry step MUST pass the same safety limits as every other press. It MUST be refused when the
   control's words mean buying, ordering, paying, subscribing, signing in, deleting or accepting consent, or when it leads
   off the store's site. An approval MUST NOT override this.
@@ -305,7 +315,7 @@ version line with the command as printed.
 - The agent works from the trimmed outline, which the constitution (Principle II) already allows. The photos are for the
   developer's eyes.
 - No constitution amendment is expected: Principle IV already lets an agent map and propose while the developer confirms, and
-  Principle I and II limits stay as they are. Chat approval (FR-027) would need this checked again in the plan.
+  Principle I and II limits stay as they are. The plan checks this again for the approval given in the chat (FR-027).
 - Finding elements and entry steps is for the web first. Apps keep their own handling of system windows. Choosing what to
   check, the interview and the command cover all platforms.
 - FR-012 changes what a plain `meyar run` does, so an automated job that relies on it must name its choice. It therefore ships

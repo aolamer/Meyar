@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,5 +31,5 @@
 
 ## Notes
 
-- One marker is open, FR-027: where the developer gives the approval. It is the owner's decision.
+- FR-027 (where the approval is given) was decided by the owner on 2026-12-13: option C.
 - Command names appear because the command line is the product's surface, as in the earlier specifications.
