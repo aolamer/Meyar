@@ -8,7 +8,12 @@ import type { GatewayFile } from "../pack/schema.js";
 import { PRODUCT_NAME } from "../product.js";
 import type { Blocking } from "../run/evaluate.js";
 import type { OpenedSurface, OrderDoor } from "../run/run.js";
-import { type RunnerInput, runScenario, type ScenarioOutcome } from "../run/runner.js";
+import {
+  languageAfter,
+  type RunnerInput,
+  runScenario,
+  type ScenarioOutcome,
+} from "../run/runner.js";
 import { orderParts, type Scenario } from "../run/scenario.js";
 import type {
   Observation,
@@ -459,6 +464,7 @@ export async function walkOrder(
         surface,
         scenario: parts.after,
         stepOffset: parts.afterOffset,
+        switchedTo: languageAfter(parts.before.steps),
         proceed,
       }),
     );

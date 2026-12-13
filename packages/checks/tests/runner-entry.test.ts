@@ -13,7 +13,12 @@ import { type LoadedPack, loadPack } from "../src/pack/load.js";
 import { normalizeProfile } from "../src/profile.js";
 import { evaluateRule } from "../src/run/evaluate.js";
 import { runChecks } from "../src/run/run.js";
-import { type RunnerInput, runScenario, type ScenarioOutcome } from "../src/run/runner.js";
+import {
+  languageAfter,
+  type RunnerInput,
+  runScenario,
+  type ScenarioOutcome,
+} from "../src/run/runner.js";
 import type { RunnableScenario, Step } from "../src/run/scenario.js";
 import { createSiteScope } from "../src/safety/scope.js";
 import { WebSurface } from "../src/surface/web.js";
@@ -469,6 +474,37 @@ describe("the rest of the entry steps inside a journey", () => {
       });
       expect(outcome.covers.length).toBeGreaterThan(0);
       expect(outcome.observations.get("product")?.get("product.price")?.state).toBe("found");
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "a piece of a journey that begins in English reads no element that only the Arabic rules need (T133)",
+    async () => {
+      const { site, surface } = await openPage(pageWith(`<span id="price">SAR 100</span>`));
+      const read = async (switchedTo: string | null) => {
+        const outcome = await runScenario({
+          ...inputFor(surface, site.origin, { steps: [], language: null }, [
+            { verb: "open", target: "/", page: "product", variant: null },
+          ]),
+          map: {
+            elements: { "product.price": { page: "product", find: { css: "#price" } } },
+          } as unknown as MeyarMap,
+          needsByPage: new Map([["product", ["product.price"]]]),
+          needLanguages: new Map([["product.price", ["ar"]]]),
+          switchedTo,
+        });
+        return outcome.observations.get("product")?.get("product.price")?.state;
+      };
+      const steps = [
+        { verb: "switch_language", target: "ar", page: null, variant: null },
+        { verb: "switch_language", target: "en", page: null, variant: null },
+      ] as const;
+      expect(languageAfter(steps)).toBe("en");
+      expect(languageAfter([])).toBeNull();
+      expect(await read(languageAfter(steps))).toBeUndefined();
+      expect(await read("ar")).toBe("found");
+      expect(await read(null)).toBe("found");
     },
     TIMEOUT,
   );

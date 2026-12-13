@@ -35,6 +35,7 @@
 | What | Reason |
 |---|---|
 | Phase 2 lands, passes the gate and is tagged `v0.3.3` before the rest is built | The owner said so on 2026-12-13: 0.3.2 is public and gives two false tracking fails |
+| The walks (T131 to T134) come before the landing, not after it, and T130's landing and T135's are one | The gate of `3d8b693` was green, but the walks on that same tree found false results (a first visit that missed a late sheet, a saved area that skipped a check). Landing it first would have put known defects on `main` for a day, and cost a second landing. So: the walks, one round of fixes, one gate on the fixed tree, one landing |
 
 ## The old task numbers
 
@@ -269,9 +270,47 @@ records below use the old ones. New, with no old number: T031, T095.
 - **T126** (`tests/e2e/orders-live.test.ts`, 35 tests; with the sandbox file 59): built by Haiku; no product defect found. Made stronger in review: the tracking sink's test now proves that events were recorded (in the sandbox file too), the handover's report has no score and says `by: person`, and the search for planted values proves that the
   window was handed over. The district of the planted address is a two-letter Arabic word, so it is searched as a whole word.
 
+## The walks, 2026-12-13
+
+**The gate before the walks (T130)**: `npm run release:check` on `3d8b693` in a clean checkout, exit 0: 424 test files passed and 1 skipped, 8700 tests passed and 19 skipped, the desktop file built and tried, the npm dry run ok. CI run
+49167427464 on the same commit: green on its four jobs. The Android emulator and iOS Simulator workflows start by hand or on a pull request, so they have not run on this branch.
+
+**T131, the quickstart rows.** "By hand" is the built command on the demo store; the others are walked by the test named, through the same command.
+
+| Rows | How | Result |
+|---|---|---|
+| 1 to 12, 17 to 28, 31 to 33 | By hand | Hold, after the fixes below |
+| 29 | By hand, then `watch` after the fix | The doubled order event failed with no reason given; now it says "the same event was sent more than once" |
+| 36 | By hand | Holds: the missing mark is named; then every point ok. It exits 1 until the journey is approved, and says so |
+| 37 | By hand; the links by `orders-sandbox` | Ten runs with no terminal, ten orders, ten exits 0; no account value or card number in any file. The project of that walk had no tracking plan |
+| 38 | No mark by hand; another host's mark and a live key by `orders-sandbox` | No order, the reason named |
+| 40 | By hand: a pipe, a CI job, no permission, the wrong host typed, an edited limit. 31 days by `orders-permission` | Refused each time, exit 2 |
+| 13, 30, 34, 42 | `entry-traps`, `watch`, `scenarios-any`, `orders-sandbox` and `orders-live` | Hold |
+| 14 | `entry-steps` | Holds |
+| 15, 16 | `tests/e2e/setup`, `entry-traps` (E-S10) | Hold |
+| 39, 41 | `orders-live` | Hold. No order was placed by hand on a live profile |
+
+**T132 (SC-001)**: a new Haiku agent with the plugin only, an empty folder, the demo store behind its language sheet. The developer named no element and no popup. After the interview: yes to the list, the journeys approved in their own terminal,
+yes to the second, short list: three decisions, and a report with measured results. When the developer answers the question of what to check with "later", it is a fourth. The agent approved nothing itself.
+
+**T133 (SC-015)**: five scenarios in plain words that are not among the examples, three times, each with a new Haiku agent. See the end of this part.
+
+**What the walks found, all fixed in this round (T135)**:
+
+- A first visit missed a sheet that opens late, and printed step numbers began at 0 in some places and at 1 in others.
+- The doubled order event had no reason, and a total that could not be read was said to be missing.
+- The question of what to check could not be left open; now `later` is an answer.
+- **A saved choice of an area judged less than the area**: `checkout` skipped mada, and `calls` checked nothing.
+- The set-up list lost the word to search for; the explorer did not name what it was unsure of; the map check printed a count as money.
+- The set-up skill stopped before the second list, so the search and the checkout were "could not test" in the first report.
+- A draft whose first step opens no page was accepted, and could only end as a stale map. It is refused now, with what to write.
+- A step in the wrong shape was refused without the right shape. The refusal shows it now, and a test feeds each example to the parser.
+- **After `switch_language: en`, the rules for Arabic pages were judged on the English page: a false fail.** They read nothing there now. An order test's second part keeps the language of its first.
+- **A journey that stopped half way was not said beside the score: a run could show 100 with two journeys unfinished.** Now it is named there, with the step and the reason, in the terminal and on the page. It changes no score and no exit code, as "could not test" does not.
+
 ## The constitution, clause by clause (T134), 2026-12-13
 
-Constitution 13.0.0 against the behaviour of `3d8b693`, for every clause that changed since 10.0.1 and every clause the new commands touch. All tests named here ran in the gate.
+Constitution 13.0.0 against the behaviour of `3d8b693`, and read again after the fixes of T135 (none of them adds a press, a visit, a file or an approval), for every clause that changed since 10.0.1 and every clause the new commands touch. All tests named here ran in the gate.
 
 | Clause | What holds it |
 |---|---|

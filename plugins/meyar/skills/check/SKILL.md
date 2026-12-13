@@ -197,11 +197,14 @@ When the developer asks for a journey that is not among the proposed ones, offer
 
 1. Ask at most two questions: where the journey starts, and what must be true at the end.
 2. Write the draft: `version: 1`, `scenarios` with the steps, and `cannot`, each part no journey can do with its `why`
-   (`sign_in`, `captcha`, `one_time_code`, `pay`, `order`, `typed_text`, `form_or_review` or `server_event`).
+   (`sign_in`, `captcha`, `one_time_code`, `pay`, `order`, `typed_text`, `form_or_review` or `server_event`), written as
+   `- part: pay with mada` and `why: pay` under it. On the web the first step is always `open`, such as `open: /` with `page: home`.
    Never invent a step. The steps are `open: <path>`, `search: <words>`, `sort: price_asc|price_desc`, `add_to_cart: true`, `checkout`,
    `fill_contact: phone|address`, `consent: accept`, `open_item: {list, place}`, `choose: {element, option}`,
    `press: <element>`, `open_cart`, `set_quantity: 3`, `remove_from_cart`, `apply_coupon: <code>`, `switch_language: en`
-   and `back`. Add `page: <name>` for the page a step lands on: what is judged there needs it.
+   and `back`. Add `page: <name>` for the page a step lands on: what is judged there needs it. A store may move to the cart
+   after `add_to_cart`, so `open` the list again for a second product. Elements mapped by their Arabic words are not found after
+   `switch_language: en`: put the steps that press them before it.
 3. Add each element the draft needs and the map does not have to the one list you show the developer, as in step 3.
 4. Say what judges it: a chain, an event, or a rule of the project. A chain goes in `meyar.tracking.yaml`, which needs no
    approval, and is checked with `meyar tracking check --json`:
@@ -272,6 +275,8 @@ Group what you say by outcome and keep it short:
 - **Map stale / could not test:** what to repair (an element moved, a page was not reached, a value was
   not supplied). This is not a failure of the store. Say so.
 - **Not applicable:** the rule does not apply to this profile. One line.
+- **Journeys not walked to the end:** name each one, its step and its reason before you give the score. Nothing after that step
+  was checked there, also when the score is 100.
 - **Score and coverage:** the score counts only passed and failed rules; stale and untested ones are
   coverage beside it, not passes.
 

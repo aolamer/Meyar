@@ -1287,6 +1287,8 @@ scenarios:
   - id: coupon-journey
     title: A coupon
     steps:
+      - open: /
+        page: home
       - add_to_cart: true
         page: cart
       - apply_coupon: WELCOME-2026
@@ -1339,6 +1341,8 @@ scenarios:
   - id: coupon-journey
     title: A coupon
     steps:
+      - open: /
+        page: home
       - add_to_cart: true
         page: cart
       - apply_coupon: WELCOME-2026

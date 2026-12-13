@@ -398,6 +398,27 @@ export function needsByPage(
   return byPage;
 }
 
+/**
+ * The needed elements that every rule reading them binds to languages, with those languages. One that a planned event or a
+ * rule of every language reads too is not among them.
+ */
+export function languagesOfNeeds(
+  rules: LoadedPack["rules"],
+  planned: readonly string[],
+): Map<string, readonly string[]> {
+  const bound = new Map<string, readonly string[]>();
+  const free = new Set(planned);
+  for (const rule of rules) {
+    const { languages } = rule.appliesTo;
+    for (const { element } of rule.needs) {
+      if (languages === null) free.add(element);
+      else bound.set(element, [...(bound.get(element) ?? []), ...languages]);
+    }
+  }
+  for (const element of free) bound.delete(element);
+  return bound;
+}
+
 /** The elements among these that no journey can measure, since the map has no place for them. */
 function unplacedElements(
   names: readonly string[],
@@ -637,7 +658,9 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
       (choice === undefined ? inScope(rule.id, judgedProfile) : choice.rules.has(rule.id)) &&
       appliesTo(rule.appliesTo, profile),
   );
-  const needs = needsByPage(applicable, elementsOfPlan(plan, options.pack), map);
+  const planned = elementsOfPlan(plan, options.pack);
+  const needs = needsByPage(applicable, planned, map);
+  const needLanguages = languagesOfNeeds(applicable, planned);
   const watched = wholePlan === null ? [] : watchedEvents(wholePlan, choice);
   // The store is opened for a rule, for a planned event or a chain's, and for a journey the developer named.
   const opens =
@@ -703,6 +726,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
             pack: options.pack,
             map: map,
             needsByPage: needs,
+            needLanguages,
             storeUrl,
             contact: options.contact,
             deadline,

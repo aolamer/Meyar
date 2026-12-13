@@ -123,6 +123,28 @@ function stepNameOf(raw: unknown): string | null {
   return Object.keys(raw).find((key) => key !== "page" && key !== "variant") ?? null;
 }
 
+/** One written step of each verb. A refusal shows the verb's own, so its writer need not guess the shape. */
+export const STEP_EXAMPLES: Readonly<Record<(typeof ALL_VERBS)[number], string>> = {
+  open: "{ open: /product/coffee, page: product }",
+  search: "{ search: coffee, page: results }",
+  sort: "{ sort: price_asc, page: sorted }",
+  add_to_cart: "{ add_to_cart: true, page: cart }",
+  checkout: "checkout",
+  fill_contact: "{ fill_contact: phone, page: checkout_phone }",
+  consent: "{ consent: accept }",
+  open_item: "{ open_item: { list: catalogue.items, place: 1 }, page: product }",
+  choose: "{ choose: { element: own.size, option: M }, page: product }",
+  press: "{ press: own.favourite, page: product }",
+  open_cart: "{ open_cart: true, page: cart }",
+  set_quantity: "{ set_quantity: 3, page: cart }",
+  remove_from_cart: "{ remove_from_cart: true, page: cart }",
+  apply_coupon: "{ apply_coupon: CODE, page: cart }",
+  switch_language: "{ switch_language: en, page: home_english }",
+  back: "{ back: true, page: category }",
+  sign_in: "{ sign_in: test_account }",
+  place_order: "{ place_order: cash_on_delivery }",
+};
+
 /**
  * One step of a draft, checked the way the scenarios file checks it: its verb is known, the platform
  * has it, and its shape is the one the parser of run/scenario.ts reads. The message names the fix.
@@ -152,7 +174,11 @@ function checkStep(
     };
   }
   const parsed = StepSchema.safeParse(raw);
-  if (!parsed.success) return { message: parsed.error.issues[0]?.message ?? SHAPE };
+  if (!parsed.success) {
+    const why = parsed.error.issues[0]?.message ?? SHAPE;
+    const example = STEP_EXAMPLES[name as keyof typeof STEP_EXAMPLES];
+    return { message: `${why.replace(/\.$/u, "")}. Write ${name} like this: - ${example}` };
+  }
   return { step: toStep(parsed.data) };
 }
 
@@ -297,6 +323,19 @@ function readJourney(
     const broken = problems.length > before ? null : orderStepProblem(id, steps, platform);
     if (broken !== null) {
       problems.push({ line: stepLines[broken.index] ?? line, message: broken.message });
+    }
+    // A browser starts on no page at all, so a web journey that does not open one first can only end as a stale map.
+    const first = steps[0];
+    if (
+      problems.length === before &&
+      platform === "web" &&
+      first !== undefined &&
+      first.verb !== "open"
+    ) {
+      problems.push({
+        line: stepLines[0] ?? line,
+        message: `the first step opens a page of the store, and this one is ${first.verb}: write a step before it, such as open: / with page: home`,
+      });
     }
   }
   if (

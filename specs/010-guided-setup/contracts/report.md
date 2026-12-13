@@ -23,7 +23,10 @@ result judged by count carries `accounts`, a number. No account id is written to
 stays `delivered: false`.
 
 **Journeys of the project (US7).** Each step with its result, the list and place an item was opened from, and the page it landed on. A
-coupon code is not shown. A journey with nothing to judge says "nothing was checked" and is outside the score.
+coupon code is not shown. A journey with nothing to judge says "nothing was checked" and is outside the score. A journey that stopped
+before its end is named beside the score, in the terminal and on the page, with the step, the reason and the element: another
+journey may have read all that the rules needed, and the counts alone would hide it (added 2026-12-13, the walk of T133). It
+changes no result, no score and no exit code.
 
 **Chains (US7).** Each link is a result of its own, `tracking.<chain>.<event>`, with `chain`: the chain's id, the link's place and, on
 a fail, the field's name. Never a value. The terminal and the HTML report show a chain as one line of links. The prompt for a

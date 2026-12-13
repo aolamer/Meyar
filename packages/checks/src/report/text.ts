@@ -16,6 +16,7 @@ import type {
   ReportOrder,
   ResultStatus,
   RuleResult,
+  StepRecord,
   StoppedStep,
   TrackingVerdict,
 } from "../run/types.js";
@@ -364,6 +365,32 @@ export function stoppedStepText(stopped: StoppedStep): Bilingual {
     en: `the journey ${stopped.scenario} stopped at step ${stopped.step + 1} (${stopped.verb})${why("en")}`,
   };
 }
+
+/** Where each journey of a run stopped before its end, in the order walked: the first step that did not end as done. */
+export function stoppedJourneys(steps: readonly StepRecord[]): StoppedStep[] {
+  const stopped = new Map<string, StoppedStep>();
+  for (const { scenario, index, verb, element, reason, outcome } of steps) {
+    if (outcome === "done" || stopped.has(scenario)) continue;
+    stopped.set(scenario, { scenario, step: index, verb, element, reason });
+  }
+  return [...stopped.values()];
+}
+
+/**
+ * The journeys that did not reach their end (the walk of T133): said beside the score, since another journey may have read
+ * all that the rules needed, and the counts alone would then look as if every journey was walked.
+ */
+export const STOPPED_TEXT = {
+  heading: (count: number): Bilingual => ({
+    en: `Journeys not walked to the end: ${count}. What comes after the step was not checked there.`,
+    ar: `رحلات لم تصل إلى نهايتها: ${count}. ما بعد الخطوة لم يُفحص فيها.`,
+  }),
+  line: (stopped: StoppedStep): Bilingual => {
+    const text = stoppedStepText(stopped);
+    const element = stopped.element === null ? "" : ` (${stopped.element})`;
+    return { en: `${text.en}${element}`, ar: `${text.ar}${element}` };
+  },
+};
 
 /** What was found, what was expected and why a result could not be decided, one line each. */
 export function describeResult(result: RuleResult, currency: string, lang: Lang): string[] {

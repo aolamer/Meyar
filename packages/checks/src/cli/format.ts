@@ -31,6 +31,8 @@ import {
   profileText,
   REASON_TEXT,
   SIGNALS_TEXT,
+  STOPPED_TEXT,
+  stoppedJourneys,
   TRACKING_TEXT,
   UNCONFIRMED_TEXT,
   unconfirmedLine,
@@ -224,6 +226,11 @@ export function formatReport(report: RunReport, diff: ReportDiff | null = null):
       `${report.score === null ? "" : ` · score ${report.score}`}` +
       `${partial === null ? "" : ` · ${partial.en}`}`,
   );
+  const stopped = stoppedJourneys(report.steps);
+  if (stopped.length > 0) {
+    lines.push(STOPPED_TEXT.heading(stopped.length).en);
+    lines.push(...stopped.map((journey) => `  ${STOPPED_TEXT.line(journey).en}`));
+  }
   const notChosen = report.notChosen?.length ?? 0;
   if (notChosen > 0) lines.push(NOT_CHOSEN_TEXT.line(notChosen).en);
   // One line per journey that nothing judges (spec 010, US7); a journey with nothing to judge is outside the score.

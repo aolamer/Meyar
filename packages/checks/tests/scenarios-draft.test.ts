@@ -2,10 +2,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import { parseCommand } from "../src/cli/args.js";
 import { type Io, main } from "../src/cli/main.js";
-import { approvalStatus, loadScenarios } from "../src/run/scenario.js";
-import { checkDraft, reviewNotes, reviewOf } from "../src/scenarios/draft.js";
+import { approvalStatus, loadScenarios, StepSchema } from "../src/run/scenario.js";
+import { checkDraft, reviewNotes, reviewOf, STEP_EXAMPLES } from "../src/scenarios/draft.js";
 
 const created: string[] = [];
 afterEach(() => {
@@ -88,6 +89,8 @@ scenarios:
   - id: saved-then-added
     title: Saved for later, then added
     steps:
+      - open: /
+        page: home
       - press: own.favourite
         page: product
       - open: /product/a
@@ -129,11 +132,13 @@ describe("meyar scenarios propose --from: the rules, through the command", () =>
     write(dir, "draft.yaml", GOOD_DRAFT);
     const result = await inDir(dir, ["scenarios", "propose", "--from", "draft.yaml"]);
     expect(result.code).toBe(0);
-    expect(result.out).toMatch(/saved-then-added {2}press own\.favourite → open \/product\/a/u);
     expect(result.out).toMatch(
-      /step 1 {2}press own\.favourite\n {4}own\.favourite {2}"Save for later"/u,
+      /saved-then-added {2}open \/ → press own\.favourite → open \/product\/a/u,
     );
-    expect(result.out).toMatch(/step 3 {2}add to cart/u);
+    expect(result.out).toMatch(
+      /step 2 {2}press own\.favourite\n {4}own\.favourite {2}"Save for later"/u,
+    );
+    expect(result.out).toMatch(/step 4 {2}add to cart/u);
     expect(result.out).toMatch(/No journey can do:\n {2}Sign in before paying: /u);
     expect(result.out).toMatch(/meyar scenarios approve --from meyar\.scenarios\.proposed\.yaml/u);
     const proposal = loadScenarios(path.join(dir, "meyar.scenarios.proposed.yaml"));
@@ -146,7 +151,9 @@ describe("meyar scenarios propose --from: the rules, through the command", () =>
     write(
       dir,
       "draft.yaml",
-      draftWith(`      - open_item: { list: catalogue.items, place: 1 }
+      draftWith(`      - open: /
+        page: home
+      - open_item: { list: catalogue.items, place: 1 }
         page: product
       - add_to_cart: true
         page: product`),
@@ -154,7 +161,7 @@ describe("meyar scenarios propose --from: the rules, through the command", () =>
     const result = await inDir(dir, ["scenarios", "propose", "--from", "draft.yaml"]);
     expect(result.code).toBe(0);
     expect(result.out).toMatch(
-      /not in the map: catalogue\.items \(step 1\)\. Propose it: meyar explore <address>/u,
+      /not in the map: catalogue\.items \(step 2\)\. Propose it: meyar explore <address>/u,
     );
   });
 
@@ -227,6 +234,8 @@ scenarios:
     title: One
     approval: yes
     steps:
+      - open: /
+        page: home
       - checkout
       - press: own.favourite
         hash: sha256:abc
@@ -236,13 +245,19 @@ scenarios:
     expect(result.code).toBe(2);
     expect(result.err).toMatch(/draft\.yaml:2: A draft cannot hold an approval \(approved\)/u);
     expect(result.err).toMatch(/draft\.yaml:6: A draft cannot hold an approval \(approval\)/u);
-    expect(result.err).toMatch(/draft\.yaml:10: A draft cannot hold an approval \(hash\)/u);
+    expect(result.err).toMatch(/draft\.yaml:12: A draft cannot hold an approval \(hash\)/u);
     expect(fs.existsSync(path.join(dir, "meyar.scenarios.proposed.yaml"))).toBe(false);
   });
 
   it("refuses an unknown step, with the closest steps and the steps of the platform", async () => {
     const dir = project();
-    write(dir, "draft.yaml", draftWith(`      - pres: own.favourite\n        page: product`));
+    write(
+      dir,
+      "draft.yaml",
+      draftWith(`      - open: /
+        page: home
+      - pres: own.favourite\n        page: product`),
+    );
     const result = await inDir(dir, ["scenarios", "propose", "--from", "draft.yaml"]);
     expect(result.code).toBe(2);
     expect(result.err).toMatch(/unknown step "pres"\. Closest steps: press\./u);
@@ -274,7 +289,13 @@ scenarios:
 
   it("refuses an element that neither the pack nor the project defines, with the closest names", async () => {
     const dir = project();
-    write(dir, "draft.yaml", draftWith(`      - press: own.favouritte\n        page: product`));
+    write(
+      dir,
+      "draft.yaml",
+      draftWith(`      - open: /
+        page: home
+      - press: own.favouritte\n        page: product`),
+    );
     const result = await inDir(dir, ["scenarios", "propose", "--from", "draft.yaml"]);
     expect(result.code).toBe(2);
     expect(result.err).toMatch(
@@ -286,7 +307,13 @@ scenarios:
 
   it("refuses a press whose mapped words the safety rules refuse for that step", async () => {
     const dir = project();
-    write(dir, "draft.yaml", draftWith(`      - press: own.buy_now\n        page: product`));
+    write(
+      dir,
+      "draft.yaml",
+      draftWith(`      - open: /
+        page: home
+      - press: own.buy_now\n        page: product`),
+    );
     const result = await inDir(dir, ["scenarios", "propose", "--from", "draft.yaml"]);
     expect(result.code).toBe(2);
     expect(result.err).toMatch(
@@ -298,7 +325,16 @@ scenarios:
 
   it("refuses an id the scenarios file already has, and asks for another", async () => {
     const dir = project(HAND_WRITTEN);
-    write(dir, "draft.yaml", draftWith(`      - checkout`, "main-journey"));
+    write(
+      dir,
+      "draft.yaml",
+      draftWith(
+        `      - open: /
+        page: home
+      - checkout`,
+        "main-journey",
+      ),
+    );
     const result = await inDir(dir, ["scenarios", "propose", "--from", "draft.yaml"]);
     expect(result.code).toBe(2);
     expect(result.err).toMatch(
@@ -317,10 +353,14 @@ scenarios:
   - id: twice
     title: One
     steps:
+      - open: /
+        page: home
       - checkout
   - id: twice
     title: Two
     steps:
+      - open: /
+        page: home
       - checkout
 `,
     );
@@ -336,9 +376,20 @@ scenarios:
     title: An app journey
     platform: android
     steps:
+      - open: /
+        page: home
       - checkout
 `);
-    write(dir, "draft.yaml", draftWith(`      - checkout`, "shared-id"));
+    write(
+      dir,
+      "draft.yaml",
+      draftWith(
+        `      - open: /
+        page: home
+      - checkout`,
+        "shared-id",
+      ),
+    );
     const result = await inDir(dir, ["scenarios", "propose", "--from", "draft.yaml"]);
     expect(result.code).toBe(2);
     expect(result.err).toMatch(/shared-id is a journey of another platform/u);
@@ -357,7 +408,9 @@ scenarios:
     write(
       dir,
       "draft.yaml",
-      draftWith(`      - add_to_cart: true
+      draftWith(`      - open: /
+        page: home
+      - add_to_cart: true
         page: cart
       - open_cart: true
         page: cart
@@ -373,7 +426,9 @@ scenarios:
     write(
       dir,
       "bad.yaml",
-      draftWith(`      - apply_coupon: WELCOME-2026\n        page: cart\n      - pres: x`),
+      draftWith(`      - open: /
+        page: home
+      - apply_coupon: WELCOME-2026\n        page: cart\n      - pres: x`),
     );
     const refused = await inDir(dir, ["scenarios", "propose", "--from", "bad.yaml"]);
     expect(refused.code).toBe(2);
@@ -390,10 +445,14 @@ scenarios:
   - id: fine
     title: Fine
     steps:
+      - open: /
+        page: home
       - checkout
   - id: broken
     title: Broken
     steps:
+      - open: /
+        page: home
       - pres: x
 `,
     );
@@ -412,10 +471,14 @@ scenarios:
   - id: other
     title: Kept
     steps:
+      - open: /
+        page: home
       - checkout
   - id: saved-then-added
     title: Old
     steps:
+      - open: /
+        page: home
       - checkout
 `,
     );
@@ -466,9 +529,9 @@ scenarios:
       "--from",
       "meyar.scenarios.proposed.yaml",
     ]);
-    expect(result.out).toMatch(/step 1 {2}press own\.favourite/u);
+    expect(result.out).toMatch(/step 2 {2}press own\.favourite/u);
     expect(result.out).toMatch(/own\.favourite {2}"Save for later"/u);
-    expect(result.out).toMatch(/step 3 {2}add to cart/u);
+    expect(result.out).toMatch(/step 4 {2}add to cart/u);
     // The map has elements on the product page, so it is not a page that nothing uses.
     expect(result.out).not.toMatch(/page product is used by no/u);
     expect(fs.existsSync(path.join(dir, "meyar.scenarios.yaml"))).toBe(true);
@@ -494,7 +557,9 @@ scenarios:
 
 describe("the ten examples of the journeys contract, as drafts", () => {
   const EXAMPLES = [
-    `      - search: coffee
+    `      - open: /
+        page: home
+      - search: coffee
         page: results
       - open_item: { list: catalogue.items, place: 1 }
         page: product
@@ -523,7 +588,9 @@ describe("the ten examples of the journeys contract, as drafts", () => {
         page: product
       - add_to_cart: true
         page: product`,
-    `      - add_to_cart: true
+    `      - open: /
+        page: home
+      - add_to_cart: true
         page: cart
       - open_cart: true
         page: cart
@@ -536,13 +603,17 @@ describe("the ten examples of the journeys contract, as drafts", () => {
         page: cart
       - set_quantity: 3
         page: cart`,
-    `      - add_to_cart: true
+    `      - open: /
+        page: home
+      - add_to_cart: true
         page: product
       - open_cart: true
         page: cart
       - remove_from_cart: true
         page: cart`,
-    `      - add_to_cart: true
+    `      - open: /
+        page: home
+      - add_to_cart: true
         page: product
       - switch_language: en
         page: product
@@ -554,7 +625,9 @@ describe("the ten examples of the journeys contract, as drafts", () => {
         page: product
       - add_to_cart: true
         page: product`,
-    `      - press: own.favourite
+    `      - open: /
+        page: home
+      - press: own.favourite
         page: product
       - open: /wishlist
         page: wishlist
@@ -570,6 +643,42 @@ describe("the ten examples of the journeys contract, as drafts", () => {
       expect(check.problems).toEqual([]);
       expect(check.draft.journeys).toHaveLength(1);
     });
+  });
+});
+
+describe("a step written in the wrong shape (spec 010, T133)", () => {
+  it.each(Object.entries(STEP_EXAMPLES))(
+    "the example of %s is a step Meyar takes",
+    (verb, text) => {
+      const parsed = StepSchema.safeParse(parse(text));
+      expect(parsed.success, text).toBe(true);
+      expect(text).toContain(verb);
+    },
+  );
+
+  it("is refused with its line and the verb's own shape", () => {
+    const { problems } = checkDraft("d.yaml", draftWith("      - open: /product/a"), "web");
+    expect(problems).toHaveLength(1);
+    expect(problems[0]?.line).toBe(6);
+    expect(problems[0]?.message).toContain(`Write open like this: - ${STEP_EXAMPLES.open}`);
+  });
+});
+
+describe("a web draft that opens no page first (spec 010, T133)", () => {
+  const steps = "      - search: coffee\n        page: results";
+
+  it("is refused with the step's line and what to write, since a browser starts on no page", () => {
+    const { problems } = checkDraft("draft.yaml", draftWith(steps), "web");
+    expect(problems).toHaveLength(1);
+    expect(problems[0]?.message).toMatch(
+      /the first step opens a page of the store.*such as open: \/ with page: home/u,
+    );
+    expect(problems[0]?.line).toBe(6);
+  });
+
+  it("is accepted with an open step before it", () => {
+    const opened = draftWith(`      - open: /\n        page: home\n${steps}`);
+    expect(checkDraft("draft.yaml", opened, "web").problems).toEqual([]);
   });
 });
 
@@ -605,6 +714,8 @@ scenarios:
   - id: coupon-journey
     title: A coupon lowers the total
     steps:
+      - open: /
+        page: home
       - add_to_cart: true
         page: cart
       - apply_coupon: WELCOME-2026

@@ -58,6 +58,9 @@ A journey with none is walked and reported step by step with "nothing was checke
 
 ## Examples, each proven on the demo store
 
+On the web every journey opens a page first: a browser starts on none, so a draft whose first step is another verb is refused with
+its line (added 2026-12-13, the walk of T133). The table leaves that first `open` out where the scenario does not name it.
+
 | Scenario in the developer's words | Steps | What must hold |
 |---|---|---|
 | Clicked from the search, added because of it | `search`, `open_item`, `add_to_cart`, `checkout` | The list and the term follow the product |

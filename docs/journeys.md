@@ -48,6 +48,8 @@ to the checkout." Then:
 
 ## The steps
 
+On the web, the first step of every journey is `open`, such as `open: /` with `page: home`: a browser starts on no page.
+
 The first steps (`open`, `search`, `sort`, `add_to_cart`, `checkout`, `fill_contact` and `consent`) work as the
 README says. The steps below came with 0.4.0. Each is for the web only: a journey for an app that uses one is refused before
 the app starts.
@@ -71,10 +73,17 @@ Some points the table does not show:
 - **`press` near the checkout.** `press` is refused on any page where a control that leads to the checkout is visible,
   and a link in the footer counts. A mini-cart that is closed does not count. `choose` and `open_item` are refused in
   the same way only when what they press is a button.
+- **After `add_to_cart`.** Many stores move to the cart after an item is added. To add a second product, `open` its list or its
+  page again. One `back` may only reach the product you came from.
+- **After `switch_language`.** An element that your map finds by its Arabic words is not found on the English page. Put
+  `add_to_cart` and the like before the switch, or name the English page (`page: cart_english`) and map elements of your own
+  for it. The rules for Arabic pages read nothing there, so an English page never fails them.
 - **Words.** The words of a control decide a step. A control whose words buy or order is not pressed, even when your
   map names it. No map, rule or file of your project can widen these limits.
 
 A step whose element is not found in the map is reported as "map stale", and what depends on it "could not test".
+The report names each journey that stopped before its end beside the score, with the step and the reason. Read that line
+first: another journey may have read all that the rules needed, so the score alone does not show it.
 
 ## Your own elements
 

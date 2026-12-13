@@ -34,7 +34,9 @@ chose, walks any scenario you approve, and can test an order to its end.
 - **Nine steps**: `open_item`, `choose`, `open_cart`, `set_quantity`, `remove_from_cart`, `apply_coupon`, `press`,
   `switch_language` and `back`. A project can name elements of its own (`own.<name>`). Web only.
 - `meyar scenarios propose --from <file>` checks a journey your agent drafted from your words. You approve it in your own
-  terminal, as before.
+  terminal, as before. A step in the wrong shape is refused with its line and the shape to write.
+- After `switch_language`, the rules for pages in the first language read nothing, so an English page does not fail them.
+- A journey that stopped before its end is named beside the score, with the step and the reason, on the page and in the terminal.
 - The pack ships two more journeys: `search-to-cart` and `three-of-one-product`. See `docs/journeys.md`.
 
 ### New: events that follow each other

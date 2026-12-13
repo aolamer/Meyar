@@ -56,6 +56,11 @@ export interface RunnerInput {
   readonly map: MeyarMap;
   /** The mapped elements the active rules need, by the page they sit on. */
   readonly needsByPage: ReadonlyMap<string, readonly string[]>;
+  /**
+   * The needed elements that only rules of some languages read, with those languages. After a `switch_language` to another
+   * one they are not read: an English page is no evidence about the Arabic one. Absent: every need is read everywhere.
+   */
+  readonly needLanguages?: ReadonlyMap<string, readonly string[]>;
   readonly storeUrl: URL;
   /** Epoch milliseconds after which nothing more is started. */
   readonly deadline: number;
@@ -83,6 +88,8 @@ export interface RunnerInput {
    * pieces gives each piece the journey's own index of its first step. Absent: 0.
    */
   readonly stepOffset?: number;
+  /** The language an earlier piece of this journey switched the store to (see `languageAfter`). Absent or null: none. */
+  readonly switchedTo?: string | null;
   /**
    * Asked after each step that is done, its checks and readings included, and before the next one (spec 010, orders). False
    * stops the journey as a safety stop: the later steps get no press and are recorded as skipped. Absent: nothing changes.
@@ -280,8 +287,11 @@ async function observe(
   observations: Map<string, Map<string, Observation>>,
   clock: StepClock,
   covered: boolean,
+  switchedTo: string | null,
 ): Promise<void> {
-  const ids = input.needsByPage.get(page) ?? [];
+  const ids = (input.needsByPage.get(page) ?? []).filter(
+    (id) => switchedTo === null || input.needLanguages?.get(id)?.includes(switchedTo) !== false,
+  );
   const seen = observations.get(page) ?? new Map<string, Observation>();
   // An element that could be on any screen is read only on a screen that another entry of the page shows to be it.
   const generic = new Set(
@@ -858,6 +868,11 @@ export async function clearEntryPage(
   return true;
 }
 
+/** The language the last `switch_language` among these steps chose, or null when there is none. */
+export function languageAfter(steps: readonly Step[]): string | null {
+  return steps.findLast((step) => step.verb === "switch_language")?.target ?? null;
+}
+
 /**
  * Runs one scenario in a session. Every click goes through the action gate, after each step the
  * payment detectors run, and the page the shopper reached is read at the mapped elements. No verb
@@ -879,6 +894,8 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
   // The step clock is read when the actor asks for the deadline of the step in flight (spec 010).
   let activeClock: StepClock = stepClockFor(input);
   const trail = new JourneyTrail();
+  /** The language the journey's last `switch_language` chose; null while the store shows the one it opened in. */
+  let switchedTo: string | null = input.switchedTo ?? null;
   const entry: EntryState | null =
     input.entry === undefined || surface.cover === undefined
       ? null
@@ -975,7 +992,9 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
             }
             observations.set(result.page, seen);
           }
-          await observe(input, surface, result.page, observations, clock, entry?.covered === true);
+          if (step.verb === "switch_language") switchedTo = step.target;
+          const covered = entry?.covered === true;
+          await observe(input, surface, result.page, observations, clock, covered, switchedTo);
         }
         await waitForTracking(input, surface, index, step, result.page, clock);
       }

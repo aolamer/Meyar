@@ -387,15 +387,14 @@ describe("no command but orders run takes the step: the store sees no request (O
     `version: 1\nmode: builder\ncountries: [SA]\nstage: pre_launch\n${orders}`;
 
   it("a draft that orders is refused with its line until the profile has an orders block", async () => {
-    const draft = journeyFile(
-      GOOD_STEPS.replace("      - add_to_cart: true\n        page: product\n", ""),
-    );
+    const steps = GOOD_STEPS.replace("      - add_to_cart: true\n        page: product\n", "");
+    const draft = journeyFile(`      - open: /login\n        page: sign_in\n${steps}`);
     const files = { "meyar.scenarios.yaml": "version: 1\nscenarios: []\n", "draft.yaml": draft };
     const args = ["scenarios", "propose", "--from", "draft.yaml"];
     const without = project({ ...files, "meyar.config.yaml": config("") });
     const refused = await cli(without, args);
     expect(refused.code).toBe(2);
-    expect(refused.err).toContain("draft.yaml:6: ");
+    expect(refused.err).toContain("draft.yaml:8: ");
     expect(refused.err).toContain("Add an orders block first");
     expect(fs.existsSync(path.join(without, "meyar.scenarios.proposed.yaml"))).toBe(false);
 

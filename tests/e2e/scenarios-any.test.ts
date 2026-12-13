@@ -470,6 +470,38 @@ function trapProject(): string {
   return dir;
 }
 
+describe("an English page is no evidence about the Arabic one (T133)", () => {
+  it("does not fail the Arabic rules on a page shown after switch_language: en", {
+    timeout: RUN_TIMEOUT,
+  }, async () => {
+    const store = await startDemoStore({ variants: ["lists"] });
+    try {
+      const walked = async (first: string) => {
+        const dir = listsProject();
+        // The examples' plan names pages that only the ten examples reach.
+        fs.rmSync(path.join(dir, "meyar.tracking.yaml"));
+        const file = path.join(dir, "draft.yaml");
+        // The journey calls the English home page by the Arabic one's name, as a drafted journey did.
+        fs.writeFileSync(
+          file,
+          `version: 1\nscenarios:\n  - id: in-english\n    title: Switch the store to English\n    steps:\n      - open: /\n        page: ${first}\n      - switch_language: en\n        page: home\n`,
+        );
+        const approved = await cli(dir, ["scenarios", "approve", "--from", file, "--yes"]);
+        expect(approved.code, approved.err).toBe(0);
+        const { report } = await walk(dir, store.address, "in-english", path.join(dir, "out"));
+        expect(report.steps.map((step) => step.outcome)).toEqual(["done", "done"]);
+        return resultOf(report, "arabic.direction");
+      };
+      // The Arabic page was seen first: it is the one judged, and the English one does not replace its reading.
+      expect((await walked("home"))?.status).toBe("pass");
+      // Only the English page has the name: nothing was measured, so nothing is failed.
+      expect((await walked("start"))?.status).toBe("could_not_test");
+    } finally {
+      await store.close();
+    }
+  });
+});
+
 describe("every journey trap is refused in an approved journey (T085, item 3)", () => {
   let dir = "";
   beforeAll(async () => {

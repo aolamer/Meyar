@@ -75,7 +75,7 @@ responsibility; this is not legal advice.
 ANY SCENARIO, FROM THEIR WORDS: offer it: "Tell me what a shopper does, and I will write it as a journey." Ask at most
 two questions: where it starts, and what must be true at the end. Write a YAML draft: version: 1, scenarios (id, title,
 steps) and cannot (part, and why: sign_in, captcha, one_time_code, pay, order, typed_text, form_or_review or
-server_event). Steps: open: PATH, search: WORDS, sort: price_asc|price_desc, add_to_cart: true, checkout, fill_contact:
+server_event). Steps: open: PATH (first), search: WORDS, sort: price_asc|price_desc, add_to_cart: true, checkout, fill_contact:
 phone|address, consent: accept, open_item: {list, place}, choose: {element, option}, press: ELEMENT, open_cart,
 set_quantity: 1-10, remove_from_cart, apply_coupon: CODE, switch_language: en|ar, back; page: NAME names where a step
 lands. Never invent a step. Name the elements the map lacks. An event, a project rule or a chain judges it. A chain

@@ -382,6 +382,40 @@ describe("the journeys of a report", () => {
     expect(text).toContain("journey buy: nothing was checked.");
   });
 
+  it("a journey that stopped before its end is named beside the score, once, whatever the score is (T133)", () => {
+    const at = (scenario: string, index: number, outcome: "done" | "stale" | "skipped") => ({
+      scenario,
+      index,
+      verb: "open_item",
+      outcome,
+      element: outcome === "stale" ? "catalogue.items" : null,
+      reason: outcome === "stale" ? ("element_not_found" as const) : null,
+    });
+    const walked = report({
+      steps: [
+        at("whole", 0, "done"),
+        at("half", 0, "done"),
+        at("half", 1, "stale"),
+        at("half", 2, "skipped"),
+      ],
+    });
+    const line =
+      "the journey half stopped at step 2 (open_item): the mapped element is not on the page (catalogue.items)";
+    const text = formatReport(walked, null);
+    expect(text).toContain("Journeys not walked to the end: 1.");
+    expect(text.split(line)).toHaveLength(2);
+    expect(text).not.toContain("the journey whole stopped");
+    const page = htmlOf(walked);
+    expect(page).toContain(line);
+    expect(page).toContain("رحلات لم تصل إلى نهايتها: 1.");
+    // Beside the score, so before the results and the list of steps.
+    expect(page.indexOf(line)).toBeLessThan(page.indexOf('class="filters"'));
+
+    const whole = report({ steps: [at("whole", 0, "done")] });
+    expect(formatReport(whole, null)).not.toContain("not walked to the end");
+    expect(htmlOf(whole)).not.toContain("not walked to the end");
+  });
+
   it("a report with no new field renders as it did before", () => {
     const before = report({ steps: [] });
     expect(htmlOf(report({ steps: [], nothingChecked: [] }))).toBe(htmlOf(before));

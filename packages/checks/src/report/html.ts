@@ -51,6 +51,8 @@ import {
   SEVERITY_LABEL,
   SIGNALS_TEXT,
   STATUS_LABEL,
+  STOPPED_TEXT,
+  stoppedJourneys,
   TRACKING_TEXT,
   UNCONFIRMED_TEXT,
   unconfirmedLine,
@@ -428,6 +430,14 @@ function approvalsHtml(report: RunReport): string {
   if (sentences.length === 0) return "";
   const items = sentences.map((sentence) => `<p>${bi(sentence)}</p>`).join("");
   return `<section class="approvals">${items}</section>\n`;
+}
+
+/** The journeys that stopped before their end, beside the score: the counts alone would hide them. */
+function stoppedHtml(steps: readonly StepRecord[]): string {
+  const stopped = stoppedJourneys(steps);
+  if (stopped.length === 0) return "";
+  const items = stopped.map((journey) => `<li>${bi(STOPPED_TEXT.line(journey))}</li>`).join("");
+  return `<div class="stopped"><p class="warn">${bi(STOPPED_TEXT.heading(stopped.length))}</p><ul>${items}</ul></div>`;
 }
 
 /** The checks a run did not choose: a closed part, apart from every result (FR-015). */
@@ -861,7 +871,7 @@ ${unconfirmedHtml(report)}${approvalsHtml(report)}${appHeaderHtml(report)}
   }<p class="meta">${bi(UI.scoreHow)}</p></div>
   <ul class="counts">${STATUS_ORDER.map((status) => `<li>${bi(STATUS_LABEL[status])}: <bdi>${counts[status]}</bdi></li>`).join("")}<li>${bi(UI.coverage)}: <bdi>${notTested}</bdi></li></ul>
 </div>
-${ordersHtml(report)}${options.diff === null ? "" : diffHtml(options.diff)}${entrySectionHtml(
+${stoppedHtml(report.steps)}${ordersHtml(report)}${options.diff === null ? "" : diffHtml(options.diff)}${entrySectionHtml(
   { store: report.store, entry: report.entry, covers: report.covers, prompts: report.prompts },
   (file) => coverPhotoHtml(file, options.evidence),
 )}
