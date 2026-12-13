@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DEFAULT_CONFIG_FILE, loadConfig, profileOf } from "../config/load.js";
-import type { ConfigFile } from "../config/schema.js";
+import type { ConfigFile, UnconfirmedField } from "../config/schema.js";
 import { appMissingError } from "../ios/types.js";
 import { loadMap } from "../map/load.js";
 import type { MeyarMap } from "../map/schema.js";
@@ -206,6 +206,24 @@ export function resolveRun(
 ): ResolvedRun {
   const project = resolveProject(args, cwd);
   return { ...project, url: addressOf(args, project) };
+}
+
+/**
+ * The profile's unconfirmed facts for one run: absent with no profile file, null when the profile does not record them.
+ * A fact the command line answers for this run is not unconfirmed in it (FR-005).
+ */
+export function unconfirmedForRun(
+  args: Pick<RunArgs, "url" | "countries" | "stage" | "flags">,
+  config: ConfigFile | null,
+): { readonly unconfirmed?: readonly UnconfirmedField[] | null } {
+  if (config === null) return {};
+  if (config.unconfirmed === undefined) return { unconfirmed: null };
+  const answered = new Set<UnconfirmedField>();
+  if (args.url !== null) answered.add("url");
+  if (args.countries !== null) answered.add("countries");
+  if (args.stage !== null) answered.add("stage");
+  if (args.flags.includes("vat_registered")) answered.add("vat_registered");
+  return { unconfirmed: config.unconfirmed.filter((fact) => !answered.has(fact)) };
 }
 
 /**

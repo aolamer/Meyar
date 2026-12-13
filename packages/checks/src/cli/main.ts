@@ -111,6 +111,7 @@ import {
   resolveIosRun,
   resolveProject,
   type TrackingSettings,
+  unconfirmedForRun,
 } from "./resolve.js";
 import { runRules } from "./rules.js";
 import { runScenarios } from "./scenarios.js";
@@ -753,6 +754,7 @@ async function runAndroid(args: RunArgs, io: Io, deps: MainDeps): Promise<number
     android: { ...android, connect: deps.connect },
     tracking: chosen.tracking,
     choice: chosen.resolved,
+    ...unconfirmedForRun(args, config),
     evidenceDir: reportDir ?? undefined,
     pack,
     map,
@@ -785,6 +787,7 @@ async function runIos(args: RunArgs, io: Io, deps: MainDeps): Promise<number> {
     storeUrl: "",
     tracking: chosen.tracking,
     choice: chosen.resolved,
+    ...unconfirmedForRun(args, config),
     ios: {
       ...ios,
       ...(deps.iosConnect === undefined ? {} : { connect: deps.iosConnect }),
@@ -920,6 +923,7 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
       map,
       scenarios: [...chosen.resolved.walk],
       choice: chosen.resolved,
+      ...unconfirmedForRun(args, config),
       profile,
       contact: config?.contact ?? null,
       version: packageVersion(),

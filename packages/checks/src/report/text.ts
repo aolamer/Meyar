@@ -1,9 +1,11 @@
 import type { PersonaRecord } from "../browser/persona.js";
 import type { ProductionScope } from "../cli/backend.js";
+import type { UnconfirmedField } from "../config/schema.js";
 import { MEASURE_LABEL } from "../measure.js";
 import type { Profile } from "../profile.js";
 import type { Choice } from "../run/choice.js";
 import type { AppLogRefusal, Reason, ResultStatus, RuleResult, StoppedStep } from "../run/types.js";
+import type { UnconfirmedFact } from "../run/unconfirmed.js";
 import type { CallOutcome } from "../signals/recorder.js";
 
 export type Lang = "ar" | "en";
@@ -707,3 +709,94 @@ export const NOT_COMPARED_TEXT = (count: number): Bilingual => ({
   en: `Not compared: ${count}. A check decided in one of the two runs only is not compared.`,
   ar: `لم تُقارن: ${count}. لا يُقارن فحص حُسم في أحد التشغيلين فقط.`,
 });
+
+/**
+ * The facts the profile took by default (FR-005): the plain name of each, the words that say what a
+ * default kept out, and how to confirm one. The values come from the report's profile, never from text.
+ */
+export const UNCONFIRMED_TEXT = {
+  heading: {
+    en: "Not confirmed: facts taken by default",
+    ar: "غير مؤكد: معلومات أُخذت بقيمتها الافتراضية",
+  },
+  facts: {
+    mode: { en: "the mode", ar: "وضع المشروع" },
+    url: { en: "the address you test", ar: "عنوان الموقع الذي تختبره" },
+    countries: { en: "the countries you sell to", ar: "الدول التي تبيع إليها" },
+    customer_type: { en: "the customers you sell to", ar: "العملاء الذين تبيع إليهم" },
+    languages: { en: "the languages of your store", ar: "لغات متجرك" },
+    payment_methods: { en: "the payment methods you offer", ar: "طرق الدفع التي تقدمها" },
+    stage: { en: "the stage of your project", ar: "مرحلة مشروعك" },
+    vat_registered: {
+      en: "whether you are registered for VAT",
+      ar: "هل أنت مسجل في ضريبة القيمة المضافة",
+    },
+  },
+  keptOut: { en: "Checks this kept out:", ar: "الفحوص التي استبعدها:" },
+  nothingKept: { en: "It kept no check out.", ar: "لم يستبعد أي فحص." },
+  none: { en: "none", ar: "لا شيء" },
+  notSet: { en: "not set", ar: "غير محدد" },
+  vatRegistered: { en: "registered for VAT", ar: "مسجل في ضريبة القيمة المضافة" },
+  vatNotRegistered: { en: "not registered for VAT", ar: "غير مسجل في ضريبة القيمة المضافة" },
+  way: {
+    en: "Answer it in `meyar init --force`, or delete its name from `unconfirmed` in the profile.",
+    ar: "أجبْ عنه في `meyar init --force`، أو احذف اسمه من `unconfirmed` في الملف الشخصي.",
+  },
+  notRecorded: {
+    en: "This profile does not record which facts were confirmed.",
+    ar: "هذا الملف الشخصي لا يسجل المعلومات التي تم تأكيدها.",
+  },
+};
+
+function listText(values: readonly string[]): Bilingual {
+  if (values.length === 0) return UNCONFIRMED_TEXT.none;
+  return { en: values.join(", "), ar: values.join("، ") };
+}
+
+function scalarText(value: string | null): Bilingual {
+  return value === null ? UNCONFIRMED_TEXT.notSet : { en: value, ar: value };
+}
+
+/** The value a fact took in this profile, or null for a fact with no value to show (url). */
+function valueText(fact: UnconfirmedField, profile: Profile): Bilingual | null {
+  switch (fact) {
+    case "url":
+      return null;
+    case "vat_registered":
+      return profile.flags.includes("vat_registered")
+        ? UNCONFIRMED_TEXT.vatRegistered
+        : UNCONFIRMED_TEXT.vatNotRegistered;
+    case "countries":
+      return listText(profile.countries);
+    case "languages":
+      return listText(profile.languages);
+    case "payment_methods":
+      return listText(profile.paymentMethods);
+    case "mode":
+      return scalarText(profile.mode);
+    case "stage":
+      return scalarText(profile.stage);
+    case "customer_type":
+      return scalarText(profile.customerType);
+  }
+}
+
+/**
+ * One fact in words: "<name>: <value used>. Checks this kept out: <ids>", or "... It kept no check out."
+ * A fact with no value (url) reads "<name>. It kept no check out.".
+ */
+export function unconfirmedLine(fact: UnconfirmedFact, profile: Profile): Bilingual {
+  const name = UNCONFIRMED_TEXT.facts[fact.fact];
+  const value = valueText(fact.fact, profile);
+  const head: Bilingual =
+    value === null ? name : { en: `${name.en}: ${value.en}`, ar: `${name.ar}: ${value.ar}` };
+  const ids = fact.rulesKeptOut.join(", ");
+  const tail: Bilingual =
+    fact.rulesKeptOut.length === 0
+      ? UNCONFIRMED_TEXT.nothingKept
+      : {
+          en: `${UNCONFIRMED_TEXT.keptOut.en} ${ids}`,
+          ar: `${UNCONFIRMED_TEXT.keptOut.ar} ${ids}`,
+        };
+  return { en: `${head.en}. ${tail.en}`, ar: `${head.ar}. ${tail.ar}` };
+}

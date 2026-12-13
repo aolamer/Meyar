@@ -139,6 +139,42 @@ describe("meyar run with a journey named", () => {
   });
 });
 
+describe("the facts nobody confirmed, in a run's report (FR-005)", () => {
+  async function unconfirmedOf(profile: string, args: string[]): Promise<unknown> {
+    const dir = scratch();
+    fs.writeFileSync(path.join(dir, "meyar.config.yaml"), profile);
+    // No journey is approved, so a part opens no page and still reports.
+    const url = "http://127.0.0.1:9";
+    const result = await cli(["run", url, "--pack", PACK, "--no-report", "--json", ...args], dir);
+    expect(result.out, result.err).not.toBe("");
+    return (JSON.parse(result.out) as { unconfirmed?: unknown }).unconfirmed;
+  }
+  const PROFILE = "version: 1\nmode: builder\ncountries: [SA]\n";
+
+  it("names each fact with the checks it kept out of the chosen areas", async () => {
+    const text = `${PROFILE}unconfirmed: [url, vat_registered]\n`;
+    const facts = (await unconfirmedOf(text, ["--area", "checkout"])) as {
+      fact: string;
+      rulesKeptOut: string[];
+    }[];
+    expect(facts.map((fact) => fact.fact)).toEqual(["vat_registered"]);
+    expect(facts[0]?.rulesKeptOut.length).toBeGreaterThan(0);
+    expect(facts[0]?.rulesKeptOut.every((id) => id.startsWith("checkout."))).toBe(true);
+    const other = (await unconfirmedOf(text, ["--area", "arabic"])) as typeof facts;
+    expect(other[0]?.rulesKeptOut).toEqual([]);
+  });
+
+  it("leaves out a fact the command line answers for this run", async () => {
+    const text = `${PROFILE}unconfirmed: [countries, vat_registered]\n`;
+    const args = ["--area", "checkout", "--flag", "vat_registered", "--country", "SA"];
+    expect(await unconfirmedOf(text, args)).toEqual([]);
+  });
+
+  it("says null for a profile that does not record it", async () => {
+    expect(await unconfirmedOf(PROFILE, ["--area", "checkout"])).toBeNull();
+  });
+});
+
 describe("meyar run --list", () => {
   it("prints the choices and exits 0 without an address, a browser or a journey file", async () => {
     const dir = scratch();

@@ -39,6 +39,8 @@ import {
   SIGNALS_TEXT,
   STATUS_LABEL,
   TRACKING_TEXT,
+  UNCONFIRMED_TEXT,
+  unconfirmedLine,
 } from "./text.js";
 
 export interface HtmlOptions {
@@ -349,6 +351,24 @@ function diffHtml(diff: ReportDiff): string {
   return `<section class="diff"><h2>${bi(UI.since)} <small><bdi>${esc(diff.previous.generatedAt.slice(0, 10))}</bdi></small></h2>${score}${uncompared}${body}</section>`;
 }
 
+/**
+ * The facts the profile took by default (FR-005). Open when a default kept a check out; nothing at all
+ * for an empty list or an absent field, so those reports stay as they were.
+ */
+function unconfirmedHtml(report: RunReport): string {
+  const facts = report.unconfirmed;
+  if (facts === undefined) return "";
+  if (facts === null) {
+    return `<details class="unconfirmed"><summary>${bi(UNCONFIRMED_TEXT.heading)}</summary><p>${bi(UNCONFIRMED_TEXT.notRecorded)}</p></details>\n`;
+  }
+  if (facts.length === 0) return "";
+  const keptOut = facts.some((fact) => fact.rulesKeptOut.length > 0);
+  const items = facts
+    .map((fact) => `<li>${bi(unconfirmedLine(fact, report.profile))}</li>`)
+    .join("");
+  return `<details class="unconfirmed"${keptOut ? " open" : ""}><summary>${bi(UNCONFIRMED_TEXT.heading)}</summary><ul>${items}</ul><p>${bi(UNCONFIRMED_TEXT.way)}</p></details>\n`;
+}
+
 /** The checks a run did not choose: a closed part, apart from every result (FR-015). */
 function notChosenHtml(notChosen: readonly string[] | undefined): string {
   if (notChosen === undefined || notChosen.length === 0) return "";
@@ -597,7 +617,7 @@ export function renderHtml(report: RunReport, options: HtmlOptions): string {
   </div>
   <div class="lang"><button type="button" data-set-lang="ar" lang="ar">العربية</button><button type="button" data-set-lang="en" lang="en">English</button></div>
 </div>
-${appHeaderHtml(report)}
+${unconfirmedHtml(report)}${appHeaderHtml(report)}
 <div class="summary">
   <div>${partial === null ? "" : `<p class="warn">${bi(partial)}</p>`}${
     report.score === null

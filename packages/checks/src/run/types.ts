@@ -4,6 +4,7 @@ import type { Measure } from "../measure.js";
 import type { Profile, Severity } from "../profile.js";
 import type { StepSignals } from "../signals/recorder.js";
 import type { Choice } from "./choice.js";
+import type { UnconfirmedFact } from "./unconfirmed.js";
 
 export const RESULT_STATUSES = [
   "pass",
@@ -264,6 +265,12 @@ export interface RunReport {
   readonly choice?: Choice;
   /** Rules and events that apply to the profile and were not chosen; present with `choice`. */
   readonly notChosen?: readonly string[];
+  /**
+   * The facts the profile took by default and the rules each kept out (FR-005). A list (possibly empty:
+   * everything was confirmed); null when the profile does not record it (written before 0.4.0); absent
+   * when there was no profile file or the report is older.
+   */
+  readonly unconfirmed?: readonly UnconfirmedFact[] | null;
 }
 
 export interface AndroidApp {

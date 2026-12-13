@@ -12,6 +12,7 @@ import {
   MAX_QUESTIONS,
   openQuestions,
   QUESTIONS,
+  renderConfig,
 } from "../src/config/init.js";
 import type { Area } from "../src/pack/areas.js";
 import { AVAILABLE_MODES } from "../src/profile.js";
@@ -321,5 +322,24 @@ describe("interview questions", () => {
     const config = buildConfig(answers, "2026-12-13");
     expect(config).not.toHaveProperty("scope");
     expect(config.unconfirmed).toEqual(["mode"]);
+  });
+
+  it("writes unconfirmed: [] when every fact was answered, so the file is not taken for an older one", () => {
+    const answers: Answers = {
+      mode: "builder",
+      url: null,
+      countries: ["SA"],
+      customerType: "b2c",
+      languages: ["ar"],
+      paymentMethods: ["mada"],
+      stage: "live",
+      vatRegistered: false,
+      scope: null,
+      unconfirmed: [],
+      permissionConfirmed: false,
+    };
+    const config = buildConfig(answers, "2026-12-13");
+    expect(config.unconfirmed).toEqual([]);
+    expect(renderConfig(config, null)).toMatch(/^unconfirmed: \[\]$/mu);
   });
 });

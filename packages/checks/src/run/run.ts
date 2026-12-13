@@ -5,13 +5,20 @@ import { type PersonaRecord, recordOf, type WebPersona } from "../browser/person
 import { ScreenshotSaver } from "../browser/screenshot.js";
 import type { BlockedNavigation } from "../browser/session.js";
 import { createBrowserSession } from "../browser/session.js";
-import type { Contact } from "../config/schema.js";
+import type { Contact, UnconfirmedField } from "../config/schema.js";
 import { namesIn } from "../expr/expr.js";
 import { checkPageElements } from "../map/check.js";
 import { isAbsent, type MeyarMap } from "../map/schema.js";
+import { prefixOf } from "../pack/areas.js";
 import type { LoadedPack, LoadedRule } from "../pack/load.js";
 import { PRODUCT_NAME } from "../product.js";
-import { appliesTo, inScope, normalizeProfile, type ProfileInput } from "../profile.js";
+import {
+  appliesTo,
+  inScope,
+  normalizeProfile,
+  type Profile,
+  type ProfileInput,
+} from "../profile.js";
 import { buildSignalsFile, type SignalsFile } from "../report/signals-file.js";
 import { createSiteScope, type SiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
@@ -79,6 +86,7 @@ import {
   type StoppedStep,
   scoreOf,
 } from "./types.js";
+import { unconfirmedFacts } from "./unconfirmed.js";
 
 export interface RunChecksOptions {
   /** The platform the run drives; the web when absent. */
@@ -119,6 +127,29 @@ export interface RunChecksOptions {
    * events judged, and only `choice.walk` is walked.
    */
   readonly choice?: ResolvedChoice;
+  /** The facts the profile took by default; null when it does not record them; absent with no profile file (FR-005). */
+  readonly unconfirmed?: readonly UnconfirmedField[] | null;
+}
+
+/** The run's unconfirmed facts for the report. A part names only the rules kept out of the areas it chose. */
+function unconfirmedIn(
+  options: RunChecksOptions,
+  profile: Profile,
+): Pick<RunReport, "unconfirmed"> {
+  const { unconfirmed, choice, pack } = options;
+  if (unconfirmed === undefined || unconfirmed === null) {
+    return unconfirmed === null ? { unconfirmed } : {};
+  }
+  const part = choice?.choice.kind === "part" ? choice.choice : null;
+  const rules =
+    part === null
+      ? pack.rules
+      : pack.rules.filter(
+          (rule) => part.areas.includes(prefixOf(rule.id)) || part.rules.includes(rule.id),
+        );
+  // With a choice the profile's scope decides nothing (as for the rules the run reads).
+  const read = choice === undefined ? profile : { ...profile, scope: null };
+  return { unconfirmed: unconfirmedFacts(unconfirmed, rules, read) };
 }
 
 /** The journeys a run walks: the choice's, or every journey the run was given when there is no choice. */
@@ -691,6 +722,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
       : {}),
     ...(trackingBlock === null ? {} : { tracking: trackingBlock }),
     ...(choice === undefined ? {} : { choice: choice.choice, notChosen: choice.notChosen }),
+    ...unconfirmedIn(options, profile),
   };
   return {
     report,

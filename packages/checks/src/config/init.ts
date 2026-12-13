@@ -557,9 +557,8 @@ export function buildConfig(answers: Answers, today: string): ConfigFile {
     ...(answers.apps == null
       ? {}
       : { apps: { production: answers.apps === "test" ? ("none" as const) : answers.apps } }),
-    ...(answers.unconfirmed === undefined || answers.unconfirmed.length === 0
-      ? {}
-      : { unconfirmed: [...answers.unconfirmed] }),
+    // Always written, even when empty: a file with no facts unconfirmed is then told from an older file (FR-005).
+    unconfirmed: [...(answers.unconfirmed ?? [])],
   };
   return ConfigFileSchema.parse(config);
 }

@@ -22,6 +22,8 @@ import {
   REASON_TEXT,
   SIGNALS_TEXT,
   TRACKING_TEXT,
+  UNCONFIRMED_TEXT,
+  unconfirmedLine,
 } from "../report/text.js";
 import {
   type IosEnvironmentReport,
@@ -110,6 +112,22 @@ function iosHead(report: RunReport): string[] {
   return lines;
 }
 
+/**
+ * The facts the profile took by default, as short lines (FR-005). Nothing for an empty list or an absent
+ * field, so those reports stay the same to the byte.
+ */
+function unconfirmedTerminal(report: RunReport): string[] {
+  const facts = report.unconfirmed;
+  if (facts === undefined) return [];
+  if (facts === null) return [UNCONFIRMED_TEXT.heading.en, `  ${UNCONFIRMED_TEXT.notRecorded.en}`];
+  if (facts.length === 0) return [];
+  return [
+    UNCONFIRMED_TEXT.heading.en,
+    ...facts.map((fact) => `  ${unconfirmedLine(fact, report.profile).en}`),
+    `  ${UNCONFIRMED_TEXT.way.en}`,
+  ];
+}
+
 /** Plain text for a terminal. It holds rule wording, fixed reasons and numbers, never store text. */
 export function formatReport(report: RunReport, diff: ReportDiff | null = null): string {
   const app = isAppReport(report);
@@ -146,6 +164,8 @@ export function formatReport(report: RunReport, diff: ReportDiff | null = null):
       ...iosWarnings(report).map((warning) => warning.en),
     );
   }
+  // The facts the profile took by default come before the results: a default may have kept a check out (FR-005).
+  lines.push(...unconfirmedTerminal(report));
   lines.push("");
   for (const result of report.results) {
     const label = LABEL[result.status];
