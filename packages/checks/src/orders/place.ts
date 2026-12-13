@@ -216,13 +216,12 @@ async function settledReading(
  */
 async function gatewayWithin(gateways: GatewayWatch, limitMs: number): Promise<GatewayProof> {
   const deadline = Date.now() + limitMs;
+  // The last answer that was read stands when the time ends: a try with no time left says nothing about the gateway.
+  let last: GatewayProof = { ok: false, why: "cannot_read", gateway: null };
   for (;;) {
-    const proof = await withLimit<GatewayProof>(gateways.prove(), deadline - Date.now(), {
-      ok: false,
-      why: "cannot_read",
-      gateway: null,
-    });
+    const proof: GatewayProof = await withLimit(gateways.prove(), deadline - Date.now(), last);
     if (proof.ok || !NOT_LOADED_YET.has(proof.why) || Date.now() >= deadline) return proof;
+    last = proof;
     await sleep(Math.min(SETTLE_MS, Math.max(0, deadline - Date.now())));
   }
 }

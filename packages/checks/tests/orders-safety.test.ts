@@ -343,6 +343,8 @@ describe("the proofs (O-S2, O-S3): no press without them", () => {
       const fixture = await atPaymentPage(store);
       const result = await placeOrder(requestFor(fixture, store, "card"));
       expectNoPress(store, result, "no key");
+      // What the gateway lacks, not "the pages could not be read": the last try has no time left to read anything.
+      expect(result.state === "not_placed" ? result.message : "").toContain("shows no test key");
       expect(store.state.sandbox.typed.card).toBe(0);
     },
     TIMEOUT,
