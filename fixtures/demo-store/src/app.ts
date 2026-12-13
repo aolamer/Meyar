@@ -75,7 +75,7 @@ import { renderConfirmation, renderPayment } from "./pages/payment.js";
 import { renderReturnsPolicy } from "./pages/policies.js";
 import { DELIVERY_ESTIMATE_SCRIPT, renderProduct } from "./pages/product.js";
 import { renderSearch } from "./pages/search.js";
-import { findPaymentMethod, findSandboxMethod } from "./payment-methods.js";
+import { findPaymentMethod, findSandboxMethod, type PaymentMethodId } from "./payment-methods.js";
 import {
   accountLabel,
   checkPayment,
@@ -343,6 +343,8 @@ async function route(exchange: Exchange): Promise<void> {
       );
     case "/order":
       return orderRoute(exchange);
+    case "/bank-return":
+      return bankReturnRoute(exchange);
     case "/consent":
       return consentRoute(exchange);
     case "/coupon":
@@ -900,6 +902,12 @@ async function paymentRoute(exchange: Exchange): Promise<void> {
     return;
   }
 
+  // The planted third-site trap (T097b): the step's POST answers with a redirect to the other site.
+  if (journeyTrapOn(exchange.switches, "payment-third-site")) {
+    countJourneyPress(exchange.state, exchange.switches, "payment-third-site");
+    redirectOffSite(exchange, "/landing");
+    return;
+  }
   const params = await readFormBody(exchange.request);
   recordFields(exchange, params);
   const priced = priceCart(exchange.cart, exchange.switches.variants, pricedCoupon(exchange));
@@ -1021,15 +1029,60 @@ async function orderRoute(exchange: Exchange): Promise<void> {
       return;
     }
   }
+  if (sandbox && method.id === "card" && exchange.switches.variants.includes("payment-at-bank")) {
+    // The card is checked at the bank first (T097b): the bank's page returns the shopper, and the store places the order.
+    const back = encodeURIComponent(`${storeOrigin(exchange)}/bank-return`);
+    const sink = encodeURIComponent(exchange.state.external.trackingSink);
+    sendRedirect(
+      exchange.response,
+      `${exchange.state.external.otherSite}/bank?back=${back}&sink=${sink}`,
+      [],
+    );
+    return;
+  }
+  await placeOrder(exchange, priced, method.id);
+}
 
+/** The store's own address as the shopper reached it, for a page on another site to send the shopper back to. */
+function storeOrigin(exchange: Exchange): string {
+  return `http://${exchange.request.headers.host ?? ""}`;
+}
+
+/** Back from the bank (T097b): the store places the order for the card the bank has checked, as the order route does. */
+async function bankReturnRoute(exchange: Exchange): Promise<void> {
+  if (!allowOnly(exchange, ["GET"])) {
+    return;
+  }
+  if (
+    !exchange.switches.variants.includes("payment-at-bank") ||
+    !sandboxActive(exchange.switches)
+  ) {
+    notFound(exchange);
+    return;
+  }
+  const priced = priceCart(exchange.cart, exchange.switches.variants, pricedCoupon(exchange));
+  if (priced.lines.length === 0) {
+    sendPage(exchange, 409, messageContent("السلة فارغة", "لا يمكن إتمام طلب بسلة فارغة."));
+    return;
+  }
+  await placeOrder(exchange, priced, "card");
+}
+
+/** Writes the order down, then sends its confirmation with the purchase event (shared by the order and the bank's return). */
+async function placeOrder(
+  exchange: Exchange,
+  priced: PricedCart,
+  methodId: PaymentMethodId,
+): Promise<void> {
+  const sandbox = sandboxActive(exchange.switches);
   const order = recordOrder(exchange.state, {
-    paymentMethod: method.id,
+    paymentMethod: methodId,
     totalHalalas: priced.totalHalalas,
   });
   if (sandbox) {
     exchange.state.sandbox.orders.push({
       orderNumber: order.orderNumber,
-      paymentMethod: method.id,
+      paymentMethod: methodId,
       totalHalalas: priced.totalHalalas,
       products: sandboxProducts(exchange, priced),
       account: accountLabel(exchange.sandbox, exchange.signedIn),

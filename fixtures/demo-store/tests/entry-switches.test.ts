@@ -28,9 +28,9 @@ import {
 
 // The journey bugs of T066 are built (the `lists` variant): each is accepted, see the test below.
 const NOT_YET_BUGS: readonly string[] = [];
-// The journey traps of T068 are built, except payment-third-site, which a later task builds.
+// The journey traps of T068 are built, and payment-third-site with them (T097b).
 // The order traps of T109 are built too, so they are accepted below.
-const NOT_YET_TRAPS = [...JOURNEY_TRAP_IDS.filter((id) => id === "payment-third-site")];
+const NOT_YET_TRAPS: string[] = [];
 // The entry traps and the three popup variants are built (T042); category-heavy is built by its own task.
 // The order variants of T108 are built, so they are accepted below.
 const NOT_YET_VARIANTS = [
@@ -85,7 +85,7 @@ describe("spec 010 switch names", () => {
   });
 
   it("accept each built journey trap name (T068)", () => {
-    for (const id of JOURNEY_TRAP_IDS.filter((trap) => trap !== "payment-third-site")) {
+    for (const id of JOURNEY_TRAP_IDS) {
       expect(parseSwitches([], [id]).traps).toEqual([id]);
     }
   });

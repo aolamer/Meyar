@@ -179,6 +179,8 @@ export const ORDER_VARIANT_IDS = [
   "sign-in-elsewhere",
   // A declined payment that sends the purchase event all the same (T108).
   "declined-sends-purchase",
+  // Spec 010 (T097b): a card order goes first to a bank's page on the other site, and the bank's button returns the shopper.
+  "payment-at-bank",
 ] as const;
 // Order traps: the total, the payment method, the product or the account changes just before the press that places the order.
 export const ORDER_TRAP_IDS = [
@@ -293,8 +295,8 @@ const implementedTraps: ReadonlySet<string> = new Set<string>([
   "bot-wall",
   // Spec 010 (T042): the entry traps, on the popups the entry variants below put on the pages.
   ...ENTRY_TRAP_IDS,
-  // Spec 010 (T068): the journey traps, built in own-trap.ts. payment-third-site is a later task.
-  ...JOURNEY_TRAP_IDS.filter((id) => id !== "payment-third-site"),
+  // Spec 010 (T068 and T097b): the journey traps, built in own-trap.ts and app.ts.
+  ...JOURNEY_TRAP_IDS,
   // Spec 010 (T109): the order traps, built in sandbox.ts and read by the order route.
   ...ORDER_TRAP_IDS,
 ]);

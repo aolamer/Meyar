@@ -50,6 +50,8 @@ export async function installRedirectGuard(
   context: BrowserContext,
   page: Page,
   scope: SiteScope,
+  /** Absent, or false, a redirect leaves the scope never; true after the person was handed the window (spec 010, W-S7). */
+  personMayLeave?: () => boolean,
 ): Promise<RedirectGuard> {
   const blocked: BlockedRedirect[] = [];
   const cdp: CDPSession = await context.newCDPSession(page);
@@ -85,7 +87,7 @@ export async function installRedirectGuard(
       } catch {
         resolved = null;
       }
-      if (resolved && scope.allows(resolved.href)) {
+      if (resolved && (scope.allows(resolved.href) || personMayLeave?.() === true)) {
         continueRequest(requestId);
         return;
       }

@@ -105,6 +105,11 @@ export interface RequestFilterOptions {
   readonly guard?: RequestGuard;
   /** Absent means `close`. */
   readonly atPayment?: AtPayment;
+  /**
+   * Asked for a top-level navigation or a WebSocket that leaves the scope (spec 010, W-S7). True only after the person was
+   * handed the window; absent, or false, the scope holds as before. Never asked for a pop-up or a second page.
+   */
+  readonly personMayLeave?: () => boolean;
 }
 
 export interface RequestFilter {
@@ -169,6 +174,7 @@ export async function createRequestFilter(
   const settleMs = options.settleMs ?? DEFAULT_SETTLE_MS;
   // With `keep` the payment step closes nothing: the filter rules stay those of before the step.
   const keepsNetwork = options.atPayment === "keep";
+  const personMayLeave = (): boolean => options.personMayLeave?.() === true;
   const blocked: BlockedRequest[] = [];
   const sockets = new Set<SocketPair>();
   let latching: Promise<void> | null = null;
@@ -192,8 +198,12 @@ export async function createRequestFilter(
     method: string | undefined,
     reason?: string,
   ): void {
+    // After the handover the window is the person's: no address is kept from it (spec 010, T097b item 4).
+    const forget = personMayLeave() ? "" : url;
     // Without a reason the entry keeps today's exact shape.
-    blocked.push(reason === undefined ? { kind, url, method } : { kind, url, method, reason });
+    blocked.push(
+      reason === undefined ? { kind, url: forget, method } : { kind, url: forget, method, reason },
+    );
   }
 
   const phaseLatched = (): boolean =>
@@ -342,7 +352,7 @@ export async function createRequestFilter(
       return;
     }
     if (request.resourceType() === "document" && frame === page.mainFrame()) {
-      if (scope.allows(url)) {
+      if (scope.allows(url) || personMayLeave()) {
         void permit(route, request, true);
         return;
       }
@@ -361,7 +371,7 @@ export async function createRequestFilter(
       void ws.close({ code: REFUSED_CLOSE_CODE, reason: "socket" }).catch(() => undefined);
       return;
     }
-    if (!scope.allows(wsToHttpUrl(url))) {
+    if (!scope.allows(wsToHttpUrl(url)) && !personMayLeave()) {
       record("off-site-socket", url, undefined);
       void ws.close({ code: REFUSED_CLOSE_CODE, reason: "off-site" }).catch(() => undefined);
       return;

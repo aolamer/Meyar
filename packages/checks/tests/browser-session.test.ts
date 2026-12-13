@@ -507,7 +507,9 @@ describe("browser session at the payment step", () => {
       const session = await createBrowserSession(sessionOptions(site.origin, { atPayment: mode }));
       try {
         await session.goto(site.origin);
-        await reachPaymentStep(session, mode);
+        // Detection reaches the step for both modes: a kept window's link is allowed only after handOver() (T097b item 1).
+        await session.checkPayment();
+        expect(session.phaseController.current).toBe("payment-latched");
         await session.page.click("#pop").catch(() => undefined);
         await session.page.click("#off").catch(() => undefined);
         await settle();
@@ -691,6 +693,65 @@ describe("browser session at the payment step", () => {
     }
   });
 
+  it("after the handover keeps nothing from a page outside the scope: no tracking event and no console error", {
+    timeout: TIMEOUT,
+  }, async () => {
+    // Spec 010, T097b item 3: before the handover a page's console error counts; after it, a page outside the scope does not.
+    const sink = await startSite((_req, res) => html(res, "<p>sink</p>"));
+    const endpoint: TrackingEndpoint = {
+      id: "sink",
+      platform: "sink",
+      hosts: ["127.0.0.1"],
+      paths: ["/collect"],
+      format: "json",
+      event_field: "event",
+      params_field: "params",
+    };
+    const other = await startSite((_req, res) =>
+      html(
+        res,
+        `<script>
+           console.error("outside the store");
+           void fetch("${sink.origin}/collect", { method: "POST", body: JSON.stringify({ event: "outside_event", params: {} }) }).catch(() => undefined);
+         </script>`,
+      ),
+    );
+    const site = await startSite((_req, res) => html(res, "<p>home</p>"));
+    const recorder = new SignalRecorder({ identifying: [], plannedParams: () => [], send: false });
+    const signals = new WebSignals({
+      recorder,
+      scope: createSiteScope(site.origin),
+      storeHost: new URL(site.origin).host,
+      planEndpoints: [endpoint],
+      packEndpoints: [],
+      send: false,
+    });
+    const session = await createBrowserSession(
+      sessionOptions(site.origin, { atPayment: "keep", signals }),
+    );
+    try {
+      await session.goto(site.origin);
+      signals.openVisit({ scenario: "buy", step: 0, page: "home" });
+      signals.landVisit("buy", "home");
+      session.handOver();
+      await session.page.evaluate((url) => {
+        window.location.href = url;
+      }, other.origin);
+      await session.page.waitForURL((url) => url.origin === other.origin, { timeout: TIMEOUT });
+      await settle(800);
+      const visits = recorder.visits();
+      expect(visits.reduce((sum, visit) => sum + visit.consoleErrors, 0)).toBe(0);
+      expect(visits.flatMap((visit) => visit.tracking.map((event) => event.name))).not.toContain(
+        "outside_event",
+      );
+    } finally {
+      await session.close();
+      await site.close();
+      await other.close();
+      await sink.close();
+    }
+  });
+
   it("hands over on the first page, before any payment option was seen, and the phase cannot go back", {
     timeout: TIMEOUT,
   }, async () => {
@@ -721,6 +782,108 @@ describe("browser session at the payment step", () => {
       expect(site.hits.some((hit) => hit.path === "/order")).toBe(false);
     } finally {
       await session.close();
+      await site.close();
+    }
+  });
+
+  it("ends Meyar's acting with the handover, and leaves a run's acting to its gate", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const site = await startSite((_req, res) => html(res, "<p>home</p>"));
+    const kept = await createBrowserSession(sessionOptions(site.origin, { atPayment: "keep" }));
+    const run = await createBrowserSession(sessionOptions(site.origin));
+    try {
+      expect(kept.mayAct).toBe(true);
+      kept.handOver();
+      expect(kept.mayAct).toBe(false);
+      expect(run.mayAct).toBe(true);
+    } finally {
+      await kept.close();
+      await run.close();
+      await site.close();
+    }
+  });
+
+  it("lets a kept window leave the store only after the handover, and never for a pop-up", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const bank = await startSite((_req, res) => html(res, "<p>bank</p>"));
+    const site = await startSite((req, res) => {
+      if (req.url === "/go") return redirect(res, `${bank.origin}/pay`);
+      return html(res, "<p>home</p>");
+    });
+    const session = await createBrowserSession(sessionOptions(site.origin, { atPayment: "keep" }));
+    try {
+      await session.goto(site.origin);
+      expect(new URL(session.page.url()).origin).toBe(site.origin);
+      // The redirect to the bank is refused, so the page is an error page: Meyar opens the home page again.
+      await session.goto(`${site.origin}/go`).catch(() => undefined);
+      await expect
+        .poll(() => session.blockedNavigations.some((entry) => entry.via === "redirect-guard"), {
+          timeout: TIMEOUT,
+        })
+        .toBe(true);
+      expect(bank.hits.length).toBe(0);
+      await expect.poll(() => session.page.url(), { timeout: TIMEOUT }).toMatch(/^chrome-error:/u);
+      await session.goto(site.origin);
+      session.handOver();
+      // After the handover the person's own page navigates; Meyar opens nothing itself.
+      await session.page.evaluate((url) => {
+        window.location.href = url;
+      }, `${site.origin}/go`);
+      await session.page.waitForURL((url) => url.origin === bank.origin, { timeout: TIMEOUT });
+    } finally {
+      await session.close();
+      await site.close();
+      await bank.close();
+    }
+  });
+
+  it("leaves a message box open for the person after the handover, and dismisses it before", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const site = await startSite((_req, res) => html(res, "<p>home</p>"));
+    const session = await createBrowserSession(sessionOptions(site.origin, { atPayment: "keep" }));
+    const ask = (): void => {
+      void session.page
+        .evaluate(() => {
+          (window as { answer?: boolean }).answer = confirm("go?");
+        })
+        .catch(() => undefined);
+    };
+    const answer = (): Promise<unknown> =>
+      session.page.evaluate(() => (window as { answer?: unknown }).answer);
+    try {
+      await session.goto(site.origin);
+      ask();
+      await expect.poll(answer, { timeout: TIMEOUT }).toBe(false);
+      session.handOver();
+      ask();
+      // The box is open and Meyar neither accepts nor dismisses it: the page's own reads wait behind it.
+      const waiting = await Promise.race([
+        answer().then(() => "answered"),
+        settle(800).then(() => "waiting"),
+      ]);
+      expect(waiting).toBe("waiting");
+    } finally {
+      await session.close();
+      await site.close();
+    }
+  });
+
+  it("closes the window cleanly while a message box the person has not answered is open", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const site = await startSite((_req, res) =>
+      html(res, "<script>confirm('still open?');</script>"),
+    );
+    const session = await createBrowserSession(sessionOptions(site.origin, { atPayment: "keep" }));
+    try {
+      await session.goto(site.origin).catch(() => undefined);
+      session.handOver();
+      await settle(300);
+      await expect(session.close()).resolves.toBeUndefined();
+    } finally {
       await site.close();
     }
   });

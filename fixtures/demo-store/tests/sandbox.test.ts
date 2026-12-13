@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { afterAll, describe, expect, it } from "vitest";
+import { BANK_CARD_NUMBER, BANK_CODE_FIELD } from "../src/other-site.js";
 import {
   GATEWAY_CODE,
   markCodeFor,
@@ -444,5 +445,37 @@ describe("the order traps (T109)", () => {
     await postForm(store, "/order", orderFields("card", "nonexistent"), CART);
     expect(store.state.sandbox.presses).toBe(1);
     expect(JSON.stringify(store.state.sandbox)).not.toContain(TEST_CARD);
+  });
+});
+
+describe("spec 010 (T097b): the bank's page and the third-site trap", () => {
+  it("sends a card order to the bank first, and places it when the bank returns the shopper", async () => {
+    const store = await storeWith(["sandbox", "payment-at-bank"]);
+    const { body } = await charge(store, TEST_CARD);
+    const response = await postForm(store, "/order", orderFields("card", body.token), CART);
+    expect(response.status).toBe(303);
+    const location = response.headers.get("location") ?? "";
+    expect(location.startsWith(`${store.otherSite.address}/bank?back=`)).toBe(true);
+    expect(store.state.orders).toHaveLength(0);
+
+    const bank = await fetch(location);
+    const bankHtml = await bank.text();
+    expect(bankHtml).toContain(BANK_CARD_NUMBER);
+    expect(bankHtml).toContain(BANK_CODE_FIELD);
+
+    const back = new URL(location).searchParams.get("back") ?? "";
+    const returned = await fetch(back, { headers: { cookie: CART }, redirect: "manual" });
+    const html = await returned.text();
+    expect(returned.status).toBe(200);
+    expect(html).toContain("DS-000001");
+    expect(html).toContain('"purchase"');
+    expect(store.state.orders).toHaveLength(1);
+  });
+
+  it("answers the payment step's POST with a redirect to the other site with payment-third-site", async () => {
+    const store = await storeWith([], ["payment-third-site"]);
+    const response = await postForm(store, "/payment", ADDRESS, CART);
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(`${store.otherSite.address}/landing`);
   });
 });

@@ -556,7 +556,12 @@ describe("service workers", () => {
 describe("request filter at the payment step with atPayment keep", () => {
   async function keptRig(
     site: Handler,
-    options: { atPayment?: "close" | "keep"; guard?: RequestGuard; signals?: FilterSignals } = {},
+    options: {
+      atPayment?: "close" | "keep";
+      guard?: RequestGuard;
+      signals?: FilterSignals;
+      personMayLeave?: () => boolean;
+    } = {},
   ) {
     const holder: { server?: Site } = {};
     const server = await startSite((req, res, body) => site(req, res, body, holder.server as Site));
@@ -664,6 +669,39 @@ describe("request filter at the payment step with atPayment keep", () => {
         expect.arrayContaining(["POST /order", "GET /totals"]),
       );
       expect(filter.blocked.filter((b) => b.kind.startsWith("latched"))).toEqual([]);
+    } finally {
+      await rig0.close();
+    }
+  });
+
+  it("after the handover a refused pop-up is still counted, but its entry keeps no address", {
+    timeout: TEST_TIMEOUT,
+  }, async () => {
+    // Spec 010, T097b item 4: before the handover the entry keeps the address; after it, none is kept.
+    let handed = false;
+    const rig0 = await keptRig(
+      (req, res) => {
+        const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+        if (path === "/") {
+          return html(res, `<button id="pop" onclick="window.open('/popup-page')">افتح</button>`);
+        }
+        return send(res, 200, { "content-type": "text/html" }, "popup page");
+      },
+      { atPayment: "keep", personMayLeave: () => handed },
+    );
+    try {
+      const filter = await rig0.create();
+      await rig0.page.goto(`${rig0.server.origin}/`);
+      rig0.phases.advanceTo("payment-latched");
+      await rig0.page.click("#pop").catch(() => undefined);
+      await sleep(SETTLE_MS);
+      handed = true;
+      await rig0.page.click("#pop").catch(() => undefined);
+      await sleep(SETTLE_MS);
+      const popups = filter.blocked.filter((entry) => entry.kind === "second-page");
+      expect(popups.length).toBe(2);
+      expect(popups[0]?.url).toContain("/popup-page");
+      expect(popups[1]?.url).toBe("");
     } finally {
       await rig0.close();
     }

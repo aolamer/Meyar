@@ -18,6 +18,7 @@ import type { ElementFacts } from "../safety/gate.js";
 import { targetsOrdering } from "../safety/intent.js";
 import type { PhaseController } from "../safety/phases.js";
 import { isProceedToCheckout } from "../safety/wordlists.js";
+import { RunError } from "../scan/errors.js";
 import {
   type Candidate,
   type CandidatesResult,
@@ -185,6 +186,16 @@ export class WebSurface implements Surface {
     return this.#session.page;
   }
 
+  /** The acting verbs ask the session first: a window handed to a person is refused for good (spec 010, W-S1). */
+  #mayAct(): void {
+    if (!this.#session.mayAct) {
+      throw new RunError(
+        "invalid_options",
+        "Meyar may not act on this page: the window was handed to a person. Only the person acts from now on.",
+      );
+    }
+  }
+
   async begin(): Promise<void> {
     this.#page.setDefaultTimeout(STEP_TIMEOUT_MS);
     this.#page.setDefaultNavigationTimeout(STEP_TIMEOUT_MS);
@@ -192,6 +203,7 @@ export class WebSurface implements Surface {
 
   /** Navigates to an absolute address; refused when the scope does not allow it. */
   async open(target: string): Promise<"opened" | "refused" | "failed"> {
+    this.#mayAct();
     let url: URL;
     try {
       url = new URL(target);
@@ -236,6 +248,7 @@ export class WebSurface implements Surface {
   }
 
   async press(handle: Handle): Promise<void> {
+    this.#mayAct();
     await (handle as Locator).click({ timeout: STEP_TIMEOUT_MS });
   }
 
@@ -244,6 +257,7 @@ export class WebSurface implements Surface {
    * trimming; the choice is made by that label, never by value or index.
    */
   async choose(handle: Handle, option: string): Promise<void> {
+    this.#mayAct();
     const locator = handle as Locator;
     const labels = await locator.evaluate((node) =>
       node instanceof HTMLSelectElement ? Array.from(node.options, (item) => item.label) : null,
@@ -303,18 +317,22 @@ export class WebSurface implements Surface {
   }
 
   async fill(handle: Handle, text: string): Promise<void> {
+    this.#mayAct();
     await (handle as Locator).fill(text, { timeout: STEP_TIMEOUT_MS });
   }
 
   async enter(handle: Handle): Promise<void> {
+    this.#mayAct();
     await (handle as Locator).press("Enter", { timeout: STEP_TIMEOUT_MS });
   }
 
   async clear(handle: Handle): Promise<void> {
+    this.#mayAct();
     await (handle as Locator).fill("", { timeout: STEP_TIMEOUT_MS });
   }
 
   async leaveField(handle: Handle): Promise<void> {
+    this.#mayAct();
     await (handle as Locator).blur({ timeout: STEP_TIMEOUT_MS });
   }
 
@@ -553,6 +571,7 @@ export class WebSurface implements Surface {
 
   /** Goes back one page of the browser. Nothing else is pressed; the journey decides whether it may go back at all. */
   async back(): Promise<"moved" | "refused" | "failed"> {
+    this.#mayAct();
     const before = this.#page.url();
     try {
       await this.#page.goBack({ waitUntil: "domcontentloaded" });

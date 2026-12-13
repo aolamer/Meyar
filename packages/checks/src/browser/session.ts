@@ -64,6 +64,22 @@ export interface BrowserSessionOptions {
   readonly atPayment?: AtPayment;
 }
 
+/**
+ * Whether the person was handed the window (spec 010, W-S7). Only `handOver()` sets it; the request filter and the redirect
+ * guard read it through `personMayLeave`, and the dialog handler reads it on every message box.
+ */
+class Handover {
+  #done = false;
+
+  get done(): boolean {
+    return this.#done;
+  }
+
+  mark(): void {
+    this.#done = true;
+  }
+}
+
 export type BlockedNavigationVia = "request-filter" | "redirect-guard";
 
 export interface BlockedNavigation {
@@ -114,6 +130,7 @@ export class BrowserSession {
   readonly #filter: RequestFilter;
   readonly #guard: RedirectGuard;
   readonly #atPayment: AtPayment;
+  readonly #handover: Handover;
   #closed = false;
 
   constructor(parts: {
@@ -129,9 +146,11 @@ export class BrowserSession {
     signals?: WebSignals | null;
     prompts?: PromptRecorder;
     atPayment: AtPayment;
+    handover?: Handover;
   }) {
     this.#browser = parts.browser;
     this.#atPayment = parts.atPayment;
+    this.#handover = parts.handover ?? new Handover();
     this.#prompts = parts.prompts ?? new PromptRecorder();
     this.#context = parts.context;
     this.page = parts.page;
@@ -144,6 +163,8 @@ export class BrowserSession {
     this.signals = parts.signals ?? null;
     this.page.on("dialog", (dialog) => {
       this.#prompts.recordDialog(dialog.type());
+      // After the handover the message box is the person's: it is neither accepted nor dismissed here.
+      if (this.#handover.done) return;
       void dialog.dismiss().catch(() => undefined);
     });
   }
@@ -176,10 +197,31 @@ export class BrowserSession {
     return [...refused, ...redirected];
   }
 
+  /**
+   * Whether Meyar may still act on the page. False for a kept window once the phase is payment-latched; a run's session
+   * is always true here, because its gate and its shut network hold instead.
+   */
+  get mayAct(): boolean {
+    return !(
+      this.#atPayment === "keep" && isAtLeast(this.phaseController.current, "payment-latched")
+    );
+  }
+
+  /** Off-site pop-ups and second pages the request filter refused, since the session began. */
+  get popupsRefused(): number {
+    return this.#filter.blocked.filter((entry) => entry.kind === "second-page").length;
+  }
+
+  /** Runs `listener` once when the driven page closes or the browser goes away. Used by watch/ only. */
+  onWindowGone(listener: () => void): void {
+    this.page.once("close", listener);
+    this.#browser.once("disconnected", listener);
+  }
+
   /** Navigates the driven page. Only the code that runs the scan calls this. */
   async goto(url: string): Promise<void> {
     // With `close` the shut network refuses this. With `keep` it is open for the person, so it is refused here.
-    if (this.#atPayment === "keep" && isAtLeast(this.phaseController.current, "payment-latched")) {
+    if (!this.mayAct) {
       throw new RunError("invalid_options", "no page is opened by Meyar after the payment step");
     }
     await this.page.goto(url);
@@ -213,6 +255,8 @@ export class BrowserSession {
       );
     }
     this.phaseController.advanceTo("payment-latched");
+    this.#handover.mark();
+    this.signals?.handedOver();
   }
 
   /** Closes the safety layers, the context and the browser. Safe to call again. */
@@ -283,6 +327,7 @@ export async function createBrowserSession(
     }
     const page = await context.newPage();
     const phases = new PhaseController();
+    const handover = new Handover();
     let filter: RequestFilter;
     let guard: RedirectGuard;
     try {
@@ -292,10 +337,11 @@ export async function createBrowserSession(
         phases: () => phases.current,
         settleMs: options.settleMs,
         atPayment,
+        personMayLeave: () => handover.done,
         ...(options.signals === undefined ? {} : { signals: options.signals }),
         ...(options.guard === undefined ? {} : { guard: options.guard }),
       });
-      guard = await installRedirectGuard(context, page, options.scope);
+      guard = await installRedirectGuard(context, page, options.scope, () => handover.done);
     } catch {
       await context.close().catch(() => undefined);
       await browser.close().catch(() => undefined);
@@ -319,6 +365,7 @@ export async function createBrowserSession(
       signals: options.signals ?? null,
       prompts,
       atPayment,
+      handover,
     });
   } catch (error) {
     if (context !== undefined) await context.close().catch(() => undefined);

@@ -63,6 +63,9 @@ export class WebSignals implements SurfaceSignals {
   #document = 0;
   /** The document the main frame showed when its latest navigation started: the one being left. */
   #leaving: string | null = null;
+  /** Whether the page being left, by its navigation's start, was outside the scope (after the handover only). */
+  #leftOutside = false;
+  #handedOver = false;
   #page: Page | null = null;
 
   constructor(options: WebSignalsOptions) {
@@ -93,6 +96,34 @@ export class WebSignals implements SurfaceSignals {
     this.recorder.latch(this.#now());
   }
 
+  /**
+   * The person was handed the window (spec 010, W-S7). From now on nothing from a page outside the scope is kept: no tracking
+   * event, no store call and no console error (section 3). Before it nothing changes.
+   */
+  handedOver(): void {
+    this.#handedOver = true;
+  }
+
+  /** Whether the main frame shows an address outside the scope, which after the handover silences what it sends. */
+  #mainOutside(): boolean {
+    return this.#page !== null && !this.#options.scope.allows(this.#page.url());
+  }
+
+  /** Whether the frame that sent a request has an http(s) address outside the scope. */
+  #frameOutside(request: Request): boolean {
+    try {
+      const url = request.frame().url();
+      return /^https?:/u.test(url) && !this.#options.scope.allows(url);
+    } catch {
+      return false;
+    }
+  }
+
+  /** Whether a store call or a tracking request from this request is kept: never once the person has left the store. */
+  #silent(request: Request): boolean {
+    return this.#handedOver && (this.#mainOutside() || this.#frameOutside(request));
+  }
+
   /** The endpoint a request belongs to, or null when it is not tracking. Reads the address only. */
   matchTracking(url: string): TrackingEndpoint | null {
     return matchEndpoint(
@@ -108,6 +139,7 @@ export class WebSignals implements SurfaceSignals {
    * request's address and body are read here and kept nowhere (FR-026).
    */
   recordTracking(request: Request, endpoint: TrackingEndpoint, delivered: boolean): void {
+    if (this.#silent(request)) return;
     let body: string | null = null;
     let contentType: string | null = null;
     try {
@@ -134,6 +166,8 @@ export class WebSignals implements SurfaceSignals {
    * being left (research 10), which is the one shown when the leaving navigation started.
    */
   recordLeaving(request: LeavingRequest, endpoint: TrackingEndpoint, delivered: boolean): void {
+    // A request sent while a page is being left counts for the page being left (section 3).
+    if (this.#handedOver && this.#leftOutside) return;
     const events = parseTrackingRequest(request, endpoint);
     this.recorder.trackingRequest({
       documentId: this.#leaving ?? this.documentId(),
@@ -158,6 +192,7 @@ export class WebSignals implements SurfaceSignals {
     page.on("request", (request) => {
       if (request.isNavigationRequest() && this.#isMainFrame(request, page)) {
         this.#leaving = this.documentId();
+        this.#leftOutside = !this.#options.scope.allows(page.url());
       }
       if (!this.#isStoreCall(request)) return;
       this.#started.set(request, { at: this.#now(), document: this.#documentOf(request) });
@@ -181,9 +216,11 @@ export class WebSignals implements SurfaceSignals {
       // The browser's own line for a failed load is not the page writing: the call is counted
       // once, as a failed call, where it belongs.
       if (BROWSER_LOAD_ERROR.test(message.text())) return;
+      if (this.#handedOver && this.#mainOutside()) return;
       this.recorder.consoleError({ documentId: this.documentId(), atMs: this.#now() });
     });
     page.on("pageerror", () => {
+      if (this.#handedOver && this.#mainOutside()) return;
       this.recorder.consoleError({ documentId: this.documentId(), atMs: this.#now() });
     });
   }
@@ -264,6 +301,7 @@ export class WebSignals implements SurfaceSignals {
       return false;
     }
     if (this.#page === null || frame.page() !== this.#page) return false;
+    if (this.#silent(request)) return false;
     const url = request.url();
     if (!this.#options.scope.allows(url)) return false;
     return this.matchTracking(url) === null;
