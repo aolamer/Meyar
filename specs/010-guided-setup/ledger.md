@@ -87,3 +87,14 @@ records below use the old ones. New, with no old number: T031, T095.
   49079169552 on `main`). `main` went from `46badfb` to `ead3a20`, fast-forward. The tag `v0.3.3` is on that commit, and
   release run 49080157496 published it on 2026-12-13 after the owner approved it in GitHub; npm listed it at 09:17 UTC, with
   provenance, and the published package was installed and tried. T002 is done only as far as phase 2 needed it.
+- **T054**: the end to end proofs found two faults in the code, both fixed. A store picker that answers with the home page made
+  the rules read the home page under the product's name, and the report called the map stale: Meyar now opens the page again
+  (research 5). A control outside the cover, and a step that fits a cover at the checkout, were `stale` or silent: they are
+  refused as `outside_cover` and `phase` now. The newsletter trap brought a second sheet that hid it, and does not any more.
+  A late popup with no approved step hides a page in one run and not in the next. Its results are then `covered`, never failed.
+- **T061**: SC-005 is 9 of 9 on the plain and the redesigned store, and no wrong line is certain. Measured against the demo
+  store's own map, over its elements whose page has an address. The 15 others are on pages that only a journey reaches, so
+  nothing can propose them before one is approved. For the two search results, which a rule only counts, the same number is
+  right. Found on the way: `inspect` never listed a price in plain text, so no agent could have picked one. It lists up to 40
+  amounts now, after the controls, and marks one that is struck through. The first picks file held two wrong picks on purpose,
+  which made 90% impossible; they have their own file and test.

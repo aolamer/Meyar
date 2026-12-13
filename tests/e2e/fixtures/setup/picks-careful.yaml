@@ -1,0 +1,77 @@
+# The picks of a careful coding agent that read only `meyar inspect` of each page of the demo store. The outlines of the
+# plain and the redesigned store name the same elements, so one file serves both. Each find is a line an outline shows.
+# Left out, because no outline line stands for them: cart.checkout (the cart has its checkout link only with a product in
+# it) and layout.page (the page itself, which the explorer proposes).
+version: 1
+elements:
+  product.add_to_cart:
+    page: product
+    find:
+      role: button
+      name: "أضف إلى السلة"
+    reason: "The button named أضف إلى السلة in the product's outline is the add-to-cart button."
+  product.price:
+    page: product
+    find:
+      css: "article p.price"
+    reason: "The only amount the product's outline shows, 58.00 ر.س, under the product's name."
+  search.input:
+    page: search
+    find:
+      css: "#search-query"
+    reason: "The search box of the search page, named ابحث عن منتج in the outline."
+  search.results:
+    page: results
+    find:
+      css: "main h2"
+    reason: "The three product names in main on the results page, one per product found."
+  search.results_variant:
+    page: results_variant
+    find:
+      css: "main h2"
+    reason: "The same product names, on the results page of the other spelling."
+  catalogue.prices:
+    page: sorted
+    find:
+      css: "main p.price"
+    reason: "The three prices on the sorted category page, one beside each product."
+  catalogue.sort_price_asc:
+    page: category
+    find:
+      role: link
+      name: "السعر: من الأقل إلى الأعلى"
+    reason: "The link that sorts the category by price from low to high."
+  catalogue.sort_price_desc:
+    page: category
+    find:
+      role: link
+      name: "السعر: من الأعلى إلى الأقل"
+    reason: "The link that sorts the category by price from high to low."
+  trust.returns:
+    page: home
+    find:
+      role: link
+      name: "سياسة الاسترجاع والاستبدال"
+    reason: "The link to the returns policy, in the footer of the home page."
+slots:
+  second_product:
+    path: "/product/dates-medjool"
+    reason: "The second product, as the outline of its page shows."
+  search:
+    path: "/search"
+    reason: "The search page, which holds the search box."
+  results:
+    path: "/search?q=%D9%82%D9%87%D9%88%D8%A9"
+    reason: "The results page of the search for قهوة."
+  results_variant:
+    path: "/search?q=%D9%82%D9%87%D9%88%D9%87"
+    reason: "The results page of the search for قهوه, the same word as many people type it."
+  sorted:
+    path: "/category/coffee?sort=price-asc"
+    reason: "The category page sorted by price from low to high."
+  category:
+    path: "/category/coffee"
+    reason: "The coffee category page, with its sort links."
+  cart:
+    path: "/cart"
+    reason: "The cart page, the first page after the product."

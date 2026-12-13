@@ -1,0 +1,23 @@
+# Two wrong picks, to prove that a wrong line is never certain.
+version: 1
+elements:
+  # The second product's price, given as the price of the product.
+  product.price:
+    page: second_product
+    find:
+      css: "article p.price"
+    reason: "The price line on the second product's page."
+  # "Continue shopping" leaves the cart for the store. It is not the checkout.
+  cart.checkout:
+    page: cart
+    find:
+      role: link
+      name: "متابعة التسوق"
+    reason: "The link on the cart page that takes the shopper on."
+slots:
+  second_product:
+    path: "/product/dates-medjool"
+    reason: "The second product."
+  cart:
+    path: "/cart"
+    reason: "The cart page."

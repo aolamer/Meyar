@@ -506,6 +506,8 @@ describe("E-S1: an unapproved or an edited step presses nothing in each command"
         "--no-sandbox",
         "--out",
         scratchDir("meyar-explore-out-"),
+        "--proposal-out",
+        path.join(path.dirname(folder.map), "meyar.scenarios.proposed.yaml"),
         "--max-minutes",
         "2",
       ]);
@@ -569,7 +571,10 @@ describe("E-S1: an unapproved or an edited step presses nothing in each command"
     try {
       const folder = unsafeFolder();
       const out = scratchDir("meyar-setup-out-");
-      await cli([
+      // The proposal goes to the current folder, whatever --out says: that folder is a scratch one here.
+      const before = process.cwd();
+      process.chdir(path.dirname(folder.map));
+      const result = await cli([
         "setup",
         "propose",
         store.address,
@@ -584,7 +589,9 @@ describe("E-S1: an unapproved or an edited step presses nothing in each command"
         "--no-sandbox",
         "--max-minutes",
         "2",
-      ]);
+      ]).finally(() => process.chdir(before));
+      // With no picks and no exploration there is only the map to list; the command has looked at the store all the same.
+      expect(result.code, result.err + result.out).toBe(0);
       expect(store.state.entry.choices).toEqual([]);
     } finally {
       await store.close();

@@ -3,6 +3,9 @@ import type { OutlineItem } from "../map/inspect.js";
 
 export const OUTLINE_LIMIT = 200;
 
+/** How many amounts an outline lists after its items, so that a page of links cannot push the prices out. */
+export const AMOUNT_LIMIT = 40;
+
 /** The elements an outline lists: every control, heading, cell and role. Only the page's own script reads it. */
 export const OUTLINE_SELECTOR =
   "a[href], button, input, select, textarea, h1, h2, h3, dd, dt, td, th, [role]";
@@ -13,6 +16,8 @@ export interface OutlineRequest {
   readonly limit: number;
   /** Positions in document order among the matches of the selector; a position not here is not listed. */
   readonly pick: readonly number[] | null;
+  /** The most amounts to list after the items; null lists none (a cover's outline has no amounts). */
+  readonly amountLimit: number | null;
 }
 
 /** Runs inside the page: must stay self-contained. Reads only; nothing on the page changes. */
@@ -118,6 +123,20 @@ function readOutline(request: OutlineRequest): OutlineItem[] {
     const previous = element.previousElementSibling;
     return previous === null ? "" : clean(previous.textContent ?? "", 80);
   };
+  /**
+   * A line of the page's own text that shows an amount: a number beside a riyal marker (SAR, SR, ر.س, ريال, ﷼ or the
+   * riyal sign), with Western, Arabic-Indic or Persian digits. The markers and digits are those of checks/amounts.ts.
+   */
+  const AMOUNT =
+    /(?:[0-9٠-٩۰-۹][0-9٠-٩۰-۹.,٫٬\u00A0\u202F\s]*\s*(?:SAR|SR|ر\.س|ريال|﷼|\u20C1|\uE900)(?![A-Za-z]))|(?:(?:SAR|SR|ر\.س|ريال|﷼|\u20C1|\uE900)\s*-?\s*[0-9٠-٩۰-۹])/iu;
+  /** An amount drawn with a line through it: its own style or a strike tag around it, or one inside it. */
+  const struck = (element: Element): boolean => {
+    if (getComputedStyle(element).textDecorationLine.includes("line-through")) return true;
+    if (element.closest("s, del, strike") !== null) return true;
+    return [...element.querySelectorAll("s, del, strike")].some((tag) =>
+      AMOUNT.test(clean(tag.textContent ?? "", Number.MAX_SAFE_INTEGER)),
+    );
+  };
   // A position is the place of the element among the matches, so a selector that matches several is never confused.
   const picked = request.pick === null ? null : new Set(request.pick);
   const items: OutlineItem[] = [];
@@ -153,6 +172,51 @@ function readOutline(request: OutlineRequest): OutlineItem[] {
       matches,
     });
   }
+  const amountLimit = request.amountLimit;
+  if (amountLimit === null) return items;
+  // The amounts the selector does not match, in document order: the smallest visible element whose text of at most 80
+  // characters holds an amount, so a price's own element is listed and not the span inside it.
+  const holders: Array<{ element: Element; text: string }> = [];
+  for (const element of Array.from(document.body.querySelectorAll("*"))) {
+    if (element.matches(request.selector)) continue;
+    // A cheap pre-filter: the amount itself is read from the cleaned text below, with its marks removed.
+    if (!/[0-9٠-٩۰-۹]/u.test(element.textContent ?? "")) continue;
+    if (!visible(element)) continue;
+    // biome-ignore lint/performance/useDomNodeTextContent: innerText is the rendered text
+    const rendered = (element as HTMLElement).innerText;
+    const text = clean(
+      typeof rendered === "string" ? rendered : (element.textContent ?? ""),
+      1_000,
+    );
+    if (text.length > 80 || !AMOUNT.test(text)) continue;
+    holders.push({ element, text });
+  }
+  // The smallest holder: one that holds no other holder of an amount.
+  const smallest = holders.filter(
+    (holder) =>
+      !holders.some(
+        (other) => other.element !== holder.element && holder.element.contains(other.element),
+      ),
+  );
+  for (const { element, text } of smallest.slice(0, amountLimit)) {
+    const css = selectorOf(element);
+    let matches = 0;
+    try {
+      matches = [...document.querySelectorAll(css)].filter(visible).length;
+    } catch {
+      matches = 0;
+    }
+    items.push({
+      tag: element.tagName.toLowerCase(),
+      role: "text",
+      text,
+      label: labelOf(element),
+      css,
+      matches,
+      amount: true,
+      ...(struck(element) ? { struckThrough: true } : {}),
+    });
+  }
   return items;
 }
 
@@ -161,6 +225,7 @@ export async function outlinePage(page: Page): Promise<OutlineItem[]> {
     selector: OUTLINE_SELECTOR,
     limit: OUTLINE_LIMIT,
     pick: null,
+    amountLimit: AMOUNT_LIMIT,
   });
 }
 
@@ -170,5 +235,6 @@ export async function outlinePicked(page: Page, pick: readonly number[]): Promis
     selector: OUTLINE_SELECTOR,
     limit: OUTLINE_LIMIT,
     pick,
+    amountLimit: null,
   });
 }
