@@ -4,6 +4,50 @@
 
 Nothing yet.
 
+## 0.3.3 (2026-12-13)
+
+Corrections, most of them from the first use of 0.3.2 in a real project. Two of them are about results that were wrong:
+0.3.2 could fail a tracking event of a store that had done nothing wrong. If you have a tracking plan, run it again.
+
+### Results that were wrong
+
+- **A tracking event whose step was never done was reported as not sent.** When a journey stopped at a step, for example
+  because the map has no search box, the event planned on that step failed. It is `could not test` now, with the reason
+  `step_not_reached`, and the report names the step, the element it needed and why it stopped.
+- **A tag that sends again when a request fails was counted twice.** Meyar stopped a tracking request by failing it, so such
+  a tag sent a second time, and `times: once` failed. Meyar now answers the request itself with an empty success. As before,
+  nothing leaves your machine, and a store that really sends an event twice still fails. The report's number of recorded
+  requests is lower for a store with such a tag.
+- **The example in `docs/tracking.md` could not work.** It compares a value with `product.price`, which the pack did not have,
+  and a run never read an element that only the tracking plan named. The pack has the element, `meyar explore` proposes it,
+  and a run reads it. An element that has no place in your map is reported as `not_mapped`, by name.
+
+### Changed: commands that stop where they went on before
+
+- **`meyar init` writes nothing when nobody can answer.** Run by a coding agent or a script with no terminal, it took the
+  default of every question and saved a profile nobody had given. It now exits 2 and lists each open question with the
+  option that answers it. `--defaults` still takes the defaults. `meyar explore` stops the same way.
+- **An option that a command does not act on is refused, by name, with exit 2.** `meyar run --scenario <id>` was accepted
+  and walked every journey. If a script of yours passes such an option, remove it: it never did anything.
+- The desktop tool `meyar_inspect` refuses `maxMinutes` for an app, which it ignored before.
+
+### Fixed
+
+- **The message when the browser does not start names the cause**: Chromium is not installed, system libraries are missing
+  (with their names), the sandbox, or the browser's own first line. Each comes with the command to run. Before, every cause
+  said that Chromium may not be installed.
+- **An older Node.js is named at once**, with the version that Meyar needs. Before, it ended in an error of a library.
+- Answers piped into `meyar init` all at once are all read. Before, some were lost.
+- The words for `no_occurrence` said that the store had sent no event. It means that no approved journey reached the event's
+  step or page, and it says so now.
+
+### In the project
+
+- A test loads every YAML and JSON example of the documents against the shipped pack.
+- The constitution is 10.1.0: map entries and entry steps may be confirmed in a chat with a coding agent, and a report says
+  that such an approval cannot be checked. Journeys are approved in the developer's terminal only. Nothing in this version
+  uses it yet: it is for spec 010, guided setup, whose other parts are not built.
+
 ## 0.3.2 (2026-12-12)
 
 The tool is the same as in 0.3.1. This version gives the package its page on npm. Published on 2026-12-12 from the tag
