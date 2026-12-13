@@ -47,7 +47,7 @@ sandbox. `orders mark` says so before it prints. A run `--on live` stops when th
 
 **Cards.** Meyar types only test card numbers that a gateway publishes and the pack lists, with its source and date. There is no field
 for another one, so a real card cannot be given. A one-time code is typed only when the gateway publishes it for tests, on the gateway's
-own test page.
+own test page. As built, no gateway of the pack has such a code listed and none is typed: a payment that asks for one after the press ends as `unknown`.
 
 ## A live store
 

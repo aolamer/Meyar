@@ -30,11 +30,11 @@ a fail, the field's name. Never a value. The terminal and the HTML report show a
 failed link says which event lost which field, and that a mark kept only in the browser is often lost at the payment page.
 
 **Watched journeys (US8).** A report of its own, `watched.json` and `watched.html` in `meyar-watched/`, which ignores itself in git.
-It holds when it was made, the journey and the step at which it was handed over, how it ended (`completed`, `closed`, `time_limit`, `left_site`), `order_completed_by_word` (`yes`, `no`,
+It holds when it was made, the journey and the step at which it was handed over, `where` (`payment`, `checkout` when the store asks for an address first, or `first_page` with no journey), how it ended (`completed`, `closed`, `time_limit`, `left_site`), `order_completed_by_word` (`yes`, `no`,
 `not_answered`), the store's host, the total as Meyar read it just before the handover (or that it could not be read), the profile it was
 tested against, the results of the plan's events and chains, and one sentence in both languages: "Meyar
 walked to the payment step. A person placed the order." when the person said yes, and else "Meyar walked to the payment step, then handed the window
-to a person." with their answer. No score, no comparison, no picture from after the handover. When the payment left
+to a person." with their answer. A handover at the checkout says "to the checkout page" in place of "to the payment step". No score, no comparison, no picture from after the handover. When the payment left
 the store, the report says so and whether it came back, and names no page or host outside it.
 
 **Order tests (US9, US10).** A run's report, with `orders`, one for each journey: where (`sandbox` or `live`), by whom (`meyar` or `person`), the method, the

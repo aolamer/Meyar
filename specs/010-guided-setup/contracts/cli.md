@@ -75,6 +75,8 @@ that, and for a date in the future, the command stops and says which line to ren
 ## `meyar orders` (US9, US10)
 
 `mark`, `check`, `allow`, `run`, `list` and `settle`, as in [orders.md](orders.md). `--on sandbox` or `--on live` has no default.
+`orders run` also takes `--scenario <id>` (repeatable), `--tracking <file>`, `--no-tracking`, `--max-minutes`, `--report-dir` (default `meyar-orders/`), `--no-report`, `--previous`, `--json` and
+`--no-sandbox` (the browser's own sandbox, not the store's). An agent has two desktop tools: `meyar_orders_check`, and `meyar_orders_run`, which always adds `--on sandbox` and has no field for a live store, a card or a password.
 
 ## Changed words
 
