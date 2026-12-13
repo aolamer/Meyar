@@ -85,7 +85,7 @@ describe("meyar init with nobody to answer", () => {
 
 describe("meyar init with answers", () => {
   it("takes answers piped in all at once, and an empty line as the default shown", async () => {
-    const answers = ["builder", "", "SA", "b2c", "ar en", "mada", "pre_launch", "yes"];
+    const answers = ["builder", "", "SA", "b2c", "ar en", "mada", "pre_launch", "yes", "all"];
     const result = await withInput(["init"], `${answers.join("\n")}\n`);
     expect(result.err).toBe("");
     expect(result.code).toBe(0);
@@ -94,7 +94,7 @@ describe("meyar init with answers", () => {
   });
 
   it("takes the last answer when its line has no end", async () => {
-    const answers = ["builder", "", "SA", "b2c", "ar", "mada", "pre_launch", "yes"];
+    const answers = ["builder", "", "SA", "b2c", "ar", "mada", "pre_launch", "yes", "all"];
     expect((await withInput(["init"], answers.join("\n"))).config).toContain("vat_registered");
   });
 });

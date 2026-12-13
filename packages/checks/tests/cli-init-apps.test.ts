@@ -68,6 +68,8 @@ const EVERY_OTHER_PRESET = [
   "live",
   "--vat-registered",
   "no",
+  "--scope",
+  "all",
 ];
 
 describe("meyar init --apps", () => {

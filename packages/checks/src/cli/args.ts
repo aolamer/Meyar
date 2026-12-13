@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import type { AppAnswer } from "../config/init.js";
+import type { AppAnswer, ScopeAnswer } from "../config/init.js";
 import { DEFAULT_CONFIG_FILE } from "../config/load.js";
 import { identifierNotBootedError } from "../ios/types.js";
 import { ELEMENT_ID } from "../map/schema.js";
@@ -81,6 +81,12 @@ export interface InitArgs {
   readonly vatRegistered: boolean | null;
   /** Presets the app question's answer, so it is never asked; `test` is written to the config as none. */
   readonly apps: AppAnswer | null;
+  /** Presets what a plain run checks: all, or area ids. Null when --scope is absent. */
+  readonly scope: ScopeAnswer | null;
+  /** Lists the open questions and writes nothing; goes with --json for the JSON form. */
+  readonly questions: boolean;
+  /** With --questions: the JSON form. */
+  readonly json: boolean;
 }
 
 export interface ScenariosArgs {
@@ -441,6 +447,8 @@ const OPTIONS = {
   payment: { type: "string", multiple: true },
   "vat-registered": { type: "string" },
   apps: { type: "string" },
+  questions: { type: "boolean" },
+  scope: { type: "string", multiple: true },
   map: { type: "string" },
   scenarios: { type: "string" },
   scenario: { type: "string" },
@@ -531,7 +539,7 @@ export const COMMAND_OPTIONS = {
   init: [
     ...(["dir", "out", "defaults", "force", "confirm-permission", "mode", "url"] as const),
     ...(["country", "customer", "language", "payment", "stage"] as const),
-    ...(["vat-registered", "apps"] as const),
+    ...(["vat-registered", "apps", "scope", "questions", "json"] as const),
   ],
   "scenarios propose": [...FILE_OPTIONS, "platform", "out"],
   "scenarios approve": [...FILE_OPTIONS, "platform", "from", "yes"],
@@ -1716,6 +1724,31 @@ function parseInit(values: ParsedValues, operands: readonly string[]): ParsedCom
   if (payments !== null && !payments.every((payment) => /^[a-z][a-z0-9-]*$/u.test(payment))) {
     return fail("--payment takes a name such as apple-pay.");
   }
+  // --json prints the open questions, so it goes with --questions; --questions writes nothing, so it takes no defaults or force.
+  if (values.json === true && values.questions !== true)
+    return fail("--json goes with --questions.");
+  if (values.questions === true && (values.defaults === true || values.force === true)) {
+    return fail("--questions writes nothing, so it does not go with --defaults or --force.");
+  }
+  // --scope is all, or area ids, repeatable and separated by spaces or commas, as --country is.
+  const scopeWords = (values.scope ?? [])
+    .flatMap((value) => value.toLowerCase().split(/[\s,]+/u))
+    .filter((word) => word !== "");
+  if (values.scope !== undefined && scopeWords.length === 0) {
+    return fail("--scope takes all, or one or more area ids such as checkout.");
+  }
+  if (scopeWords.includes("all") && scopeWords.length > 1) {
+    return fail("--scope all goes alone: give all, or the ids of areas.");
+  }
+  if (!scopeWords.every((word) => /^[a-z][a-z0-9_-]*$/u.test(word))) {
+    return fail("--scope takes all, or area ids such as checkout.");
+  }
+  const scope: ScopeAnswer | null =
+    values.scope === undefined
+      ? null
+      : scopeWords.includes("all")
+        ? "all"
+        : [...new Set(scopeWords)];
   return {
     command: "init",
     args: {
@@ -1733,6 +1766,9 @@ function parseInit(values: ParsedValues, operands: readonly string[]): ParsedCom
       stage: stage as Stage | null,
       vatRegistered: vat === null ? null : vat === "yes",
       apps: apps as AppAnswer | null,
+      scope,
+      questions: values.questions === true,
+      json: values.json === true,
     },
   };
 }
@@ -1882,6 +1918,10 @@ Init options (a given option is not asked about; --defaults asks nothing):
   --apps <choice>       which backend a mobile-app run may use: test, read_only or full; asked
                         only when the project holds an android/ or ios/ folder
   --confirm-permission  audit mode: you own the store or may test it
+  --scope <all|area>    what a plain run checks: all, or area ids (repeatable); asked last
+  --questions           write nothing: list every question still open, with its choices, the
+                        suggestion, why it is suggested and the option that answers it
+  --json                with --questions: print the open questions as JSON for an agent
 
 AI options (ai review, ai dismiss, ai suggest, ai regress and ai measure; the layer sends nothing unless ai.enabled is true):
   --dry-run             ai review, ai choose, ai suggest, ai regress and ai measure: list what would be sent; sends and writes nothing

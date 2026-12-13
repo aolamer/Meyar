@@ -17,6 +17,9 @@ const PROMPT =
   "When Meyar tests your mobile app, which backend may it use? test (a test backend only), read_only (also production, looking only) or full (also production, with the journeys you approve)";
 const STOP = "apps: choose test, read_only or full.";
 const isAppsPrompt = (prompt: string): boolean => prompt.startsWith(PROMPT);
+/** The scope question, asked before the app question; these tests answer it with all. */
+const isScopePrompt = (prompt: string): boolean =>
+  prompt.startsWith("What should a plain meyar run check?");
 
 const created: string[] = [];
 afterEach(() => {
@@ -31,7 +34,8 @@ function scratch(appDir?: "android" | "ios"): string {
 
 /** Answers the other questions with their defaults (an empty answer takes the default). */
 function answering(word: string) {
-  return async (prompt: string): Promise<string> => (isAppsPrompt(prompt) ? word : "");
+  return async (prompt: string): Promise<string> =>
+    isAppsPrompt(prompt) ? word : isScopePrompt(prompt) ? "all" : "";
 }
 
 describe("the interview's app question", () => {
@@ -40,7 +44,7 @@ describe("the interview's app question", () => {
       const asked: string[] = [];
       await interview(detectProject(scratch(appDir)), {}, async (prompt) => {
         asked.push(prompt);
-        return isAppsPrompt(prompt) ? "test" : "";
+        return isAppsPrompt(prompt) ? "test" : isScopePrompt(prompt) ? "all" : "";
       });
       expect(asked.some(isAppsPrompt), appDir).toBe(true);
     }
@@ -50,7 +54,7 @@ describe("the interview's app question", () => {
     const asked: string[] = [];
     const answers = await interview(detectProject(scratch()), {}, async (prompt) => {
       asked.push(prompt);
-      return "";
+      return isScopePrompt(prompt) ? "all" : "";
     });
     expect(asked.some(isAppsPrompt)).toBe(false);
     expect(answers.apps).toBeUndefined();
@@ -68,7 +72,7 @@ describe("the interview's app question", () => {
     const asked: string[] = [];
     await interview(detectProject(scratch("android")), {}, async (prompt) => {
       asked.push(prompt);
-      return isAppsPrompt(prompt) ? "read_only" : "";
+      return isAppsPrompt(prompt) ? "read_only" : isScopePrompt(prompt) ? "all" : "";
     });
     expect(asked.at(-1)).toBe(`${PROMPT}: `);
     const appsLine = asked.find(isAppsPrompt) ?? "";
@@ -80,7 +84,7 @@ describe("the interview's app question", () => {
     let asks = 0;
     const error = await interview(detectProject(scratch("android")), {}, async (prompt) => {
       if (isAppsPrompt(prompt)) asks += 1;
-      return "";
+      return isScopePrompt(prompt) ? "all" : "";
     }).catch((thrown: unknown) => thrown);
     expect(error).toBeInstanceOf(RunError);
     expect((error as RunError).message).toBe(STOP);
@@ -101,6 +105,7 @@ describe("the interview's app question", () => {
   it("asks again on empty answers and stops at three asks in all", async () => {
     let asks = 0;
     const error = await interview(detectProject(scratch("android")), {}, async (prompt) => {
+      if (isScopePrompt(prompt)) return "all";
       if (isAppsPrompt(prompt)) asks += 1;
       return asks < 3 ? "" : "banana";
     }).catch((thrown: unknown) => thrown);
@@ -126,7 +131,7 @@ describe("the interview's app question", () => {
     const dir = detectProject(scratch("android"));
     const asked = await interview(dir, { apps: "test" }, async (prompt) => {
       if (isAppsPrompt(prompt)) throw new Error("the preset must leave the app question unasked");
-      return "";
+      return isScopePrompt(prompt) ? "all" : "";
     });
     expect(asked.apps).toBe("test");
     const silent = await interview(dir, { apps: "full" }, null);

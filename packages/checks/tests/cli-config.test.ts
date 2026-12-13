@@ -76,9 +76,12 @@ describe("meyar init", () => {
         "http://localhost:3000",
       ],
       dir,
+      // Four questions are left, then scope, which has no default: its answer is "all".
+      ["", "", "", "", "all"],
     );
     expect(code).toBe(0);
-    expect(asked.length).toBe(8 - 4);
+    // The eight questions less the four given, plus scope.
+    expect(asked.length).toBe(8 - 4 + 1);
   });
 
   it("refuses to replace a config unless --force is given", async () => {

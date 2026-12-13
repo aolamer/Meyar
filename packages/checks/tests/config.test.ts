@@ -219,10 +219,11 @@ describe("the init interview", () => {
       { mode: "builder", countries: ["AE"], stage: "live" },
       async (prompt) => {
         asked.push(prompt);
-        return "";
+        return prompt.startsWith("What should a plain") ? "all" : "";
       },
     );
-    expect(asked).toHaveLength(QUESTIONS.length - 3);
+    // Scope is asked too, after the eight questions: one more than the questions of QUESTIONS.
+    expect(asked).toHaveLength(QUESTIONS.length - 3 + 1);
     expect(answers).toMatchObject({ countries: ["AE"], stage: "live" });
   });
 
@@ -233,6 +234,7 @@ describe("the init interview", () => {
         calls += 1;
         return calls < 3 ? "wizard" : "audit";
       }
+      if (prompt.startsWith("What should a plain")) return "all";
       return prompt.includes("Do you own") ? "yes" : "";
     });
     expect(retry.mode).toBe("audit");
@@ -254,14 +256,24 @@ describe("the init interview", () => {
     const refused = await interview(
       nothing,
       { mode: "audit", url: "https://shop.sa/" },
-      async (prompt) => (prompt.includes("Do you own") ? "no" : ""),
+      async (prompt) =>
+        prompt.startsWith("What should a plain")
+          ? "all"
+          : prompt.includes("Do you own")
+            ? "no"
+            : "",
     );
     expect(refused.permissionConfirmed).toBe(false);
     expect(() => buildConfig(refused, "2026-12-06")).toThrow(/confirmation/u);
     const allowed = await interview(
       nothing,
       { mode: "audit", url: "https://shop.sa/" },
-      async (prompt) => (prompt.includes("Do you own") ? "yes" : ""),
+      async (prompt) =>
+        prompt.startsWith("What should a plain")
+          ? "all"
+          : prompt.includes("Do you own")
+            ? "yes"
+            : "",
     );
     expect(buildConfig(allowed, "2026-12-06").permission).toEqual({ confirmed: "2026-12-06" });
   });

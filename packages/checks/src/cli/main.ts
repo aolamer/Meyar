@@ -12,7 +12,15 @@ import type { WebPersona } from "../browser/persona.js";
 import { ScreenshotSaver } from "../browser/screenshot.js";
 import { commandName, withCommandName } from "../command-name.js";
 import { detectProject } from "../config/detect.js";
-import { type Answers, buildConfig, interview, type Preset, renderConfig } from "../config/init.js";
+import {
+  type AreasOf,
+  buildConfig,
+  interview,
+  openQuestions,
+  type Preset,
+  questionsText,
+  renderConfig,
+} from "../config/init.js";
 import { DEFAULT_CONFIG_FILE, loadConfig } from "../config/load.js";
 import type { ConfigFile, Contact } from "../config/schema.js";
 import type { startDashboard } from "../dashboard/server.js";
@@ -24,7 +32,8 @@ import { checkPageElements, type ElementCheck } from "../map/check.js";
 import { formatAndroidOutline } from "../map/inspect.js";
 import { loadMap } from "../map/load.js";
 import type { MeyarMap } from "../map/schema.js";
-import { resolvePackReference } from "../pack/bundled.js";
+import { areasOf } from "../pack/areas.js";
+import { bundledPackIds, bundledPacksDir, resolvePackReference } from "../pack/bundled.js";
 import { type LoadedPack, loadPack } from "../pack/load.js";
 import { loadPersonas, requireApprovedPersona } from "../personas/load.js";
 import { PERSONAS_FILE } from "../personas/schema.js";
@@ -399,7 +408,7 @@ async function mapCheck(args: MapCheckArgs, io: Io): Promise<number> {
 }
 
 function presetOf(args: InitArgs): Preset {
-  const preset: { -readonly [K in keyof Answers]?: Answers[K] } = {};
+  const preset: { -readonly [K in keyof Preset]?: Preset[K] } = {};
   if (args.mode !== null) preset.mode = args.mode;
   if (args.url !== null) preset.url = args.url;
   if (args.countries !== null) preset.countries = args.countries;
@@ -409,12 +418,48 @@ function presetOf(args: InitArgs): Preset {
   if (args.stage !== null) preset.stage = args.stage;
   if (args.vatRegistered !== null) preset.vatRegistered = args.vatRegistered;
   if (args.apps !== null) preset.apps = args.apps;
+  if (args.scope !== null) preset.scope = args.scope;
   if (args.confirmPermission) preset.permissionConfirmed = true;
   return preset;
 }
 
-/** Writes meyar.config.yaml after at most nine questions; --defaults asks none. */
+/**
+ * The areas of the bundled packs that serve a set of countries, for the scope question. The packs are read
+ * once per command, the first time a country set needs them.
+ */
+function areasInBundledPacks(): AreasOf {
+  let packs: LoadedPack[] | null = null;
+  return (countries) => {
+    if (packs === null) {
+      const dir = bundledPacksDir();
+      packs = bundledPackIds().map((id) => loadPack(path.join(dir ?? "", id)));
+    }
+    const areas = packs
+      .filter((pack) => pack.countries.some((country) => countries.includes(country)))
+      .flatMap((pack) => areasOf(pack));
+    return areas.filter(
+      (area, index) => areas.findIndex((other) => other.id === area.id) === index,
+    );
+  };
+}
+
+/** `meyar init --questions`: lists the questions still open, with the options that answer them. Writes nothing. */
+function listQuestions(args: InitArgs, io: Io): number {
+  const open = openQuestions(detectProject(args.dir), presetOf(args), areasInBundledPacks());
+  io.out(
+    args.json
+      ? `${JSON.stringify({ status: open.length === 0 ? "answered" : "unanswered", questions: open }, null, 2)}\n`
+      : questionsText(open),
+  );
+  return 0;
+}
+
+/**
+ * Writes meyar.config.yaml after the open questions (at most MAX_QUESTIONS). --defaults asks none and names
+ * what it took by default; --questions writes nothing and lists what is open.
+ */
 async function init(args: InitArgs, io: Io): Promise<number> {
+  if (args.questions) return listQuestions(args, io);
   const file = path.resolve(args.out);
   if (fs.existsSync(file) && !args.force) {
     io.err(`${args.out} already exists. Edit it, or run meyar init --force to ask again.\n`);
@@ -423,17 +468,30 @@ async function init(args: InitArgs, io: Io): Promise<number> {
   const detected = detectProject(args.dir);
   // Only --defaults takes defaults unasked. With nobody to ask, the interview stops and nothing is written.
   const ask = args.defaults ? null : (io.ask ?? (async () => null));
-  const answers = await interview(detected, presetOf(args), ask);
+  const answers = await interview(detected, presetOf(args), ask, areasInBundledPacks());
   const today = new Date().toISOString().slice(0, 10);
   const config = buildConfig(answers, today);
   fs.writeFileSync(file, renderConfig(config, detected));
-  io.out(
+  const lines = [
     `Wrote ${args.out}.${
       detected.filesScanned > 0
         ? ` Looked at ${detected.filesScanned} project files; nothing left this machine.`
         : ""
-    }\nNext: meyar run${config.target?.url === undefined ? " <address>" : ""}\n`,
-  );
+    }`,
+  ];
+  const unconfirmed = answers.unconfirmed ?? [];
+  if (unconfirmed.length > 0) {
+    lines.push(
+      `Took the defaults for: ${unconfirmed.join(", ")}. Confirm one by answering it in meyar init --force, or delete its name from unconfirmed in ${args.out}.`,
+    );
+  }
+  lines.push(`Next: meyar run${config.target?.url === undefined ? " <address>" : ""}`);
+  if (answers.scope === null) {
+    lines.push(
+      `A plain meyar run will ask what to check, because scope is not set. Answer it in meyar init --force, or add scope: all to ${args.out}.`,
+    );
+  }
+  io.out(`${lines.join("\n")}\n`);
   return 0;
 }
 

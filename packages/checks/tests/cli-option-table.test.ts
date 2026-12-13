@@ -27,6 +27,8 @@ const VALUES: Readonly<Record<string, string | null>> = {
   payment: "mada",
   "vat-registered": "yes",
   apps: "test",
+  questions: null,
+  scope: "all",
   map: "m.json",
   scenarios: "s.yaml",
   scenario: "arabic-pages",
