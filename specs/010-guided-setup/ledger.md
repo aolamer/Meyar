@@ -188,3 +188,6 @@ records below use the old ones. New, with no old number: T031, T095.
 - **T089, T090**: built by Haiku. The first page showed `init` with ten options; it shows `meyar init` now, and the test proves both that it stops with the open questions where nobody can answer
   and that the answers as options write the profile, for all three installs from the packed file. Found by that test: `init` said `Next: meyar run`, which cannot start in a project with no
   map. It says `meyar explore <address>` then.
+- **T100**: built by Haiku. Fixed in review: a failed or untested result showed only its status, so the page now says why and which detail failed, in the words of a run's report; the strict schema
+  refused a stopped step that names its element, so such a report could not have been written; the step of the handover was nowhere. The sentence "A person placed the order" is written only when
+  the person said yes, and `contracts/report.md` says so now. The report also holds the pack's currency and the list of chains, which the contract did not name.

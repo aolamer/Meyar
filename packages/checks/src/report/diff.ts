@@ -64,6 +64,15 @@ export function parsePreviousReport(file: string, text: string): PreviousReport 
   } catch {
     throw new FileError({ file, line: 0, message: "The earlier report is not valid JSON" });
   }
+  // A watched journey (spec 010, US8) is never compared with a run: refused by name.
+  if (typeof data === "object" && data !== null && "kind" in data && data.kind === "watched") {
+    throw new FileError({
+      file,
+      line: 0,
+      message:
+        "The earlier report is a watched journey: a watched journey is never compared with a run",
+    });
+  }
   const parsed = PreviousSchema.safeParse(data);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
