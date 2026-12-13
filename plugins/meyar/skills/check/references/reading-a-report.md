@@ -39,7 +39,8 @@ A planned tracking event (`ruleId` `tracking.<id>`, spec 008) adds these reasons
 `not_reachable_order` (Meyar never places an order, so `purchase` and the like cannot be seen),
 `not_reachable_form` (Meyar never submits a form or types payment details), `not_reachable_sign_in` (Meyar never
 signs in), `server_side` (the plan says the event is sent from a server), `no_occurrence` (no approved journey reached
-the event's step or page), `consent_not_given` (the event waits for consent and no consent step pressed the banner),
+the event's step or page), `step_not_reached` (the journey stopped before the event's step was done; `tracking.stoppedAt`
+names the step, its element and its reason, and it says nothing about the store's tags), `consent_not_given` (the event waits for consent and no consent step pressed the banner),
 `network_latched` (the payment step closed the network before the wait ended), `endpoint_unreadable` (the request
 reached the platform's address but Meyar could not read it), `platform_not_on_surface` (the platform cannot be read on
 this surface, such as a web pixel on an app run) and `signals_capped` (the step sent more requests than Meyar keeps,

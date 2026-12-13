@@ -16,7 +16,7 @@ import { createSiteScope, type SiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
 import { APP_LOG_PLATFORM } from "../signals/app-log.js";
 import { callObservations, SIGNALS_PAGE, signalObservations } from "../signals/calls.js";
-import { judgeTracking, type MeasuredElement } from "../signals/judge.js";
+import { type JourneyStepKind, judgeTracking, type MeasuredElement } from "../signals/judge.js";
 import { reachability, type TrackingPlan } from "../signals/plan.js";
 import { SignalRecorder, type VisitRecord } from "../signals/recorder.js";
 import { loadShape } from "../signals/shape.js";
@@ -51,7 +51,13 @@ import {
 } from "./ios.js";
 import { PathRecorder, pictureSize, writePath } from "./path.js";
 import { NO_BANNER_NOTE, runScenario } from "./runner.js";
-import { CONSENT_VERB, readOnlyRefusal, readOnlyViolations, type Scenario } from "./scenario.js";
+import {
+  CONSENT_VERB,
+  landingPageOf,
+  readOnlyRefusal,
+  readOnlyViolations,
+  type Scenario,
+} from "./scenario.js";
 import {
   type AppLogFacts,
   type AppLogRefusal,
@@ -68,6 +74,7 @@ import {
   type RunReport,
   STATIC_PAGE,
   type StepRecord,
+  type StoppedStep,
   scoreOf,
 } from "./types.js";
 
@@ -545,13 +552,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
             walked: true,
           }),
           visits,
-          steps: options.scenarios.flatMap((scenario) =>
-            scenario.steps.map((step, index) => ({
-              scenario: scenario.id,
-              index,
-              kind: step.verb,
-            })),
-          ),
+          steps: options.scenarios.flatMap((scenario) => journeySteps(scenario, steps, timedOut)),
           // A journey pressed the banner when its consent step was done and found one (not "no banner").
           pressed: steps.flatMap((step) =>
             step.verb === CONSENT_VERB && step.outcome === "done" && step.note !== NO_BANNER_NOTE
@@ -863,6 +864,41 @@ function namedShapes(map: MeyarMap, projectDir: string, rules: LoadedPack["rules
           },
         ],
   );
+}
+
+/** A journey's steps for the tracking judge, each with the step that stopped the journey when it did not end as done. */
+function journeySteps(
+  scenario: Scenario,
+  records: readonly StepRecord[],
+  timedOut: boolean,
+): JourneyStepKind[] {
+  const walked = new Map(
+    records.filter((record) => record.scenario === scenario.id).map((item) => [item.index, item]),
+  );
+  let stoppedAt: StoppedStep | undefined;
+  return scenario.steps.map((step, index): JourneyStepKind => {
+    const record = walked.get(index);
+    if (
+      stoppedAt === undefined &&
+      record?.outcome !== "done" &&
+      (record !== undefined || timedOut)
+    ) {
+      stoppedAt = {
+        scenario: scenario.id,
+        step: index,
+        verb: step.verb,
+        element: record?.element ?? null,
+        reason: record === undefined ? "time_cap" : record.reason,
+      };
+    }
+    return {
+      scenario: scenario.id,
+      index,
+      kind: step.verb,
+      page: landingPageOf(step),
+      ...(stoppedAt === undefined ? {} : { stoppedAt }),
+    };
+  });
 }
 
 /**

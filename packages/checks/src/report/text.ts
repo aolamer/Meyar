@@ -2,7 +2,7 @@ import type { PersonaRecord } from "../browser/persona.js";
 import type { ProductionScope } from "../cli/backend.js";
 import { MEASURE_LABEL } from "../measure.js";
 import type { Profile } from "../profile.js";
-import type { AppLogRefusal, Reason, ResultStatus, RuleResult } from "../run/types.js";
+import type { AppLogRefusal, Reason, ResultStatus, RuleResult, StoppedStep } from "../run/types.js";
 import type { CallOutcome } from "../signals/recorder.js";
 
 export type Lang = "ar" | "en";
@@ -125,8 +125,12 @@ export const REASON_TEXT: Record<Reason, Bilingual> = {
     en: "this event is sent from the store's server, which the browser check cannot see",
   },
   no_occurrence: {
-    ar: "لم يُرسل المتجر هذا الحدث أثناء الرحلة",
-    en: "the store sent no matching event during the journey",
+    ar: "لم تبلغ أي رحلة معتمدة الخطوة أو الصفحة المخطط لها هذا الحدث",
+    en: "no approved journey reached the step or page this event is planned on",
+  },
+  step_not_reached: {
+    ar: "توقفت الرحلة قبل أن تكتمل الخطوة المخطط لها هذا الحدث، فلا يُعرف هل يرسله المتجر",
+    en: "the journey stopped before this event's step was done, so whether the store sends it is not known",
   },
   consent_not_given: {
     ar: "لم تُعطَ الموافقة على التتبع، فلم يُرسل المتجر الحدث",
@@ -238,6 +242,16 @@ function comparisonText(
   }
 }
 
+/** Which step stopped a journey, and why: ids and fixed words, never the store's own. */
+export function stoppedStepText(stopped: StoppedStep): Bilingual {
+  const why = (lang: Lang): string =>
+    stopped.reason === null ? "" : `: ${REASON_TEXT[stopped.reason][lang]}`;
+  return {
+    ar: `توقفت الرحلة ${stopped.scenario} عند الخطوة ${stopped.step} (${stopped.verb})${why("ar")}`,
+    en: `the journey ${stopped.scenario} stopped at step ${stopped.step} (${stopped.verb})${why("en")}`,
+  };
+}
+
 /** What was found, what was expected and why a result could not be decided, one line each. */
 export function describeResult(result: RuleResult, currency: string, lang: Lang): string[] {
   const lines: string[] = [];
@@ -268,6 +282,8 @@ export function describeResult(result: RuleResult, currency: string, lang: Lang)
     const element = result.elements.length > 0 ? ` (${result.elements.join(", ")})` : "";
     lines.push(`${REASON_TEXT[result.reason][lang]}${element}`);
   }
+  const stoppedAt = result.tracking?.stoppedAt;
+  if (stoppedAt !== undefined) lines.push(stoppedStepText(stoppedAt)[lang]);
   return lines;
 }
 

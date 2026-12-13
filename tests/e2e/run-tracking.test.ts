@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { startDemoStore } from "../../fixtures/demo-store/src/server.js";
 import { loadConfig, profileOf } from "../../packages/checks/src/config/load.js";
 import { loadMap } from "../../packages/checks/src/map/load.js";
+import type { MeyarMap } from "../../packages/checks/src/map/schema.js";
 import { loadPack } from "../../packages/checks/src/pack/load.js";
 import { withProjectRules } from "../../packages/checks/src/pack/overlay.js";
 import { runChecksWithSignals } from "../../packages/checks/src/run/run.js";
@@ -20,8 +21,14 @@ const DEMO = path.join(ROOT, "fixtures", "demo-store");
 const PLAN = path.join(ROOT, "examples", "tracking", "meyar.tracking.yaml");
 const TIMEOUT = 180_000;
 
-async function trackedRun(bugs: string[]) {
-  const store = await startDemoStore({ bugs });
+interface Changes {
+  readonly variants?: string[];
+  /** An element the project's map does not have. */
+  readonly unmapped?: string;
+}
+
+async function trackedRun(bugs: string[], { variants = [], unmapped }: Changes = {}) {
+  const store = await startDemoStore({ bugs, variants });
   try {
     const config = loadConfig(path.join(DEMO, "meyar.config.yaml"));
     // The demo project's own meyar-rules/ adds its sink and first-party endpoints to the pack's.
@@ -29,7 +36,7 @@ async function trackedRun(bugs: string[]) {
     const output = await runChecksWithSignals({
       storeUrl: store.address,
       pack,
-      map: loadMap(path.join(DEMO, "meyar.map.json")),
+      map: demoMap(unmapped),
       scenarios: loadScenarios(
         await demoScenarios(["product-to-checkout", "search-arabic-spelling"]),
       ),
@@ -49,6 +56,14 @@ async function trackedRun(bugs: string[]) {
   } finally {
     await store.close();
   }
+}
+
+function demoMap(unmapped: string | undefined): MeyarMap {
+  const map = loadMap(path.join(DEMO, "meyar.map.json"));
+  if (unmapped === undefined) return map;
+  expect(map.elements).toHaveProperty([unmapped]);
+  const elements = Object.entries(map.elements).filter(([id]) => id !== unmapped);
+  return { ...map, elements: Object.fromEntries(elements) };
 }
 
 describe("a run with a tracking plan (T029)", () => {
@@ -107,6 +122,34 @@ describe("a run with a tracking plan (T029)", () => {
       .map((result) => result.ruleId);
     expect(failed).toContain(ruleId);
     if (bug !== "track-wrong-currency") expect(failed).toEqual([ruleId]);
+    expect(sinkHits).toBe(0);
+  });
+
+  // Spec 010, quickstart 17: 0.3.2 said the search event was not sent, though nobody had searched.
+  it("could not test an event whose step the map did not let the journey do", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const { report } = await trackedRun([], { unmapped: "search.input" });
+    const search = report.results.find((result) => result.ruleId === "tracking.store-search");
+    expect(search).toMatchObject({
+      status: "could_not_test",
+      reason: "step_not_reached",
+      measured: null,
+      elements: ["search.input"],
+      scenario: "search-arabic-spelling",
+      tracking: { stoppedAt: { verb: "search", element: "search.input", reason: "not_mapped" } },
+    });
+    expect(report.results.filter((result) => result.status === "fail")).toEqual([]);
+  });
+
+  // Spec 010, quickstart 18: 0.3.2 failed each request, the tag sent it again, and the run counted two.
+  it("counts one event of a tag that sends again when its request fails", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const { report, sinkHits } = await trackedRun([], { variants: ["tag-retries"] });
+    const cart = report.results.find((result) => result.ruleId === "tracking.ga4-add-to-cart");
+    expect([cart?.status, cart?.tracking?.verdict]).toEqual(["pass", "pass"]);
+    expect(report.tracking?.blocked).toBe(report.tracking?.recorded);
     expect(sinkHits).toBe(0);
   });
 });

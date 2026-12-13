@@ -128,9 +128,11 @@ Meyar counts them without keeping them, and the report says how many were droppe
 
 ## Blocked by default, never sent on a live store
 
-Every tracking request is recorded and then refused, the way an ad blocker refuses one. The page gets a blocked request,
-which its tags take as a refusal, so the page goes on as it would with a blocker installed. A request sent after the
-payment step has begun is still recorded and refused, so an event sent there can be checked.
+Every tracking request is recorded and then stopped: it never leaves your machine. Meyar answers the page itself, with an
+empty success, or a picture of one pixel where the tag asked for a picture. A tag that sends again when a request fails
+therefore sends once, as it does for a shopper, and `times: once` counts what the store does. (Up to 0.3.2 the page got a
+failed request, and such a tag was counted twice.) A request sent after the payment step has begun is still recorded and
+stopped, so an event sent there can be checked.
 
 Nothing else changes this, and no option, file or flag does either, except one: the config's `tracking` block may set
 `send: true`, which lets tracking requests through on a stage that is not `live`, in a mode that is not `audit`. Set on a
@@ -197,6 +199,7 @@ test", never "fail":
 | `not_reachable_form`      | GA4 `add_payment_info`, `add_shipping_info`, `generate_lead`; Meta `AddPaymentInfo`, `Lead`, `CompleteRegistration`, `SubmitApplication`, `Contact`; TikTok `AddPaymentInfo`, `SubmitForm`, `CompleteRegistration`; Snap `ADD_BILLING`, `SIGN_UP` |
 | `not_reachable_sign_in`   | GA4 `login`, `sign_up`                                                                                                                                                                                                                            |
 | `server_side`             | any event marked `server_side: true`                                                                                                                                                                                                              |
+| `step_not_reached`        | an event whose step was not done: the journey stopped there or before, for example because the map lacks the search box. The report names the step and the element |
 | `no_occurrence`           | an event whose `on` no approved journey reaches                                                                                                                                                                                                   |
 | `platform_not_on_surface` | on the web, a `firebase` event (the app log is not read on the web); on an app, any event that is not `firebase`                                                                                                                                  |
 

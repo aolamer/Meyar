@@ -8,6 +8,7 @@ import type {
   WebSocketRoute,
 } from "playwright";
 import { RunError } from "../scan/errors.js";
+import { localAnswer } from "./local-answer.js";
 import { isAtLeast, type SafetyPhaseName } from "./phases.js";
 import type { SiteScope } from "./scope.js";
 
@@ -49,7 +50,7 @@ export interface RequestGuard {
 
 /**
  * The signals' two hooks (spec 008). The filter decides; the hooks only record. A tracking request
- * is recorded, then refused the way an ad blocker refuses it, unless `send` is on and the network
+ * is recorded, then answered by Meyar itself and sent nowhere, unless `send` is on and the network
  * is still open.
  */
 export interface FilterSignals<Match extends object = object> {
@@ -260,7 +261,7 @@ export async function createRequestFilter(
     }
     const latched = phaseLatched();
     if (latched) void startLatch();
-    // A tracking request (spec 008) is recorded, then refused as a blocker refuses it. It goes out
+    // A tracking request (spec 008) is recorded, then answered here (spec 010). It goes out
     // only with `send` on and the network open; after the latch it is still recorded (FR-014). A
     // top-level navigation is never tracking: the rules below decide it, as before.
     const signals = options.signals;
@@ -275,7 +276,11 @@ export async function createRequestFilter(
         sentByPage.set(key, (sentByPage.get(key) ?? 0) + 1);
         allow(route);
       } else {
-        void route.abort("blockedbyclient").catch(() => undefined);
+        const { status, headers, body } = localAnswer({
+          resourceType: request.resourceType(),
+          headers: request.headers(),
+        });
+        void route.fulfill({ status, headers: { ...headers }, body }).catch(() => undefined);
       }
       return;
     }
@@ -354,7 +359,7 @@ export async function createRequestFilter(
   /**
    * A request sent while a page is being left (a `pagehide` beacon, a keepalive fetch) outlives its
    * page: the browser sends it, and no page route sees it. The browser layer pauses what the browser
-   * itself sends, so these meet the same rules: a tracking request is recorded and refused unless
+   * itself sends, so these meet the same rules: a tracking request is recorded and answered here unless
    * it may go, and nothing is sent once the network is closed. A navigation is the page route's.
    */
   async function handleLeaving(browserSession: CDPSession, paused: PausedRequest): Promise<void> {
@@ -366,6 +371,18 @@ export async function createRequestFilter(
         requestId: paused.requestId,
         errorReason: "BlockedByClient",
       });
+    const answer = (): Promise<unknown> => {
+      const { status, headers, body } = localAnswer({
+        resourceType: paused.resourceType.toLowerCase(),
+        headers: paused.request.headers,
+      });
+      return browserSession.send("Fetch.fulfillRequest", {
+        requestId: paused.requestId,
+        responseCode: status,
+        responseHeaders: Object.entries(headers).map(([name, value]) => ({ name, value })),
+        body: body.toString("base64"),
+      });
+    };
     if (paused.resourceType === "Document") {
       await pass();
       return;
@@ -393,7 +410,7 @@ export async function createRequestFilter(
         tracking,
         deliver,
       );
-      await (deliver ? pass() : fail());
+      await (deliver ? pass() : answer());
       return;
     }
     if ((latched || networkClosed) && method !== "GET") {

@@ -13,6 +13,7 @@ import type {
   ResultStatus,
   RuleResult,
   StaleWhy,
+  StoppedStep,
   TrackingDetail,
   TrackingVerdict,
 } from "../run/types.js";
@@ -30,6 +31,13 @@ export interface JourneyStepKind {
   readonly scenario: string;
   readonly index: number;
   readonly kind: string;
+  /** The page the step lands on when it is done; absent or null when it names none. */
+  readonly page?: string | null;
+  /**
+   * Set when the step did not end as done: the step that stopped the journey, this one or one before it. What was or was
+   * not sent during such a step says nothing about the store (spec 010, FR-039).
+   */
+  readonly stoppedAt?: StoppedStep;
 }
 
 /** A journey whose consent step found the banner and pressed it, at that step. */
@@ -422,9 +430,7 @@ function titleOf(event: PlannedEvent, platform: string): RuleResult["title"] {
  */
 export function judgeTracking(input: JudgeInput): JudgeOutput {
   const reach = new Map(input.reachability.map((item) => [item.id, item]));
-  const stepKinds = new Map(
-    input.steps.map((step) => [`${step.scenario}\u0000${step.index}`, step.kind]),
-  );
+  const stepOf = new Map(input.steps.map((step) => [`${step.scenario}\u0000${step.index}`, step]));
   const measured = new Map<string, MeasuredElement[]>();
   for (const item of input.measured) {
     const list = measured.get(item.scenario) ?? [];
@@ -507,11 +513,11 @@ export function judgeTracking(input: JudgeInput): JudgeOutput {
 
     const occurrences: Occurrence[] = [];
     for (const visit of input.visits) {
+      const step = stepOf.get(`${visit.scenario}\u0000${visit.step}`);
       const matches =
-        "page" in event.on
-          ? visit.page === event.on.page
-          : stepKinds.get(`${visit.scenario}\u0000${visit.step}`) === event.on.step;
-      if (!matches) continue;
+        "page" in event.on ? visit.page === event.on.page : step?.kind === event.on.step;
+      // The visit opens before its step runs, so a step that never landed has one too. It is no occurrence.
+      if (!matches || step?.stoppedAt !== undefined) continue;
       // A step's occurrence holds what the step's press sent, from whichever page sent it.
       const judgedVisit =
         "page" in event.on ? visit : { ...visit, tracking: eventsDuringStep(input.visits, visit) };
@@ -568,7 +574,25 @@ export function judgeTracking(input: JudgeInput): JudgeOutput {
 
     const first = occurrences[0];
     if (first === undefined) {
-      finish("could_not_test", "no_occurrence", detail(null, null, none, null));
+      const { on } = event;
+      const stoppedAt = input.steps.find(
+        (step) =>
+          step.stoppedAt !== undefined &&
+          ("page" in on ? step.page === on.page : step.kind === on.step),
+      )?.stoppedAt;
+      if (stoppedAt === undefined) {
+        finish("could_not_test", "no_occurrence", detail(null, null, none, null));
+        continue;
+      }
+      finish(
+        "could_not_test",
+        "step_not_reached",
+        { ...detail(null, null, none, null), stoppedAt },
+        {
+          elements: stoppedAt.element === null ? [] : [stoppedAt.element],
+          scenario: stoppedAt.scenario,
+        },
+      );
       continue;
     }
     if (first.outcome.state === "stale") {

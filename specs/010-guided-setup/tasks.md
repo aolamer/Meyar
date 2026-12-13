@@ -30,12 +30,12 @@ its targeted tests and is committed on the branch. The one possible exception is
 - [x] T004 [US2] Make the reader in `cli/main.ts` answer `null` once input has ended, and `config/init.ts` and `config/explore-interview.ts` stop on it: write nothing, exit 2, list the open questions with their options (depends on T003)
 - [x] T005 [P] [US3] Failing test in `packages/checks/tests/cli-option-table.test.ts` over every command and option pair: an option is acted on or refused by name
 - [x] T006 [US3] Add the option table to `cli/args.ts` and refuse what a command does not act on, `run --scenario` included until T027 gives it a meaning (depends on T005)
-- [ ] T007 [P] [US6] Failing tests in `packages/checks/tests/signals-judge.test.ts` for a step that ended stale, refused, failed, at a wall and at the time cap: "could not test", never `fail_not_sent` (research 14)
-- [ ] T008 [US6] Give the judge each step's outcome from `run/run.ts`, add the reason `step_not_reached` to `run/types.ts`, and decide it in `signals/judge.ts`; show it in `report/text.ts`, `report/html.ts` in both languages (depends on T007)
-- [ ] T009 [US6] End to end in `tests/e2e/run-tracking.test.ts`: the search journey with no `search.input` in the map (quickstart 17) (depends on T008)
-- [ ] T010 [P] [US6] Add `tag-retries` to `fixtures/demo-store/src/tags.ts`: a tag that sends again, by another way, when its request fails
-- [ ] T011 [US6] Failing tests in `packages/checks/tests/request-filter.test.ts` and `tests/e2e/run-tracking.test.ts`: with `tag-retries` one send is counted and the sink receives none; with `track-twice` two are counted; after the payment latch nothing leaves (quickstart 18, 19) (depends on T010)
-- [ ] T012 [US6] Answer a tracking request that may not leave inside `safety/request-filter.ts`, in the page route and in the browser layer, instead of failing it (research 15); recorded as `delivered: false` (depends on T011)
+- [x] T007 [P] [US6] Failing tests in `packages/checks/tests/signals-judge.test.ts` for a step that ended stale, refused, failed, at a wall and at the time cap: "could not test", never `fail_not_sent` (research 14)
+- [x] T008 [US6] Give the judge each step's outcome from `run/run.ts`, add the reason `step_not_reached` to `run/types.ts`, and decide it in `signals/judge.ts`; show it in `report/text.ts`, `report/html.ts` in both languages (depends on T007)
+- [x] T009 [US6] End to end in `tests/e2e/run-tracking.test.ts`: the search journey with no `search.input` in the map (quickstart 17) (depends on T008)
+- [x] T010 [P] [US6] Add `tag-retries` to `fixtures/demo-store/src/tags.ts`: a tag that sends again, by another way, when its request fails
+- [x] T011 [US6] Failing tests in `packages/checks/tests/request-filter.test.ts` and `tests/e2e/run-tracking.test.ts`: with `tag-retries` one send is counted and the sink receives none; with `track-twice` two are counted; after the payment latch nothing leaves (quickstart 18, 19) (depends on T010)
+- [x] T012 [US6] Answer a tracking request that may not leave inside `safety/request-filter.ts`, in the page route and in the browser layer, instead of failing it (research 15); recorded as `delivered: false` (depends on T011)
 - [ ] T013 [P] [US6] Failing tests in `packages/checks/tests/browser-start-error.test.ts` for the causes in contracts/cli.md, from recorded error texts
 - [ ] T014 [US6] Write `browser/start-error.ts` and use it in `browser/session.ts` (depends on T013)
 - [x] T015 [P] [US6] Check the Node version before anything else is loaded in `cli/main.ts` or a small entry file beside it, with a test in `packages/checks/tests/cli-node-version.test.ts`; confirm the package's `bin` still works on Windows

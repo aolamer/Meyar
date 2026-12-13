@@ -44,6 +44,7 @@ export type Reason =
   | "not_reachable_sign_in"
   | "server_side"
   | "no_occurrence"
+  | "step_not_reached"
   | "consent_not_given"
   | "network_latched"
   | "endpoint_unreadable"
@@ -107,6 +108,17 @@ export interface TrackingDetail {
   readonly occurrences: { readonly judged: number; readonly passed: number };
   /** The occurrence that decided a pass or a fail: its journey and step; null otherwise. */
   readonly decidedBy: { readonly scenario: string; readonly step: number } | null;
+  /** Only with the reason `step_not_reached`: the step that stopped its journey before the event's step was done. */
+  readonly stoppedAt?: StoppedStep;
+}
+
+/** A step that ended in another way than done: ids and fixed codes only. */
+export interface StoppedStep {
+  readonly scenario: string;
+  readonly step: number;
+  readonly verb: string;
+  readonly element: string | null;
+  readonly reason: Reason | null;
 }
 
 export interface RuleResult {

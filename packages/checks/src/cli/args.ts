@@ -539,7 +539,7 @@ export const COMMAND_OPTIONS = {
   "skill install": ["dir", "target", "force", "json"],
   "skill zip": ["out"],
   "skill instructions": [],
-  "pack check": ["pack", "json"],
+  "pack check": [...FILE_OPTIONS, "json"],
   mcp: ["dir"],
   "helper build": [],
 } as const satisfies Readonly<Record<string, readonly (keyof typeof OPTIONS)[]>>;

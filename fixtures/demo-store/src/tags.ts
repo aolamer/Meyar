@@ -92,6 +92,8 @@ export interface TagConfig {
    * so the page and the script are unchanged for every other run.
    */
   readonly late?: { readonly afterMs: number; readonly events: readonly TagEvent[] };
+  /** With `tag-retries` on: the GA4 tag sends its hits again, by a beacon, when their request failed. Absent otherwise. */
+  readonly retries?: true;
 }
 
 /**
@@ -301,6 +303,7 @@ export function tagConfig(context: TagContext, run: TagRun): TagConfig {
     load: pageEvents(context, run),
     addToCart,
     ...(late === null ? {} : { late }),
+    ...(run.switches.variants.includes("tag-retries") ? { retries: true as const } : {}),
   };
 }
 
@@ -396,11 +399,14 @@ export const TAGS_SCRIPT = [
   "",
   "  function ga4Send(events) {",
   '    var body = events.map(ga4Line).join("\\n");',
-  '    fetch(SINK + "/g/collect?" + config.ga4Query, {',
+  '    var address = SINK + "/g/collect?" + config.ga4Query;',
+  "    fetch(address, {",
   '      method: "POST",',
   "      body: body,",
   "      keepalive: true",
-  "    }).catch(function () {});",
+  "    }).catch(function () {",
+  "      if (config.retries) navigator.sendBeacon(address, body);",
+  "    });",
   "  }",
   "",
   "  function flushGa4() {",

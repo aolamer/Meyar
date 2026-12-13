@@ -697,3 +697,93 @@ events:
     ]);
   });
 });
+
+describe("a step that was not done (spec 010, FR-039)", () => {
+  const STOPPED = [
+    { reason: "not_mapped", element: "search.input" },
+    { reason: "blocked_by_safety", element: "product.add_to_cart" },
+    { reason: "step_failed", element: null },
+    { reason: "blocked_by_wall", element: null },
+    { reason: "time_cap", element: null },
+  ] as const;
+
+  for (const { reason, element } of STOPPED) {
+    it(`is could-not-test, never not sent, when the step ended with ${reason}`, () => {
+      const stoppedAt = { scenario: SCENARIO, step: 1, verb: "add_to_cart", element, reason };
+      const result = only(
+        judgeTracking(
+          input(CART_PLAN, {
+            // The visit opens before the step runs, so it is there with nothing in it.
+            visits: [visitOf({ step: 1 })],
+            steps: [
+              { scenario: SCENARIO, index: 0, kind: "open", page: "product" },
+              { scenario: SCENARIO, index: 1, kind: "add_to_cart", page: "cart", stoppedAt },
+            ],
+          }),
+        ).results,
+      );
+      expect(result.status).toBe("could_not_test");
+      expect(result.reason).toBe("step_not_reached");
+      expect(result.measured).toBeNull();
+      expect(result.elements).toEqual(element === null ? [] : [element]);
+      expect(result.scenario).toBe(SCENARIO);
+      expect(result.tracking?.stoppedAt).toEqual(stoppedAt);
+    });
+  }
+
+  it("names the step that stopped the journey for an event on a later page", () => {
+    const stoppedAt = {
+      scenario: SCENARIO,
+      step: 0,
+      verb: "open",
+      element: null,
+      reason: "page_not_reached",
+    } as const;
+    const result = only(
+      judgeTracking(
+        input(CART_PLAN.replace("{ step: add_to_cart }", "{ page: cart }"), {
+          visits: [visitOf({ step: 0 })],
+          steps: [
+            { scenario: SCENARIO, index: 0, kind: "open", page: "product", stoppedAt },
+            { scenario: SCENARIO, index: 1, kind: "add_to_cart", page: "cart", stoppedAt },
+          ],
+        }),
+      ).results,
+    );
+    expect(result.reason).toBe("step_not_reached");
+    expect(result.tracking?.stoppedAt?.step).toBe(0);
+  });
+
+  it("leaves the verdict to a journey whose step was done", () => {
+    const sent = sentEvent("add_to_cart", { currency: "SAR", value: 57.5 });
+    const result = only(
+      judgeTracking(
+        input(CART_PLAN, {
+          visits: [visitOf({ scenario: "other", step: 1 }), cartVisit({ tracking: [sent] })],
+          steps: [
+            {
+              scenario: "other",
+              index: 1,
+              kind: "add_to_cart",
+              stoppedAt: {
+                scenario: "other",
+                step: 1,
+                verb: "add_to_cart",
+                element: null,
+                reason: "step_failed",
+              },
+            },
+            { scenario: SCENARIO, index: 1, kind: "add_to_cart" },
+          ],
+        }),
+      ).results,
+    );
+    expect(result.status).toBe("pass");
+    expect(result.tracking?.occurrences).toEqual({ judged: 1, passed: 1 });
+  });
+
+  it("still fails a step that was done and sent nothing", () => {
+    const result = only(judgeTracking(input(CART_PLAN, { visits: [cartVisit()] })).results);
+    expect(result.tracking?.verdict).toBe("fail_not_sent");
+  });
+});

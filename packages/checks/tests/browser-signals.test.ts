@@ -179,7 +179,7 @@ const TRACKING_PAGE = (tracker: Site) => `<p>منتج</p><script>
 </script>`;
 
 describe("tracking requests in the request filter (T026)", () => {
-  it("records a tracking request and refuses it by default; it never reaches its host", {
+  it("records a tracking request and stops it by default; it never reaches its host", {
     timeout: TEST_TIMEOUT,
   }, async () => {
     await withRig({ send: false, page: TRACKING_PAGE }, async (rig) => {
@@ -195,6 +195,60 @@ describe("tracking requests in the request filter (T026)", () => {
     });
   });
 
+  // Spec 010, FR-040: a tag that sees a failure sends again, and the run would count the event twice.
+  it("answers every way a tag sends as a success, and nothing reaches its host", {
+    timeout: TEST_TIMEOUT,
+  }, async () => {
+    const page = (tracker: Site) => `<p>منتج</p><script>
+      const to = (name) => "${tracker.origin}/g/collect?v=2&tid=G-TEST&en=" + name;
+      const element = (tag, name) => new Promise((resolve) => {
+        const made = document.createElement(tag);
+        made.onload = () => resolve(tag + " loaded");
+        made.onerror = () => resolve(tag + " failed");
+        made.src = to(name);
+        document.head.append(made);
+      });
+      const xhr = () => new Promise((resolve) => {
+        const request = new XMLHttpRequest();
+        request.onload = () => resolve("xhr " + request.status);
+        request.onerror = () => resolve("xhr failed");
+        request.withCredentials = true;
+        request.open("POST", to("by_xhr"));
+        request.send("{}");
+      });
+      const asked = (name, options) =>
+        fetch(to(name), options).then((answer) => "fetch " + answer.ok, () => "fetch failed");
+      Promise.all([
+        asked("by_fetch", { method: "POST", credentials: "include" }),
+        asked("by_json", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }),
+        xhr(), element("img", "by_picture"), element("script", "by_script"),
+      ]).then((all) => { window.outcomes = all; window.done = true; });
+    </script>`;
+    await withRig({ send: false, page }, async (rig) => {
+      await step(rig, 0, `${rig.site.origin}/`);
+      const outcomes = await rig.page.evaluate(
+        () => (window as unknown as { outcomes: string[] }).outcomes,
+      );
+      expect(outcomes).toEqual([
+        "fetch true",
+        "fetch true",
+        "xhr 204",
+        "img loaded",
+        "script loaded",
+      ]);
+      const sent = onlyVisit(rig.signals).tracking;
+      expect(sent.map((event) => event.name).sort()).toEqual([
+        "by_fetch",
+        "by_json",
+        "by_picture",
+        "by_script",
+        "by_xhr",
+      ]);
+      expect(sent.every((event) => !event.delivered)).toBe(true);
+      expect(rig.tracker.hits).toEqual([]);
+    });
+  });
+
   it("lets it through with send on, and records it as delivered", {
     timeout: TEST_TIMEOUT,
   }, async () => {
@@ -205,7 +259,7 @@ describe("tracking requests in the request filter (T026)", () => {
     });
   });
 
-  it("refuses it after the latch even with send on, and still records it", {
+  it("stops it after the latch even with send on, and still records it", {
     timeout: TEST_TIMEOUT,
   }, async () => {
     const page = (tracker: Site) => `<p>الدفع</p><script>
@@ -275,7 +329,7 @@ describe("requests a page sends while it is being left", () => {
     await rig.page.waitForTimeout(500);
   }
 
-  it("records a tracking beacon for the page being left, and refuses it", {
+  it("records a tracking beacon for the page being left, and stops it", {
     timeout: TEST_TIMEOUT,
   }, async () => {
     await withRig({ send: false, page: LEAVING_PAGE }, async (rig) => {

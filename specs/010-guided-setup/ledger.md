@@ -24,3 +24,8 @@
 - **T005, T006**: the option table. `meyar run --scenario` is refused until T027 gives it a meaning. The desktop tool
   `meyar_inspect` passed `maxMinutes` to an app's inspect, which never read it: it is refused there now.
 - **T015**: checked by the command's first import. Tried on real Node 20.20.2 and 18.20.8: the message, exit 2.
+- **T007 to T009**: an event is judged only on a step that was done. Otherwise it is `step_not_reached`, with the step, its
+  element and its reason in the terminal, both reports and the fix prompt. The words for `no_occurrence` said that the store
+  had sent no event, which was not what it means: they say now that no approved journey reached the step or page.
+- **T010 to T012**: reproduced first in a browser: with `tag-retries`, 0.3.2 gives `fail_times`. Answered locally, it passes,
+  `track-twice` still fails, and the sink receives nothing. A script element takes a 204 as a failure, so it gets an empty script.

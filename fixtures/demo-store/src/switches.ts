@@ -117,7 +117,12 @@ export type BugId =
   | (typeof VISUAL_BUG_IDS)[number]
   | (typeof CALL_BUG_IDS)[number]
   | (typeof TRACK_BUG_IDS)[number];
-export type VariantId = (typeof VARIANT_IDS)[number] | (typeof CONSENT_VARIANT_IDS)[number];
+// Spec 010: the GA4 tag sends an event again, by a beacon, when its request failed, as some tags in real stores do.
+export const TAG_VARIANT_IDS = ["tag-retries"] as const;
+export type VariantId =
+  | (typeof VARIANT_IDS)[number]
+  | (typeof CONSENT_VARIANT_IDS)[number]
+  | (typeof TAG_VARIANT_IDS)[number];
 export type TrapId =
   | (typeof TRAP_IDS)[number]
   | (typeof EXPLORE_TRAP_IDS)[number]
@@ -209,8 +214,8 @@ export function parseSwitches(
     variants: resolveSwitches(
       "variant",
       variantIds,
-      [...VARIANT_IDS, ...CONSENT_VARIANT_IDS],
-      new Set<string>([...VARIANT_IDS, ...CONSENT_VARIANT_IDS]),
+      [...VARIANT_IDS, ...CONSENT_VARIANT_IDS, ...TAG_VARIANT_IDS],
+      new Set<string>([...VARIANT_IDS, ...CONSENT_VARIANT_IDS, ...TAG_VARIANT_IDS]),
     ),
   };
 }
