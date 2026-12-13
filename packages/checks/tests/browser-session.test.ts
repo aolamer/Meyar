@@ -1,6 +1,10 @@
 import { chromium } from "playwright";
 import { describe, expect, it } from "vitest";
-import { type BrowserSessionOptions, createBrowserSession } from "../src/browser/session.js";
+import {
+  type BrowserSession,
+  type BrowserSessionOptions,
+  createBrowserSession,
+} from "../src/browser/session.js";
 import { createSiteScope } from "../src/safety/scope.js";
 import { RunError } from "../src/scan/errors.js";
 import { html, redirect, startSite } from "./test-servers.js";
@@ -190,6 +194,208 @@ describe("browser session", () => {
       await session.close();
       await expect(page.evaluate(() => document.title)).rejects.toThrow();
     } finally {
+      await site.close();
+    }
+  });
+
+  it("counts message boxes and permission requests by type, and the page sees the same answers as without recording", {
+    timeout: TIMEOUT,
+  }, async () => {
+    type Results = {
+      confirm?: boolean | null;
+      prompt?: string | null;
+      location?: number | string;
+      notification?: string;
+      permission?: string;
+    };
+    let script = "";
+    const site = await startSite((req, res) => {
+      const path = new URL(req.url ?? "/", site.origin).pathname;
+      if (path === "/prompts") return html(res, script);
+      return html(res, "<p>home</p>");
+    });
+    script = `<script>
+      window.results = {};
+      setTimeout(() => {
+        alert("SECRET-alert");
+        window.results.confirm = confirm("SECRET-confirm");
+        window.results.prompt = prompt("SECRET-prompt");
+        navigator.geolocation.getCurrentPosition(
+          () => { window.results.location = "granted"; },
+          (error) => { window.results.location = error.code; },
+        );
+        Notification.requestPermission().then((answer) => {
+          window.results.notification = answer;
+          window.results.permission = Notification.permission;
+        });
+      }, 50);
+    </script><p>prompts</p>`;
+    const visit = async (recordPrompts: boolean) => {
+      const session = await createBrowserSession(sessionOptions(site.origin, { recordPrompts }));
+      try {
+        await session.goto(`${site.origin}/prompts`);
+        const readResults = () =>
+          session.page.evaluate(() => (window as unknown as { results: Results }).results);
+        await expect
+          .poll(async () => (await readResults()).permission, { timeout: 10_000 })
+          .toBeDefined();
+        await settle(300);
+        return { results: await readResults(), prompts: session.prompts };
+      } finally {
+        await session.close();
+      }
+    };
+    const on = await visit(true);
+    const off = await visit(false);
+    // The page's answers are the browser's own, with recording on or off, and none is a grant.
+    expect(on.results).toEqual(off.results);
+    expect(on.results.confirm).toBe(false);
+    expect(on.results.prompt).toBeNull();
+    expect(on.results.location).toBe(1);
+    expect(on.results.permission).not.toBe("granted");
+    expect(on.results.notification).not.toBe("granted");
+    expect(on.prompts).toEqual({
+      dialogs: { alert: 1, confirm: 1, prompt: 1, beforeunload: 0 },
+      permissions: { geolocation: 1, notifications: 1 },
+    });
+    expect(off.prompts).toEqual({
+      dialogs: { alert: 1, confirm: 1, prompt: 1, beforeunload: 0 },
+      permissions: { geolocation: 0, notifications: 0 },
+    });
+    expect(JSON.stringify(on.prompts)).not.toContain("SECRET");
+    await site.close();
+  });
+
+  it("a frame of another site gets the browser's own answer and is not counted", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const other = await startSite((_req, res) =>
+      html(
+        res,
+        `<script>Notification.requestPermission().then((answer) => { window.answer = answer; });</script>`,
+      ),
+    );
+    const site = await startSite((req, res) => {
+      const path = new URL(req.url ?? "/", site.origin).pathname;
+      if (path === "/framed") {
+        return html(
+          res,
+          `<script>
+            window.results = {};
+            Notification.requestPermission().then((answer) => { window.results.top = answer; });
+          </script><iframe src="${other.origin}/frame"></iframe>`,
+        );
+      }
+      return html(res, "<p>home</p>");
+    });
+    const session = await createBrowserSession(sessionOptions(site.origin));
+    try {
+      await session.goto(`${site.origin}/framed`);
+      const topAnswer = () =>
+        session.page.evaluate(
+          () => (window as unknown as { results?: { top?: string } }).results?.top,
+        );
+      const frameAnswer = async () => {
+        const frame = session.page
+          .frames()
+          .find((candidate) => candidate.url().startsWith(other.origin));
+        return frame
+          ? frame.evaluate(() => (window as unknown as { answer?: string }).answer)
+          : undefined;
+      };
+      await expect.poll(topAnswer, { timeout: 10_000 }).toBeDefined();
+      await expect.poll(frameAnswer, { timeout: 10_000 }).toBeDefined();
+      // The other site's frame sees the browser's own answer, the same as the store's page does.
+      expect(await frameAnswer()).toBe(await topAnswer());
+      expect(await frameAnswer()).not.toBe("granted");
+      await settle(300);
+      // Only the store's own page is counted: one request, from the top page.
+      expect(session.prompts.permissions).toEqual({ geolocation: 0, notifications: 1 });
+    } finally {
+      await session.close();
+      await site.close();
+      await other.close();
+    }
+  });
+
+  it("reports zeros for a page that opens no message box and asks for no permission", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const site = await startSite((_req, res) => html(res, "<p>quiet</p>"));
+    const session = await createBrowserSession(sessionOptions(site.origin));
+    try {
+      await session.goto(site.origin);
+      await settle();
+      expect(session.prompts).toEqual({
+        dialogs: { alert: 0, confirm: 0, prompt: 0, beforeunload: 0 },
+        permissions: { geolocation: 0, notifications: 0 },
+      });
+    } finally {
+      await session.close();
+      await site.close();
+    }
+  });
+
+  it("ignores anything on the channel that is not one of the two permission words", {
+    timeout: TIMEOUT,
+  }, async () => {
+    let script = "";
+    const site = await startSite((req, res) => {
+      const path = new URL(req.url ?? "/", site.origin).pathname;
+      if (path === "/rubbish") return html(res, script);
+      return html(res, "<p>home</p>");
+    });
+    script = `<script>
+      const send = window.meyarPromptCount;
+      send("alert"); send("x"); send(42); send(undefined); send({ nested: [1] });
+      for (let i = 0; i < 1500; i++) send("notifications");
+      window.done = "yes";
+    </script><p>rubbish</p>`;
+    const session = await createBrowserSession(sessionOptions(site.origin));
+    try {
+      await session.goto(`${site.origin}/rubbish`);
+      await expect
+        .poll(() => session.page.evaluate(() => (window as unknown as { done?: string }).done))
+        .toBe("yes");
+      // The page's own calls are capped at 1000; no other word counts at all.
+      await expect
+        .poll(() => session.prompts)
+        .toEqual({
+          dialogs: { alert: 0, confirm: 0, prompt: 0, beforeunload: 0 },
+          permissions: { geolocation: 0, notifications: 1000 },
+        });
+    } finally {
+      await session.close();
+      await site.close();
+    }
+  });
+
+  it("wraps the permission functions only when recording is on, and leaves the page's own functions native otherwise", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const site = await startSite((_req, res) => html(res, "<p>plain</p>"));
+    const inspect = (session: BrowserSession) =>
+      session.page.evaluate(() => ({
+        geolocation: String(navigator.geolocation.getCurrentPosition),
+        channel: typeof (window as unknown as Record<string, unknown>).meyarPromptCount,
+      }));
+    const off = await createBrowserSession(sessionOptions(site.origin, { recordPrompts: false }));
+    try {
+      await off.goto(site.origin);
+      const state = await inspect(off);
+      expect(state.geolocation).toContain("[native code]");
+      expect(state.channel).toBe("undefined");
+    } finally {
+      await off.close();
+    }
+    const on = await createBrowserSession(sessionOptions(site.origin));
+    try {
+      await on.goto(site.origin);
+      const state = await inspect(on);
+      expect(state.geolocation).not.toContain("[native code]");
+      expect(state.channel).toBe("function");
+    } finally {
+      await on.close();
       await site.close();
     }
   });

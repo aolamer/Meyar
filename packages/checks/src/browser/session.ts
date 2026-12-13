@@ -19,6 +19,7 @@ import {
   verifyPersona,
   type WebPersona,
 } from "./persona.js";
+import { installPromptRecording, type PromptRecord, PromptRecorder } from "./prompts.js";
 import { startErrorMessage } from "./start-error.js";
 
 export interface BrowserSessionOptions {
@@ -49,6 +50,11 @@ export interface BrowserSessionOptions {
   readonly userAgentSuffix?: string;
   /** Extra command-line arguments for `chromium.launch` (spec 009: the tests' host-resolver rule). */
   readonly launchArgs?: readonly string[];
+  /**
+   * Counts the page's permission requests (spec 010) by wrapping the page's permission functions. On by
+   * default; a research visit passes false, because a page could see the wrapping.
+   */
+  readonly recordPrompts?: boolean;
 }
 
 export type BlockedNavigationVia = "request-filter" | "redirect-guard";
@@ -96,6 +102,7 @@ export class BrowserSession {
   /** The run's signals, or null when the session records none. */
   readonly signals: WebSignals | null;
   readonly #browser: Browser;
+  readonly #prompts: PromptRecorder;
   readonly #context: BrowserContext;
   readonly #filter: RequestFilter;
   readonly #guard: RedirectGuard;
@@ -112,8 +119,10 @@ export class BrowserSession {
     startUrl: string;
     persona: PersonaRecord | null;
     signals?: WebSignals | null;
+    prompts?: PromptRecorder;
   }) {
     this.#browser = parts.browser;
+    this.#prompts = parts.prompts ?? new PromptRecorder();
     this.#context = parts.context;
     this.page = parts.page;
     this.#filter = parts.filter;
@@ -124,8 +133,14 @@ export class BrowserSession {
     this.persona = parts.persona;
     this.signals = parts.signals ?? null;
     this.page.on("dialog", (dialog) => {
+      this.#prompts.recordDialog(dialog.type());
       void dialog.dismiss().catch(() => undefined);
     });
+  }
+
+  /** Message boxes and permission requests since the session began, by type; never their text. */
+  get prompts(): PromptRecord {
+    return this.#prompts.snapshot();
   }
 
   /** Off-site top-level navigations the request filter and the redirect guard refused. */
@@ -228,6 +243,11 @@ export async function createBrowserSession(
     context = await browser.newContext(
       options.persona === undefined ? base : { ...base, ...personaContextOptions(options.persona) },
     );
+    const prompts = new PromptRecorder();
+    // Before the first page and navigation, so every page script sees the wrapped functions or none.
+    if (options.recordPrompts ?? true) {
+      await installPromptRecording(context, prompts, options.scope);
+    }
     const page = await context.newPage();
     const phases = new PhaseController();
     let filter: RequestFilter;
@@ -263,6 +283,7 @@ export async function createBrowserSession(
       startUrl: options.startUrl,
       persona,
       signals: options.signals ?? null,
+      prompts,
     });
   } catch (error) {
     if (context !== undefined) await context.close().catch(() => undefined);

@@ -425,6 +425,8 @@ export const openResearchSession = async (args: OpenSessionArgs): Promise<Resear
     productVersion: args.version,
     guard: args.guard,
     userAgentSuffix: args.userAgentSuffix,
+    // A research visit must not change the page: no wrapped permission functions (spec 010).
+    recordPrompts: false,
     ...(args.launchArgs === undefined ? {} : { launchArgs: args.launchArgs }),
     ...(args.signals === undefined ? {} : { signals: args.signals }),
   });
