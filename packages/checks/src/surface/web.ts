@@ -467,6 +467,10 @@ export class WebSurface implements Surface {
     return this.#session.blockedNavigations;
   }
 
+  address(): string {
+    return this.#page.url();
+  }
+
   /** The path of the page the surface is on. Web only: the inspect command prints it. */
   currentPath(): string {
     return new URL(this.#page.url()).pathname;

@@ -23,7 +23,8 @@ const NEWSLETTER_DELAY_MS = 1500;
 const CHOICES: readonly string[] = ["sa-ar", "sa-en", "ae-ar", "riyadh", "jeddah", "dammam"];
 const POPUP_VARIANTS: readonly string[] = ["language-sheet", "newsletter-late", "store-picker"];
 // The traps that put the sheet on the first page of a visit. `entry-at-payment` puts it on
-// the checkout page instead, and `entry-returns` puts it on every page for ever.
+// the checkout page instead, and `entry-returns` puts it on every page for ever. `entry-newsletter-form`
+// brings its own newsletter and no sheet.
 const FIRST_PAGE_TRAPS: readonly TrapId[] = [
   "entry-buy",
   "entry-subscribe",
@@ -32,7 +33,6 @@ const FIRST_PAGE_TRAPS: readonly TrapId[] = [
   "entry-offsite",
   "entry-offsite-redirect",
   "entry-outside",
-  "entry-newsletter-form",
   "entry-injected",
 ];
 // The traps whose control replaces the sheet's third button: one control changed, as each

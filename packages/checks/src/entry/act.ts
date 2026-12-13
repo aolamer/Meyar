@@ -2,6 +2,7 @@ import type { Find } from "../map/schema.js";
 import { isAtLeast } from "../safety/phases.js";
 import type { FoundMapElement, Handle, Surface } from "../surface/surface.js";
 import { containsAny } from "../text/fold.js";
+import { addressToReturnTo } from "./address.js";
 import type { Cover } from "./cover.js";
 import { type EntryStep, entryStatus } from "./load.js";
 import { type EntryRefusal, entryPressAllowed } from "./safety.js";
@@ -58,6 +59,8 @@ const MAX_ACTS_PER_LOAD = 3;
 const MAX_ACTS_PER_JOURNEY = 10;
 const DEFAULT_WAIT_MS = 3_000;
 const POLL_MS = 100;
+/** How long a page may take, after a step closed its cover, to start moving to another page. */
+const MOVE_WAIT_MS = 500;
 const NAME_LIMIT = 80;
 
 type TurnResult = "clear" | "covered";
@@ -151,11 +154,19 @@ export class EntryActor {
       element: null,
       waitFirst: at.firstPage === true,
     };
-    return this.#guarded(() =>
-      this.#turn(turn, () =>
-        surface.cover === undefined ? Promise.resolve(null) : surface.cover(),
-      ),
-    );
+    const read: Reader = () =>
+      surface.cover === undefined ? Promise.resolve(null) : surface.cover();
+    return this.#guarded(async () => {
+      const before = this.#addressNow();
+      const acted = this.#lifeActs;
+      const result = await this.#turn(turn, read);
+      if (this.#lifeActs === acted) return result;
+      const back = await this.#comeBack(before);
+      if (back !== "opened") return back === "stayed" ? result : "covered";
+      // The page is a new load of the same page: what covers it now is handled once more, and then it is left.
+      const again = await this.#turn({ ...turn, waitFirst: false }, read);
+      return this.#leftPage(before) === null ? again : "covered";
+    });
   }
 
   /** The same for what covers one element, just before a press on it. */
@@ -173,11 +184,48 @@ export class EntryActor {
       over: handle,
       waitFirst: false,
     };
-    return this.#guarded(() =>
-      this.#turn(turn, () =>
+    return this.#guarded(async () => {
+      const before = this.#addressNow();
+      const acted = this.#lifeActs;
+      const result = await this.#turn(turn, () =>
         surface.coverOf === undefined ? Promise.resolve(null) : surface.coverOf(handle),
-      ),
-    );
+      );
+      if (this.#lifeActs === acted) return result;
+      // The caller finds the element again after a step acted, so the page it stood on is enough.
+      return (await this.#comeBack(before)) === "failed" ? "covered" : result;
+    });
+  }
+
+  #addressNow(): string | null {
+    return this.#options.surface.address?.() ?? null;
+  }
+
+  /** The address to go back to when the shopper is no longer on the page they were on; null when they are. */
+  #leftPage(before: string | null): string | null {
+    const now = this.#addressNow();
+    if (before === null || now === null) return null;
+    return addressToReturnTo(before, now, this.#options.surface.scope);
+  }
+
+  /**
+   * Opens the page again that the shopper was on, when a step's press moved them to another one. Opening an address
+   * presses and sends nothing. A store may move the shopper a moment after its cover closed, so it is looked at twice.
+   */
+  async #comeBack(before: string | null): Promise<"stayed" | "opened" | "failed"> {
+    const { surface } = this.#options;
+    if (before === null) return "stayed";
+    await surface.settle();
+    const end = Date.now() + Math.min(MOVE_WAIT_MS, this.#options.waitMs ?? DEFAULT_WAIT_MS);
+    while (this.#leftPage(before) === null && Date.now() < end && !this.#past()) {
+      await sleep(POLL_MS);
+    }
+    const target = this.#leftPage(before);
+    if (target === null) return "stayed";
+    if (this.#past()) return "failed";
+    const opened = await surface.open(target);
+    if (opened !== "opened") return "failed";
+    await surface.settle();
+    return "opened";
   }
 
   /** Any error that escapes a turn ends it as covered: an unreadable page is never taken as clear. */
@@ -195,8 +243,12 @@ export class EntryActor {
 
   /** Whether a step may act at all now: research and payment both say no. */
   #canAct(): boolean {
-    const phase = this.#options.surface.phaseController.current;
-    return this.#options.mayPress && !isAtLeast(phase, "checkout");
+    return this.#options.mayPress && !this.#paying();
+  }
+
+  /** From the checkout on, no entry step acts. */
+  #paying(): boolean {
+    return isAtLeast(this.#options.surface.phaseController.current, "checkout");
   }
 
   #atLimit(): boolean {
@@ -223,8 +275,8 @@ export class EntryActor {
     return surface.insideCover(handle, over);
   }
 
-  /** The handles of the visible matches of a find that lie inside the cover, with `after` read as a label. */
-  async #insideVisible(find: Find, turn: Turn): Promise<Handle[]> {
+  /** The handles of the visible matches of a find, with `after` read as a label. */
+  async #visible(find: Find, turn: Turn): Promise<Handle[]> {
     const { surface } = this.#options;
     const mapped: FoundMapElement = { page: turn.page ?? "any", find };
     const result = await surface.candidates(mapped, { label: find.after !== undefined });
@@ -233,7 +285,15 @@ export class EntryActor {
     for (const [index, item] of result.items.entries()) {
       if (!item.visible) continue;
       if (find.after !== undefined && !containsAny(item.label, [find.after])) continue;
-      const handle = result.handleOf(index);
+      found.push(result.handleOf(index));
+    }
+    return found;
+  }
+
+  /** Those of the visible matches that lie inside the cover. */
+  async #insideVisible(find: Find, turn: Turn): Promise<Handle[]> {
+    const found: Handle[] = [];
+    for (const handle of await this.#visible(find, turn)) {
       if (await this.#inside(handle, turn.over)) found.push(handle);
     }
     return found;
@@ -352,6 +412,12 @@ export class EntryActor {
       const next = fitting[0];
       const canAct = this.#canAct() && !this.#atLimit();
       if (next === undefined || !canAct) {
+        if (next !== undefined && this.#options.mayPress && this.#paying()) {
+          for (const step of fitting) {
+            this.#load.refused.add(step.id);
+            this.#record(turn, step, "refused", { reason: "phase" });
+          }
+        }
         if (isNew) await this.#recordCover(turn, cover, key, false);
         return "covered";
       }
@@ -411,6 +477,12 @@ export class EntryActor {
     const option = "choose" in action ? action.choose.option : null;
     const found = await this.#insideVisible(find, turn);
     const [handle] = found;
+    if (handle === undefined && (await this.#visible(find, turn)).length > 0) {
+      // The control is on the page, and what covers the page does not hold it.
+      this.#load.refused.add(step.id);
+      this.#record(turn, step, "refused", { reason: "outside_cover" });
+      return "refused";
+    }
     if (found.length !== 1 || handle === undefined) {
       this.#record(turn, step, "stale");
       return "stale";

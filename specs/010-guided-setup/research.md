@@ -77,6 +77,12 @@ clean visit only, Meyar waits up to 3 seconds for an approved step's cover, sinc
 tested before the press, the interrupted step was never carried out, and continuing it is safe (FR-031). At most three entry
 steps act per page and ten per journey, inside the run's time cap. A cover that returns after it was closed is reported.
 
+**Added on 2026-12-13 (T054)**: A store may answer a choice with its home page. Meyar then opens the page again that the
+shopper was on, once, with the language or country the store has put into the address. Otherwise the rules would read the home
+page under another page's name and call the map stale. Opening an address presses and sends nothing. When the page cannot be
+opened again, it counts as covered. Without an approved step Meyar does not wait for a popup, so a late one hides a page in
+one run and not in the next; what it hides is always `covered`, never a failure.
+
 **Rejected**: pressing Escape or beside the sheet (it may choose for the shopper, and nothing is named that the developer
 could approve); removing the layer from the page (the store under test would no longer be the store).
 

@@ -128,6 +128,8 @@ export interface Surface {
 
   /** Makes the run's timeouts the surface's own. Called once before the first step. */
   begin(): Promise<void>;
+  /** The whole address of the page now shown. Web only: an app's screen has none. */
+  address?(): string;
   open(target: string): Promise<"opened" | "refused" | "failed">;
   candidates(mapped: FoundMapElement, options?: CandidatesOptions): Promise<CandidatesResult>;
   facts(handle: Handle): Promise<ElementFacts | null>;

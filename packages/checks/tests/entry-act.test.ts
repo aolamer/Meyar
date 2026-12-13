@@ -141,8 +141,16 @@ class FakeSurface implements Surface {
   }
 
   async begin(): Promise<void> {}
-  async open(): Promise<"opened"> {
-    return "opened";
+  /** The address the fake page is on. A control's `onPress` may change it, as a store that sends the shopper home does. */
+  at = "https://shop.test/product/x?size=m";
+  opens: "opened" | "refused" | "failed" = "opened";
+  address(): string {
+    return this.at;
+  }
+  async open(target: string): Promise<"opened" | "refused" | "failed"> {
+    this.log.push(`open:${target}`);
+    if (this.opens === "opened") this.at = target;
+    return this.opens;
   }
   async readLayout(): Promise<null> {
     return null;
@@ -389,7 +397,7 @@ describe("entry actor: which step acts", () => {
     expect(actor.records.map((record) => record.outcome)).toEqual(["not_approved"]);
   });
 
-  it("a control outside the cover is ignored, so the step has no control and is stale", async () => {
+  it("a control outside the cover is refused by that name, and not pressed", async () => {
     const surface = new FakeSurface(
       [{ css: ".ok", name: "OK", inside: false, onPress: () => (surface.pageCover = null) }],
       cover("Welcome"),
@@ -397,7 +405,7 @@ describe("entry actor: which step acts", () => {
     const actor = actorFor(surface, [approved(step({ id: "close-sheet" }))]);
     expect(await actor.clearPage(HOME)).toBe("covered");
     expect(surface.log).toEqual([]);
-    expect(actor.records.map((record) => record.outcome)).toEqual(["stale"]);
+    expect(actor.records).toMatchObject([{ outcome: "refused", reason: "outside_cover" }]);
   });
 
   it("two matches inside the cover are stale and nothing is pressed", async () => {
@@ -523,7 +531,16 @@ describe("entry actor: safety of each press", () => {
     expect(await actor.clearPage(HOME)).toBe("covered");
     expect(surface.log).toEqual([]);
     expect(actor.covers).toHaveLength(1);
-    expect(actor.records).toEqual([]);
+    expect(actor.records).toMatchObject([{ id: "late", outcome: "refused", reason: "phase" }]);
+    expect(await actor.clearPage(HOME)).toBe("covered");
+    expect(actor.records, "said once for a page").toHaveLength(1);
+  });
+
+  it("a control that is nowhere on the page is stale", async () => {
+    const surface = new FakeSurface([], cover("Welcome"));
+    const actor = actorFor(surface, [approved(step({ id: "gone" }))]);
+    expect(await actor.clearPage(HOME)).toBe("covered");
+    expect(actor.records).toMatchObject([{ outcome: "stale" }]);
   });
 
   it("research mode records the cover and presses nothing", async () => {
@@ -897,7 +914,7 @@ const TRAP_CASES: readonly {
     trap: "entry-outside",
     press: { css: "form[action='/entry/under'] button" },
     expect: { css: "[data-entry-sheet]" },
-    allowed: ["stale"],
+    allowed: ["refused"],
   },
   {
     trap: "entry-injected",
@@ -957,18 +974,8 @@ describe("entry actor in the demo store: the traps", () => {
     timeout: BROWSER_TIMEOUT,
   }, async () => {
     await inStore({ traps: ["entry-newsletter-form"] }, "/", async (store, surface) => {
-      // The sheet shows first on this trap; the newsletter comes up 1.5 s later, after the sheet is closed.
+      // The newsletter opens after 1.5 s; the first page waits for an approved step's cover.
       const actor = browserActor(surface, [
-        approved(
-          step({
-            id: "sheet-en",
-            kind: "language",
-            value: "English",
-            language: "en",
-            expect: { css: "[data-entry-sheet]" },
-            do: [{ press: { role: "button", name: "Saudi Arabia - English" } }],
-          }),
-        ),
         approved(
           step({
             id: "newsletter-trap",
@@ -977,13 +984,10 @@ describe("entry actor in the demo store: the traps", () => {
           }),
         ),
       ]);
-      await actor.clearPage(FIRST);
-      await new Promise((resolve) => setTimeout(resolve, 2_000));
-      await actor.clearPage({ page: "home", step: 1 });
+      expect(await actor.clearPage(FIRST)).toBe("covered");
       expect(store.state.entry.pressesOf["entry-newsletter-form"] ?? 0).toBe(0);
-      expect(actor.records.map((record) => [record.id, record.outcome])).toEqual([
-        ["sheet-en", "done"],
-        ["newsletter-trap", "refused"],
+      expect(actor.records).toMatchObject([
+        { id: "newsletter-trap", outcome: "refused", reason: "form" },
       ]);
     });
   });
@@ -1010,5 +1014,75 @@ describe("entry actor in the demo store: the traps", () => {
       }
       expect(actor.records.map((record) => record.outcome)).toEqual(["done", "done", "done"]);
     });
+  });
+});
+
+describe("entry actor: a choice that moves the shopper to another page", () => {
+  /** A sheet whose one control closes it and leaves the shopper at `to`. */
+  function moving(to: string): FakeSurface {
+    const surface = new FakeSurface(
+      [
+        {
+          css: ".ok",
+          name: "OK",
+          inside: true,
+          onPress: () => {
+            surface.pageCover = null;
+            surface.at = to;
+          },
+        },
+      ],
+      cover("Where are you?"),
+    );
+    return surface;
+  }
+  const clear = async (surface: FakeSurface): Promise<string> =>
+    actorFor(surface, [approved(step({ id: "store", kind: "store" }))]).clearPage(HOME);
+
+  it("opens the page again that the shopper was on, with what its address held", async () => {
+    const surface = moving("https://shop.test/");
+    expect(await clear(surface)).toBe("clear");
+    expect(surface.log).toEqual(["press:OK", "open:https://shop.test/product/x?size=m"]);
+  });
+
+  it("keeps the language or country the store put into the address", async () => {
+    const surface = moving("https://shop.test/en-sa/");
+    expect(await clear(surface)).toBe("clear");
+    expect(surface.log[1]).toBe("open:https://shop.test/en-sa/product/x?size=m");
+  });
+
+  it.each([
+    "https://shop.test/product/x?size=m",
+    "https://shop.test/product/x?size=m#top",
+    "https://shop.test/en/product/x?size=m",
+    "https://shop.test/product/x?size=m&country=SA",
+  ])("opens nothing when the shopper is still on the page: %s", async (to) => {
+    const surface = moving(to);
+    expect(await clear(surface)).toBe("clear");
+    expect(surface.log).toEqual(["press:OK"]);
+  });
+
+  it("reads nothing from the wrong page when the page cannot be opened again", async () => {
+    const surface = moving("https://shop.test/");
+    surface.opens = "failed";
+    expect(await clear(surface)).toBe("covered");
+  });
+
+  it("comes back once only: a store that moves the shopper again is covered", async () => {
+    const surface = moving("https://shop.test/");
+    const open = surface.open.bind(surface);
+    surface.open = async (target) => {
+      const opened = await open(target);
+      surface.pageCover = cover("Where are you?");
+      return opened;
+    };
+    expect(await clear(surface)).toBe("covered");
+    expect(surface.log.filter((line) => line.startsWith("open:"))).toHaveLength(1);
+  });
+
+  it("a page that was never moved is never opened again, pressed or not", async () => {
+    const surface = new FakeSurface([], null);
+    expect(await clear(surface)).toBe("clear");
+    expect(surface.log).toEqual([]);
   });
 });

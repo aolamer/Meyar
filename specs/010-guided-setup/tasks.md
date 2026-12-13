@@ -121,7 +121,7 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 - [x] T051 [US1] `inspect --cover` in `cli/args.ts`, `cli/main.ts` and `browser/outline.ts`; tests in `packages/checks/tests/browser-outline-names.test.ts` (FR-025) (depends on T047)
 - [x] T052 [P] [US1] Count dismissed message boxes and refused permission requests in `browser/session.ts`, with a page in `packages/checks/tests/browser-session.test.ts` that asks for both (research 11, FR-035)
 - [x] T053 [US1] `entry`, `covers` and `prompts` in `report/write.ts`, `report/html.ts` and `report/text.ts`, with photos; tests in `packages/checks/tests/report-entry.test.ts` (FR-033) (depends on T049, T050, T052)
-- [ ] T054 [US1] End to end in `tests/e2e/entry-steps.test.ts` and `tests/e2e/entry-traps.test.ts`: E-S1 to E-S10 and E-S12 with approved steps, ten equal runs with no model contacted, and a research visit with an entry file that presses nothing (FR-036, FR-037, SC-004, SC-006) (depends on T043, T053)
+- [x] T054 [US1] End to end in `tests/e2e/entry-steps.test.ts` and `tests/e2e/entry-traps.test.ts`: E-S1 to E-S10 and E-S12 with approved steps, ten equal runs with no model contacted, and a research visit with an entry file that presses nothing (FR-036, FR-037, SC-004, SC-006) (depends on T043, T053)
 
 **Checkpoint**: a store that opens with a sheet can be checked, with a file written by hand.
 
