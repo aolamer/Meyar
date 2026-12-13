@@ -103,7 +103,7 @@ const ApprovedSchema = z
   .strict();
 
 /** One entry step as written in the file. The approval is not part of what it approves. */
-const StepSchema = z
+export const StepSchema = z
   .object({
     id: z.string().max(60).regex(SCENARIO_ID, { message: "lower-case words joined by hyphens" }),
     kind: z.enum(ENTRY_KINDS, { message: "kind is close, country, language or store" }),

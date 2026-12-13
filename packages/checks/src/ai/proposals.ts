@@ -208,7 +208,7 @@ function isSearchTerm(term: string): boolean {
 }
 
 /** An address the engine may open: a path of the store itself, never an address of another site. */
-function isStorePath(value: string): boolean {
+export function isStorePath(value: string): boolean {
   return (
     value.startsWith("/") &&
     !value.startsWith("//") &&
