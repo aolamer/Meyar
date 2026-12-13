@@ -24,6 +24,35 @@ fixing.
 > scoped name: the unscoped name `meyar` is not this package. The commands below say `meyar` and run from a checkout of
 > this repository, or from a project that has installed it.
 
+## Install
+
+Meyar is on npm as `@aolamer/meyar`. It needs Node 22.12 or later. Pick one way. Each prints its next commands in its
+own form, so you can copy them as they are.
+
+```bash
+# The whole machine. The command is `meyar`.
+npm install -g @aolamer/meyar
+meyar init
+```
+
+```bash
+# One project. The command is `npx meyar`.
+npm install --save-dev @aolamer/meyar
+npx meyar init
+```
+
+```bash
+# Once, with no install. The command is the full name and version.
+npx --yes @aolamer/meyar@0.3.3 init
+```
+
+`meyar init` asks at most a few questions in your terminal and writes `meyar.config.yaml`. The checks open your pages in
+Chromium, which you install once: `npx playwright install chromium`.
+
+**Or tell your coding agent "set up Meyar".** With the plugin, its `setup` skill (`/meyar:setup` in Claude Code) asks the
+same questions in the chat, finds the elements of your store, and shows you one list to say yes to.
+[`docs/setup.md`](docs/setup.md) explains each part.
+
 ## Try it on the demo store
 
 The repository holds a small Arabic store with bugs you can switch on, which is also how the rules are tested.

@@ -170,7 +170,7 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 - [x] T082 [US7] `scenarios/draft.ts` and `scenarios propose --from` in `cli/args.ts` and `cli/scenarios.ts`: checks, missing elements, what no journey can do; the words of each control in `scenarios approve`; tests in `packages/checks/tests/scenarios-draft.test.ts` (FR-069, FR-070) (depends on T074)
 - [x] T083 [US7] The agent's part: `plugins/meyar/skills/check/SKILL.md`, `agents/claude-project.md`, `agents/chatgpt.md` and the tool `meyar_draft_journey` in `mcp/tools.ts` and `mcpb/manifest.json`; `packages/checks/tests/agent-surfaces.test.ts` proves that none approves (FR-069, FR-070) (depends on T059, T082)
 - [x] T084 [US7] `docs/journeys.md` (new: any scenario, the steps, own elements, the ten examples, what no journey can do) and `docs/tracking.md` (details that follow a product, where to keep them until the order, contact details removed, what it does not prove); examples load in `packages/checks/tests/docs-examples.test.ts` (FR-045, FR-057) (depends on T081, T082)
-- [ ] T085 [US7] End to end in `tests/e2e/scenarios-any.test.ts`: the ten examples clean, each broken variant named, the search chain clean ten times, every trap of J-S1 to J-S9 refused in an approved journey, no search word or coupon code in any written file (SC-011, SC-014, SC-016) (depends on T068, T080, T081)
+- [x] T085 [US7] End to end in `tests/e2e/scenarios-any.test.ts`: the ten examples clean, each broken variant named, the search chain clean ten times, every trap of J-S1 to J-S9 refused in an approved journey, no search word or coupon code in any written file (SC-011, SC-014, SC-016) (depends on T068, T080, T081)
 
 **Checkpoint**: "clicked from the search, added because of it" is checked up to the checkout, and so are nine other scenarios.
 
@@ -183,8 +183,8 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 - [x] T086 [US5] The four setup tools, and `cover` for `meyar_inspect`, in `mcp/tools.ts` and `mcpb/manifest.json`; tests in `packages/checks/tests/mcp.test.ts` that no tool approves a journey, marks an element absent or calls a pick certain (FR-003, FR-027, E-S11) (depends on T023, T051, T059)
 - [x] T087 [US5] A new `plugins/meyar/skills/setup/SKILL.md` and the changed `plugins/meyar/skills/check/SKILL.md` as in contracts/agent-surfaces.md, the command reachable in the plugin where the platform supports it (research 10); tests in `packages/checks/tests/skills.test.ts` (FR-003, FR-004, FR-009) (depends on T059, T083)
 - [x] T088 [P] [US5] The questions, the picks file and the commands the developer runs in `agents/claude-project.md` and `agents/chatgpt.md`; tests in `packages/checks/tests/agent-surfaces.test.ts` (FR-003, FR-017)
-- [ ] T089 [US5] `docs/setup.md` (new), `README.md` (its count of desktop tools too) and `docs/explore.md`: install forms, the interview by name, choosing, entry steps, what a cover in a frame means, the CI line (FR-004, FR-007) (depends on T087, T086)
-- [ ] T090 [US5] `tests/e2e/install-forms.test.ts`: the commands on the first page work for the global, project and one-off install of the packed package (SC-007) (depends on T019, T089)
+- [x] T089 [US5] `docs/setup.md` (new), `README.md` (its count of desktop tools too) and `docs/explore.md`: install forms, the interview by name, choosing, entry steps, what a cover in a frame means, the CI line (FR-004, FR-007) (depends on T087, T086)
+- [x] T090 [US5] `tests/e2e/install-forms.test.ts`: the commands on the first page work for the global, project and one-off install of the packed package (SC-007) (depends on T019, T089)
 
 **Checkpoint**: phases 3 to 10 stand alone. The owner chose one release on 2026-12-13, so phase 11 follows at once.
 

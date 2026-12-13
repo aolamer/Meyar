@@ -14,10 +14,15 @@ afterEach(() => {
 });
 
 /** Runs the command with this text on its standard input, read by the reader the command line uses. */
-async function withInput(args: readonly string[], text: string, options: { app?: boolean } = {}) {
+async function withInput(
+  args: readonly string[],
+  text: string,
+  options: { app?: boolean; map?: boolean } = {},
+) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "meyar-unanswered-"));
   created.push(dir);
   if (options.app === true) fs.mkdirSync(path.join(dir, "android"));
+  if (options.map === true) fs.writeFileSync(path.join(dir, "meyar.map.json"), "{}");
   const input = new PassThrough();
   input.end(text);
   const asker = createAsker({ input, output: new PassThrough().resume(), person: false });
@@ -110,5 +115,32 @@ describe("a person at a terminal", () => {
     input.write("no\n");
     expect(await second).toBe("no");
     asker.close();
+  });
+});
+
+describe("what meyar init prints as the next command (FR-008)", () => {
+  const next = (text: string) => /^Next: (.+)$/mu.exec(text)?.[1];
+
+  it("looks at the store first when the project has no map, since a run cannot start without one", async () => {
+    const address = "http://localhost:3000";
+    const result = await withInput(["init", "--defaults", "--url", address], "");
+    expect(next(result.out)).toBe(`meyar explore ${address}`);
+    const none = await withInput(["init", "--defaults"], "");
+    expect(next(none.out)).toBe("meyar explore <address>");
+  });
+
+  it("quotes an address that a shell would cut", async () => {
+    const result = await withInput(
+      ["init", "--defaults", "--url", "http://localhost:3000/?a=1&b=2"],
+      "",
+    );
+    expect(next(result.out)).toBe('meyar explore "http://localhost:3000/?a=1&b=2"');
+  });
+
+  it("runs when the project has a map", async () => {
+    const result = await withInput(["init", "--defaults", "--url", "http://localhost:3000"], "", {
+      map: true,
+    });
+    expect(next(result.out)).toBe("meyar run");
   });
 });

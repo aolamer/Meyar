@@ -309,21 +309,28 @@ describe("the ten journeys of contracts/journeys.md, on the lists variant (T081)
       "tracking.bought-from-search.add_to_cart",
       "tracking.bought-from-search.begin_checkout",
     ],
-    "added-from-recommendations": ["tracking.recommendation-list.add_to_cart"],
+    "added-from-recommendations": [
+      "tracking.ga4-select-recommended",
+      "tracking.recommendation-list.add_to_cart",
+    ],
     "came-from-banner": ["tracking.banner-to-cart.add_to_cart"],
     "filtered-then-sized": [
       "tracking.ga4-add-to-cart-sized",
       "tracking.variant-chosen.begin_checkout",
     ],
     "coupon-lowers-total": ["project.coupon-lowers-total", "tracking.ga4-begin-checkout-coupon"],
-    "three-of-one": ["project.three-line-total", "tracking.ga4-view-cart-three"],
+    "three-of-one": [
+      "project.three-line-total",
+      "tracking.ga4-view-cart-three",
+      "tracking.ga4-quantity-value",
+    ],
     "changed-their-mind": [
       "tracking.changed-mind-same-product.remove_from_cart",
       "tracking.ga4-remove-from-cart",
     ],
     "switched-language": ["tracking.language-keeps-cart.view_cart", "tracking.ga4-view-cart"],
     "came-from-campaign": ["tracking.ga4-add-to-cart-campaign"],
-    "saved-then-added": ["tracking.favourite-list.add_to_cart"],
+    "saved-then-added": ["tracking.ga4-select-favourite", "tracking.favourite-list.add_to_cart"],
   };
   // Events of the plan that no chain decides: the add-to-cart and checkout events, which every journey that reaches them judges.
   const EVENTS = ["tracking.ga4-add-to-cart", "tracking.ga4-begin-checkout"];

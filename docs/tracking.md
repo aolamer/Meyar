@@ -264,6 +264,12 @@ product, it is the last click whose product is in the chain's next event, such a
 none of the clicked products, it is the last click before it. For `follows: journey`, it is the last first event before the
 chain's first later event.
 
+**When the first event itself is wrong.** A chain that starts with a click on the `recommendations` list never starts when
+the store names another list in that click: the result is "could not test", not a fail. Write an event for the click too,
+on the page that the press lands on, with the list it must name. The events `ga4-select-recommended` and
+`ga4-select-favourite` of the [ten journeys](journeys.md) do that. In the same way, a link is met by any later event of its
+name: to judge one cart page and not an earlier one, write an event on that page.
+
 **Where to keep a detail.** Keep it until the order, where the store can read it again at the payment page: in the cart
 line, or on the server with the order. A mark kept only in the browser, such as a value the page reads once, is often
 lost by the payment page. A run stops before the order, so it cannot show you that loss.

@@ -27,7 +27,7 @@ scenarios:
       - open_item: { list: catalogue.items, place: 1 }
         page: product
       - open_item: { list: own.recommendations, place: 1 }
-        page: product
+        page: product_recommended
       - add_to_cart: true
         page: cart
       - checkout
@@ -137,7 +137,7 @@ scenarios:
       - open: /favourites
         page: favourites
       - open_item: { list: own.favourites, place: 1 }
-        page: product
+        page: product_saved
       - add_to_cart: true
         page: cart
       - checkout

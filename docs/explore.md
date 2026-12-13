@@ -221,6 +221,14 @@ the sort, the filter or the page number), `kind full` (enough pages of that kind
 
 Approving journeys is always your own act. No agent can approve one for you.
 
+## Covers and entry steps
+
+A cover is what sits over a page: a cookie banner, a country dialog, a sheet, or a frame of another site. The explorer
+does not close it. An entry step is the approved press or choice that gets past it, and the explorer never runs one.
+To see only what covers a page, run `meyar inspect <address>/<path> --cover`. It presses nothing. A cover inside another
+site's frame cannot be pressed, so the checks under it end as "could not test". [`docs/setup.md`](setup.md) says how
+entry steps are proposed and approved, with `meyar setup`.
+
 ## What it never does
 
 - It never pays and never places an order. No verb Meyar has does either.
@@ -238,7 +246,7 @@ Approving journeys is always your own act. No agent can approve one for you.
 - It never leaves the store, and it never opens a second window. The run's own checks apply.
 - It never proposes an element as absent. An element it does not find is listed as not found. Only you can confirm that
   an element is absent.
-- It never writes `meyar.map.json`. Only `meyar map accept` and `meyar proposals accept` write it.
+- It never writes `meyar.map.json`. Only `meyar map accept`, `meyar setup accept` and `meyar proposals accept` write it.
 - It never walks a journey you have not approved, and it walks each approved journey once.
 - In an app, it never taps, types or swipes outside an approved journey.
 

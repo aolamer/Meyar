@@ -1048,4 +1048,16 @@ describe("chains in the tracking plan (T078)", () => {
       "journey buyy is not an approved journey",
     );
   });
+
+  it("says that a chain's journey is there but not approved, and the command that approves it", () => {
+    const text = withChains(
+      SEARCH_CHAIN.replace("    severity: blocker", "    journeys: [buy]\n    severity: blocker"),
+    );
+    const parsed = parseTrackingPlan("meyar.tracking.yaml", text);
+    const unapproved = journey("buy", [step("open")], { approved: false });
+    const problems = validatePlan(parsed, realPack(), MAP_PAGES, [unapproved]);
+    expect(problems.map((problem) => problem.message).join("\n")).toContain(
+      "journey buy is not approved. Read it, then run: meyar scenarios approve buy",
+    );
+  });
 });

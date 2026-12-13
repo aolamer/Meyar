@@ -64,15 +64,15 @@ Nothing in it is approved. [`journeys/meyar.tracking.yaml`](journeys/meyar.track
 | Journey                      | What judges it                                                                                                  |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `clicked-from-search`        | chain `bought-from-search`: the list and the term follow the product to the cart and the checkout               |
-| `added-from-recommendations` | chain `recommendation-list`: the list is the recommendations                                                    |
+| `added-from-recommendations` | event `ga4-select-recommended`: the press names that list; chain `recommendation-list`: it follows              |
 | `came-from-banner`           | chain `banner-to-cart`: the promotion's id follows                                                              |
 | `filtered-then-sized`        | event `ga4-add-to-cart-sized`: the size is the one chosen; chain `variant-chosen`: it follows to the checkout   |
 | `coupon-lowers-total`        | rule `project.coupon-lowers-total`, and event `ga4-begin-checkout-coupon` (the code is in the checkout's event) |
-| `three-of-one`               | rule `project.three-line-total`, and event `ga4-view-cart-three`                                                |
+| `three-of-one`               | rule `project.three-line-total`, and events `ga4-view-cart-three` and `ga4-quantity-value`                      |
 | `changed-their-mind`         | chain `changed-mind-same-product`                                                                               |
-| `switched-language`          | chain `language-keeps-cart`                                                                                     |
+| `switched-language`          | event `ga4-view-cart`: the English cart still holds the product; chain `language-keeps-cart`                    |
 | `came-from-campaign`         | event `ga4-add-to-cart-campaign`: the campaign of the address is still there when the product is added          |
-| `saved-then-added`           | chain `favourite-list`                                                                                          |
+| `saved-then-added`           | event `ga4-select-favourite`: the press names that list; chain `favourite-list`: it follows                     |
 
 The events `ga4-add-to-cart` and `ga4-begin-checkout` are judged in every journey that reaches them.
 Three of the steps land on a page name of their own (`cart_sized`, `cart_campaign`, `checkout_after_coupon`), so an event

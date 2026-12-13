@@ -852,7 +852,14 @@ export function validatePlan(
       fail(`platform ${chain.platform} is not one the pack knows; use an endpoint for it`);
     }
     for (const journey of chain.journeys ?? []) {
-      if (!approvedIds.includes(journey)) {
+      const known = approvedScenarios.find((scenario) => scenario.id === journey);
+      if (known !== undefined && !approvedIds.includes(journey)) {
+        const why =
+          approvalStatus(known) === "changed"
+            ? "was changed after it was approved"
+            : "is not approved";
+        fail(`journey ${journey} ${why}. Read it, then run: meyar scenarios approve ${journey}`);
+      } else if (known === undefined) {
         fail(
           `journey ${journey} is not an approved journey.${hint(journey, approvedIds, "journeys")}`,
         );

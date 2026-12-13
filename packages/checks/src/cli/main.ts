@@ -527,6 +527,16 @@ function listQuestions(args: InitArgs, io: Io): number {
   return 0;
 }
 
+/** What comes after the profile: a run needs the map, so a project without one explores first (FR-008). */
+function nextAfterInit(url: string | undefined): string {
+  if (fs.existsSync(path.resolve("meyar.map.json"))) {
+    return `meyar run${url === undefined ? " <address>" : ""}`;
+  }
+  if (url === undefined) return "meyar explore <address>";
+  // A shell reads & and ; in a bare address as its own, on Windows and on Linux.
+  return `meyar explore ${/^[\w:/.%~-]+$/u.test(url) ? url : `"${url}"`}`;
+}
+
 /**
  * Writes meyar.config.yaml after the open questions (at most MAX_QUESTIONS). --defaults asks none and names
  * what it took by default; --questions writes nothing and lists what is open.
@@ -558,7 +568,7 @@ async function init(args: InitArgs, io: Io): Promise<number> {
       `Took the defaults for: ${unconfirmed.join(", ")}. Confirm one by answering it in meyar init --force, or delete its name from unconfirmed in ${args.out}.`,
     );
   }
-  lines.push(`Next: meyar run${config.target?.url === undefined ? " <address>" : ""}`);
+  lines.push(`Next: ${nextAfterInit(config.target?.url)}`);
   if (answers.scope === null) {
     lines.push(
       `A plain meyar run will ask what to check, because scope is not set. Answer it in meyar init --force, or add scope: all to ${args.out}.`,
@@ -631,13 +641,13 @@ function planForRun(
   settings: TrackingSettings,
   pack: LoadedPack,
   map: MeyarMap,
-  approved: readonly Scenario[],
+  journeys: readonly Scenario[],
 ): RunTracking {
   if (settings.plan === null) {
     return { plan: null, planFile: null, send: settings.send, waitSeconds: settings.waitSeconds };
   }
   const plan = loadTrackingPlan(settings.plan, pack.tracking?.endpoints ?? []);
-  const problem = validatePlan(plan, pack, mapPagesOf(map), approved)[0];
+  const problem = validatePlan(plan, pack, mapPagesOf(map), journeys)[0];
   if (problem !== undefined) {
     throw new FileError({ file: settings.plan, line: problem.line, message: problem.message });
   }
@@ -757,7 +767,7 @@ async function chooseForRunOn(
   const journeysFile = path.resolve(args.scenarios);
   const loaded = readJourneys(journeysFile, platform);
   const approved = loaded.journeys.filter((scenario) => approvalStatus(scenario) === "approved");
-  const runTracking = planForRun(tracking, pack, map, approved);
+  const runTracking = planForRun(tracking, pack, map, loaded.journeys);
   const chosen = await chooseForRun(
     args,
     {

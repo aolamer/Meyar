@@ -32,17 +32,42 @@ events:
     params:
       campaign: spring-sale
 
+  # The recommendations and the favourites journeys: the press itself names the list it came from. A chain cannot say this: one
+  # whose first event names another list never starts, and "could not test" is not a fail.
+  - id: ga4-select-recommended
+    platform: ga4
+    name: select_item
+    on: { step: open_item, page: product_recommended }
+    params:
+      items:
+        each:
+          item_list_id: recommendations
+
+  - id: ga4-select-favourite
+    platform: ga4
+    name: select_item
+    on: { step: open_item, page: product_saved }
+    params:
+      items:
+        each:
+          item_list_id: favourites
+
   # The changed-their-mind journey: the cart's removal is the press's own event.
   - id: ga4-remove-from-cart
     platform: ga4
     name: remove_from_cart
     on: { step: remove_from_cart }
 
-  # The language journey: the cart is shown again in English, with the product on it.
+  # The language journey: the cart is shown again in English, with the same product on it. The chain below also counts the
+  # cart that was shown before the language changed, so this event is what says that the cart was kept.
   - id: ga4-view-cart
     platform: ga4
     name: view_cart
     on: { step: open_cart, page: cart_english }
+    params:
+      items:
+        each:
+          item_id: dates-sukkari
 
   # The three-of-one journey: the cart's item holds three, on the page that the change of quantity lands on.
   - id: ga4-view-cart-three
@@ -53,6 +78,15 @@ events:
       items:
         each:
           quantity: 3
+
+  # The same journey: two more at 58 riyals each are worth 116.
+  - id: ga4-quantity-value
+    platform: ga4
+    name: add_to_cart
+    on: { step: set_quantity, page: cart_three }
+    params:
+      currency: SAR
+      value: 116
 
   - id: ga4-begin-checkout
     platform: ga4

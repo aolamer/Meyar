@@ -180,3 +180,11 @@ records below use the old ones. New, with no old number: T031, T095.
 - **T107**: built by Haiku. All 55 cards (33 of Moyasar, 22 of Tap) were compared with the saved documents again. Two values were guesses: a live key shorter than 32 characters would not have been
   seen as one (9 now, one more than the prefix), and the card published as "Frictionless Authentication" was marked as one that needs a page. Open: whether Tap's form takes the past date
   its document gives for a declined card, and Tap's code for a mada card, which its table does not give.
+- **T085**: built by Haiku, which left three tests red and named a fourth gap, as it should. Every trap was refused and the store counted nothing. Four planted store faults were not caught, and the
+  fault was in the example plan, not in the engine: a chain whose first event names another list never starts ("could not test"), a link is met by the cart shown before the language changed,
+  and nothing judged the value of a changed quantity. Three events were added and one made stricter, the two presses land on page names of their own, and `docs/tracking.md` says when an event is
+  needed beside a chain. All twelve journey faults are caught now. A run with a plan also said "is not an approved journey" of one that was edited after its approval; it says so now, with the
+  command.
+- **T089, T090**: built by Haiku. The first page showed `init` with ten options; it shows `meyar init` now, and the test proves both that it stops with the open questions where nobody can answer
+  and that the answers as options write the profile, for all three installs from the packed file. Found by that test: `init` said `Next: meyar run`, which cannot start in a project with no
+  map. It says `meyar explore <address>` then.

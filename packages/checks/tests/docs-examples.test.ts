@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { parse, stringify } from "yaml";
 import { loadConfig } from "../src/config/load.js";
+import { parseEntry } from "../src/entry/load.js";
 import { loadMap } from "../src/map/load.js";
 import { loadPack } from "../src/pack/load.js";
 import { withProjectRules } from "../src/pack/overlay.js";
@@ -141,6 +142,11 @@ function load(example: Example): string {
     expect(parseScenarios("meyar.scenarios.yaml", text).length).toBeGreaterThan(0);
     return "journeys";
   }
+  if (has("steps") && isEntryFile(value)) {
+    // Spec 010: an entry file (meyar.entry.yaml), whose steps press or choose; a journey has no kind or expect.
+    expect(parseEntry("meyar.entry.yaml", text).length).toBeGreaterThan(0);
+    return "entry steps";
+  }
   if (has("steps")) {
     const file = { version: 1, scenarios: [{ id: "example", title: "Example", ...value }] };
     expect(parseScenarios("meyar.scenarios.yaml", stringify(file))).toHaveLength(1);
@@ -188,6 +194,12 @@ function load(example: Example): string {
     return "config";
   }
   throw new Error(`An example of a kind this test does not know: ${keys.join(", ")}`);
+}
+
+/** True for a file whose steps are entry steps: each has a kind and what it expects. */
+function isEntryFile(value: Record<string, unknown>): boolean {
+  const steps = Array.isArray(value.steps) ? (value.steps as Record<string, unknown>[]) : [];
+  return steps.length > 0 && steps.every((step) => "kind" in step && "expect" in step);
 }
 
 /** The example's pack.yaml with the constants that the shipped rules name. */
