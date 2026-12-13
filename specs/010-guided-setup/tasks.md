@@ -248,7 +248,7 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 - [x] T122 [US10] `orders/permission.ts` and `meyar orders allow` in `cli/orders.ts`: host typed, 30 days, hash of the limits, this machine (FR-080) (depends on T120, T121)
 - [x] T123 [US10] `orders/list.ts` gains the day's limits under a lock on Windows and Linux, open orders; `list` and `settle` in `cli/orders.ts` (FR-081, O-S7) (depends on T122)
 - [x] T124 [US10] `orders/limits.ts`: the automatic methods in code (store credit, gift card), and method, total, account and product read again just before the press (FR-078, FR-079) (depends on T123)
-- [ ] T125 [US10] `orders run --on live` in `cli/orders.ts`: the question of each run with the most it can cost, what cannot be held back, the handover for the other methods (FR-077, FR-080, FR-083) (depends on T098, T124)
+- [X] T125 [US10] `orders run --on live` in `cli/orders.ts`: the question of each run with the most it can cost, what cannot be held back, the handover for the other methods (FR-077, FR-080, FR-083) (depends on T098, T124)
 - [ ] T126 [US10] End to end in `tests/e2e/orders-live.test.ts`: an order within the limits, every refusal, the handover, the traps O-S1 to O-S12 (SC-018) (depends on T125)
 - [ ] T127 [US10] `docs/orders.md` (what to set in the store before a live order, what cannot be held back), `plugins/meyar/skills/check/SKILL.md` and `agents/*.md`; `packages/checks/tests/agent-surfaces.test.ts` proves that no tool starts, permits or settles a live order (FR-080, FR-083) (depends on T125)
 

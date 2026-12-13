@@ -237,7 +237,7 @@ describe("meyar orders run on the demo store's sandbox", { timeout: 120_000 }, (
     const ordersDir = folder("meyar-orders-list-");
     const cases: [string, readonly string[], string | undefined][] = [
       ["no --on", ["--scenario", "buy"], "needs --on sandbox"],
-      ["--on live", ["--scenario", "buy", "--on", "live"], "not built yet"],
+      ["--on live with no terminal", ["--scenario", "buy", "--on", "live"], "needs a terminal"],
       ["no --scenario", ["--on", "sandbox"], "needs --scenario"],
       [
         "a journey with no order",

@@ -37,6 +37,7 @@ const DECLINED_ON_LIVE =
   "expect: declined is for a sandbox only: a live store is never given a card that the gateway publishes as a failing one.";
 const NO_PERSON =
   "This method is placed by a person, and this run has no person to place it: run meyar orders run --on live in a terminal, where a person places the order.";
+const STOPPED = "The command was stopped before the press, so nothing was ordered.";
 const NOT_SUPPLIED =
   "Automatic orders need orders.live.products and orders.live.limits in the profile, and the account. Add them, then run again.";
 
@@ -68,6 +69,12 @@ export interface LiveDoorOptions {
   readonly answerMs?: number;
   /** The person who places the methods that live.handover names. Absent: those methods are refused before the order. */
   readonly person?: LivePerson;
+  /**
+   * Aborted when the person ends the command (Ctrl+C). From then on nothing is opened and nothing is pressed: the limits,
+   * read before the press and again while the pointer is down, refuse. A browser whose order is already pressed stays open
+   * for the store's answer, so that its number is kept; every other one is closed at once. With it, Ctrl+C is the caller's.
+   */
+  readonly stop?: AbortSignal;
 }
 
 /** The person of a live handover: the window is shown unless a test says otherwise. */
@@ -100,8 +107,16 @@ export function liveDoor(options: LiveDoorOptions): OrderDoor {
   };
 
   const person = options.person ?? null;
+  const stopped = (): boolean => options.stop?.aborted === true;
+  /** The browsers open now; `pressing` is true from the moment an order is written down until its walk ends. */
+  const openNow = new Map<OpenedSurface, { pressing: boolean }>();
+  options.stop?.addEventListener("abort", () => {
+    for (const [opened, { pressing }] of openNow) {
+      if (!pressing) void opened.close().catch(() => undefined);
+    }
+  });
   /** One journey's side: the products it opened are its own, so the next journey starts with none. */
-  const sideOf = (names: ProductNames): WalkSide => ({
+  const sideOf = (names: ProductNames, opened: OpenedSurface): WalkSide => ({
     where: "live",
     host: liveUrl.hostname.toLowerCase(),
     listDir: options.listDir,
@@ -146,13 +161,18 @@ export function liveDoor(options: LiveDoorOptions): OrderDoor {
       return (await carriesMark(page)) ? { ok: false, message: CARRIES_MARK } : { ok: true };
     },
     limit(facts) {
+      if (stopped()) return STOPPED;
       const permission: PermissionCheck = checkPermission(live, now(), options.permissionDir);
       if (!permission.valid) return permissionText(permission.reason).en;
       return liveLimit({ live, names })(facts);
     },
     writeDown(facts) {
+      if (stopped()) return { ok: false, message: STOPPED };
       if (live.limits === undefined) return { ok: false, message: NOT_SUPPLIED };
-      return writeWithinLimits(options.listDir, facts, live.limits);
+      const written = writeWithinLimits(options.listDir, facts, live.limits);
+      const kept = openNow.get(opened);
+      if (written.ok && kept !== undefined) kept.pressing = true;
+      return written;
     },
   });
 
@@ -168,6 +188,7 @@ export function liveDoor(options: LiveDoorOptions): OrderDoor {
     },
 
     async open(openOptions) {
+      if (stopped()) throw new RunError("invalid_options", STOPPED);
       // The browser keeps its network at the payment step, as the sandbox's does; the live store is never a sandbox test.
       const session = await createBrowserSession({
         scope: openOptions.scope,
@@ -177,7 +198,7 @@ export function liveDoor(options: LiveDoorOptions): OrderDoor {
         sandbox: openOptions.sandbox,
         // A handover's window is shown, and it takes Ctrl+C itself: a person must see it and end it (spec 010, W-S8).
         headed: person === null ? openOptions.headed : (person.headed ?? true),
-        ...(person === null ? {} : { ownInterrupt: true }),
+        ...(person === null && options.stop === undefined ? {} : { ownInterrupt: true }),
         settleMs: openOptions.settleMs,
         launchArgs: personaLaunchArgs(openOptions.persona) ?? [],
         persona: openOptions.persona,
@@ -190,8 +211,16 @@ export function liveDoor(options: LiveDoorOptions): OrderDoor {
         persona: session.persona,
         blockedNavigations: () => surface.blockedNavigations,
         prompts: () => surface.prompts,
-        close: () => surface.close(),
+        close: () => {
+          openNow.delete(opened);
+          return surface.close();
+        },
       };
+      if (stopped()) {
+        await surface.close();
+        throw new RunError("invalid_options", STOPPED);
+      }
+      openNow.set(opened, { pressing: false });
       held.set(opened, { session, surface, gateways: noGateway });
       return opened;
     },
@@ -201,7 +230,7 @@ export function liveDoor(options: LiveDoorOptions): OrderDoor {
       if (kept === undefined) {
         throw new RunError("invalid_options", "An order test walks only the surfaces it opened");
       }
-      const side = sideOf(new ProductNames(live.products ?? []));
+      const side = sideOf(new ProductNames(live.products ?? []), opened);
       return walkOrder(side, state, kept, { scenario, runner });
     },
 

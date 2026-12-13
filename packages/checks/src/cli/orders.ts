@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { utcDay } from "../approval/signed-state.js";
 import { type BrowserSession, createBrowserSession } from "../browser/session.js";
 import { DEFAULT_CONFIG_FILE, loadConfig } from "../config/load.js";
 import {
@@ -14,26 +15,37 @@ import type { ConfigFile } from "../config/schema.js";
 import { entryStepsBeside } from "../entry/load.js";
 import { loadMap } from "../map/load.js";
 import type { MeyarMap } from "../map/schema.js";
+import { isAutomatic, mostCost } from "../orders/limits.js";
 import {
   type DamagedOrder,
+  halalas,
   listIsSound,
   type OrderList,
   type OrderRecord,
   openOrders,
   readOrders,
+  roomToday,
   settleById,
   settleByNumber,
 } from "../orders/list.js";
+import { type LivePerson, liveDoor } from "../orders/live.js";
 import { liveHostsOf, liveLaunchArgs, withoutLive } from "../orders/live-host.js";
-import { allowInTerminal, type TerminalIo } from "../orders/permission.js";
+import {
+  allowInTerminal,
+  askBeforeRun,
+  checkPermission,
+  permissionText,
+  type TerminalIo,
+} from "../orders/permission.js";
 import { type MarkProof, markFor, proofText, proveMark } from "../orders/proof.js";
 import { sandboxDoor } from "../orders/run.js";
 import { readAccount } from "../orders/sign-in.js";
 import type { LoadedPack } from "../pack/load.js";
 import { PRODUCT_NAME } from "../product.js";
+import { CANNOT_HOLD_BACK } from "../report/text.js";
 import { defaultStateDir } from "../research/confirmation.js";
 import { type ResolvedChoice, resolveChoice, unmappedSteps } from "../run/choice.js";
-import { runChecksWithSignals } from "../run/run.js";
+import { DEFAULT_MAX_MINUTES, runChecksWithSignals } from "../run/run.js";
 import {
   approvalStatus,
   hasOrderSteps,
@@ -46,6 +58,7 @@ import {
 import type { ReportOrder } from "../run/types.js";
 import { createSiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
+import { WATCH_MINUTES } from "../watch/session.js";
 import type { OrdersArgs } from "./args.js";
 import { finishRun, mapApprovalOf, previousOf, reportDirOf } from "./finish.js";
 import type { Io } from "./io.js";
@@ -56,6 +69,7 @@ import {
   unconfirmedForRun,
 } from "./resolve.js";
 import { planForRun } from "./run-plan.js";
+import { INTERRUPTED, InterruptWatch, isYes, screenThere, turnLines, wordOf } from "./window.js";
 
 /*
  * `meyar orders` (spec 010, US9 and US10, FR-074, FR-075, FR-080, FR-081, FR-083): the commands that set up and look at
@@ -73,6 +87,12 @@ export interface OrdersCommandDeps {
   readonly interactive?: boolean;
   /** The clock; absent: now. */
   readonly now?: Date;
+  /** Tests only: the live store's address, which replaces orders.live.address after the config is read. The command line never sets it. */
+  readonly liveAddress?: string;
+  /** True when a screen is there, as `meyar watch` decides it; absent on Linux means DISPLAY or WAYLAND_DISPLAY is set. */
+  readonly hasScreen?: boolean;
+  /** Whether a handover's window is shown: true by default, so a person sees it. Tests pass false. */
+  readonly headed?: boolean;
 }
 
 interface Point {
@@ -85,11 +105,6 @@ interface Point {
 const WITHOUT_CARD = ["cash_on_delivery", "store_credit", "gift_card"] as const;
 /** The methods that take a card, which Meyar types only from a gateway the pack lists with a published card. */
 const CARD_METHODS = ["card", "mada"] as const;
-
-const YES = ["y", "yes", "نعم"] as const;
-
-const LIVE_NOT_BUILT =
-  "meyar orders run --on live is not built yet: it opens no live store and places no order. Nothing was run.\n";
 
 /** Refused with the reason, as an exit 2 with nothing done: the command names what to do. */
 function refuse(message: string): never {
@@ -140,12 +155,6 @@ function runMark(args: { readonly config: string | null }, io: Io): number {
     ].join("\n"),
   );
   return 0;
-}
-
-/** Whether a yes was typed: y, yes or نعم, in any case. Anything else, an empty line included, is no. */
-function isYes(answer: string | null): boolean {
-  if (answer === null) return false;
-  return (YES as readonly string[]).includes(answer.trim().toLowerCase());
 }
 
 /** The names of the account's variables that are not set. Only names leave this function. */
@@ -600,7 +609,44 @@ function signsIn(walk: readonly Scenario[]): boolean {
   });
 }
 
-/** The refusals of `orders run` that need the profile, its journeys and the map: each names what to do, nothing is opened. */
+/**
+ * The checks every journey of `orders run` gets, on either store: its steps are in the map, and its order parts read. `check`
+ * is asked for each journey after that, and may refuse it. Returns each journey's order parts, by id.
+ */
+function journeyRefusals(
+  walk: readonly Scenario[],
+  map: MeyarMap,
+  project: ResolvedProject,
+  address: string,
+  check: (scenario: Scenario, parts: OrderParts) => void,
+): Map<string, OrderParts> {
+  const parts = new Map<string, OrderParts>();
+  const unmapped = unmappedSteps(walk, map, project.pack);
+  if (unmapped.length > 0) {
+    refuse(
+      unmapped
+        .map(
+          (item) =>
+            `journey ${item.journey}, step ${item.step} (${item.verb}): ${item.element} is not in the map. Propose it: meyar explore ${address}`,
+        )
+        .join("\n"),
+    );
+  }
+  for (const scenario of walk) {
+    const read = orderParts(scenario);
+    if (typeof read === "string") refuse(read);
+    check(scenario, read);
+    parts.set(scenario.id, read);
+  }
+  return parts;
+}
+
+/** The sandbox's expectation of each journey: a decline is expected, or not (undefined). */
+function expectsOf(parts: ReadonlyMap<string, OrderParts>): Map<string, string | undefined> {
+  return new Map([...parts].map(([id, read]) => [id, read.place.expect]));
+}
+
+/** The refusals of `orders run --on sandbox` that need the profile, its journeys and the map: nothing is opened. */
 function sandboxRunRefusals(
   walk: readonly Scenario[],
   sandbox: SandboxOrders,
@@ -608,35 +654,371 @@ function sandboxRunRefusals(
   map: MeyarMap,
   project: ResolvedProject,
 ): Map<string, string | undefined> {
-  const expects = new Map<string, string | undefined>();
-  const unmapped = unmappedSteps(walk, map, project.pack);
-  if (unmapped.length > 0) {
-    refuse(
-      unmapped
-        .map(
-          (item) =>
-            `journey ${item.journey}, step ${item.step} (${item.verb}): ${item.element} is not in the map. Propose it: meyar explore ${sandbox.address}`,
-        )
-        .join("\n"),
-    );
-  }
-  for (const scenario of walk) {
-    const parts = orderParts(scenario);
-    if (typeof parts === "string") refuse(parts);
-    if (!sandbox.methods.includes(parts.place.method)) {
+  const parts = journeyRefusals(walk, map, project, sandbox.address, (scenario, order) => {
+    if (!sandbox.methods.includes(order.place.method)) {
       refuse(
-        `Journey ${scenario.id} orders by ${parts.place.method}, which orders.sandbox.methods does not name. Add it there, or name another method.`,
+        `Journey ${scenario.id} orders by ${order.place.method}, which orders.sandbox.methods does not name. Add it there, or name another method.`,
       );
     }
-    const method = methodPoints([parts.place.method], project.pack.gateways).find(
+    const method = methodPoints([order.place.method], project.pack.gateways).find(
       (point) => !point.ok,
     );
     if (method !== undefined) refuse(method.message);
-    expects.set(scenario.id, parts.place.expect);
-  }
+  });
   const hosts = hostsPoint(sandbox, live);
   if (!hosts.ok) refuse(hosts.message);
-  return expects;
+  return expectsOf(parts);
+}
+
+/** The live store's block as this run uses it: a test names its own address, which nothing else in the command reaches. */
+function liveOf(config: ConfigFile, deps: OrdersCommandDeps): LiveOrders {
+  const live = config.orders?.live;
+  if (live === undefined) {
+    refuse(
+      "The profile has no orders.live block, so there is no live store to order on. Add it, then run this again. Nothing was run.",
+    );
+  }
+  return deps.liveAddress === undefined ? live : { ...live, address: deps.liveAddress };
+}
+
+/** The window's minutes a handover run may take at most: the option's own upper limit (cli/args.ts). */
+const MAX_RUN_MINUTES = 120;
+
+/** The question of a run with a handover, in English then Arabic: the host, that the order is real, and what Meyar cannot hold back. */
+function handoverQuestion(host: string): { readonly en: string[]; readonly ar: string[] } {
+  return {
+    en: [
+      `Live store ${host}: Meyar walks to the payment step, then you place the order in its window.`,
+      "This is a live store: the order you place is real.",
+      CANNOT_HOLD_BACK.en,
+      "Will you place the order yourself, on this live store? (yes/no)",
+    ],
+    ar: [
+      `المتجر الحي ${host}: يصل معيار إلى خطوة الدفع، ثم تضع أنت الطلب في نافذته.`,
+      "هذا متجر حي: الطلب الذي تضعه حقيقي.",
+      CANNOT_HOLD_BACK.ar,
+      "هل ستضع الطلب بنفسك، على هذا المتجر الحي؟ (نعم/لا)",
+    ],
+  };
+}
+
+/** The question asked when a handover window closes: did the store confirm the order. */
+const LIVE_CONFIRMED = {
+  en: "Did the store confirm the order? (yes/no)",
+  ar: "هل أكّد المتجر الطلب؟ (نعم/لا)",
+} as const;
+
+/**
+ * The lines that say which orders are still open on a store, with the command that settles each one. `host` is the list's
+ * host: the hostname, without the port, as the door writes it.
+ */
+function openLinesOf(dir: string, host: string): string[] {
+  const list = readOrders(dir);
+  if (!listIsSound(list)) {
+    return [
+      "Open orders: not known while a record is damaged. Look at orders.json before another order.",
+    ];
+  }
+  const open = openOrders(list, host);
+  return open.map((order) => {
+    const settle =
+      order.order_number === null
+        ? `meyar orders settle --id ${order.id}`
+        : `meyar orders settle ${order.order_number} --store ${order.host}`;
+    return `Still open on ${host}: ${orderLine(order)}. Settle it once the store shows it closed or cancelled: ${settle}`;
+  });
+}
+
+/**
+ * `meyar orders run --on live` (spec 010, FR-077 to FR-083, O-S9): the approved journeys on the live store, in a terminal
+ * only. Every refusal comes before anything is opened; the answers are asked each time; automatic journeys run before the
+ * handovers, so that nobody's window waits on a limit check (decision 5).
+ */
+async function runOrdersLive(
+  args: Extract<OrdersArgs, { action: "run" }>,
+  io: Io,
+  deps: OrdersCommandDeps,
+): Promise<number> {
+  const ask = io.ask;
+  if (deps.interactive !== true || ask === undefined) {
+    refuse(
+      "meyar orders run --on live needs a terminal: a person answers its questions there, and nothing else can. Run it in your own terminal. Nothing was run.",
+    );
+  }
+  // A CI job can be given a terminal that nobody sits at (O-S9).
+  if (!["", "0", "false"].includes((process.env.CI ?? "").toLowerCase())) {
+    refuse(
+      "meyar orders run --on live is never run by a CI job: the CI variable is set, and a person must answer. Run it in your own terminal. Nothing was run.",
+    );
+  }
+  const config = profileOf(args.config);
+  const refusal = ordersRefusal(config);
+  if (refusal !== null) refuse(`${ORDERS_REFUSALS[refusal]}. Nothing was run.`);
+  const live = liveOf(config, deps);
+  const host = hostOfAddress(live.address);
+  // The list names a store by its hostname, without the port (the door writes it so).
+  const listHost = new URL(live.address).hostname.toLowerCase();
+  const project = resolveProject({
+    config: args.config,
+    pack: args.pack,
+    countries: null,
+    stage: null,
+    flags: [],
+    tracking: args.tracking,
+    noTracking: args.noTracking,
+  });
+  const { pack, profile } = project;
+  const map = loadMap(path.resolve(args.map));
+  const journeysFile = path.resolve(args.scenarios);
+  const scenarios = loadScenarios(journeysFile, "web");
+  if (args.journeys.length === 0) {
+    const named = approvedOrderJourneys(scenarios);
+    refuse(
+      `meyar orders run needs --scenario <id>, at least one. The approved journeys that end with an order: ${named.length === 0 ? "none" : named.join(", ")}. Nothing was run.`,
+    );
+  }
+  const tracking = planForRun(project.tracking, pack, map, scenarios);
+  const resolved: ResolvedChoice = resolveChoice(
+    { all: false, areas: [], scenarios: args.journeys, rules: [] },
+    "option",
+    { pack, profile, map, scenarios, plan: tracking.plan },
+  );
+  requireApproved(resolved.walk, journeysFile, "web");
+  const walk = resolved.walk;
+  const parts = journeyRefusals(walk, map, project, live.address, (scenario, order) => {
+    const method = order.place.method;
+    if (!live.automatic.includes(method) && !live.handover.includes(method)) {
+      refuse(
+        `Journey ${scenario.id} orders by ${method}, which neither orders.live.automatic nor orders.live.handover names. Add it to one of them, or name another method.`,
+      );
+    }
+    if (order.place.expect === "declined") {
+      refuse(
+        `Journey ${scenario.id} expects a decline, and a live store takes no decline: expect: declined is for the sandbox only. Remove it from the journey.`,
+      );
+    }
+    if (isAutomatic(method, live) && order.signIn === null) {
+      refuse(
+        `Journey ${scenario.id} orders by ${method} without a sign-in, so nobody knows whose account would pay. Add the sign-in step, or name ${method} under orders.live.handover.`,
+      );
+    }
+  });
+  const expects = expectsOf(parts);
+  const automatic: Scenario[] = [];
+  const handover: Scenario[] = [];
+  for (const scenario of walk) {
+    const read = parts.get(scenario.id);
+    if (read === undefined) continue;
+    (isAutomatic(read.place.method, live) ? automatic : handover).push(scenario);
+  }
+  const now = deps.now ?? new Date();
+  const dir = ordersDirOf(deps);
+
+  // The account is read by name: a missing variable is named, its value is never read into a message (O-S10).
+  const read = live.account === undefined ? null : readAccount(live.account, process.env);
+  if (signsIn(walk)) {
+    if (read === null) {
+      refuse(
+        "An approved journey signs in, so the live store needs account: { user, password }, naming two environment variables.",
+      );
+    }
+    if (!read.ok) {
+      refuse(
+        `These variables are not set in the environment: ${read.missing.join(", ")}. Set them, by name, before the order.`,
+      );
+    }
+  }
+
+  let most = 0;
+  if (automatic.length > 0) {
+    const limits =
+      live.limits ??
+      refuse(
+        "orders.live.limits is missing, and automatic orders need it. Add the limits to the profile. Nothing was run.",
+      );
+    // The permission's message is shown as it is: it already says what to do.
+    const permission = checkPermission(live, now, dir);
+    if (!permission.valid) refuse(permissionText(permission.reason).en);
+    const list = readOrders(dir);
+    if (!list.readable || !listIsSound(list)) {
+      refuse(
+        "The list of orders is damaged or cannot be read, so no order is placed. Look at orders.json in the Meyar configuration folder. Meyar will not guess.",
+      );
+    }
+    const room = roomToday(dir, new URL(live.address).hostname.toLowerCase(), utcDay(now), limits);
+    if (!room.ok) refuse(room.message);
+    if (automatic.length > limits.orders_per_day - room.orders) {
+      refuse(
+        `${automatic.length} automatic order(s) do not fit today: ${room.orders} are already on ${host}, and orders_per_day is ${limits.orders_per_day}. Name fewer journeys, or wait for tomorrow. Nothing was run.`,
+      );
+    }
+    const remaining = halalas(limits.per_day) - room.minor;
+    if (remaining <= 0) {
+      refuse(
+        `Nothing is left of today's per_day on ${host}, which is ${limits.per_day} riyals. Wait for tomorrow. Nothing was run.`,
+      );
+    }
+    // The press checks each real total against what is left of the day, so a run can never cost more than that.
+    most = Math.min(mostCost(automatic.length, limits), remaining / 100);
+  }
+
+  // A handover needs a screen for its window, and enough minutes for one window each (decision 4).
+  let runMinutes: number | undefined = args.maxMinutes ?? undefined;
+  if (handover.length > 0) {
+    if (!screenThere(deps)) {
+      refuse(
+        "meyar orders run --on live needs a screen for a handover: neither DISPLAY nor WAYLAND_DISPLAY is set, so no window can open. Run it in a desktop session. Nothing was run.",
+      );
+    }
+    const windows = WATCH_MINUTES * handover.length;
+    if (windows > MAX_RUN_MINUTES) {
+      refuse(
+        `${handover.length} handover journey(s) need ${windows} minutes of windows, more than the ${MAX_RUN_MINUTES} a run may take: name at most ${Math.floor(MAX_RUN_MINUTES / WATCH_MINUTES)} handover journeys in one run. Nothing was run.`,
+      );
+    }
+    const given = args.maxMinutes ?? Math.min(MAX_RUN_MINUTES, DEFAULT_MAX_MINUTES + windows);
+    if (given < windows) {
+      refuse(
+        `--max-minutes ${given} cannot hold ${handover.length} window(s) of ${WATCH_MINUTES} minutes: give --max-minutes ${windows} or more, or name fewer journeys. Nothing was run.`,
+      );
+    }
+    runMinutes = given;
+  }
+
+  // Automatic journeys first, then the handovers, whatever order they are named in (decision 5).
+  const ordered = [...automatic, ...handover];
+  const shown = (text: string): void => {
+    if (args.json) io.err(text);
+    else io.out(text);
+  };
+  const terminal: TerminalIo = {
+    stdin: { isTTY: true },
+    stdout: { isTTY: true, write: (text: string) => shown(text) },
+  };
+  const prompt = async (question: string): Promise<string> => (await ask(question)) ?? "";
+  const names = (list: readonly Scenario[]): string =>
+    list.map((scenario) => scenario.id).join(", ");
+  io.err(
+    `meyar orders run: on the live store ${host}, ${automatic.length} automatic order(s) first${automatic.length === 0 ? "" : ` (${names(automatic)})`}, then ${handover.length} by handover${handover.length === 0 ? "" : ` (${names(handover)})`}. The sandbox is not used.\n`,
+  );
+
+  if (automatic.length > 0) {
+    const lang = config.languages?.[0] === "ar" ? "ar" : "en";
+    const typed = await askBeforeRun({ host, orders: automatic.length, most }, terminal, {
+      lang,
+      prompt,
+    });
+    if (io.interrupted?.() === true) return INTERRUPTED;
+    if (!typed)
+      refuse(
+        "Nothing was run: the number typed was not the number of automatic orders. Nothing was placed.",
+      );
+  }
+  if (handover.length > 0) {
+    const lines = handoverQuestion(host);
+    const answer = await ask(`${lines.en.join("\n")}\n${lines.ar.join("\n")}\n> `);
+    if (io.interrupted?.() === true) return INTERRUPTED;
+    if (!isYes(answer)) {
+      refuse(
+        "Nothing was run: the handover was not confirmed, so no order was placed on the live store. Nothing was opened.",
+      );
+    }
+  }
+
+  // Ctrl+C belongs to this command from here on: the question reader lets go of the terminal so that it arrives (W-S8).
+  // Outside a person's window it ends the command: the door opens and presses nothing more, and the command returns only
+  // when the run has really ended, so that no order can follow it. In the window the first one ends only the window.
+  io.release?.();
+  const interrupt = new InterruptWatch();
+  const stop = new AbortController();
+  const stopRun = (): void => {
+    if (stop.signal.aborted) return;
+    stop.abort();
+    io.err(
+      "Stopped by Ctrl+C: no more orders are placed. An order that was already pressed is given time for the store's answer.\n",
+    );
+  };
+  void interrupt.ended.then(stopRun);
+  const person: LivePerson | undefined =
+    handover.length === 0
+      ? undefined
+      : {
+          minutes: WATCH_MINUTES,
+          ...(deps.headed === undefined ? {} : { headed: deps.headed }),
+          signal: () => interrupt.forWindow(),
+          ask: async () => {
+            const answer = await ask(`${LIVE_CONFIRMED.en}\n${LIVE_CONFIRMED.ar}\n> `);
+            // The next journey's Ctrl+C must reach this command, and one at the question ends the run (W-S8).
+            interrupt.windowOver();
+            io.release?.();
+            if (io.interrupted?.() === true) stopRun();
+            return wordOf(answer ?? null);
+          },
+          onTurn: (facts) => {
+            const lines = turnLines({
+              journey: facts.journey,
+              minutes: WATCH_MINUTES,
+              where: facts.where,
+              closing: "window",
+            });
+            io.err(`${lines.en.join("\n")}\n${lines.ar.join("\n")}\n`);
+          },
+        };
+  const door = liveDoor({
+    live,
+    account: read?.ok === true ? read.account : null,
+    listDir: dir,
+    permissionDir: dir,
+    currency: pack.currency,
+    waitSeconds: tracking.waitSeconds,
+    stop: stop.signal,
+    ...(deps.now === undefined ? {} : { now: () => now }),
+    ...(person === undefined ? {} : { person }),
+  });
+  const reportDir = reportDirOf(args);
+  const previous = previousOf(args, reportDir);
+  const running = runChecksWithSignals({
+    storeUrl: live.address,
+    pack,
+    map,
+    scenarios: ordered,
+    choice: resolved,
+    ...unconfirmedForRun({ url: null, countries: null, stage: null, flags: [] }, config),
+    profile,
+    contact: config.contact ?? null,
+    version: deps.version,
+    maxMinutes: runMinutes,
+    sandbox: args.sandbox,
+    headed: false,
+    projectDir: path.dirname(path.resolve(args.map)),
+    tracking,
+    entrySteps: entryStepsBeside(args.map),
+    mapApproval: mapApprovalOf(map),
+    orders: door,
+  });
+  const showOpen = (): void => {
+    for (const line of openLinesOf(dir, listHost)) shown(`${line}\n`);
+  };
+  let finished: Awaited<typeof running>;
+  try {
+    finished = await running;
+  } catch (error) {
+    if (!stop.signal.aborted) throw error;
+    io.err("The run was stopped, so no report was written.\n");
+    showOpen();
+    return INTERRUPTED;
+  } finally {
+    interrupt.stop();
+  }
+  const code = await finishRun(args, io, finished.report, reportDir, previous, finished.signals);
+  const orders = finished.report.orders ?? [];
+  if (!args.json) {
+    for (const order of orders) io.out(`${orderRunLine(order, pack.currency)}\n`);
+  }
+  showOpen();
+  if (stop.signal.aborted) return INTERRUPTED;
+  const missed = orders.some((order) => orderMissesExpectation(order, expects));
+  return code === 1 || missed ? 1 : 0;
 }
 
 /** `meyar orders run --on sandbox`: the approved order journeys, placed on the sandbox and nothing else (FR-074, FR-085). */
@@ -650,10 +1032,7 @@ async function runOrdersRun(
       "meyar orders run needs --on sandbox: it has no default, so name the store it orders on. Nothing was run.",
     );
   }
-  if (args.on === "live") {
-    io.err(LIVE_NOT_BUILT);
-    return 2;
-  }
+  if (args.on === "live") return runOrdersLive(args, io, deps);
   const config = profileOf(args.config);
   const refusal = ordersRefusal(config);
   if (refusal !== null) refuse(`${ORDERS_REFUSALS[refusal]}. Nothing was run.`);

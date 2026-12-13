@@ -611,6 +611,8 @@ export interface MainDeps {
   readonly hasScreen?: boolean;
   /** `meyar orders`: the folder of orders.json and its permission; tests pass their own. Absent: the research folder. */
   readonly ordersDir?: string;
+  /** `meyar orders run --on live`: the live store's address, in place of orders.live.address; tests only. The command line never sets it. */
+  readonly liveOrdersAddress?: string;
 }
 
 /**
@@ -938,6 +940,9 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
         version: packageVersion(),
         ...(deps.ordersDir === undefined ? {} : { dir: deps.ordersDir }),
         ...(deps.interactive === undefined ? {} : { interactive: deps.interactive }),
+        ...(deps.hasScreen === undefined ? {} : { hasScreen: deps.hasScreen }),
+        ...(deps.watchHeaded === undefined ? {} : { headed: deps.watchHeaded }),
+        ...(deps.liveOrdersAddress === undefined ? {} : { liveAddress: deps.liveOrdersAddress }),
       });
     }
     const { args } = command;

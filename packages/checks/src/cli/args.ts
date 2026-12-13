@@ -486,7 +486,7 @@ export type OrdersArgs =
     }
   | {
       readonly action: "run";
-      /** The store the order test places orders on: sandbox, or live (not built yet). Null when --on is not given: no default. */
+      /** The store the order test places orders on: sandbox, or live (a terminal only, with the permission). Null when --on is not given: no default. */
       readonly on: "sandbox" | "live" | null;
       /** The journeys named with --scenario, each id once; empty when none. */
       readonly journeys: readonly string[];
@@ -2243,7 +2243,7 @@ Usage:
   meyar research confirm <address>                    confirm, in your terminal, that you accept a site's terms
   meyar watch [<address>] [options]                   walk an approved journey to the payment step, then hand the window to you
   meyar orders mark|check [options]                   the sandbox mark for a store; whether orders can be placed on the sandbox
-  meyar orders run --scenario <id>... --on sandbox    place the approved order journeys on the sandbox (live: not built yet)
+  meyar orders run --scenario <id>... --on sandbox    place the approved order journeys on the sandbox (or --on live)
   meyar orders allow|list [options]                   permit automatic live orders (terminal only); list the orders on this machine
   meyar orders settle <number> [--store <host>]       settle an order you closed in the store (terminal only)
   meyar inspect --platform android [--open <slot|link>]  outline the emulator's screen, to build the app's map
@@ -2368,7 +2368,8 @@ after that; it needs a terminal, a screen and a store the profile confirms takes
 
 Orders run options (meyar orders run; it places orders, so it names each journey and the store it orders on):
   --scenario <id>       an approved journey that ends with place_order, repeatable; at least one is needed
-  --on <sandbox|live>   the store to order on: sandbox now, live later; there is no default
+  --on <sandbox|live>   the store to order on; there is no default. live: in a terminal only, with the permission,
+                        and it asks each time (automatic orders by count, handovers by a yes)
   --max-minutes <n>     most minutes to spend, 1 to 120
   --report-dir <folder> where the report goes (default meyar-orders, so a run's report is never replaced)
   --no-report           write no report for this run

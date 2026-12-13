@@ -43,6 +43,7 @@ import type { WatchArgs } from "./args.js";
 import type { Io } from "./io.js";
 import { NO_PROFILE_NOTICE, resolveProject } from "./resolve.js";
 import { planForRun } from "./run-plan.js";
+import { INTERRUPTED, InterruptWatch, isYes, screenThere, turnLines, wordOf } from "./window.js";
 
 // Spec 010 (US8, FR-058 to FR-066, W-S1 to W-S8): `meyar watch`. Meyar walks an approved journey to the payment step, or
 // opens the store at its first page, and then hands the window to the person, who places the order. Every refusal comes
@@ -118,29 +119,6 @@ function hostOf(address: string): string | null {
   }
 }
 
-/** True when a screen can show a window: on Linux one of the display variables is set; elsewhere always. */
-function screenThere(deps: WatchCommandDeps): boolean {
-  if (deps.hasScreen !== undefined) return deps.hasScreen;
-  if (process.platform !== "linux") return true;
-  return (process.env.DISPLAY ?? "") !== "" || (process.env.WAYLAND_DISPLAY ?? "") !== "";
-}
-
-/** The answer to a yes/no question: `y`, `yes` and `نعم` are yes; anything else, an empty line included, is no. */
-function isYes(answer: string | null): boolean {
-  if (answer === null) return false;
-  const word = answer.trim().toLowerCase();
-  return word === "y" || word === "yes" || word === "نعم";
-}
-
-/** The answer after the window closed: yes, no, or nothing that counts as either. */
-function wordOf(answer: string | null): "yes" | "no" | "not_answered" {
-  if (answer === null) return "not_answered";
-  const word = answer.trim().toLowerCase();
-  if (word === "y" || word === "yes" || word === "نعم") return "yes";
-  if (word === "n" || word === "no" || word === "لا") return "no";
-  return "not_answered";
-}
-
 /** The reason a step stopped, in English, from the words a run uses; the code itself when none is written. */
 function reasonEnglish(reason: string): string {
   const known = (REASON_TEXT as Record<string, Bilingual | undefined>)[reason];
@@ -168,37 +146,6 @@ function journeysOf(file: string): Scenario[] {
 /** The journey's title and id as the report holds them. */
 function journeyFacts(scenario: Scenario | null): WatchedFacts["journey"] {
   return scenario === null ? null : { id: scenario.id, title: scenario.title };
-}
-
-/** The lines the window's visit is written with, in English and Arabic. */
-function turnLines(options: {
-  readonly journey: string | null;
-  readonly minutes: number;
-  readonly where: WatchedWhere;
-}): { readonly en: string[]; readonly ar: string[] } {
-  const en = [
-    "It is your turn. Meyar is watching this window and presses nothing: place the order in it.",
-    options.journey === null
-      ? "Meyar opened the store at its first page."
-      : `Meyar walked the journey ${options.journey}.`,
-    "Once the store confirms the order, stay on that page for a few seconds: its events are sent there.",
-    "Closing the window or pressing Ctrl+C ends the watch.",
-    `The window closes by itself after ${options.minutes} minutes.`,
-  ];
-  const ar = [
-    "دورك الآن. معيار يراقب هذه النافذة ولا يضغط شيئًا: ضع الطلب فيها.",
-    options.journey === null
-      ? "فتح معيار المتجر عند صفحته الأولى."
-      : `سار معيار في الرحلة ${options.journey}.`,
-    "بعد أن يؤكد المتجر الطلب، ابقَ في تلك الصفحة ثوانيَ قليلة: فمنها تُرسل أحداث الطلب.",
-    "إغلاق النافذة أو الضغط على Ctrl+C ينهي المراقبة.",
-    `تُغلق النافذة وحدها بعد ${options.minutes} دقيقة.`,
-  ];
-  if (options.where === "checkout") {
-    en.push("Type the address in the window too, then choose the payment and place the order.");
-    ar.push("اكتب العنوان في النافذة أيضًا، ثم اختر الدفع وضع الطلب.");
-  }
-  return { en, ar };
 }
 
 /**
@@ -359,37 +306,6 @@ export async function runWatch(args: WatchArgs, io: Io, deps: WatchCommandDeps):
   } finally {
     interrupt.stop();
     await session?.close();
-  }
-}
-
-/** The exit code of a command that Ctrl+C ended. */
-const INTERRUPTED = 130;
-
-/** Counts Ctrl+C from the moment the window opens. `ended` settles when one of them ends the command. */
-class InterruptWatch {
-  readonly ended: Promise<number>;
-  #end: (code: number) => void = () => undefined;
-  #window: AbortController | null = null;
-  readonly #listener = (): void => {
-    if (this.#window === null || this.#window.signal.aborted) this.#end(INTERRUPTED);
-    else this.#window.abort();
-  };
-
-  constructor() {
-    this.ended = new Promise((resolve) => {
-      this.#end = resolve;
-    });
-    process.on("SIGINT", this.#listener);
-  }
-
-  /** From here on the first Ctrl+C ends the person's window, and not the command. */
-  forWindow(): AbortSignal {
-    this.#window = new AbortController();
-    return this.#window.signal;
-  }
-
-  stop(): void {
-    process.off("SIGINT", this.#listener);
   }
 }
 
