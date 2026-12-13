@@ -1,7 +1,22 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 10.0.0 → 10.0.1 (PATCH, 2026-12-12, spec 009, "research mode: the stories": the optional AI layer may read the pictures a
+Version change: 10.0.1 → 10.1.0 (MINOR, 2026-12-13, spec 010, "guided setup": a coding agent may also propose entry steps, and the
+developer may confirm map entries and entry steps in words to the agent. A new permission with its limits, under principle IV; Principles
+I and II are unchanged and bind every entry step. The owner approved it on 2026-12-13, after choosing option C: elements, pages and entry
+steps in the chat, journeys in the developer's own terminal.)
+
+Modified principles (10.1.0):
+- IV. Code Decides; an Agent Only Maps: the bullet on what an agent may propose gains entry steps (presses that close what covers a page,
+  or choose a country, a language or a store), what the tool refuses whoever approved it, where each thing is confirmed, and that a report
+  says it cannot check a confirmation given to an agent. Scenarios are confirmed by the developer in a terminal.
+Added sections: none
+Removed sections: none
+Removed requirements: none
+Sources: specs/010-guided-setup/spec.md (FR-017 to FR-029), contracts/safety.md, research.md sections 6 to 9
+Deferred placeholders: none
+
+Previous version change: 10.0.0 → 10.0.1 (PATCH, 2026-12-12, spec 009, "research mode: the stories": the optional AI layer may read the pictures a
 research visit saved, as it reads those of a run or an exploration. A clarification, not a new rule: every limit of the layer is unchanged
 (off by default, the developer's own command, pictures only and only before any contact detail was typed, only the model the developer
 named, what a model returns is untrusted plain text and never a result). The owner approved it on 2026-12-12.)
@@ -307,7 +322,12 @@ and a hostile page can try to instruct the coding agent that reads what the tool
 - Every rule MUST be decided by deterministic code from measured values.
 - The engine that runs journeys, decides rules and writes reports MUST make no AI request and need
   no AI credential. A coding agent MAY build and repair the store map and propose scenarios, and the
-  developer MUST confirm them before they run.
+  developer MUST confirm them before they run. A coding agent MAY also propose entry steps: presses that
+  close what covers a page, or choose a country, a language or a store. The tool MUST refuse one that
+  buys, orders, pays, signs in, subscribes, accepts consent, types or leaves the store, whoever approved
+  it. The developer MUST confirm map entries and entry steps, in a terminal or in words to the agent; the
+  tool MUST record which, and a report MUST say that it cannot check a confirmation given to an agent.
+  Scenarios MUST be confirmed by the developer in a terminal.
 - An optional AI layer MAY exist outside the engine. It MUST be off by default; MUST be started only
   by the developer's own command; MUST work only on files a run, an exploration or a research visit already wrote, with no way to open a
   page, start an app, press, type or approve; MUST NOT decide, change or hide a result; MUST send
@@ -389,4 +409,4 @@ opinion that people see labelled and that never changes a verdict.
 - Principles I and II cannot be waived by justifying complexity in a plan. Any other departure MUST
   be recorded in the plan with its reason and the simpler option that was rejected.
 
-**Version**: 10.0.1 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-12
+**Version**: 10.1.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-13

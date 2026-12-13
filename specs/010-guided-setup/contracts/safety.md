@@ -17,9 +17,9 @@
 
 A refusal is `refused` in the record, with its code, and the page stays covered.
 
-## Constitution wording, gate G1 (a draft for the owner, not applied)
+## Constitution wording, gate G1 (approved by the owner on 2026-12-13, applied as 10.1.0)
 
-Principle IV, second bullet, after "propose scenarios, and the developer MUST confirm them before they run", add:
+Principle IV, second bullet, after "propose scenarios, and the developer MUST confirm them before they run", now says:
 
 > *A coding agent MAY also propose entry steps: presses that close what covers a page, or choose a country, a language or a
 > store. The tool MUST refuse one that buys, orders, pays, signs in, subscribes, accepts consent, types or leaves the store,
