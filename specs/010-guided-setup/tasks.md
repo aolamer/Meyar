@@ -150,13 +150,13 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 - [x] T062 [P] [US7] Measured on 2026-12-13: how Google's own tag sends a custom field of a product, with every request held back and a made-up property; the form and a recorded sample are in `specs/010-guided-setup/research.md`, section 19
 - [ ] T063 [P] [US7] A rule on several pages is decided from one journey's own values in `run/evaluate.ts` (research 26); tests in `packages/checks/tests/rule-engine.test.ts` with two journeys that would mix, and `search.spelling` unchanged (FR-073)
 - [ ] T064 [P] [US7] Recommendations, home banners, a filter, sizes and favourites without sign-in in `fixtures/demo-store/src/catalogue.ts` and `fixtures/demo-store/src/pages/home.ts`, `category.ts` and `product.ts`; tests in `fixtures/demo-store/tests/journeys-lists.test.ts`
-- [ ] T065 [P] [US7] A coupon, the quantity, removal and a language switch that keeps the cart in `fixtures/demo-store/src/cart.ts`, `checkout-view.ts`, `layout.ts` and `pages/cart.ts`; tests in `fixtures/demo-store/tests/journeys-cart.test.ts`
+- [ ] T065 [US7] A coupon, the quantity, removal and a language switch that keeps the cart in `fixtures/demo-store/src/cart.ts`, `checkout-view.ts`, `layout.ts` and `pages/cart.ts`; tests in `fixtures/demo-store/tests/journeys-cart.test.ts` (depends on T064: both add routes to `fixtures/demo-store/src/app.ts`)
 - [ ] T066 [US7] The demo store's events carry their details to the order in `fixtures/demo-store/src/tags.ts`, with one broken variant for each example and `chain-drops-list`, `chain-changes-term`, `chain-wrong-product` and `purchase-twice`; tests in `fixtures/demo-store/tests/tags.test.ts` (depends on T064, T065)
 - [ ] T067 [US7] Elements for the named steps (lists of results and of a category, cart link, quantity, removal, coupon field and button, language control) in `packs/sa-commerce/elements.yaml`, `packs/sa-commerce/explore.yaml` and `fixtures/demo-store/meyar.map.json`; tests in `packages/checks/tests/pack-bundled.test.ts` (depends on T064, T065)
 - [ ] T068 [P] [US7] The traps of J-S1 to J-S9 in `fixtures/demo-store/src/traps.ts`, each counting its presses
 - [ ] T069 [P] [US7] Failing tests in `packages/checks/tests/journey-safety.test.ts` for J-S3 to J-S8, in Arabic and English wording
 - [ ] T070 [US7] The intents of the new steps in `safety/intent.ts`, `safety/gate.ts` and `safety/wordlists.ts`: words that must be there for the named steps, words that must not for `press`, `choose` and `open_item`, the coupon field, and closed near the checkout (FR-071, FR-072) (depends on T069)
-- [ ] T071 [P] [US7] `pack/own-elements.ts`: `meyar-rules/elements.yaml`, read by the map, the run, `map check`, `inspect`, the setup, the rules and the plan; `packages/checks/tests/own-elements.test.ts` proves that it narrows and never widens (FR-068, J-S8)
+- [ ] T071 [US7] `pack/own-elements.ts`: `meyar-rules/elements.yaml`, read by the map, the run, `map check`, `inspect`, the setup, the rules and the plan; `packages/checks/tests/own-elements.test.ts` proves that it narrows and never widens (FR-068, J-S8) (depends on T056, T076)
 - [ ] T072 [US7] Failing tests in `packages/checks/tests/runner-journey-steps.test.ts`, then `open_item` and `choose` in `run/scenario.ts` and `run/runner.ts` for any list or control, through the gate; `open_result` leaves `ALL_VERBS`; approvals of 0.3.3 keep their fingerprints; refused for apps (FR-051, FR-067) (depends on T067, T070)
 - [ ] T073 [US7] `open_cart`, `set_quantity`, `remove_from_cart` and `apply_coupon` in `run/scenario.ts` and `run/runner.ts`, with tests in `packages/checks/tests/runner-journey-steps.test.ts` (FR-067, FR-072) (depends on T072)
 - [ ] T074 [US7] `press`, `switch_language` and `back` in `run/scenario.ts` and `run/runner.ts`, with tests in `packages/checks/tests/runner-journey-steps.test.ts` (FR-067, FR-071) (depends on T073, T071)
@@ -284,7 +284,7 @@ One list, given once, after T135. Results go in `specs/010-guided-setup/ledger.m
 | 6 US6 | 5, for T034 only; the rest can start at once |
 | 7 US1 | 3 |
 | 8 US4 | 7 (a cover can be found and pressed away) |
-| 9 US7 | 3 and T036; only T083 needs 8 |
+| 9 US7 | 3 and T036; only T071 (for the setup) and T083 need 8. T076 goes before T071: both change `signals/plan.ts` |
 | 10 US5 | 4, 5, 8 and T083 |
 | 11 US8 | 9 |
 | 12 US9 | 9, and from 11 only T094 and T095 |
@@ -303,7 +303,7 @@ The order differs from the priorities in one way: US2, US3 and US6 come before U
 | 4 and 5 | T022 beside T026. `cli/args.ts` and `cli/main.ts` are shared by T023, T024 and T028: one after the other |
 | 6 | T035, T038, T039, T041, beside phase 5 |
 | 7 | T042, T044, T045, T052 |
-| 9 | T063, T064, T065, T068, T069, T071, T076, T077, beside phases 7 and 8 |
+| 9 | T063, T064, T068, T069, T076, T077, beside phases 7 and 8 |
 | 11 | T093 beside T094 |
 | 12 | T106, T108, T110, beside phase 11 |
 | 13 | T120, T121 |

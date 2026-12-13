@@ -21,6 +21,9 @@
 | 2026-12-13 | **Open, G6**: after a handover, may the person's payment go on to the gateway's and the bank's pages? | Waits for the owner |
 | 2026-12-13 | The task list was made again from the whole plan. Found: the dashboard shows scores too, so it needs "partial" (T031); the CI examples and documents call `meyar run` with no choice, which will check nothing (T032); an order in a sandbox needs the handover's network change (T094). US5 moved before the orders, so that everything that never orders can be released alone | Agent |
 | 2026-12-13 | **Open**: one release, or two (0.4.0 after phase 10, 0.5.0 with the orders)? One, unless the owner says two | Waits for the owner |
+| 2026-12-13 | `/speckit-analyze`: 19 findings, written by the author of the specification (the outside reader had no quota). I3, I5 and I6 are put right, since phases 3 to 10 need them | Agent |
+| 2026-12-13 | **Open**: the other 16. Three touch the constitution (who may start a handover in a sandbox; what the report of a handover must say; a look at the live address before a sandbox order). Phases 11 to 13 do not start before they are answered | Waits for the owner |
+| 2026-12-13 | "/speckit-implement using /claude-delegate haiku": the relay cannot start here (`bwrap` and `socat` are missing), so Haiku works as subagents of the session. The agent reviews, runs the tests and commits | Owner, agent |
 
 ## Exceptions to the standing rule (one gate, one landing, at the end)
 

@@ -137,7 +137,7 @@ on imports holds it:
 
 | Module | May be imported by | Never imports |
 |---|---|---|
-| `entry/` | the run, the explorer | `setup/` |
+| `entry/` | the run, the explorer, `surface/`, `setup/`, and the command line for `inspect --cover` | `setup/` |
 | `setup/` | the command line, the tools | |
 | `watch/` | `cli/watch.ts`, `orders/` | the gate, the runner, `entry/` |
 | `orders/` | `cli/orders.ts`, and the tools through its sandbox door only | `setup/`, `explore/`, `research/` |
