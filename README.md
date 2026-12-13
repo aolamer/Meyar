@@ -138,7 +138,7 @@ Building the map by hand is slow. That is what the agent surfaces are for.
 | ------------------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | **Claude Code**                | `/plugin marketplace add aolamer/Meyar`, then `/plugin install meyar@meyar` | skills `/meyar:check` and `/meyar:new-pack`                 |
 | **Codex, OpenCode, agy**       | `npx @aolamer/meyar skill install` in your project                          | the same skills, in `.agents/skills/`                       |
-| **Claude Desktop**             | `npm run mcpb`, then install `meyar.mcpb`                                   | Claude drives Meyar with twenty-one tools, on your computer |
+| **Claude Desktop**             | `npm run mcpb`, then install `meyar.mcpb`                                   | Claude drives Meyar with twenty-three tools, on your computer |
 | **Claude on the web, ChatGPT** | `npx @aolamer/meyar skill instructions claude-project` or `chatgpt`         | paste mode: you run Meyar, the chat helps read it           |
 
 Details, and what each surface will not do, are in [`agents/README.md`](agents/README.md). In every one of
@@ -318,7 +318,8 @@ also apply to an Android app and to an iOS app; see [Android apps](#android-apps
 ## What Meyar will not do
 
 - **Pay or place an order in a check.** `meyar run` refuses a journey that ends with an order. Only `meyar orders run`
-  places one, on a sandbox store that proved itself ([`docs/orders.md`](docs/orders.md)). No field takes a card number or
+  places one: on a sandbox store that proved itself, or on your live store when you start it in your own terminal
+  ([`docs/orders.md`](docs/orders.md)). No field takes a card number or
   a password. Contact details for checkout fields are the ones you put in
   your own config; Meyar never makes one up and never submits the form.
 - **Leave the store.** Every request is checked against the store's own site, redirects included. On an Android

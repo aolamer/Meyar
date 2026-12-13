@@ -1,8 +1,68 @@
 # Changelog
 
-## Unreleased
+## Unreleased (0.4.0)
 
-Nothing yet.
+Meyar finds its way through a store with you: it asks in the chat, gets past what covers the page, checks only what you
+chose, walks any scenario you approve, and can test an order to its end.
+
+### Changed: a plain `meyar run` needs a choice
+
+- **`meyar run` checks only what you chose.** Give `--area`, `--scenario` or `--rule`, each as often as you need, or `--all`.
+  Without a choice a run uses `scope` in `meyar.config.yaml`, or asks in a terminal. With neither, as in a CI job, it
+  prints the list, checks nothing and exits 2. **To keep what 0.3.3 did, add `scope: all` to your profile, or `--all` to the
+  command.** `meyar run --list` prints the areas and their journeys.
+- A report of a part says `partial` beside its score and lists what was not chosen.
+- **Files written for this version may not load in 0.3.3.** The profile, the map, the journeys, the tracking plan and a pack
+  have new optional fields, and 0.3.3 refuses a field it does not know. Every file of 0.3.3 loads here unchanged. When
+  a team shares a project, upgrade everyone and the CI job together.
+
+### New: setting up, in the chat or the terminal
+
+- **The setup interview works in a coding agent's chat.** The `setup` skill asks one question at a time, with what it found
+  in your project as the suggestion. `meyar init --questions` gives the same questions to any agent. A report lists the facts
+  that came from a default and that nobody confirmed.
+- **The agent finds the elements, and you say yes once.** `meyar setup propose` checks each pick on the live page (it is
+  there, it is one, it is of the right kind), photographs it, and puts everything in one list. `meyar setup accept` writes the
+  list. `meyar setup status` says what is missing and which command comes next.
+- **What covers the page no longer stops a run.** A popup, a banner, or a choice of country, language or store becomes an
+  entry step in `meyar.entry.yaml`. You approve it once, and every run repeats it. An entry step types nothing and cannot buy,
+  sign in or leave the store. The report lists each step it took. `meyar inspect <address> --cover` shows only the cover.
+- Printed commands use the form you started Meyar with: `meyar`, `npx meyar`, or the full name and version.
+
+### New: any scenario as a journey
+
+- **Nine steps**: `open_item`, `choose`, `open_cart`, `set_quantity`, `remove_from_cart`, `apply_coupon`, `press`,
+  `switch_language` and `back`. A project can name elements of its own (`own.<name>`). Web only.
+- `meyar scenarios propose --from <file>` checks a journey your agent drafted from your words. You approve it in your own
+  terminal, as before.
+- The pack ships two more journeys: `search-to-cart` and `three-of-one-product`. See `docs/journeys.md`.
+
+### New: events that follow each other
+
+- A tracking plan can say what an event's products hold, and name a **chain**: a first event, the ones after it, and what
+  must be carried from one to the next. An example is the search term of the product that was bought. Each link is one
+  check, and a failed link names the event and the detail. See `docs/tracking.md`.
+
+### New: orders
+
+- **`meyar watch`** walks an approved journey to the payment step, then hands the window to you. You place a test order, and
+  Meyar judges the events of the confirmation page. It presses nothing after the handover, takes no picture, and keeps
+  nothing you typed.
+- **`meyar orders run --on sandbox`** places test orders with nobody watching, on a UAT or development store that carries
+  Meyar's mark. It types only the card numbers that gateways publish for tests: Moyasar, Tap, HyperPay and Paymob.
+- **`meyar orders run --on live`** is for your real store, in your own terminal only. Meyar places an order itself only by
+  store credit or gift card, within the limits you wrote, after a permission that holds for 30 days. Every other method is
+  handed to you. These are real orders: read `docs/orders.md` first.
+- No other command can place an order, and no agent can start, permit or settle one on a live store.
+
+### Fixed
+
+- A product name with a `~` in a GA4 event was cut at that sign, and its rest was read as another detail.
+
+### In the project
+
+- The constitution is 13.0.0. It says what an order test may do, and that every other command still never pays or orders.
+- The desktop extension has twenty-three tools, seven more than in 0.3.3.
 
 ## 0.3.3 (2026-12-13)
 
