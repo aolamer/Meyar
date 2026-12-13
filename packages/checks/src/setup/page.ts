@@ -25,11 +25,11 @@ export interface SetupPageOptions {
   readonly photos: ReadonlyMap<string, Uint8Array>;
 }
 
-type GroupKey = keyof typeof GROUP_TEXT;
+export type GroupKey = keyof typeof GROUP_TEXT;
 const GROUP_KEYS: readonly GroupKey[] = ["differs", "uncertain", "blocked", "certain", "same"];
 
 /** The group a line is counted in: the same order the proposal shows, with its own words. */
-function groupOf(line: SetupLine): GroupKey {
+export function groupOf(line: SetupLine): GroupKey {
   if (line.state === "differs") return "differs";
   if (line.state === "new" && !line.certain) return "uncertain";
   if (line.state === "not_found" || line.state === "refused") return "blocked";

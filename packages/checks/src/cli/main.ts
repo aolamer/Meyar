@@ -79,6 +79,7 @@ import {
 } from "../run/tools.js";
 import type { RunReport } from "../run/types.js";
 import { RunError } from "../scan/errors.js";
+import type { proposeSetup } from "../setup/propose.js";
 import { loadTrackingPlan, mapPagesOf, reachability, validatePlan } from "../signals/plan.js";
 import { runAi } from "./ai.js";
 import {
@@ -118,6 +119,7 @@ import {
 } from "./resolve.js";
 import { runRules } from "./rules.js";
 import { runScenarios } from "./scenarios.js";
+import { setupCommand } from "./setup.js";
 import { runSkill } from "./skill.js";
 import { trackingCheck, trackingPropose } from "./tracking.js";
 
@@ -565,6 +567,8 @@ export interface MainDeps {
   readonly researchPrompt?: (question: string) => Promise<string>;
   /** `meyar research`: extra browser launch arguments; the e2e harness maps fixture hosts with them. */
   readonly researchLaunchArgs?: readonly string[];
+  /** `meyar setup propose`: the check of the store; tests pass a stand-in that opens no page. */
+  readonly setupPropose?: typeof proposeSetup;
 }
 
 /** Writes the report folder and prints the summary of a run; returns its exit code. Shared by the web and Android runs. */
@@ -869,6 +873,14 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
         pauseMs: deps.explorePauseMs,
         today: deps.today,
         interactive: deps.interactive,
+      });
+    }
+    if (command.command === "setup") {
+      return await setupCommand(command.args, io, {
+        version: packageVersion(),
+        today: deps.today,
+        interactive: deps.interactive,
+        propose: deps.setupPropose,
       });
     }
     if (command.command === "research") {

@@ -88,6 +88,7 @@ export const COMMAND_WORDS = [
   "map-check",
   "scenarios",
   "explore",
+  "setup",
   "research",
   "ai",
   "dashboard",

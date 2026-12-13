@@ -14,6 +14,7 @@ import {
   STAGES,
   type Stage,
 } from "../profile.js";
+import { SETUP_FOLDER } from "../setup/proposal.js";
 import type { ProductionScope } from "./backend.js";
 
 /** The platforms the commands take. Each app platform (android, ios) has its own run, and inspect and map check too. */
@@ -424,6 +425,41 @@ export interface TrackingProposeArgs {
   readonly out: string;
 }
 
+/**
+ * `meyar setup propose|accept|status` (contracts/cli.md "meyar setup"). Propose takes an address and the picks file; accept
+ * takes the lines the developer names and the fingerprint of a yes given in the chat; status reads the project's files.
+ */
+export type SetupArgs =
+  | {
+      readonly action: "propose";
+      readonly address: string;
+      /** The picks file, or null when the agent gave none. */
+      readonly from: string | null;
+      readonly map: string;
+      readonly config: string | null;
+      readonly pack: string | null;
+      readonly out: string;
+      readonly maxMinutes: number;
+      readonly sandbox: boolean;
+      readonly json: boolean;
+    }
+  | {
+      readonly action: "accept";
+      /** The line keys named on the command line, each once. */
+      readonly keys: readonly string[];
+      readonly except: readonly string[];
+      /** The fingerprint of the list, given when the yes was given in the chat; null for the terminal. */
+      readonly chat: string | null;
+      readonly map: string;
+    }
+  | {
+      readonly action: "status";
+      readonly map: string;
+      readonly config: string | null;
+      readonly scenarios: string;
+      readonly json: boolean;
+    };
+
 export type ParsedCommand =
   | { readonly command: "help" }
   | { readonly command: "version" }
@@ -434,6 +470,7 @@ export type ParsedCommand =
   | { readonly command: "map-check"; readonly args: MapCheckArgs }
   | { readonly command: "map-accept"; readonly args: MapAcceptArgs }
   | { readonly command: "explore"; readonly args: ExploreArgs }
+  | { readonly command: "setup"; readonly args: SetupArgs }
   | { readonly command: "research"; readonly args: ResearchArgs }
   | { readonly command: "android-inspect"; readonly args: AppToolArgs }
   | { readonly command: "android-map-check"; readonly args: AppToolArgs }
@@ -518,6 +555,8 @@ const OPTIONS = {
   first: { type: "string", multiple: true },
   never: { type: "string", multiple: true },
   "proposal-out": { type: "string" },
+  except: { type: "string", multiple: true },
+  chat: { type: "string" },
   help: { type: "boolean", short: "h" },
   version: { type: "boolean", short: "v" },
 } as const;
@@ -581,6 +620,9 @@ export const COMMAND_OPTIONS = {
   "pack check": [...FILE_OPTIONS, "json"],
   mcp: ["dir"],
   "helper build": [],
+  "setup propose": ["from", "map", "config", "pack", "out", "max-minutes", "no-sandbox", "json"],
+  "setup accept": ["map", "except", "chat"],
+  "setup status": ["map", "config", "scenarios", "json"],
 } as const satisfies Readonly<Record<string, readonly (keyof typeof OPTIONS)[]>>;
 
 /** The ids given with a repeatable option, split on commas and spaces as --scope is, each id once. */
@@ -609,6 +651,8 @@ function optionsKeyOf(parsed: ParsedCommand): keyof typeof COMMAND_OPTIONS | nul
       return `skill ${parsed.args.action}`;
     case "pack-check":
       return "pack check";
+    case "setup":
+      return `setup ${parsed.args.action}`;
     case "helper-build":
       return "helper build";
     default:
@@ -743,8 +787,15 @@ function parseOperands(values: ParsedValues, positionals: readonly string[]): Pa
     return fail("An option is not known or is missing its value. See meyar --help.");
   }
   if (first === "scenarios") return parseScenarios(values, rest);
-  // --from is read by scenarios approve and map accept alone; every other command refuses it.
-  if (values.from !== undefined) return fail("--from goes with scenarios approve and map accept.");
+  if (first === "setup") return parseSetup(values, rest);
+  // --from is read by scenarios approve, map accept and setup propose alone; every other command refuses it.
+  if (values.from !== undefined) {
+    return fail("--from goes with scenarios approve, map accept and setup propose.");
+  }
+  // --except and --chat are read by setup accept alone.
+  if (values.except !== undefined || values.chat !== undefined) {
+    return fail("An option is not known or is missing its value. See meyar --help.");
+  }
   // --platform is read by the scenarios command, run, inspect and map check; the others refuse it as an unknown option.
   if (values.platform !== undefined && !isTool) {
     return fail("An option is not known or is missing its value. See meyar --help.");
@@ -1392,6 +1443,80 @@ function parseSkill(values: ParsedValues, operands: readonly string[]): ParsedCo
   };
 }
 
+const SETUP_ACTIONS = ["propose", "accept", "status"] as const;
+const FINGERPRINT = /^sha256:[0-9a-f]{64}$/u;
+/** A line key: an element id, `page:<name>`, or `entry:<id>`, whose id may hold a hyphen. */
+const SETUP_KEY = /^(?:(?:page|entry):)?[a-z][a-z0-9_.-]*$/u;
+
+/**
+ * `meyar setup propose|accept|status`: the operands and the values are checked here. An option a setup action does not
+ * act on is refused by COMMAND_OPTIONS, by name, as every command's are.
+ */
+function parseSetup(values: ParsedValues, operands: readonly string[]): ParsedCommand {
+  const [action, ...rest] = operands;
+  if (action === undefined || !(SETUP_ACTIONS as readonly string[]).includes(action)) {
+    return fail(`meyar setup takes one of: ${SETUP_ACTIONS.join(", ")}. See meyar --help.`);
+  }
+  if (action === "propose") {
+    if (rest.length !== 1) return fail("meyar setup propose takes one store address.");
+    const maxMinutes =
+      values["max-minutes"] === undefined ? 10 : wholeInRange(values["max-minutes"], 1, 60);
+    if (maxMinutes === null) {
+      return fail("--max-minutes takes a whole number from 1 to 60 for setup propose.");
+    }
+    return {
+      command: "setup",
+      args: {
+        action: "propose",
+        address: rest[0] as string,
+        from: values.from ?? null,
+        map: values.map ?? "meyar.map.json",
+        config: values.config ?? null,
+        pack: values.pack ?? null,
+        out: values.out ?? SETUP_FOLDER,
+        maxMinutes,
+        sandbox: values["no-sandbox"] !== true,
+        json: values.json === true,
+      },
+    };
+  }
+  if (action === "accept") {
+    if (!rest.every((key) => SETUP_KEY.test(key))) {
+      return fail(
+        "A line key is an element id such as checkout.vat, or page:<name>, or entry:<id>. See meyar setup status.",
+      );
+    }
+    if (values.chat !== undefined && !FINGERPRINT.test(values.chat)) {
+      return fail("--chat takes the fingerprint that meyar setup propose printed: sha256:<hex>.");
+    }
+    const except = [...new Set(values.except ?? [])];
+    if (!except.every((key) => SETUP_KEY.test(key))) {
+      return fail("--except takes a line key, as accept does, given more than once if needed.");
+    }
+    return {
+      command: "setup",
+      args: {
+        action: "accept",
+        keys: [...new Set(rest)],
+        except,
+        chat: values.chat ?? null,
+        map: values.map ?? "meyar.map.json",
+      },
+    };
+  }
+  if (rest.length > 0) return fail("meyar setup status takes no address. See meyar --help.");
+  return {
+    command: "setup",
+    args: {
+      action: "status",
+      map: values.map ?? "meyar.map.json",
+      config: values.config ?? null,
+      scenarios: values.scenarios ?? "meyar.scenarios.yaml",
+      json: values.json === true,
+    },
+  };
+}
+
 /** `meyar map accept`: the ids are checked here; --all, --slots, --from and --map are its only options. */
 function parseMapAccept(values: ParsedValues, operands: readonly string[]): ParsedCommand {
   for (const [name, value] of Object.entries(values)) {
@@ -1860,6 +1985,9 @@ Usage:
   meyar map accept [<element-id>...] [--all] [--slots] [--from <file>] [--map <file>]  write the proposed map into the map
   meyar explore <address> [options]                   find the pages and elements, and propose the map and the journeys
   meyar explore --platform android|ios [options]      the same for the app: its start screen and the links you list
+  meyar setup propose <address> [options]             check the picks and the explorer's finds on the store, and list them
+  meyar setup accept [<key>...] [options]             write the list you said yes to into the map and the entry file
+  meyar setup status [options]                        what is found, missing or not approved, and the next command
   meyar research <address> [options]                  map a public site: pages, kinds, links and walls, with no verdict
   meyar research confirm <address>                    confirm, in your terminal, that you accept a site's terms
   meyar inspect --platform android [--open <slot|link>]  outline the emulator's screen, to build the app's map
@@ -1962,6 +2090,14 @@ Explore options (meyar explore; it loads the store's own pages and presses nothi
   --udid <uuid>         an iOS explore: the Simulator (as for an iOS run)
   --defaults            ask nothing; use the kept answers or the defaults
   --pack, --config, --map, --scenarios, --json and --no-sandbox as for run
+
+Setup options (meyar setup; it approves no journey: a journey is approved only in your terminal):
+  --from <file>         propose: the picks the agent wrote (elements, slots and entry steps, each with a reason)
+  --out <folder>        propose: the folder of the page and its photos (default meyar-setup)
+  --max-minutes <n>     propose: most minutes to spend, 1 to 60 (default 10)
+  --except <key>        accept: a line not to write, repeatable; a line key is shown by meyar setup propose
+  --chat <fingerprint>  accept: the yes given in the chat for the list with this fingerprint; no question is asked
+  --map, --config, --pack, --scenarios, --json and --no-sandbox as for run, where the action reads them
 
 Research options (meyar research; it maps a public site's pages and presses nothing, and every
                   sentence of its report says it was observed from public pages):

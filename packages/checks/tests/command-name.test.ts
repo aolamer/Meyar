@@ -213,6 +213,7 @@ describe("COMMAND_WORDS", () => {
       ["map-check", "--platform", "android"],
       ["scenarios", "status"],
       ["explore", "https://example.com"],
+      ["setup", "status"],
       ["research", "https://example.com"],
       ["ai", "suggest"],
       ["dashboard", "reports"],

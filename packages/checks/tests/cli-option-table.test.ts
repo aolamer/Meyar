@@ -73,6 +73,8 @@ const VALUES: Readonly<Record<string, string | null>> = {
   area: "search",
   rule: "catalogue.sort",
   list: null,
+  except: "checkout.vat",
+  chat: `sha256:${"0".repeat(64)}`,
 };
 
 const URL_ARG = "http://localhost:3000";
@@ -92,6 +94,9 @@ const COMMANDS: readonly (readonly [keyof typeof COMMAND_OPTIONS, readonly strin
   ["pack check", ["pack", "check", "sa-commerce"]],
   ["mcp", ["mcp"]],
   ["helper build", ["helper", "build"]],
+  ["setup propose", ["setup", "propose", URL_ARG]],
+  ["setup accept", ["setup", "accept"]],
+  ["setup status", ["setup", "status"]],
 ];
 
 describe("an option a command does not act on", () => {
