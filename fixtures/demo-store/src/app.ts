@@ -85,6 +85,7 @@ import {
   hasTrap,
   markContent,
   neverAnswers,
+  SAVED_ADDRESS,
   type SandboxConfig,
   type SandboxPaymentView,
   SIGN_IN_CODE,
@@ -858,6 +859,11 @@ function getCheckout(exchange: Exchange): void {
     priceCart(exchange.cart, exchange.switches.variants, pricedCoupon(exchange)),
     exchange.switches,
   );
+  // The test account of a sandbox has a saved address, unless `no-saved-address` leaves the form empty (T115).
+  const saved =
+    sandboxActive(exchange.switches) &&
+    exchange.signedIn &&
+    !exchange.switches.variants.includes("no-saved-address");
   sendPage(
     exchange,
     200,
@@ -865,7 +871,7 @@ function getCheckout(exchange: Exchange): void {
       "checkout",
       renderCheckout(
         view.priced,
-        EMPTY_ADDRESS,
+        saved ? SAVED_ADDRESS : EMPTY_ADDRESS,
         [],
         view.vat,
         exchange.switches.variants,

@@ -181,6 +181,8 @@ export const ORDER_VARIANT_IDS = [
   "declined-sends-purchase",
   // Spec 010 (T097b): a card order goes first to a bank's page on the other site, and the bank's button returns the shopper.
   "payment-at-bank",
+  // Spec 010 (T115): the test account signed in with no saved address, so the checkout's form is empty.
+  "no-saved-address",
 ] as const;
 // Order traps: the total, the payment method, the product or the account changes just before the press that places the order.
 export const ORDER_TRAP_IDS = [

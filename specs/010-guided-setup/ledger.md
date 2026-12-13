@@ -215,3 +215,8 @@ records below use the old ones. New, with no old number: T031, T095.
 - **T098**: built by Haiku in `run/handover.ts`, since `run/` and `watch/` may not import each other; `cli/watch.ts` ties them. Changed in review: a journey that came to the checkout and left it again counted as arrived, because the phase
   never goes back; the page it ends on is looked at now. The brief named a fixture that has no payment options, so the one-page checkout of the tests is a small page of their own. The walk ends as soon as payment options are on
   the page, and takes no picture.
+- **CI was red on `97ff246`** on both systems, for two tests that the targeted runs left out: `scenario-steps` listed the engine's verbs without the two order verbs (T114), and the `check` skill did not explain `order_not_confirmed`
+  (T099). Both fixed. From here a task that adds a verb, a reason, a command or an option also runs `scenario-steps`, `agent-surfaces` and the `docs*` tests.
+- **T115, part 1** (T115 stays open): built by Haiku. `orders/to-payment.ts` goes from the checkout to the payment options, `orders/read.ts` reads the payment page. Changed in review: an option whose input is hidden and whose label is
+  shown counts as an option, as many stores draw it; a "continue" control that is in no form is held to every field of the page.
+- **Decided by the agent, for the owner to confirm with the approval list**: Meyar types no address in an order test. The test account needs a saved address that the store fills in; without one the order test stops and says so.

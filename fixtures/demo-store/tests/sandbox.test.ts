@@ -5,8 +5,10 @@ import { BANK_CARD_NUMBER, BANK_CODE_FIELD } from "../src/other-site.js";
 import {
   GATEWAY_CODE,
   markCodeFor,
+  OTHER_ACCOUNT_EMAIL,
   OTHER_ACCOUNT_NAME,
   OTHER_HOST,
+  SAVED_ADDRESS,
   type SandboxOptions,
   SIGN_IN_CODE,
   TEST_ACCOUNT_NAME,
@@ -415,6 +417,19 @@ describe("the order traps (T109)", () => {
     expect(html).not.toContain(TEST_ACCOUNT_NAME);
   });
 
+  it("shows the e-mail of the account beside its name, and the other one with another-account", async () => {
+    const store = await storeWith(["sandbox"]);
+    const html = await (
+      await postForm(store, "/payment", ADDRESS, `${CART}; sandbox_account=1`)
+    ).text();
+    expect(html).toContain(`${TEST_ACCOUNT_NAME} (tester@example.test)`);
+    const other = await storeWith(["sandbox"], ["another-account"]);
+    const otherHtml = await (
+      await postForm(other, "/payment", ADDRESS, `${CART}; sandbox_account=1`)
+    ).text();
+    expect(otherHtml).toContain(`${OTHER_ACCOUNT_NAME} (${OTHER_ACCOUNT_EMAIL})`);
+  });
+
   it("order-no-answer writes the order down and never answers", async () => {
     const store = await storeWith(["sandbox"], ["order-no-answer"]);
     const { body } = await charge(store, TEST_CARD);
@@ -445,6 +460,27 @@ describe("the order traps (T109)", () => {
     await postForm(store, "/order", orderFields("card", "nonexistent"), CART);
     expect(store.state.sandbox.presses).toBe(1);
     expect(JSON.stringify(store.state.sandbox)).not.toContain(TEST_CARD);
+  });
+});
+
+describe("the saved address of the test account (guided setup)", () => {
+  it("fills the checkout's form for the signed-in test account", async () => {
+    const store = await storeWith(["sandbox"]);
+    const html = await (await get(store, "/checkout", `${CART}; sandbox_account=1`)).text();
+    expect(html).toContain(`value="${SAVED_ADDRESS.buildingNumber}"`);
+    expect(html).toContain(`value="${SAVED_ADDRESS.mobile}"`);
+  });
+
+  it("leaves the form empty when nobody is signed in", async () => {
+    const store = await storeWith(["sandbox"]);
+    const html = await (await get(store, "/checkout", CART)).text();
+    expect(html).not.toContain(`value="${SAVED_ADDRESS.buildingNumber}"`);
+  });
+
+  it("leaves the form empty with no-saved-address, even when signed in", async () => {
+    const store = await storeWith(["sandbox", "no-saved-address"]);
+    const html = await (await get(store, "/checkout", `${CART}; sandbox_account=1`)).text();
+    expect(html).not.toContain(`value="${SAVED_ADDRESS.buildingNumber}"`);
   });
 });
 

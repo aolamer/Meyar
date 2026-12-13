@@ -6,6 +6,7 @@ import {
   AVAILABLE_VERBS,
   journeyText,
   landingPageOf,
+  ORDER_VERBS,
   parseScenarios,
   type RawStep,
   StepSchema,
@@ -268,8 +269,8 @@ describe("the verbs the engine runs", () => {
     expect(ALL_VERBS as readonly string[]).not.toContain("open_result");
     expect(AVAILABLE_VERBS as readonly string[]).toContain("open_item");
     expect(AVAILABLE_VERBS as readonly string[]).toContain("choose");
-    // Part C built the last three: every verb the engine has is available now.
-    expect([...AVAILABLE_VERBS].sort()).toEqual([...ALL_VERBS].sort());
+    // The two order verbs can be written in a journey, and only `meyar orders run` walks them (T114).
+    expect([...AVAILABLE_VERBS, ...ORDER_VERBS].sort()).toEqual([...ALL_VERBS].sort());
   });
 
   it("refuses a verb the engine does not run, with the words that say what to check", () => {

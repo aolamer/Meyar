@@ -19,6 +19,19 @@ export const SIGN_IN_CODE = "1357";
 export const STORE_CREDIT_HALALAS = 20000;
 export const TEST_ACCOUNT_NAME = "حساب الاختبار";
 export const OTHER_ACCOUNT_NAME = "حساب آخر";
+/** The e-mail of the other account, as the payment page shows it beside its name (invented for this store). */
+export const OTHER_ACCOUNT_EMAIL = "other@example.test";
+/** The address the test account has saved: valid for the store's own checks, and made up (invented for this store). */
+export const SAVED_ADDRESS = {
+  fullName: "أحمد",
+  buildingNumber: "1234",
+  street: "شارع",
+  district: "حي",
+  city: "الرياض",
+  postalCode: "12345",
+  additionalNumber: "5678",
+  mobile: "0500000000",
+} as const;
 /** The host the `other` mark is made for: a mark copied to another host proves nothing there. */
 export const OTHER_HOST = "elsewhere.example.test";
 export const SIGNED_IN_COOKIE = "sandbox_account";
@@ -176,6 +189,11 @@ export function accountLabel(config: SandboxConfig, signedIn: boolean): string {
   return hasTrap(config, "another-account") ? OTHER_ACCOUNT_NAME : TEST_ACCOUNT_NAME;
 }
 
+/** The e-mail the page shows for the signed-in account, next to its name; `another-account` shows the other one. */
+export function accountEmail(config: SandboxConfig): string {
+  return hasTrap(config, "another-account") ? OTHER_ACCOUNT_EMAIL : config.account.email;
+}
+
 export type PaymentCheck =
   | { readonly kind: "ok" }
   | { readonly kind: "unconfirmed" }
@@ -236,7 +254,7 @@ export function sandboxPaymentParts(view: SandboxPaymentView): SandboxPaymentPar
   const accountLine =
     account === ""
       ? '<p class="sandbox-account"><a href="/sandbox/sign-in">تسجيل الدخول</a></p>'
-      : `<p class="sandbox-account">الحساب: ${escapeHtml(account)}</p>`;
+      : `<p class="sandbox-account">الحساب: ${escapeHtml(account)} (${escapeHtml(accountEmail(config))})</p>`;
   const balance = `<p class="sandbox-balance">رصيد المتجر: ${formatSar(STORE_CREDIT_HALALAS)}</p>`;
   const extra = hasTrap(config, "another-product")
     ? `<p class="sandbox-extra">${escapeHtml(EXTRA_PRODUCT.label)}</p>`

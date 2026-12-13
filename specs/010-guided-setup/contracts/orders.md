@@ -83,6 +83,10 @@ store shows no confirmation. The order's event must not be sent: one that was is
 A journey with `place_order` says in its approval, in words, that it places an order, where and with what. `run`, `explore`, `map check` and
 research mode refuse the step; only `meyar orders run` takes it.
 
+**From the checkout to the payment options.** Most stores ask for the address first. Meyar types no address: the test account must have a
+saved one that the store fills in. When the form is already complete, Meyar presses the one control whose whole label means "continue",
+under the safety gate's own rules, at most three times. An incomplete form, no such control, or two of them: stopped, with what to do.
+
 **The press.** The control must carry ordering or paying words, be one, and be visible. Everything is read again immediately before. Any
 difference, or anything that cannot be read: no press. The order is written down as placed **before** the press, so a crash counts.
 It is never pressed twice and never retried. No clear confirmation means "order state unknown", and it stays open in the list.

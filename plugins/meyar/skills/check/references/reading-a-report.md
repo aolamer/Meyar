@@ -45,8 +45,9 @@ names the step, its element and its reason, and it says nothing about the store'
 `network_latched` (the payment step closed the network before the wait ended), `endpoint_unreadable` (the request
 reached the platform's address but Meyar could not read it), `platform_not_on_surface` (the platform cannot be read on
 this surface, such as a web pixel on an app run) and `signals_capped` (the step sent more requests than Meyar keeps,
-so the event may have been dropped) and `chain_not_started` (a chain's first event was not seen in the journey, or it held
-no product or several where the chain follows one, or it lacks a detail the chain carries; a chain's link is one `tracking.<chain>.<event>` result).
+so the event may have been dropped), `chain_not_started` (a chain's first event was not seen in the journey, or it held
+no product or several where the chain follows one, or it lacks a detail the chain carries; a chain's link is one `tracking.<chain>.<event>` result)
+and `order_not_confirmed` (in a watched journey nobody confirmed that the store took the order, so the order's event is not judged).
 
 **Severity:** `blocker` weighs 3 in the score, `advice` weighs 1; a rule's severity can differ by the
 stage in the profile.
