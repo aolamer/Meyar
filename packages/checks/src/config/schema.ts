@@ -10,6 +10,7 @@ import {
   PAYMENT_METHOD_ID,
   STAGES,
 } from "../profile.js";
+import { checkOrders, ORDERS_REFUSALS, ordersRefusal } from "./orders.js";
 import { isRealIsoDate, watchRefusal } from "./watch.js";
 
 /** Payment methods Meyar knows by name. A config may list others, in the same lower-case form. */
@@ -258,6 +259,23 @@ const WATCH_REFUSALS = {
     "a watch block is refused in research mode: research presses nothing, so remove the block",
 } as const;
 
+/**
+ * The orders block (spec 010, contracts/orders.md). orders.ts checks it; a value it refuses is reported at the field
+ * that broke the rule, and no value is ever repeated in the message.
+ */
+const OrdersField = z
+  .unknown()
+  .optional()
+  .transform((raw, ctx) => {
+    if (raw === undefined) return undefined;
+    const result = checkOrders(raw);
+    if (!result.ok) {
+      ctx.addIssue({ code: "custom", path: [...result.issue.path], message: result.issue.message });
+      return z.NEVER;
+    }
+    return result.value;
+  });
+
 export const ConfigFileSchema = z
   .object({
     version: z.literal(1),
@@ -309,6 +327,8 @@ export const ConfigFileSchema = z
     watch: WatchSchema.optional(),
     /** The answers `meyar explore` keeps (spec 007). A run never reads them. */
     explore: ExploreSchema.optional(),
+    /** Where order tests may place orders, and the limits on a live store (spec 010, contracts/orders.md). */
+    orders: OrdersField.optional(),
     /** Tracking requests a run may send, and the plan it checks (spec 008). Absent means the defaults. */
     tracking: TrackingSchema.optional(),
     /** The layer's own loader validates it; a run never reads it. */
@@ -333,6 +353,14 @@ export const ConfigFileSchema = z
         code: z.ZodIssueCode.custom,
         path: ["watch"],
         message: WATCH_REFUSALS[reason],
+      });
+    }
+    const ordersReason = config.orders === undefined ? null : ordersRefusal(config);
+    if (ordersReason !== null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["orders"],
+        message: ORDERS_REFUSALS[ordersReason],
       });
     }
   });

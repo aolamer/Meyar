@@ -153,3 +153,8 @@ records below use the old ones. New, with no old number: T031, T095.
 - **T121**: built by Haiku, with `research-confirmation.test.ts` unchanged. Two faults found in the review, fixed test first: the same order number on two stores was refused as
   taken (and settling by number now asks for the store then), and a list that was removed beside its key read as "no orders", which would have started the day's limits again.
   What cannot be seen: the list and its key removed together, or an older copy of both put back.
+- **T094**: built by Haiku, read line by line. Added in the review: under `keep` Meyar opens no page itself after the payment step (with `close` the shut network refuses it), and the gate test
+  first shows each action allowed before the step; its typing action had been refused before it as well, so it proved nothing. Broken on purpose both ways: with `keep` switched off 2 tests
+  fail, with every session kept 7 fail.
+- **T110**: built by Haiku. Two rules were too strict and are put right: a live block for handover alone needs no account, product or limit (the contract asks for them with `automatic`), and a
+  product path may hold a 13-digit barcode. In such a path only a number with a card's check digit is refused; everywhere else any 12 to 19 digits are.
