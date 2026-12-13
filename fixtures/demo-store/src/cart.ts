@@ -8,12 +8,31 @@ export const MAX_QUANTITY = 20;
 export interface CartLine {
   readonly slug: string;
   readonly quantity: number;
+  /** The size chosen under the `lists` variant (T064). Absent for a product with no size, and for every older cookie. */
+  readonly size?: string;
 }
 
 export interface PricedLine {
   readonly product: Product;
   readonly quantity: number;
   readonly lineHalalas: number;
+  readonly size?: string;
+}
+
+/**
+ * The size a cart line may keep (T064): only under the `lists` variant, and only one the catalogue lists for
+ * that product. Anything else is ignored, so the line is the plain product, as before.
+ */
+export function checkedSize(
+  slug: string,
+  size: string | undefined,
+  variants: readonly VariantId[] = [],
+): string | undefined {
+  if (size === undefined || !variants.includes("lists")) {
+    return undefined;
+  }
+  const product = findProduct(slug, variants);
+  return product?.sizes?.includes(size) === true ? size : undefined;
 }
 
 export interface PricedCart {
@@ -53,10 +72,15 @@ export function parseCart(
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
       continue;
     }
-    if (findProduct(slug, variants) === undefined || lines.some((line) => line.slug === slug)) {
+    if (findProduct(slug, variants) === undefined) {
       continue;
     }
-    lines.push({ slug, quantity });
+    const rawSize = "size" in item ? item.size : undefined;
+    const size = typeof rawSize === "string" ? checkedSize(slug, rawSize, variants) : undefined;
+    if (lines.some((line) => sameLine(line, slug, size))) {
+      continue;
+    }
+    lines.push(lineOf(slug, quantity, size));
   }
   return lines;
 }
@@ -65,13 +89,19 @@ export function serializeCart(lines: readonly CartLine[]): string {
   return encodeURIComponent(JSON.stringify(lines));
 }
 
-export function addToCart(lines: readonly CartLine[], slug: string, quantity: number): CartLine[] {
-  const existing = lines.find((line) => line.slug === slug);
+// A size is passed already checked (see checkedSize). The same product in two sizes is two lines.
+export function addToCart(
+  lines: readonly CartLine[],
+  slug: string,
+  quantity: number,
+  size?: string,
+): CartLine[] {
+  const existing = lines.find((line) => sameLine(line, slug, size));
   if (existing === undefined) {
-    return [...lines, { slug, quantity: clampQuantity(quantity) }];
+    return [...lines, lineOf(slug, clampQuantity(quantity), size)];
   }
   return lines.map((line) =>
-    line.slug === slug ? { slug, quantity: clampQuantity(line.quantity + quantity) } : line,
+    sameLine(line, slug, size) ? lineOf(slug, clampQuantity(line.quantity + quantity), size) : line,
   );
 }
 
@@ -79,14 +109,19 @@ export function setQuantity(
   lines: readonly CartLine[],
   slug: string,
   quantity: number,
+  size?: string,
 ): CartLine[] {
   return lines.map((line) =>
-    line.slug === slug ? { slug, quantity: clampQuantity(quantity) } : line,
+    sameLine(line, slug, size) ? lineOf(slug, clampQuantity(quantity), size) : line,
   );
 }
 
-export function removeFromCart(lines: readonly CartLine[], slug: string): CartLine[] {
-  return lines.filter((line) => line.slug !== slug);
+export function removeFromCart(
+  lines: readonly CartLine[],
+  slug: string,
+  size?: string,
+): CartLine[] {
+  return lines.filter((line) => !sameLine(line, slug, size));
 }
 
 export function priceCart(
@@ -101,6 +136,7 @@ export function priceCart(
         product,
         quantity: line.quantity,
         lineHalalas: product.priceHalalas * line.quantity,
+        size: line.size,
       });
     }
   }
@@ -119,6 +155,15 @@ export function priceCart(
 
 export function cartItemCount(lines: readonly CartLine[]): number {
   return lines.reduce((sum, line) => sum + line.quantity, 0);
+}
+
+function sameLine(line: CartLine, slug: string, size: string | undefined): boolean {
+  return line.slug === slug && line.size === size;
+}
+
+/** A line with its keys in the order the cookie has always had them: an unsized line keeps no `size` key. */
+function lineOf(slug: string, quantity: number, size: string | undefined): CartLine {
+  return size === undefined ? { slug, quantity } : { slug, quantity, size };
 }
 
 function clampQuantity(quantity: number): number {

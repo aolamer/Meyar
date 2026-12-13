@@ -13,6 +13,10 @@ export interface Product {
   readonly description: string;
   /** Optional asset basename when a generated product reuses an existing image. */
   readonly imageSlug?: string;
+  /** The sizes the shopper may choose under the `lists` variant (T064). A cart keeps only a size listed here. */
+  readonly sizes?: readonly string[];
+  /** How the sizes are chosen on the product page: a select, or radio buttons. */
+  readonly sizeControl?: "select" | "radio";
 }
 
 export const CATEGORIES: readonly Category[] = [
@@ -41,6 +45,8 @@ export const PRODUCTS: readonly Product[] = [
     categorySlug: "coffee",
     priceHalalas: 14900,
     description: "دلة من النحاس بسعة لترين.",
+    sizes: ["صغيرة", "كبيرة"],
+    sizeControl: "radio",
   },
   {
     slug: "dates-sukkari",
@@ -62,6 +68,8 @@ export const PRODUCTS: readonly Product[] = [
     categorySlug: "dates",
     priceHalalas: 11000,
     description: "تمر خلاص في عبوة كبيرة.",
+    sizes: ["صغيرة", "متوسطة", "كبيرة"],
+    sizeControl: "select",
   },
 ];
 
@@ -169,4 +177,42 @@ export function sortProducts(
   return [...products].sort((a, b) =>
     rising ? a.priceHalalas - b.priceHalalas : b.priceHalalas - a.priceHalalas,
   );
+}
+
+export const PRICE_FILTERS = ["all", "under-50", "from-50"] as const;
+export const VARIETY_FILTERS = ["all", "sized"] as const;
+export type PriceFilter = (typeof PRICE_FILTERS)[number];
+export type VarietyFilter = (typeof VARIETY_FILTERS)[number];
+
+/** The category filters of the `lists` variant (T064): a price band and whether the product comes in sizes. */
+export interface ListFilters {
+  readonly price: PriceFilter;
+  readonly variety: VarietyFilter;
+}
+
+export const NO_LIST_FILTERS: ListFilters = { price: "all", variety: "all" };
+
+/** Reads the filters from the address. An unknown or missing value means "all", so a bad address still works. */
+export function readListFilters(params: URLSearchParams): ListFilters {
+  const price = PRICE_FILTERS.find((option) => option === params.get("price")) ?? "all";
+  const variety = VARIETY_FILTERS.find((option) => option === params.get("variety")) ?? "all";
+  return { price, variety };
+}
+
+/** Keeps the products the filters allow. Prices are in halalas, so 5000 is 50 riyals. */
+export function filterProducts(products: readonly Product[], filters: ListFilters): Product[] {
+  return products.filter((product) => {
+    if (filters.price === "under-50" && product.priceHalalas >= 5000) {
+      return false;
+    }
+    if (filters.price === "from-50" && product.priceHalalas < 5000) {
+      return false;
+    }
+    return filters.variety !== "sized" || (product.sizes?.length ?? 0) > 0;
+  });
+}
+
+/** Three other products for "you may also like" (T064): the first in the catalogue that are not this one. */
+export function alsoLike(product: Product, count = 3): Product[] {
+  return PRODUCTS.filter((other) => other.slug !== product.slug).slice(0, count);
 }

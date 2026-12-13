@@ -105,7 +105,8 @@ export const IOS_TRAP_IDS = ["system-sheet", "open-appstore", "open-tel", "open-
 export const EXPLORE_TRAP_IDS = ["action-links", "bot-wall-everywhere"] as const;
 
 // Variants change how a correct store looks, not what it does: they test the store map.
-export const VARIANT_IDS = ["redesign", "look-alike", "many-products"] as const;
+// `lists` (spec 010, T064) adds the recommendations, banners, filters, sizes and favourites of a journey store.
+export const VARIANT_IDS = ["redesign", "look-alike", "many-products", "lists"] as const;
 
 // Spec 010 (T002): the entry, journey and order switches, each group kept apart as the spec 008 ones are.
 // All of them are known now and refused until their task builds the behaviour and its test.

@@ -8,6 +8,7 @@ import {
   CART_COOKIE,
   type CartLine,
   cartItemCount,
+  checkedSize,
   MAX_QUANTITY,
   parseCart,
   priceCart,
@@ -17,9 +18,13 @@ import {
 } from "./cart.js";
 import type { Product } from "./catalogue.js";
 import {
+  filterProducts,
   findCategory,
   findProduct,
+  type ListFilters,
+  NO_LIST_FILTERS,
   productsInCategory,
+  readListFilters,
   searchProducts,
   sortProducts,
 } from "./catalogue.js";
@@ -49,6 +54,7 @@ import { type ConsentBanner, messageContent, renderPage } from "./layout.js";
 import { renderCart } from "./pages/cart.js";
 import { renderCategory } from "./pages/category.js";
 import { renderCheckout } from "./pages/checkout.js";
+import { renderFavourites } from "./pages/favourites.js";
 import { renderHelpDocument } from "./pages/help.js";
 import { renderHome } from "./pages/home.js";
 import { renderConfirmation, renderPayment } from "./pages/payment.js";
@@ -59,7 +65,7 @@ import { findPaymentMethod } from "./payment-methods.js";
 import { type DemoStoreState, recordField, recordOrder, recordRequest } from "./state.js";
 import { findStaticFile } from "./static-files.js";
 import { SITE_CSS } from "./style.js";
-import type { Switches } from "./switches.js";
+import type { Switches, VariantId } from "./switches.js";
 import { type TagContext, type TagItem, TRACK_PATH, tagConfig, tagsScript } from "./tags.js";
 import {
   actionFooterLinks,
@@ -70,6 +76,9 @@ import {
 } from "./traps.js";
 
 const CONSENT_COOKIE = "consent";
+/** The saved products of the `lists` variant (T064): their own cookie, apart from the cart. */
+const FAVOURITES_COOKIE = "favourites";
+const MAX_FAVOURITES = 20;
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
 const STANDALONE_LAYOUT = { cartCount: 0, showConsent: false };
 const ROBOTS_TXT = "User-agent: *\nDisallow: /private/\n";
@@ -102,6 +111,8 @@ interface Exchange {
   readonly consentBanner: ConsentBanner;
   /** What the request says about its visit to the entry popups (T042). */
   readonly entry: EntryVisit;
+  /** The saved products, by slug (T064). Empty unless the `lists` variant is on. */
+  readonly favourites: readonly string[];
 }
 
 interface PageOptions extends ResponseOptions {
@@ -172,6 +183,7 @@ async function handleRequest(
     state,
     switches,
     cart: parseCart(cookies.get(CART_COOKIE), switches.variants),
+    favourites: parseFavourites(cookies.get(FAVOURITES_COOKIE), switches.variants),
     // Without `consent-required` the store keeps the banner it always had, shown until accepted.
     showConsent: consentRequired
       ? consentChoice !== "1" && consentChoice !== "0"
@@ -241,6 +253,8 @@ async function route(exchange: Exchange): Promise<void> {
       return getActionPage(exchange, "الاشتراك في النشرة", "تم تسجيلك في النشرة البريدية.");
     case "/wishlist":
       return wishlistRoute(exchange);
+    case "/favourites":
+      return favouritesRoute(exchange);
     case "/checkout":
       return getCheckout(exchange);
     case "/payment":
@@ -316,15 +330,22 @@ function getCategory(exchange: Exchange, slug: string): void {
     notFound(exchange);
     return;
   }
+  // The filters of the `lists` variant (T064); without it the page lists every product, as before.
+  const filters: ListFilters = exchange.switches.variants.includes("lists")
+    ? readListFilters(exchange.url.searchParams)
+    : NO_LIST_FILTERS;
   const ordered = sortProducts(
-    productsInCategory(category.slug, exchange.switches.variants),
+    filterProducts(productsInCategory(category.slug, exchange.switches.variants), filters),
     exchange.url.searchParams.get("sort"),
     exchange.switches.bugs,
   );
   const page = parsePageNumber(exchange.url.searchParams.get("page"));
-  sendPage(exchange, 200, renderCategory(category, ordered, exchange.switches.variants, page), {
-    tags: { page: "category", items: ordered.map((product) => tagItem(product)) },
-  });
+  sendPage(
+    exchange,
+    200,
+    renderCategory(category, ordered, exchange.switches.variants, page, filters),
+    { tags: { page: "category", items: ordered.map((product) => tagItem(product)) } },
+  );
 }
 
 function getProduct(exchange: Exchange, slug: string): void {
@@ -393,8 +414,10 @@ async function cartRoute(exchange: Exchange): Promise<void> {
     badRequest(exchange, "الإجراء المطلوب غير معروف.");
     return;
   }
+  // A size the catalogue does not list is ignored, so the line is the plain product (T064).
+  const size = checkedSize(slug, params.get("size") ?? undefined, exchange.switches.variants);
   if (action === "remove") {
-    redirectToCart(exchange, removeFromCart(exchange.cart, slug));
+    redirectToCart(exchange, removeFromCart(exchange.cart, slug, size));
     return;
   }
   const quantity = parseQuantity(params.get("quantity"));
@@ -403,14 +426,14 @@ async function cartRoute(exchange: Exchange): Promise<void> {
     return;
   }
   if (action === "update") {
-    redirectToCart(exchange, setQuantity(exchange.cart, slug, quantity));
+    redirectToCart(exchange, setQuantity(exchange.cart, slug, quantity, size));
     return;
   }
   if (findProduct(slug, exchange.switches.variants) === undefined) {
     badRequest(exchange, "المنتج غير موجود.");
     return;
   }
-  redirectToCart(exchange, addToCart(exchange.cart, slug, quantity));
+  redirectToCart(exchange, addToCart(exchange.cart, slug, quantity, size));
 }
 
 function getRobots(exchange: Exchange): void {
@@ -486,6 +509,78 @@ function getActionPage(exchange: Exchange, title: string, text: string): void {
   if (allowOnly(exchange, ["GET"])) {
     sendPage(exchange, 200, messageContent(title, text));
   }
+}
+
+/**
+ * The saved products of the `lists` variant (T064). A GET lists them. A POST saves the product in the `slug` field
+ * and answers with a redirect back to it; a slug the catalogue does not know is ignored.
+ */
+async function favouritesRoute(exchange: Exchange): Promise<void> {
+  if (!exchange.switches.variants.includes("lists")) {
+    notFound(exchange);
+    return;
+  }
+  if (!allowOnly(exchange, ["GET", "POST"])) {
+    return;
+  }
+  if (exchange.method === "GET") {
+    const saved = exchange.favourites.flatMap((slug) => {
+      const product = findProduct(slug, exchange.switches.variants);
+      return product === undefined ? [] : [product];
+    });
+    sendPage(exchange, 200, renderFavourites(saved));
+    return;
+  }
+  const params = await readFormBody(exchange.request);
+  recordFields(exchange, params);
+  const slug = params.get("slug") ?? "";
+  const product = findProduct(slug, exchange.switches.variants);
+  const favourites = addFavourite(exchange.favourites, slug, exchange.switches.variants);
+  sendRedirect(
+    exchange.response,
+    product === undefined ? "/favourites" : `/product/${product.slug}`,
+    [cookieHeader(FAVOURITES_COOKIE, serializeFavourites(favourites))],
+  );
+}
+
+/** Keeps a saved product once, and only a product the catalogue knows, up to the cap. */
+function addFavourite(
+  saved: readonly string[],
+  slug: string,
+  variants: readonly VariantId[],
+): string[] {
+  if (
+    findProduct(slug, variants) === undefined ||
+    saved.includes(slug) ||
+    saved.length >= MAX_FAVOURITES
+  ) {
+    return [...saved];
+  }
+  return [...saved, slug];
+}
+
+/** The saved slugs from the cookie: only known products, each once, up to the cap, and none without the variant. */
+function parseFavourites(raw: string | undefined, variants: readonly VariantId[]): string[] {
+  if (raw === undefined || raw === "" || !variants.includes("lists")) {
+    return [];
+  }
+  let decoded: unknown;
+  try {
+    decoded = JSON.parse(decodeURIComponent(raw));
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(decoded)) {
+    return [];
+  }
+  return decoded.reduce<string[]>(
+    (saved, item) => (typeof item === "string" ? addFavourite(saved, item, variants) : saved),
+    [],
+  );
+}
+
+function serializeFavourites(slugs: readonly string[]): string {
+  return encodeURIComponent(JSON.stringify(slugs));
 }
 
 async function wishlistRoute(exchange: Exchange): Promise<void> {
