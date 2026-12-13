@@ -1,0 +1,17 @@
+# A shopper sets one product to three in the cart. The cart's line then shows three times the price, which a rule
+# of the project can compare with the price on the product page.
+id: three-of-one-product
+title:
+  ar: إضافة منتج وتغيير كميته في السلة إلى ثلاث قطع
+  en: Add a product to the cart and set its quantity to three
+applies_to:
+  countries: [SA]
+  platforms: [web]
+slots: [product]
+steps:
+  - open: "{product}"
+    page: product
+  - add_to_cart: true
+    page: cart
+  - set_quantity: 3
+    page: cart

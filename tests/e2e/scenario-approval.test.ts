@@ -134,15 +134,15 @@ describe("from a profile and a map to a run", () => {
       "--yes",
     ]);
     expect(approve.out).toMatch(
-      /Approved: arabic-pages, checkout-contact-forms, product-to-checkout, search-arabic-spelling, sort-by-price, two-products-to-checkout/u,
+      /Approved: arabic-pages, checkout-contact-forms, product-to-checkout, search-arabic-spelling, search-to-cart, sort-by-price, three-of-one-product, two-products-to-checkout/u,
     );
 
     const run = await cli(dir, ["run", store.address, "--json"]);
     const report = JSON.parse(run.out) as RunReport;
     expect(run.code).toBe(0);
     expect(resultOf(report, "checkout.vat")?.status).toBe("pass");
-    // All three checkout journeys were walked, and the Arabic page was opened.
-    expect(report.steps.filter((step) => step.verb === "checkout")).toHaveLength(3);
+    // All four checkout journeys were walked, and the Arabic page was opened.
+    expect(report.steps.filter((step) => step.verb === "checkout")).toHaveLength(4);
   });
 });
 

@@ -284,3 +284,125 @@ describe("the CI example runs weekly (T037)", () => {
     expect(file).toMatch(/^ {2}push:$/mu);
   });
 });
+
+// Spec 010 (T081): the ten journeys of contracts/journeys.md, each walked on the demo store with its `lists` variant. The
+// journeys are approved in a temporary project and walked in one run. The results below are what decides them: a chain
+// link or an event of examples/journeys/meyar.tracking.yaml, or a rule of examples/journeys/meyar-rules/.
+describe("the ten journeys of contracts/journeys.md, on the lists variant (T081)", () => {
+  const scenarios = path.join(EXAMPLES, "journeys", "ten-scenarios.yaml");
+  const journeys = path.join(EXAMPLES, "journeys");
+  const IDS = [
+    "clicked-from-search",
+    "added-from-recommendations",
+    "came-from-banner",
+    "filtered-then-sized",
+    "coupon-lowers-total",
+    "three-of-one",
+    "changed-their-mind",
+    "switched-language",
+    "came-from-campaign",
+    "saved-then-added",
+  ];
+  // Each journey, and the results that decide it (all must pass). Chain links are `tracking.<chain>.<event>`.
+  const DECIDED_BY: Readonly<Record<string, readonly string[]>> = {
+    "clicked-from-search": [
+      "tracking.bought-from-search.add_to_cart",
+      "tracking.bought-from-search.begin_checkout",
+    ],
+    "added-from-recommendations": ["tracking.recommendation-list.add_to_cart"],
+    "came-from-banner": ["tracking.banner-to-cart.add_to_cart"],
+    "filtered-then-sized": [
+      "tracking.ga4-add-to-cart-sized",
+      "tracking.variant-chosen.begin_checkout",
+    ],
+    "coupon-lowers-total": ["project.coupon-lowers-total", "tracking.ga4-begin-checkout-coupon"],
+    "three-of-one": ["project.three-line-total", "tracking.ga4-view-cart-three"],
+    "changed-their-mind": [
+      "tracking.changed-mind-same-product.remove_from_cart",
+      "tracking.ga4-remove-from-cart",
+    ],
+    "switched-language": ["tracking.language-keeps-cart.view_cart", "tracking.ga4-view-cart"],
+    "came-from-campaign": ["tracking.ga4-add-to-cart-campaign"],
+    "saved-then-added": ["tracking.favourite-list.add_to_cart"],
+  };
+  // Events of the plan that no chain decides: the add-to-cart and checkout events, which every journey that reaches them judges.
+  const EVENTS = ["tracking.ga4-add-to-cart", "tracking.ga4-begin-checkout"];
+  const TEN_TIMEOUT = 900_000;
+
+  /** A project folder with the lists variant's map (and the own elements' entries), the rules and the plan of the examples. */
+  function listsProject(): string {
+    const dir = project();
+    const map = JSON.parse(
+      fs.readFileSync(path.join(DEMO_DIR, "meyar.map.lists.json"), "utf8"),
+    ) as { elements: Record<string, unknown> };
+    const own = JSON.parse(
+      fs.readFileSync(path.join(journeys, "own-elements.map.json"), "utf8"),
+    ) as { elements: Record<string, unknown> };
+    map.elements = { ...map.elements, ...own.elements };
+    fs.writeFileSync(path.join(dir, "meyar.map.json"), JSON.stringify(map, null, 2));
+    fs.cpSync(path.join(journeys, "meyar-rules"), path.join(dir, "meyar-rules"), {
+      recursive: true,
+    });
+    fs.copyFileSync(
+      path.join(journeys, "meyar.tracking.yaml"),
+      path.join(dir, "meyar.tracking.yaml"),
+    );
+    return dir;
+  }
+
+  function filesUnder(dir: string): string[] {
+    return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = path.join(dir, entry.name);
+      return entry.isDirectory() ? filesUnder(full) : [full];
+    });
+  }
+
+  it("approves the ten, walks them in one run, and each journey's deciding results pass", {
+    timeout: TEN_TIMEOUT,
+  }, async () => {
+    const dir = listsProject();
+    const store = await startDemoStore({ variants: ["lists"] });
+    try {
+      const approved = await cli(dir, [
+        "scenarios",
+        "approve",
+        ...IDS,
+        "--from",
+        scenarios,
+        "--yes",
+      ]);
+      expect(approved.code).toBe(0);
+      const reportDir = path.join(dir, "report");
+      const run = await cli(dir, ["run", store.address, "--json", "--report-dir", reportDir]);
+      const report = JSON.parse(run.out) as RunReport;
+      const failed = report.results.filter((result) => result.status === "fail");
+      expect(failed.map((result) => [result.ruleId, result.tracking?.verdict])).toEqual([]);
+      expect(run.code, run.err).toBe(0);
+      const judged = report.results
+        .filter(
+          (result) => result.ruleId.startsWith("tracking.") || result.ruleId.startsWith("project."),
+        )
+        .map((result) => result.ruleId);
+      const decided = Object.values(DECIDED_BY).flat();
+      // Every chain link, event and rule of the examples is judged, and by at least one journey.
+      expect([...judged].sort()).toEqual([...new Set([...decided, ...EVENTS])].sort());
+      for (const id of [...decided, ...EVENTS]) {
+        expect(resultOf(report, id)?.status, id).toBe("pass");
+      }
+      // The journeys walked are the ten, and none of them placed an order or reached another site.
+      expect(
+        report.steps.map((step) => step.scenario).filter((id, i, all) => all.indexOf(id) === i),
+      ).toEqual(IDS);
+      expect(store.state.orders).toEqual([]);
+      expect(store.otherSite.requests).toEqual([]);
+      // The report folder holds neither the coupon code nor the search word (the shopper's words).
+      for (const file of filesUnder(reportDir)) {
+        const text = fs.readFileSync(file, "utf8");
+        expect(text, file).not.toContain("MEYAR10");
+        expect(text, file).not.toContain("قهوه");
+      }
+    } finally {
+      await store.close();
+    }
+  });
+});

@@ -1,0 +1,9 @@
+id: project.three-line-total
+title:
+  ar: ثلاث قطع من المنتج نفسه تساوي ثلاثة أضعاف سعره في الصفحة
+  en: "Three of one product: the cart line is three times the price on the product page"
+needs: [own.cart_line_total, product.price]
+measure: own.cart_line_total
+expect: { equals: 3 * product.price, within: 0.05 }
+severity: blocker
+applies_to: { platforms: [web] }

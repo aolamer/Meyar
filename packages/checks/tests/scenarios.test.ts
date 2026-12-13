@@ -372,6 +372,7 @@ describe("meyar scenarios propose", () => {
     expect(proposal.map((scenario) => scenario.id)).toEqual([
       "checkout-contact-forms",
       "product-to-checkout",
+      "three-of-one-product",
       "two-products-to-checkout",
     ]);
     expect(proposal.every((scenario) => scenario.approval === null)).toBe(true);

@@ -1,0 +1,33 @@
+# The project's own elements (spec 010, contracts/journeys.md "The project's own elements"). Their ids start with
+# own., and their entries in the map are in ../own-elements.map.json: add them to the map's elements, as the
+# README says. An element names what a journey reads; it grants no permission.
+version: 1
+elements:
+  # The "you may also like" list of a product page, one item per product.
+  own.recommendations:
+    type: count
+  # The promotion banners on the home page.
+  own.banners:
+    type: count
+  # The products saved for later, on the favourites page.
+  own.favourites:
+    type: count
+  # The button that saves a product for later.
+  own.favourite:
+    type: action
+  # The filter buttons of a category (all products, or several sizes).
+  own.variety_filter:
+    type: count
+  # The size of a product on its page.
+  own.size:
+    type: field
+  # The cart's total of the first line: its price times its quantity.
+  own.cart_line_total:
+    type: money
+  # The cart's total before a coupon, and the same total after it.
+  own.cart_total:
+    type: money
+    label_any: [الإجمالي, total]
+  own.cart_total_after_coupon:
+    type: money
+    label_any: [الإجمالي, total]

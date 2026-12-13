@@ -105,12 +105,12 @@ Meyar needs three things about your store, none of which it guesses:
 
 Building the map by hand is slow. That is what the agent surfaces are for.
 
-| You use                        | Install                                                                     | What it does                                             |
-| ------------------------------ | --------------------------------------------------------------------------- | -------------------------------------------------------- |
-| **Claude Code**                | `/plugin marketplace add aolamer/Meyar`, then `/plugin install meyar@meyar` | skills `/meyar:check` and `/meyar:new-pack`              |
-| **Codex, OpenCode, agy**       | `npx @aolamer/meyar skill install` in your project                          | the same skills, in `.agents/skills/`                    |
+| You use                        | Install                                                                     | What it does                                               |
+| ------------------------------ | --------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| **Claude Code**                | `/plugin marketplace add aolamer/Meyar`, then `/plugin install meyar@meyar` | skills `/meyar:check` and `/meyar:new-pack`                |
+| **Codex, OpenCode, agy**       | `npx @aolamer/meyar skill install` in your project                          | the same skills, in `.agents/skills/`                      |
 | **Claude Desktop**             | `npm run mcpb`, then install `meyar.mcpb`                                   | Claude drives Meyar with seventeen tools, on your computer |
-| **Claude on the web, ChatGPT** | `npx @aolamer/meyar skill instructions claude-project` or `chatgpt`         | paste mode: you run Meyar, the chat helps read it        |
+| **Claude on the web, ChatGPT** | `npx @aolamer/meyar skill instructions claude-project` or `chatgpt`         | paste mode: you run Meyar, the chat helps read it          |
 
 Details, and what each surface will not do, are in [`agents/README.md`](agents/README.md). In every one of
 them the agent maps and explains; **code decides every result**, and approving journeys stays yours.
@@ -121,7 +121,7 @@ A rule reads a page, and a **scenario** is the short, fixed journey that gets a 
 product, add it to the cart, go to the checkout. With no journey that reaches the checkout there is no VAT
 line to measure, so those rules say _could not test_, never _pass_. A run walks only the journeys you approved.
 
-The `sa-commerce` pack ships six. `meyar scenarios propose` fills them in with your store's own paths, which
+The `sa-commerce` pack ships eight. `meyar scenarios propose` fills them in with your store's own paths, which
 you give once under `slots` in `meyar.map.json` (`"slots": { "product": "/product/dates-sukkari", ... }`).
 
 | Journey                    | What it walks                                                    | Rules it feeds                                                                                          |
@@ -132,6 +132,8 @@ you give once under `slots` in `meyar.map.json` (`"slots": { "product": "/produc
 | `arabic-pages`             | the Arabic home page, nothing clicked                            | `arabic.direction`, `arabic.overflow`, `arabic.clipped`                                                 |
 | `search-arabic-spelling`   | a search for a word, then for the same word spelled another way  | `search.spelling`                                                                                       |
 | `sort-by-price`            | a category, sorted from the lowest price                         | `catalogue.sort`                                                                                        |
+| `search-to-cart`           | a search, the first product it found, add to cart, the checkout  | the checkout's rules, and the chains of your tracking plan that start at the search                     |
+| `three-of-one-product`     | a product, add to cart, its quantity set to three                | a rule of your own on the cart, or the cart's events in your tracking plan                              |
 
 A journey is a list of steps. These are the steps there are, and none of them pays, orders or takes a card number:
 

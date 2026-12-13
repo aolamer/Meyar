@@ -1,0 +1,142 @@
+# The events and chains that judge the ten journeys of ten-scenarios.yaml on the demo store, with its `lists`
+# variant (spec 010, T081). The demo's endpoints are in meyar-rules/tracking.yaml.
+#
+# An event is judged on the step that sends it, the press itself included. A journey whose event must hold something of
+# its own has its own page name (cart_sized, cart_campaign), so that event is judged in that journey only.
+version: 1
+
+events:
+  - id: ga4-add-to-cart
+    platform: ga4
+    name: add_to_cart
+    on: { step: add_to_cart }
+    params:
+      currency: SAR
+      value: { type: number }
+
+  # The filtered-then-sized journey: the size in the event is the one the shopper chose.
+  - id: ga4-add-to-cart-sized
+    platform: ga4
+    name: add_to_cart
+    on: { step: add_to_cart, page: cart_sized }
+    params:
+      items:
+        each:
+          item_variant: كبيرة
+
+  # The campaign journey: the campaign of the address is still there when the product is added.
+  - id: ga4-add-to-cart-campaign
+    platform: ga4
+    name: add_to_cart
+    on: { step: add_to_cart, page: cart_campaign }
+    params:
+      campaign: spring-sale
+
+  # The changed-their-mind journey: the cart's removal is the press's own event.
+  - id: ga4-remove-from-cart
+    platform: ga4
+    name: remove_from_cart
+    on: { step: remove_from_cart }
+
+  # The language journey: the cart is shown again in English, with the product on it.
+  - id: ga4-view-cart
+    platform: ga4
+    name: view_cart
+    on: { step: open_cart, page: cart_english }
+
+  # The three-of-one journey: the cart's item holds three, on the page that the change of quantity lands on.
+  - id: ga4-view-cart-three
+    platform: ga4
+    name: view_cart
+    on: { step: set_quantity, page: cart_three }
+    params:
+      items:
+        each:
+          quantity: 3
+
+  - id: ga4-begin-checkout
+    platform: ga4
+    name: begin_checkout
+    on: { step: checkout, page: checkout }
+    params:
+      value: { type: number }
+
+  # The coupon journey: the checkout is reached under its own page name, and holds the code.
+  - id: ga4-begin-checkout-coupon
+    platform: ga4
+    name: begin_checkout
+    on: { step: checkout, page: checkout_after_coupon }
+    params:
+      coupon: present
+      value: { type: number }
+
+chains:
+  # Clicked from the search: the product was opened from the search results, and the same list and term follow it.
+  - id: bought-from-search
+    platform: ga4
+    journeys: [clicked-from-search]
+    follows: { product: item_id }
+    starts: { event: select_item, where: { items.item_list_id: search_results } }
+    then: [add_to_cart, begin_checkout]
+    carries: [items.item_list_id, items.search_term]
+    severity: blocker
+
+  # Added from "you may also like": the list is the recommendations, not the page before.
+  - id: recommendation-list
+    platform: ga4
+    journeys: [added-from-recommendations]
+    follows: { product: item_id }
+    starts: { event: select_item, where: { items.item_list_id: recommendations } }
+    then: [add_to_cart]
+    carries: [items.item_list_id]
+    severity: blocker
+
+  # From a banner: the promotion's id follows the visit to the product that is added.
+  - id: banner-to-cart
+    platform: ga4
+    journeys: [came-from-banner]
+    follows: journey
+    starts: { event: select_promotion }
+    then: [add_to_cart]
+    carries: [{ from: promotion_id, to: items.promotion_id }]
+    severity: blocker
+
+  # Filtered, then chose a size: the size of the add-to-cart event follows the product to the checkout.
+  - id: variant-chosen
+    platform: ga4
+    journeys: [filtered-then-sized]
+    follows: { product: item_id }
+    starts: { event: add_to_cart }
+    then: [begin_checkout]
+    carries: [items.item_variant]
+    severity: blocker
+
+  # Saved for later, then added: the list is the favourites.
+  - id: favourite-list
+    platform: ga4
+    journeys: [saved-then-added]
+    follows: { product: item_id }
+    starts: { event: select_item, where: { items.item_list_id: favourites } }
+    then: [add_to_cart]
+    carries: [items.item_list_id]
+    severity: blocker
+
+  # Changed their mind: the removal names the product that was added.
+  - id: changed-mind-same-product
+    platform: ga4
+    journeys: [changed-their-mind]
+    follows: { product: item_id }
+    starts: { event: add_to_cart }
+    then: [remove_from_cart]
+    carries: [items.item_category]
+    severity: blocker
+
+  # Switched to English: the cart still holds the product, with the same id.
+  - id: language-keeps-cart
+    platform: ga4
+    journeys: [switched-language]
+    follows: { product: item_id }
+    starts: { event: add_to_cart }
+    then: [view_cart]
+    carries: [items.item_category]
+    severity: blocker

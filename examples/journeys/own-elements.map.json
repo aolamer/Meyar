@@ -1,0 +1,60 @@
+{
+  "elements": {
+    "own.recommendations": {
+      "page": "product",
+      "find": {
+        "css": ".related-list .card"
+      }
+    },
+    "own.banners": {
+      "page": "home",
+      "find": {
+        "css": ".banner-list a.banner"
+      }
+    },
+    "own.favourites": {
+      "page": "favourites",
+      "find": {
+        "css": ".favourite-items li"
+      }
+    },
+    "own.favourite": {
+      "page": "product",
+      "find": {
+        "css": ".favourite-form button"
+      }
+    },
+    "own.variety_filter": {
+      "page": "category",
+      "find": {
+        "css": ".variety-filter button[name=variety]"
+      }
+    },
+    "own.size": {
+      "page": "product",
+      "find": {
+        "css": "select[name=size]"
+      }
+    },
+    "own.cart_line_total": {
+      "page": "cart_three",
+      "find": {
+        "css": "li.cart-line:first-child .line-total"
+      }
+    },
+    "own.cart_total": {
+      "page": "cart",
+      "find": {
+        "role": "definition",
+        "after": "الإجمالي"
+      }
+    },
+    "own.cart_total_after_coupon": {
+      "page": "cart_after_coupon",
+      "find": {
+        "role": "definition",
+        "after": "الإجمالي"
+      }
+    }
+  }
+}

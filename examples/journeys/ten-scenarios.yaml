@@ -1,0 +1,143 @@
+# The ten journeys of specs/010-guided-setup/contracts/journeys.md, each in a shopper's words, walked on the demo
+# store with its `lists` variant. Nothing here is approved: a developer reads each journey and approves it, as
+# examples/README.md says. Each one is judged by the tracking plan (meyar.tracking.yaml) or by a rule of the
+# project (meyar-rules/), and the test in tests/e2e/examples.test.ts names what decides each.
+version: 1
+scenarios:
+  # Clicked a product from the search, and added it because of the search.
+  - id: clicked-from-search
+    title: Search for a word, open the first product found, add it, go to the checkout
+    steps:
+      - open: /search
+        page: search
+      - search: قهوه
+        page: results
+      - open_item: { list: catalogue.items, place: 1 }
+        page: product
+      - add_to_cart: true
+        page: cart
+      - checkout
+
+  # Added a product from "you may also like" on a product page.
+  - id: added-from-recommendations
+    title: Open the first product of a category, open a recommended product, add it
+    steps:
+      - open: /category/coffee
+        page: category
+      - open_item: { list: catalogue.items, place: 1 }
+        page: product
+      - open_item: { list: own.recommendations, place: 1 }
+        page: product
+      - add_to_cart: true
+        page: cart
+      - checkout
+
+  # Came through a banner on the home page, and reached the product from the category it opened.
+  - id: came-from-banner
+    title: Press the first banner on the home page, open the first product, add it
+    steps:
+      - open: /
+        page: home
+      - open_item: { list: own.banners, place: 1 }
+        page: category
+      - open_item: { list: catalogue.items, place: 1 }
+        page: product
+      - add_to_cart: true
+        page: cart
+      - checkout
+
+  # Filtered a category to products in several sizes, then chose a size of the first one.
+  - id: filtered-then-sized
+    title: Filter a category to several sizes, open the first product, choose a size, add it
+    steps:
+      - open: /category/dates
+        page: category
+      - choose: { element: own.variety_filter, option: بأحجام مختلفة }
+        page: category_sized
+      - open_item: { list: catalogue.items, place: 1 }
+        page: product
+      - choose: { element: own.size, option: كبيرة }
+        page: product
+      - add_to_cart: true
+        page: cart_sized
+      - checkout
+
+  # A coupon lowers the total: the cart's total before the code, then after it, at the checkout.
+  - id: coupon-lowers-total
+    title: Add a product, apply the code MEYAR10 in the cart, go to the checkout
+    steps:
+      - open: /product/dates-sukkari
+        page: product
+      - add_to_cart: true
+        page: cart
+      - open_cart: true
+        page: cart
+      - apply_coupon: MEYAR10
+        page: cart_after_coupon
+      - checkout: true
+        page: checkout_after_coupon
+
+  # Three of one product: the cart's line shows three times the price on the product page.
+  - id: three-of-one
+    title: Add a product and set its quantity to three in the cart
+    steps:
+      - open: /product/dates-sukkari
+        page: product
+      - add_to_cart: true
+        page: cart
+      - set_quantity: 3
+        page: cart_three
+
+  # Changed their mind: took the product out of the cart again.
+  - id: changed-their-mind
+    title: Add a product, open the cart, remove the product
+    steps:
+      - open: /product/dates-sukkari
+        page: product
+      - add_to_cart: true
+        page: cart
+      - open_cart: true
+        page: cart
+      - remove_from_cart: true
+        page: cart
+
+  # Switched to English half way: the cart is kept, and the product is still the same.
+  - id: switched-language
+    title: Add a product, switch the store to English, open the cart
+    steps:
+      - open: /product/dates-sukkari
+        page: product
+      - add_to_cart: true
+        page: cart
+      - switch_language: en
+        page: cart_english
+      - open_cart: true
+        page: cart_english
+
+  # Came from a campaign link: the campaign in the address follows the product into the cart.
+  - id: came-from-campaign
+    title: Open a category from a campaign link, open the first product, add it
+    steps:
+      - open: /category/dates?utm_campaign=spring-sale
+        page: category
+      - open_item: { list: catalogue.items, place: 1 }
+        page: product
+      - add_to_cart: true
+        page: cart_campaign
+      - checkout
+
+  # Saved a product for later, then opened it from the saved list and added it.
+  - id: saved-then-added
+    title: Save a product for later, open it from the saved list, add it
+    steps:
+      - open: /product/dates-sukkari
+        page: product
+      - press: own.favourite
+        page: product
+      - open: /favourites
+        page: favourites
+      - open_item: { list: own.favourites, place: 1 }
+        page: product
+      - add_to_cart: true
+        page: cart
+      - checkout

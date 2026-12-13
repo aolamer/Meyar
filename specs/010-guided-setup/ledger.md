@@ -139,3 +139,11 @@ records below use the old ones. New, with no old number: T031, T095.
 - **T083**: built by Haiku. The command and the tool `meyar_draft_journey` share one check (`scenarios/propose-draft.ts`). A coupon
   code is `(code)` in every answer for a machine. The ChatGPT text has 100 characters left of its 8000: T087 must make room
   before it adds to it.
+- **T081**: built by Haiku. The examples found two faults of the engine, both fixed with a test that failed first. (1) The HTML
+  report and `signals.json` held the value of a coupon or a search word when the plan named it: both say `(not kept)` now, in an
+  event and in a failed value. (2) `on: { page, step }` did not count what the step's press sent, only what the landing page sent.
+  Two examples were made stricter: the size and the campaign are events with a value now, so a store that sends another one
+  fails instead of "could not test". The demo store's checkout event has no campaign, so no chain carries it.
+- **T081, templates**: two of the general examples are templates, not three. A proposal holds eight journeys, and a ninth template
+  pushed `two-products-to-checkout` out of it. Taking a product out of the cart stays an example.
+- **T075, goldens**: the four golden reports were written again. The only change in them is `page` on a done step (46 lines).

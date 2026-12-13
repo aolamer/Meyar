@@ -1,0 +1,9 @@
+id: project.coupon-lowers-total
+title:
+  ar: الإجمالي بعد تطبيق الكوبون أقل من الإجمالي قبله
+  en: The total after a coupon is lower than the total before it
+needs: [own.cart_total, own.cart_total_after_coupon]
+measure: own.cart_total_after_coupon
+expect: { at_most: own.cart_total - 0.01 }
+severity: blocker
+applies_to: { platforms: [web] }

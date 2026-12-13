@@ -361,7 +361,7 @@ describe("scenarios and examples in the README", () => {
     const table = scenarios.slice(0, scenarios.indexOf("A journey is a list of steps"));
     const mentioned = [...table.matchAll(/^\| `([a-z-]+)`/gmu)].map((m) => m[1] as string).sort();
     expect(mentioned).toEqual(shipped);
-    expect(table).toContain(`ships ${shipped.length === 6 ? "six" : "NUMBER"}`);
+    expect(table).toContain(`ships ${shipped.length === 8 ? "eight" : "NUMBER"}`);
   });
 
   it("names, for each journey, the rules it feeds, and every rule is fed by one of them", () => {

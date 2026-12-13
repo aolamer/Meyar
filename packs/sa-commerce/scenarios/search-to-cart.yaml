@@ -1,0 +1,21 @@
+# A shopper searches for a word, opens the first product the search found, adds it to the cart and reaches the
+# checkout. The list the product was opened from is the search results, so a check can follow the search through
+# the events. The word is the project's (slot search_term); the pack names no word of the store.
+id: search-to-cart
+title:
+  ar: البحث عن كلمة وإضافة أول منتج تجده إلى السلة
+  en: Search for a word, add the first product found to the cart
+applies_to:
+  countries: [SA]
+  platforms: [web]
+slots: [search_page, search_term]
+steps:
+  - open: "{search_page}"
+    page: search
+  - search: "{search_term}"
+    page: results
+  - open_item: { list: catalogue.items, place: 1 }
+    page: product
+  - add_to_cart: true
+    page: cart
+  - checkout
