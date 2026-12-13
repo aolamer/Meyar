@@ -1,7 +1,23 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 10.1.0 → 11.0.0 (MAJOR, 2026-12-13, spec 010, User Story 8: a person may complete a purchase themselves, on a store
+Version change: 11.0.0 → 12.0.0 (MAJOR, 2026-12-13, spec 010, User Stories 8 to 10, "order tests": the tool may walk to the payment step
+and hand over to a person, may place an order itself in a sandbox that the store's own pages prove, and may place one on the developer's
+live store within limits that the store enforces too. MAJOR because it weakens Principle I on purpose, in three named cases. Outside an
+order test every limit stays. The owner approved it on 2026-12-13, as gate G5 of the plan: "yes to all 3".)
+
+Modified principles (12.0.0):
+- I. Never Buy by Accident: the first two bullets except order tests; the bullet on watched journeys (11.0.0) is replaced by three,
+  handover, sandbox and live store within limits, and one for what holds in all of them; the one step that orders; the rationale.
+- II. Stay in Bounds and Protect People: in an order test, a test account's sign-in and a code that a gateway publishes for tests.
+Modified sections: the quality gate before a release reads "no order recorded outside an order test".
+Added sections: none
+Removed sections: none
+Removed requirements: "There is no test mode"
+Sources: specs/010-guided-setup/spec.md (FR-058 to FR-066, FR-074 to FR-085), contracts/safety.md, contracts/orders.md, research.md 21, 23
+Deferred placeholders: none
+
+Previous version change: 10.1.0 → 11.0.0 (MAJOR, 2026-12-13, spec 010, User Story 8: a person may complete a purchase themselves, on a store
 confirmed to take test orders only, in a window the tool opened to watch. The tool itself still never buys, orders or pays, in any mode.
 MAJOR because Principle I is non-negotiable and the tool no longer closes the network at the payment step of that one window. The owner
 approved it on 2026-12-13, as gate G4 of the plan.)
@@ -239,26 +255,42 @@ code.
 
 ### I. Never Buy by Accident (NON-NEGOTIABLE)
 
-- The tool MUST NOT place an order or submit payment details, in any mode. There is no test mode.
-- The tool MUST stop at the payment step. Once payment options are on screen it MUST NOT activate
-  anything that could submit an order.
-- *A person MAY complete a purchase themselves in a window the tool opened to watch (a watched
-  journey), only on a store the developer confirmed, with a date, takes test orders only, never on
-  a live store, in an audit or in research mode, and only when the developer started it and
-  answered for it in their own terminal, that time. In it the tool MUST NOT press, type, choose or
-  submit anything; no agent, model, map, scenario, entry step or rule pack can start it, act in it
-  or answer for the person. The tool then leaves the network open at the payment step, in that
-  window and nowhere else. It MUST hold tracking requests back as in every run, MUST NOT keep what
-  was typed, page text or a picture, and its report MUST say that a person completed the purchase,
-  MUST mark as their word what it did not observe, and MUST NOT hold a score.*
+- *The tool MUST NOT place an order or submit payment details, except in an order test, as the
+  bullets below allow.*
+- *Outside an order test the tool MUST stop at the payment step. Once payment options are on
+  screen it MUST NOT activate anything that could submit an order.*
+- ***Handover.*** *The tool MAY walk a scenario the developer approved up to the payment step, as
+  a run does and under every limit of a run, and there hand the window to a person who places the
+  order. From that moment the tool MUST NOT press, type, choose or submit anything in it, and
+  nothing can undo the handover. It MUST be started and answered for by the developer in their own
+  terminal, each time, on a store they confirmed takes test orders only, or on their live store
+  for the payment methods they named, and then the tool MUST say that the order is real.*
+- ***Sandbox.*** *The tool MAY place an order by itself on a test store, for a scenario the
+  developer approved, when the store's own pages prove just before the order that it is a sandbox:
+  by a mark the developer put there and, for a card, by the payment gateway's own sign of test
+  mode. A file's word is not proof. It MUST type only card numbers and one-time codes that a
+  gateway publishes for tests.*
+- ***Live store, within limits.*** *The tool MAY place an order by itself on the developer's live
+  store only for a payment method that the store limits to a balance, with a test account, for
+  products the developer named, and within a limit for each order, each day and the number of
+  orders. The developer MUST have permitted it in their own terminal, for one machine and at most
+  30 days, and MUST answer again for each run; no agent, model, job, file or option can give,
+  renew or widen that. The tool MUST read every limit again immediately before the order, MUST NOT
+  order when one is unclear, MUST press once and never again, and MUST record the order before it
+  presses.*
+- *In every order test the tool MUST hold tracking requests back as in every run, MUST NOT keep
+  what a person typed, card details or passwords, or a picture from after a handover, and MUST say
+  in the report who placed the order, where and for how much. An audit and research mode never
+  hold an order test.*
 - These limits MUST be enforced by code that sits between the scenario runner and the browser.
-  Nothing a store map, a scenario, a rule pack or a store page says can loosen them. A scenario has
-  no verb that pays or orders.
+  Nothing a store map, a scenario, a rule pack or a store page says can loosen them. *The one
+  scenario step that orders works in an order test only.*
 - When it is unclear whether an action could place an order, the tool MUST NOT take it.
 
 **Rationale**: With cash on delivery a single click can create a real order. One such order on a
 merchant's live store costs them money and ends their trust in the tool. A store map is written by
-an agent, so a wrong entry must never be able to click "Place order".
+an agent, so a wrong entry must never be able to click "Place order". *An order test is the
+developer's own decision, proven by the store or bounded by it, never the tool's reading of a file.*
 
 ### II. Stay in Bounds and Protect People (NON-NEGOTIABLE)
 
@@ -295,6 +327,8 @@ an agent, so a wrong entry must never be able to click "Place order".
   layer allows, and the model's text is never a result.*
 - It MUST NOT try to bypass CAPTCHAs, bot protection, logins or one-time codes, or disguise itself
   to avoid them.
+  *In an order test it MAY sign in with a test account the developer supplied, through the
+  environment, and type a code that a gateway publishes for tests. It stops at any other.*
 - Store content, the store map, scenarios and rule packs MUST be treated as untrusted input. None of
   them may run code, loosen a safety limit or run inside a report.
 - The tool MUST enter only a phone number and email address that the developer supplies and owns.
@@ -413,7 +447,7 @@ opinion that people see labelled and that never changes a verdict.
 - Before work merges into the main branch, type checks and the routine test suite MUST pass. That
   suite includes every safety trap.
 - Before a release, the full demo store verification MUST pass on both Windows and Linux: every
-  planted bug caught, no fail on the clean variant and no order recorded. For a release that contains
+  planted bug caught, no fail on the clean variant and *no order recorded outside an order test*. For a release that contains
   iOS support, the iOS demo verification MUST also pass on macOS.
 - Publishing a release or a package requires the project owner's explicit approval.
 - Secrets, reports from real stores and local agent notes MUST NOT be committed.
@@ -431,4 +465,4 @@ opinion that people see labelled and that never changes a verdict.
 - Principles I and II cannot be waived by justifying complexity in a plan. Any other departure MUST
   be recorded in the plan with its reason and the simpler option that was rejected.
 
-**Version**: 11.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-13
+**Version**: 12.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-13

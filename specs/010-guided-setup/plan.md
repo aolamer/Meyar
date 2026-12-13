@@ -20,7 +20,7 @@ Four stories joined on 2026-12-13. **Any scenario as a journey** (US7): general 
 names, an agent that drafts from the developer's words, and **chains** that say which details must follow from event to event. Search
 to cart is its first example. **Watched journeys** (US8): Meyar walks to the payment step of a test store and hands the window to a person, who places the order while Meyar only
 records. **Order tests** (US9, US10): Meyar places the order itself in a sandbox that proves itself, and on a live store within limits
-that the store enforces too. G4 allowed a person's purchase; the handover and order tests need gate G5, which is open.
+that the store enforces too. G4 allowed a person's purchase; the handover and order tests needed gate G5, which passed too.
 
 ## Technical Context
 
@@ -49,11 +49,11 @@ approved.
 
 ## Constitution Check
 
-*GATE: must pass before Phase 0 research; re-checked after Phase 1 design.* Constitution 11.0.0 (drafted against 10.0.1; G1 and G4 are applied).
+*GATE: must pass before Phase 0 research; re-checked after Phase 1 design.* Constitution 12.0.0 (drafted against 10.0.1; G1, G4 and G5 are applied).
 
 | Principle | Check | Result |
 |---|---|---|
-| **I. Never Buy by Accident** | Entry presses go through the gate and a narrower intent: inside the cover, no action words, never in the payment phase (research 7). An approval widens nothing. Unclear means refused. The new steps of US7 pass the same gate; the general press refuses what is unclear and is closed near the checkout (J-S4). **US8**: the tool still never orders, but it no longer closes the network at the payment step of a watched journey. Principle I allows that since 11.0.0, within the limits W-S1 to W-S10, but not yet that Meyar walks there first. **US9 and US10** place orders, which the principle forbids until G5. | Pass. **The handover, US9 and US10 wait for G5** |
+| **I. Never Buy by Accident** | Entry presses go through the gate and a narrower intent: inside the cover, no action words, never in the payment phase (research 7). An approval widens nothing. Unclear means refused. The new steps of US7 pass the same gate; the general press refuses what is unclear and is closed near the checkout (J-S4). **US8**: the tool still never orders, but it no longer closes the network at the payment step of a watched journey. Principle I allows the handover since 12.0.0 (W-S1 to W-S10). **US9 and US10** place orders in the two cases it names, within O-S1 to O-S12, from one command only. | Pass |
 | **II. Stay in Bounds and Protect People** | Off-site choices are refused, and the redirect guard stays. Nothing is typed. A login, CAPTCHA, one-time code or bot wall is never an entry step. Location and notifications are refused. Store text reaches the agent only through the trimmed outline, the cover's outline included. Research mode keeps pressing nothing. A watched journey stays on the store and the one checkout site, keeps nothing typed and takes no picture. | Pass |
 | **III. Report Only What Was Observed** | Rules not chosen have no result and stand apart, so each decided check has one of the five. A cover is observed, with a photo. Only presses are stopped by it. Unconfirmed facts are named. A chain's links each have one result. In a watched journey, that the order was completed is marked as the person's word. | Pass |
 | **IV. Code Decides; an Agent Only Maps** | The run consults nobody. The agent proposes; code checks each pick and decides what is certain; the developer confirms. Entry steps and the chat approval are named since 10.1.0. | Pass |
@@ -71,8 +71,8 @@ amendment of gate G4, which is applied.
   ([contracts/safety.md](contracts/safety.md)).
 - **G4, passed on 2026-12-13**: the owner approved the bullet on watched journeys in Principle I. It is constitution 11.0.0
   ([contracts/safety.md](contracts/safety.md)).
-- **G5, open, before T084**: the owner approves the wording on order tests in [contracts/safety.md](contracts/safety.md), for US8, US9 and
-  US10 together or for some of them. What is not approved is left out, and nothing else waits for it.
+- **G5, passed on 2026-12-13**: the owner approved the wording on order tests for US8, US9 and US10. It is constitution 12.0.0
+  ([contracts/safety.md](contracts/safety.md)).
 - **G2, before the release**: a native reader reads the new Arabic wording (questions, areas, report lines).
 - **G3, before the release**: the owner's walk on a new project (SC-008).
 
@@ -110,7 +110,7 @@ packages/checks/src/
 │   ├── accept.ts                 #   write map and entry file with the stamp
 │   └── page.ts                   #   setup.html
 ├── watch/                        # NEW (US8): the watched window, its limits, its report
-├── orders/                       # NEW (US9, US10, after G5): proof, limits, the one press, permission, the list
+├── orders/                       # NEW (US9, US10): proof, limits, the one press, permission, the list
 ├── signals/chain.ts              # NEW (US7): follow a product, or a detail, through the events
 ├── scenarios/draft.ts            # NEW (US7): check an agent's draft, name what no journey can do
 ├── pack/own-elements.ts          # NEW (US7): meyar-rules/elements.yaml

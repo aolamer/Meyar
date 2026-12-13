@@ -71,7 +71,7 @@ closest names) or a draft that holds an approval. `--json` for an agent.
 `--max-minutes` (15, at most 30), `--tracking`, `--config`, `--report-dir`, `--json`. It needs a tracking plan. The profile confirms
 with `watch: { confirmed_test_orders: <date> }`, which the developer writes; the interview does not ask for it.
 
-## `meyar orders` (US9, US10, only after gate G5)
+## `meyar orders` (US9, US10)
 
 `mark`, `check`, `allow`, `run`, `list` and `settle`, as in [orders.md](orders.md). `--on sandbox` or `--on live` has no default.
 

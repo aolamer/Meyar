@@ -79,7 +79,7 @@ It opens a NON-NEGOTIABLE principle, so it is a MAJOR version, 11.0.0, though th
 
 The limits of orders that Meyar places itself, and of orders on a live store, are in [orders.md](orders.md), O-S1 to O-S12.
 
-## Constitution wording, gate G5 (proposed on 2026-12-13, NOT applied)
+## Constitution wording, gate G5 (approved by the owner on 2026-12-13, applied as 12.0.0)
 
 One change for US8, US9 and US10. A MAJOR version, 12.0.0: it weakens Principle I on purpose, in three named cases.
 

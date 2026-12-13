@@ -1,4 +1,4 @@
-# Contract: order tests (US8 to US10, only after gate G5)
+# Contract: order tests (US8 to US10)
 
 An **order test** is a journey that ends with an order. Nothing else in Meyar can place one.
 

@@ -55,11 +55,11 @@ gives the same answer.
 - Q: May the constitution name entry steps and the chat approval (gate G1)? → A: Yes (owner). Constitution 10.1.0.
 - Q: Where does following a sale from the search to the order belong? → A: In this specification (owner). User Stories 7 and 8.
 - Q: Must the person walk the whole journey to check the order? → A: No (owner). Meyar walks to the payment step and hands over. The
-  approved wording of Principle I says that Meyar presses nothing in that window at all, so it needs one more change (gate G5):
-  **open**, the wording is in [contracts/safety.md](contracts/safety.md).
+  approved wording of Principle I says that Meyar presses nothing in that window at all, so it needed one more change, which the owner
+  approved (gate G5). Constitution 12.0.0.
 - Q: May Meyar place orders itself? → A: Yes, with sandbox payment methods on a UAT or development store. On a live store a person
   orders by handover for the methods named, and Meyar also by itself, within limits, for those who still need it (owner). All in
-  this specification (owner: "make everything in spec 10"). User Stories 9 and 10; the rule change is in gate G5.
+  this specification (owner: "make everything in spec 10"). User Stories 9 and 10. Gate G5: yes to all three (owner).
 - Q: Is User Story 7 about the search? → A: No (owner). The search is one example. It covers any scenario a shopper can walk without
   signing in or paying.
 - Q: May a person complete a purchase on a test store while Meyar watches (gate G4)? → A: Yes (owner). Constitution 11.0.0.
@@ -547,7 +547,7 @@ broken by one unit, and each trap of [contracts/orders.md](contracts/orders.md),
 - **FR-066**: The network MUST be opened at the payment step only after Meyar's ability to act in that window has ended for good, and
   from no other command. A test MUST prove both. Every limit of Principle I stays as it is for all of them.
 
-#### Order tests (only after gate G5)
+#### Order tests
 
 - **FR-074**: A journey that ends with an order MUST be able to run by itself on a sandbox store, with the sandbox payment methods the
   developer named, and nobody present.
@@ -644,10 +644,9 @@ broken by one unit, and each trap of [contracts/orders.md](contracts/orders.md),
 - The defects found while checking the findings (defaults saved with nobody to answer, FR-001; `--scenario` ignored, FR-014;
   the two false tracking fails, FR-039 and FR-040) may ship earlier in a patch, if the owner says so. This specification
   stays their reference.
-- The handover of User Story 8, and User Stories 9 and 10, wait for gate G5. Nothing else does. With a no to the orders of Meyar
-  itself, stories 9 and 10 are left out.
-- Which methods may be automatic on a live store (store credit and gift card) is the agent's choice, made because the store itself limits
-  them to a balance. The owner may change it at gate G5.
+- User Stories 8 to 10 needed a second change to Principle I (gate G5). The owner approved it on 2026-12-13, as constitution 12.0.0.
+- Which methods may be automatic on a live store (store credit and gift card) was the agent's proposal, because the store itself
+  limits them to a balance. The owner approved it with gate G5.
 - A gateway's pages say how its test keys look (Moyasar: `pk_test_`, read on 2026-12-13) but not how a page shows test mode. The
   evidence for each gateway is measured before it goes in the pack; one without evidence is for handover only.
 - A test account that signs in with a code sent to a phone cannot be used by Meyar alone. A person can do it by a handover at the
