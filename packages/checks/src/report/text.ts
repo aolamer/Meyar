@@ -1,6 +1,9 @@
 import type { PersonaRecord } from "../browser/persona.js";
 import type { ProductionScope } from "../cli/backend.js";
 import type { UnconfirmedField } from "../config/schema.js";
+import type { EntryOutcome, EntryRecord } from "../entry/act.js";
+import type { EntryRefusal } from "../entry/safety.js";
+import type { EntryKind } from "../entry/schema.js";
 import { MEASURE_LABEL } from "../measure.js";
 import type { Profile } from "../profile.js";
 import type { Choice } from "../run/choice.js";
@@ -804,3 +807,138 @@ export function unconfirmedLine(fact: UnconfirmedFact, profile: Profile): Biling
         };
   return { en: `${head.en}. ${tail.en}`, ar: `${head.ar}. ${tail.ar}` };
 }
+
+/** Words for the entry steps and covers (spec 010, FR-033, FR-035). Each record kind has both languages, checked by its type. */
+export const ENTRY_TEXT = {
+  heading: { en: "Before the pages were read", ar: "قبل قراءة الصفحات" },
+  closed: { en: "Closed the sheet", ar: "أُغلقت النافذة" },
+  byPressing: { en: "by pressing", ar: "بالضغط على" },
+  chose: { en: "Chose the", ar: "اختيرت" },
+  on: { en: "on the control", ar: "عند العنصر" },
+  times: (count: number): Bilingual => ({ en: `${count} times`, ar: `${count} مرات` }),
+  chosenHead: { en: "Chosen on entry", ar: "اختيرت عند الدخول" },
+  mayDepend: {
+    en: "prices, tax and stock may depend on it",
+    ar: "قد تعتمد الأسعار والضريبة والمخزون عليه",
+  },
+  didNotWork: { en: "What did not work", ar: "ما لم ينجح" },
+  coversTitle: { en: "Covers nothing closed", ar: "نوافذ غطّت الصفحة ولم يغلقها شيء" },
+  coverFrame: {
+    en: "Another site's frame covers this page. Meyar cannot close it.",
+    ar: "إطار من موقع آخر يغطي هذه الصفحة، ولا يستطيع معيار إغلاقه.",
+  },
+  returned: {
+    en: "The cover came back after it was closed.",
+    ar: "عادت النافذة بعد إغلاقها.",
+  },
+  inspect: {
+    en: "To see only what covers the page, run:",
+    ar: "لترى ما يغطي الصفحة وحده، نفّذ:",
+  },
+  noPhoto: { en: "no photo", ar: "لا توجد صورة" },
+  page: { en: "page", ar: "الصفحة" },
+  journey: { en: "journey", ar: "الرحلة" },
+  coversStayed: (count: number): Bilingual => ({
+    en: `Covers that stayed: ${count}.`,
+    ar: `نوافذ بقيت تغطي الصفحة: ${count}.`,
+  }),
+  promptsShowed: (count: number): Bilingual => ({
+    en: `showed ${count} ${count === 1 ? "message box" : "message boxes"}`,
+    ar: `أظهر ${count} ${count === 1 ? "مربع رسالة" : "مربعات رسائل"}`,
+  }),
+  promptsLocation: (count: number): Bilingual => ({
+    en: count === 1 ? "asked for the location once" : `asked for the location ${count} times`,
+    ar: `طلب الموقع ${count} ${count === 1 ? "مرة" : "مرات"}`,
+  }),
+  promptsNotifications: (count: number): Bilingual => ({
+    en:
+      count === 1
+        ? "asked to show notifications once"
+        : `asked to show notifications ${count} times`,
+    ar: `طلب الإشعارات ${count} ${count === 1 ? "مرة" : "مرات"}`,
+  }),
+  promptsDismissed: {
+    en: "Meyar dismissed the boxes and refused the requests.",
+    ar: "أغلق معيار الرسائل ورفض الطلبات.",
+  },
+  promptsRefused: { en: "Meyar refused them.", ar: "رفضها معيار." },
+  promptsDismissedOnly: { en: "Meyar dismissed them.", ar: "أغلقها معيار." },
+};
+
+/** The kinds of entry step, as words in a sentence. */
+export const ENTRY_KIND_TEXT: Record<EntryKind, Bilingual> = {
+  close: { en: "sheet", ar: "النافذة" },
+  country: { en: "country", ar: "الدولة" },
+  language: { en: "language", ar: "اللغة" },
+  store: { en: "store", ar: "المتجر" },
+};
+
+/** Each outcome of an entry record, in words. `done` is a step taken; the others are what did not work. */
+export const ENTRY_OUTCOME_TEXT: Record<EntryOutcome, Bilingual> = {
+  done: { en: "Done", ar: "تمّت" },
+  not_shown: { en: "Not shown", ar: "لم تظهر" },
+  stale: { en: "Stale", ar: "قديمة" },
+  refused: { en: "Refused", ar: "رُفضت" },
+  not_approved: { en: "Not approved", ar: "غير معتمدة" },
+  failed: { en: "Failed", ar: "فشلت" },
+};
+
+/** What a step that did not work means, and what to do. A refusal has its own words, in ENTRY_REFUSAL_TEXT. */
+export const ENTRY_WHAT_TEXT: Record<Exclude<EntryOutcome, "done" | "refused">, Bilingual> = {
+  not_shown: {
+    en: "The sheet did not open on this visit. That is not a fault.",
+    ar: "لم تُفتح النافذة في هذه الزيارة. هذا ليس عطلًا.",
+  },
+  stale: {
+    en: "The control on the page is not the one the step expects, so nothing was pressed. Propose the step again: `meyar setup propose <address>`.",
+    ar: "العنصر في الصفحة ليس العنصر الذي تتوقعه الخطوة، فلم يُضغط شيء. اقترح الخطوة من جديد: `meyar setup propose <address>`.",
+  },
+  not_approved: {
+    en: "The step is not approved, so Meyar did not press it. Approve it with `meyar setup accept`.",
+    ar: "الخطوة غير معتمدة، فلم يضغط عليها معيار. اعتمدها بالأمر `meyar setup accept`.",
+  },
+  failed: {
+    en: "The sheet was still there after the press. Look at it with `meyar inspect <address> --cover`, then correct the step.",
+    ar: "بقيت النافذة بعد الضغط. انظر إليها بالأمر `meyar inspect <address> --cover`، ثم صحّح الخطوة.",
+  },
+};
+
+/** Why Meyar refused a press of an entry step, in words, with what to do. */
+export const ENTRY_REFUSAL_TEXT: Record<EntryRefusal, Bilingual> = {
+  outside_cover: {
+    en: "The control is not inside what covers the page, so Meyar did not press it. Point the step at a control of the sheet itself.",
+    ar: "الزر ليس داخل النافذة التي تغطي الصفحة، فلم يضغطه معيار. وجّه الخطوة إلى زر من النافذة نفسها.",
+  },
+  words: {
+    en: "The control's words look like buying, signing in or subscribing, which no entry step does. Point the step at the control that only closes the sheet.",
+    ar: "كلمات الزر تشبه الشراء أو تسجيل الدخول أو الاشتراك، ولا تفعل ذلك أي خطوة دخول. وجّه الخطوة إلى الزر الذي يغلق النافذة فقط.",
+  },
+  consent: {
+    en: "The control answers a privacy or cookie banner, which no entry step does. Remove the step; the `consent` step of a journey answers the banner.",
+    ar: "الزر يجيب عن لافتة الخصوصية أو ملفات الارتباط، ولا تفعل ذلك أي خطوة دخول. احذف الخطوة؛ فخطوة `consent` في الرحلة هي التي تجيب عنها.",
+  },
+  form: {
+    en: "The control sends a form that has a field to type in, so Meyar did not press it. Point the step at a control that sends nothing.",
+    ar: "الزر يرسل نموذجًا فيه حقل للكتابة، فلم يضغطه معيار. وجّه الخطوة إلى زر لا يرسل شيئًا.",
+  },
+  off_site: {
+    en: "The control leads to another site, so Meyar did not press it. Point the step at a control that stays on the store.",
+    ar: "الزر يقود إلى موقع آخر، فلم يضغطه معيار. وجّه الخطوة إلى زر يبقى في المتجر.",
+  },
+  phase: {
+    en: "From the checkout on, no entry step acts. Nothing is wrong with the step.",
+    ar: "من صفحة الدفع فصاعدًا لا تعمل أي خطوة دخول. الخطوة نفسها سليمة.",
+  },
+  kind: {
+    en: "The control is not one this step may use. A step presses a button or a link, or chooses from a list.",
+    ar: "هذا العنصر ليس مما تستخدمه هذه الخطوة. الخطوة تضغط زرًا أو رابطًا، أو تختار من قائمة.",
+  },
+  nameless: {
+    en: "The control has no name and no words, so Meyar cannot tell what it does. Point the step at a control that has a name.",
+    ar: "الزر بلا اسم ولا كلمات، فلا يعرف معيار ما يفعله. وجّه الخطوة إلى زر له اسم.",
+  },
+  gate: {
+    en: "The safety gate refused the control. Point the step at another control of the sheet.",
+    ar: "بوابة السلامة رفضت الزر. وجّه الخطوة إلى زر آخر من النافذة.",
+  },
+};

@@ -1,4 +1,5 @@
 import type { PersonaRecord } from "../browser/persona.js";
+import type { PromptRecord } from "../browser/prompts.js";
 import type { ProductionScope, RunBackend } from "../cli/backend.js";
 import type { CoverRecord, EntryRecord } from "../entry/act.js";
 import type { Measure } from "../measure.js";
@@ -266,12 +267,14 @@ export interface RunReport {
   readonly leftApp?: readonly (LeftAppRecord | IosLeftAppRecord)[];
   /** Spec 008: the tracking block, on a run that recorded signals. */
   readonly tracking?: ReportTracking;
-  /** What the run was asked to check (spec 010); absent on a run that checked everything the profile says. */
+  /** What the run was asked to check, and who chose it (spec 010); absent in a report of 0.3.3 and before. */
   readonly choice?: Choice;
   /** The entry steps this run took (spec 010), in order; present when the run was given steps and it is not empty. */
   readonly entry?: readonly EntryRecord[];
   /** Each cover the run saw on a page or an element (spec 010); present when at least one was seen. */
   readonly covers?: readonly CoverRecord[];
+  /** Message boxes dismissed and permission requests refused, counted over every session of the run (FR-035); absent when none. */
+  readonly prompts?: PromptRecord;
   /** Rules and events that apply to the profile and were not chosen; present with `choice`. */
   readonly notChosen?: readonly string[];
   /**

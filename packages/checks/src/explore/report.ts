@@ -16,7 +16,7 @@ import {
   type StoreFinding,
 } from "../report/explore-file.js";
 import { isEvidencePath, writeFileAtomic } from "../report/files.js";
-import { bi, esc, SCRIPT, STYLE } from "../report/html.js";
+import { bi, entrySectionHtml, esc, SCRIPT, STYLE } from "../report/html.js";
 import { ANDROID_TEXT, REASON_TEXT } from "../report/text.js";
 import { type PathRecord, writePath } from "../run/path.js";
 import {
@@ -453,6 +453,10 @@ ${findingsHtml(exploration, available)}
 ${skippedHtml(exploration.skipped)}
 ${pressesHtml(exploration.presses)}
 ${journeysHtml(exploration)}
+${entrySectionHtml(
+  { store: exploration.store, entry: exploration.entry, covers: exploration.covers },
+  (file) => pictureHtml(file, available),
+)}
 ${stoppedHtml(exploration)}
 </main>
 <script>${SCRIPT}</script>

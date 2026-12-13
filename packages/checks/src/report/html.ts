@@ -1,3 +1,5 @@
+import type { PromptRecord } from "../browser/prompts.js";
+import type { CoverRecord, EntryRecord } from "../entry/act.js";
 import { groupOf } from "../profile.js";
 import {
   isAppReport,
@@ -25,6 +27,11 @@ import {
   ANDROID_TEXT,
   type Bilingual,
   describeResult,
+  ENTRY_KIND_TEXT,
+  ENTRY_OUTCOME_TEXT,
+  ENTRY_REFUSAL_TEXT,
+  ENTRY_TEXT,
+  ENTRY_WHAT_TEXT,
   groupTitle,
   IOS_TEXT,
   NOT_CHOSEN_TEXT,
@@ -284,6 +291,12 @@ function regressionHtml(result: RuleResult): string {
     : shown;
 }
 
+/** An image tag for an evidence photo the report already holds; the bytes are embedded, never linked. */
+function imageTag(file: string, bytes: Uint8Array, alt: string): string {
+  const type = file.endsWith(".png") ? "image/png" : "image/jpeg";
+  return `<img alt="${esc(alt)}" src="data:${type};base64,${base64(bytes)}">`;
+}
+
 function resultHtml(
   result: RuleResult,
   index: number,
@@ -304,7 +317,7 @@ function resultHtml(
       const bytes = options.evidence.get(item.file);
       if (bytes === undefined || bytes.length > MAX_IMAGE_BYTES) return [];
       return [
-        `<details${result.status === "fail" ? " open" : ""}><summary>${bi(UI.showPhoto)}</summary><figure><img alt="${esc(item.element)}" src="data:${item.file.endsWith(".png") ? "image/png" : "image/jpeg"};base64,${base64(bytes)}"><figcaption>${bi(UI.photoOf)} <bdi>${esc(item.element)}</bdi></figcaption></figure></details>`,
+        `<details${result.status === "fail" ? " open" : ""}><summary>${bi(UI.showPhoto)}</summary><figure>${imageTag(item.file, bytes, item.element)}<figcaption>${bi(UI.photoOf)} <bdi>${esc(item.element)}</bdi></figcaption></figure></details>`,
       ];
     });
   const prompt = promptFor(result, report);
@@ -481,6 +494,165 @@ function safetyHtml(report: RunReport): string {
   }</section>`;
 }
 
+/** What the entry steps and covers of a run or an exploration hold; the same input for both reports. */
+export interface EntryFacts {
+  readonly store: string;
+  readonly entry?: readonly EntryRecord[];
+  readonly covers?: readonly CoverRecord[];
+  readonly prompts?: PromptRecord;
+}
+
+/** Records of one kind, once each, with how many there were; the first record of a group is the one shown. */
+function countedBy<T>(
+  items: readonly T[],
+  keyOf: (item: T) => string,
+): { item: T; count: number }[] {
+  const groups = new Map<string, { item: T; count: number }>();
+  for (const item of items) {
+    const key = keyOf(item);
+    const group = groups.get(key);
+    if (group === undefined) groups.set(key, { item, count: 1 });
+    else group.count += 1;
+  }
+  return [...groups.values()];
+}
+
+/** The count after a line, shown only when the step happened more than once. */
+function timesHtml(count: number): string {
+  return count > 1 ? ` · ${bi(ENTRY_TEXT.times(count))}` : "";
+}
+
+/** The control's name as store text: escaped and isolated, nothing else. */
+function controlNameHtml(control: string | undefined): string {
+  return control === undefined ? "" : `<bdi>${esc(control)}</bdi>`;
+}
+
+/** A step taken: a sheet closed, or a country, language or store chosen, with the control's name. */
+function takenHtml(entry: EntryRecord, count: number): string {
+  const control = entry.control === undefined ? "" : controlNameHtml(entry.control);
+  const sentence =
+    entry.kind === "close"
+      ? `${bi(ENTRY_TEXT.closed)}${control === "" ? "" : ` ${bi(ENTRY_TEXT.byPressing)} ${control}`}`
+      : `${bi({ en: `${ENTRY_TEXT.chose.en} ${ENTRY_KIND_TEXT[entry.kind].en}`, ar: `${ENTRY_TEXT.chose.ar} ${ENTRY_KIND_TEXT[entry.kind].ar}` })}${
+          entry.value === null ? "" : ` <bdi dir="ltr">${esc(entry.value)}</bdi>`
+        }${control === "" ? "" : ` ${bi(ENTRY_TEXT.on)} ${control}`}`;
+  return `<li>${sentence}${timesHtml(count)}</li>`;
+}
+
+/** A step that did not work: its id, its outcome, the control, and one sentence on what to do. */
+function notWorkedHtml(entry: EntryRecord, count: number): string {
+  const what =
+    entry.outcome === "refused"
+      ? ENTRY_REFUSAL_TEXT[entry.reason ?? "gate"]
+      : entry.outcome === "done"
+        ? ENTRY_OUTCOME_TEXT.done
+        : ENTRY_WHAT_TEXT[entry.outcome];
+  const control = entry.control === undefined ? "" : ` ${controlNameHtml(entry.control)}`;
+  return `<li><code dir="ltr">${esc(entry.id)}</code> · ${bi(ENTRY_OUTCOME_TEXT[entry.outcome])}${control} — ${bi(what)}${timesHtml(count)}</li>`;
+}
+
+/** A cover that stayed or came back: its photo, its page and journey, and the frame sentence when it is another site's. */
+function coverHtml(cover: CoverRecord, photo: (file: string | null) => string): string {
+  const element =
+    cover.extent === "element" && cover.element !== null
+      ? ` · <bdi dir="ltr">${esc(cover.element)}</bdi>`
+      : "";
+  const frame = cover.inFrame ? `<p class="warn">${bi(ENTRY_TEXT.coverFrame)}</p>` : "";
+  const back = cover.returned ? `<p class="meta">${bi(ENTRY_TEXT.returned)}</p>` : "";
+  return `<li>${photo(cover.photo)}<p>${bi(ENTRY_TEXT.page)} <bdi>${esc(cover.page ?? "—")}</bdi> · ${bi(ENTRY_TEXT.journey)} <bdi>${esc(cover.scenario ?? "—")}</bdi>${element}</p>${frame}${back}</li>`;
+}
+
+/** The prompts sentence: "The store showed 2 message boxes and asked for the location once. Meyar dismissed and refused them." */
+function promptsHtml(prompts: PromptRecord): string {
+  const dialogs = Object.values(prompts.dialogs).reduce((sum, count) => sum + count, 0);
+  const { geolocation, notifications } = prompts.permissions;
+  const said: Bilingual[] = [
+    ...(dialogs > 0 ? [ENTRY_TEXT.promptsShowed(dialogs)] : []),
+    ...(geolocation > 0 ? [ENTRY_TEXT.promptsLocation(geolocation)] : []),
+    ...(notifications > 0 ? [ENTRY_TEXT.promptsNotifications(notifications)] : []),
+  ];
+  if (said.length === 0) return "";
+  const dismissed =
+    dialogs > 0 && geolocation + notifications > 0
+      ? ENTRY_TEXT.promptsDismissed
+      : dialogs > 0
+        ? ENTRY_TEXT.promptsDismissedOnly
+        : ENTRY_TEXT.promptsRefused;
+  const lead = { en: "The store", ar: "المتجر" };
+  const sentence = {
+    en: `${lead.en} ${said.map((part) => part.en).join(" and ")}. ${dismissed.en}`,
+    ar: `${lead.ar} ${said.map((part) => part.ar).join(" و")}. ${dismissed.ar}`,
+  };
+  return `<p>${bi(sentence)}</p>`;
+}
+
+/**
+ * The entry section of a report or an exploration (spec 010, FR-033, FR-035): the steps taken, what did not work,
+ * the covers that stayed or came back, and the prompts. Nothing at all when there is nothing to say.
+ */
+export function entrySectionHtml(
+  facts: EntryFacts,
+  photo: (file: string | null) => string,
+): string {
+  const records = facts.entry ?? [];
+  const taken = countedBy(
+    records.filter((entry) => entry.outcome === "done"),
+    (entry) => [entry.kind, entry.id, entry.value ?? "", entry.control ?? ""].join("|"),
+  );
+  const notWorked = countedBy(
+    records.filter((entry) => entry.outcome !== "done"),
+    (entry) => [entry.outcome, entry.id, entry.reason ?? "", entry.control ?? ""].join("|"),
+  );
+  const covers = (facts.covers ?? []).filter((cover) => cover.handledBy === null || cover.returned);
+  const prompts = facts.prompts === undefined ? "" : promptsHtml(facts.prompts);
+  if (taken.length === 0 && notWorked.length === 0 && covers.length === 0 && prompts === "") {
+    return "";
+  }
+  const takenList =
+    taken.length === 0
+      ? ""
+      : `<ul>${taken.map((group) => takenHtml(group.item, group.count)).join("")}</ul>`;
+  const notWorkedList =
+    notWorked.length === 0
+      ? ""
+      : `<h3>${bi(ENTRY_TEXT.didNotWork)}</h3><ul>${notWorked.map((group) => notWorkedHtml(group.item, group.count)).join("")}</ul>`;
+  const coversList =
+    covers.length === 0
+      ? ""
+      : `<h3>${bi(ENTRY_TEXT.coversTitle)}</h3><ul class="covers">${covers.map((cover) => coverHtml(cover, photo)).join("")}</ul><p class="meta">${bi(ENTRY_TEXT.inspect)} <code dir="ltr">meyar inspect ${esc(facts.store)} --cover</code></p>`;
+  return `<section class="entry"><h2>${bi(ENTRY_TEXT.heading)}</h2>${takenList}${notWorkedList}${coversList}${prompts}</section>`;
+}
+
+/** The country, language and store chosen on entry, for the head of the report beside its address (FR-033); nothing when none. */
+export function chosenHeadHtml(entry: readonly EntryRecord[] | undefined): string {
+  const chosen = countedBy(
+    (entry ?? []).filter(
+      (record) => record.outcome === "done" && record.kind !== "close" && record.value !== null,
+    ),
+    (record) => `${record.kind}|${record.value ?? ""}`,
+  );
+  if (chosen.length === 0) return "";
+  const items = chosen
+    .map(
+      (group) =>
+        `${bi(ENTRY_KIND_TEXT[group.item.kind])} <bdi dir="ltr">${esc(group.item.value ?? "")}</bdi>`,
+    )
+    .join(" · ");
+  return `\n    <p class="meta">${bi(ENTRY_TEXT.chosenHead)}: ${items} · ${bi(ENTRY_TEXT.mayDepend)}</p>`;
+}
+
+/** A cover's photo from the report's evidence, or the words when there is none the page can show. */
+export function coverPhotoHtml(
+  file: string | null,
+  evidence: ReadonlyMap<string, Uint8Array>,
+): string {
+  const bytes = file === null ? undefined : evidence.get(file);
+  if (file === null || bytes === undefined || bytes.length > MAX_IMAGE_BYTES) {
+    return `<p class="meta">${bi(ENTRY_TEXT.noPhoto)}</p>`;
+  }
+  return `<figure>${imageTag(file, bytes, file)}</figure>`;
+}
+
 /**
  * The store-text frame's style, added only to a page that shows the frame, so a report without store
  * text (every app report) keeps its bytes.
@@ -607,7 +779,7 @@ export function renderHtml(report: RunReport, options: HtmlOptions): string {
 <div class="top">
   <div>
     <h1>${bi(UI.title)}</h1>
-    <p class="meta">${bi(UI.store)}: <bdi dir="ltr">${esc(report.store)}</bdi></p>
+    <p class="meta">${bi(UI.store)}: <bdi dir="ltr">${esc(report.store)}</bdi></p>${chosenHeadHtml(report.entry)}
     <p class="meta">${bi(UI.pack)}: <bdi dir="ltr">${esc(report.pack.id)} ${esc(report.pack.version)}</bdi> · ${bi(UI.profile)}: <bdi>${esc(profileText(report.profile))}</bdi></p>${
       report.persona === undefined
         ? ""
@@ -626,7 +798,10 @@ ${unconfirmedHtml(report)}${appHeaderHtml(report)}
   }<p class="meta">${bi(UI.scoreHow)}</p></div>
   <ul class="counts">${STATUS_ORDER.map((status) => `<li>${bi(STATUS_LABEL[status])}: <bdi>${counts[status]}</bdi></li>`).join("")}<li>${bi(UI.coverage)}: <bdi>${notTested}</bdi></li></ul>
 </div>
-${options.diff === null ? "" : diffHtml(options.diff)}
+${options.diff === null ? "" : diffHtml(options.diff)}${entrySectionHtml(
+  { store: report.store, entry: report.entry, covers: report.covers, prompts: report.prompts },
+  (file) => coverPhotoHtml(file, options.evidence),
+)}
 <div class="filters" role="group" aria-label="${esc(UI.filters.en)}">
   <strong>${bi(UI.filters)}</strong>${statusBoxes}${severityBoxes}
   <select id="group-filter" aria-label="${esc(UI.allGroups.en)}"><option value="">${esc(UI.allGroups.en)} / ${esc(UI.allGroups.ar)}</option>${groupOptions}</select>

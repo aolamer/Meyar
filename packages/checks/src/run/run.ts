@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { AndroidSurface } from "../android/session.js";
 import { type PersonaRecord, recordOf, type WebPersona } from "../browser/persona.js";
+import type { PromptRecord } from "../browser/prompts.js";
 import { ScreenshotSaver } from "../browser/screenshot.js";
 import type { BlockedNavigation } from "../browser/session.js";
 import { createBrowserSession } from "../browser/session.js";
@@ -44,7 +45,7 @@ import {
   verifyAndroidPersona,
 } from "./android.js";
 import type { ResolvedChoice } from "./choice.js";
-import { type Blocking, evaluateRule } from "./evaluate.js";
+import { type Blocking, evaluateRule, evaluateRuleByJourney, pagesOf } from "./evaluate.js";
 import {
   DEFAULT_IOS_MAX_MINUTES,
   IOS_STEP_LIMIT_MS,
@@ -195,7 +196,25 @@ export interface OpenedSurface {
   /** What the browser was set to and read back as; null when the surface has no persona. */
   readonly persona: PersonaRecord | null;
   blockedNavigations(): readonly BlockedNavigation[];
+  /** Message boxes and permission requests this surface saw; absent on a surface that has none (FR-035). */
+  prompts?(): PromptRecord;
   close(): Promise<void>;
+}
+
+/** The counts of every session added up; null when no session saw a message box or a permission request. */
+export function sumPrompts(records: readonly PromptRecord[]): PromptRecord | null {
+  const dialogs = { alert: 0, confirm: 0, prompt: 0, beforeunload: 0 };
+  const permissions = { geolocation: 0, notifications: 0 };
+  for (const record of records) {
+    for (const key of Object.keys(dialogs) as (keyof typeof dialogs)[]) {
+      dialogs[key] += record.dialogs[key];
+    }
+    for (const key of Object.keys(permissions) as (keyof typeof permissions)[]) {
+      permissions[key] += record.permissions[key];
+    }
+  }
+  const total = Object.values(dialogs).concat(Object.values(permissions));
+  return total.some((count) => count > 0) ? { dialogs, permissions } : null;
 }
 
 /**
@@ -234,6 +253,7 @@ export async function openSurface(
     surface,
     persona: session.persona,
     blockedNavigations: () => surface.blockedNavigations,
+    prompts: () => surface.prompts,
     close: () => surface.close(),
   };
 }
@@ -450,6 +470,8 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
   const recorder = new PathRecorder(platform);
   const steps: StepRecord[] = [];
   const blockedNavigations: BlockedNavigationRecord[] = [];
+  /** Each session's message boxes and refused permission requests (FR-035), added up into the report. */
+  const promptRecords: PromptRecord[] = [];
   const leftApp: (LeftAppRecord | IosLeftAppRecord)[] = [];
   /** The entry steps and covers of every journey (spec 010); empty unless the run was given entry steps. */
   const entryRecords: EntryRecord[] = [];
@@ -623,6 +645,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           for (const blocked of opened.blockedNavigations()) {
             blockedNavigations.push({ url: blocked.url, via: blocked.via });
           }
+          if (opened.prompts !== undefined) promptRecords.push(opened.prompts());
         } finally {
           await opened.close();
           // Read after the close: a restore that failed is known only then (spec 008, T044).
@@ -645,6 +668,18 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
   const ruleResults = options.pack.rules
     .filter((rule) => choice === undefined || choice.rules.has(rule.id))
     .map((rule) => {
+      // A rule on several pages takes its browser readings from each journey alone (FR-073).
+      if (pagesOf(rule, map).length > 1) {
+        return withRegression(
+          rule,
+          evaluateRuleByJourney(
+            rule,
+            { map: map, constants: options.pack.constants, profile, blocking },
+            journeyObservations,
+            observations,
+          ),
+        );
+      }
       const result = evaluateRule(rule, {
         map: map,
         constants: options.pack.constants,
@@ -700,6 +735,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           appLog === null ? null : appLogFacts,
         );
 
+  const prompts = sumPrompts(promptRecords);
   const report: RunReport = {
     reportVersion: REPORT_VERSION,
     generatedAt,
@@ -726,6 +762,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
       ? { entry: entryRecords }
       : {}),
     ...(coverRecords.length > 0 ? { covers: coverRecords } : {}),
+    ...(prompts === null ? {} : { prompts }),
     // With no surface opened (no rule applies, or no scenario) the persona is still stated as asked.
     ...(options.persona === undefined
       ? {}

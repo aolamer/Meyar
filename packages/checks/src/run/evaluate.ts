@@ -7,6 +7,7 @@ import { SIGNALS_PAGE } from "../signals/calls.js";
 import {
   type Observation,
   type Reason,
+  type ResultStatus,
   type RuleResult,
   STATIC_PAGE,
   type StaleWhy,
@@ -304,4 +305,113 @@ export function evaluateRule(rule: LoadedRule, context: EvaluationContext): Rule
       elements: needIds,
     });
   }
+}
+
+/** What one journey read, by page and element id. */
+export interface JourneyReadings {
+  readonly scenario: string;
+  readonly observations: ReadonlyMap<string, ReadonlyMap<string, Observation>>;
+}
+
+/**
+ * The pages a rule reads in the browser, sorted. Static, signal and named-call elements are read
+ * over the whole run, so they do not say which pages a journey must have reached. An element the
+ * developer confirmed absent reads no page.
+ */
+export function pagesOf(rule: LoadedRule, map: MeyarMap): readonly string[] {
+  const pages = new Set<string>();
+  for (const need of rule.needs) {
+    if (need.layer !== "browser") continue;
+    const mapped = map.elements[need.element];
+    if (mapped === undefined || isAbsent(mapped)) continue;
+    pages.add(mapped.page);
+  }
+  return [...pages].sort();
+}
+
+/** How bad a status is when a rule is decided once per journey: the worst one counts. */
+const BADNESS: Record<ResultStatus, number> = {
+  not_applicable: 0,
+  pass: 1,
+  could_not_test: 2,
+  map_stale: 3,
+  fail: 4,
+};
+
+function byScenario(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * The worst result. On a tie, the journey whose id sorts first names it, so the order of the
+ * journeys never matters.
+ */
+function worstOf(results: readonly RuleResult[]): RuleResult {
+  return results.reduce((worst, result) => {
+    const difference = BADNESS[result.status] - BADNESS[worst.status];
+    if (difference > 0) return result;
+    if (difference === 0 && byScenario(result.scenario ?? "", worst.scenario ?? "") < 0) {
+      return result;
+    }
+    return worst;
+  });
+}
+
+/** The page a need outside the browser is read on; undefined for a browser element or an unmapped call. */
+function runWidePage(need: LoadedRule["needs"][number], map: MeyarMap): string | undefined {
+  if (need.layer === "static") return STATIC_PAGE;
+  if (need.layer === "signal") return SIGNALS_PAGE;
+  return need.layer === "call" ? map.calls?.[need.element]?.page : undefined;
+}
+
+/** One journey's browser readings, with the run-wide static, signal and call readings the rule needs. */
+function readingsFor(
+  rule: LoadedRule,
+  map: MeyarMap,
+  journey: ReadonlyMap<string, ReadonlyMap<string, Observation>>,
+  runWide: ReadonlyMap<string, ReadonlyMap<string, Observation>>,
+): ReadonlyMap<string, ReadonlyMap<string, Observation>> {
+  const readings = new Map(journey);
+  for (const need of rule.needs) {
+    const page = runWidePage(need, map);
+    const seen = page === undefined ? undefined : runWide.get(page)?.get(need.element);
+    if (page === undefined || seen === undefined) continue;
+    readings.set(page, new Map([...(readings.get(page) ?? []), [need.element, seen]]));
+  }
+  return readings;
+}
+
+/**
+ * Decides a rule whose elements are on more than one page (spec 010, FR-073). It is decided once
+ * for each journey that reached every one of those pages, from that journey's own readings only,
+ * so a value read in one journey never pairs with a page of another. The worst result counts, and
+ * it names its journey. When no journey reached them all, the journey that got furthest decides
+ * it, as a page not reached is decided today. Static, signal and call readings come from the whole run.
+ */
+export function evaluateRuleByJourney(
+  rule: LoadedRule,
+  context: Omit<EvaluationContext, "observations">,
+  journeys: readonly JourneyReadings[],
+  runWide: ReadonlyMap<string, ReadonlyMap<string, Observation>>,
+): RuleResult {
+  const pages = pagesOf(rule, context.map);
+  const reachedOf = (journey: JourneyReadings): number =>
+    pages.filter((page) => journey.observations.has(page)).length;
+  const decide = (journey: JourneyReadings): RuleResult => ({
+    ...evaluateRule(rule, {
+      ...context,
+      observations: readingsFor(rule, context.map, journey.observations, runWide),
+    }),
+    scenario: journey.scenario,
+  });
+
+  const reached = journeys.filter((journey) => reachedOf(journey) === pages.length);
+  if (reached.length > 0) return worstOf(reached.map(decide));
+
+  const furthest = [...journeys].sort(
+    (a, b) => reachedOf(b) - reachedOf(a) || byScenario(a.scenario, b.scenario),
+  )[0];
+  return furthest === undefined
+    ? evaluateRule(rule, { ...context, observations: runWide })
+    : decide(furthest);
 }

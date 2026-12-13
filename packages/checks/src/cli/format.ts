@@ -11,6 +11,8 @@ import { iosHelperLine, iosWalls, iosWarnings } from "../report/ios.js";
 import {
   ANDROID_TEXT,
   describeResult,
+  ENTRY_KIND_TEXT,
+  ENTRY_TEXT,
   IOS_TEXT,
   NOT_CHOSEN_TEXT,
   NOT_COMPARED_TEXT,
@@ -128,6 +130,35 @@ function unconfirmedTerminal(report: RunReport): string[] {
   ];
 }
 
+/**
+ * At most three lines on entry (FR-033, spec 010): what was chosen, how many covers stayed, and the command that shows
+ * them. Nothing at all when there is nothing to say.
+ */
+function entryTerminal(report: RunReport): string[] {
+  const chosen = (report.entry ?? []).filter(
+    (record) => record.outcome === "done" && record.kind !== "close" && record.value !== null,
+  );
+  const picked = [
+    ...new Map(chosen.map((record) => [`${record.kind}|${record.value}`, record])).values(),
+  ];
+  const stayed = (report.covers ?? []).filter((cover) => cover.handledBy === null).length;
+  return [
+    ...(picked.length === 0
+      ? []
+      : [
+          `${ENTRY_TEXT.chosenHead.en}: ${picked
+            .map((record) => `${ENTRY_KIND_TEXT[record.kind].en} ${record.value ?? ""}`)
+            .join(", ")}`,
+        ]),
+    ...(stayed === 0
+      ? []
+      : [
+          ENTRY_TEXT.coversStayed(stayed).en,
+          `${ENTRY_TEXT.inspect.en} meyar inspect ${report.store} --cover`,
+        ]),
+  ];
+}
+
 /** Plain text for a terminal. It holds rule wording, fixed reasons and numbers, never store text. */
 export function formatReport(report: RunReport, diff: ReportDiff | null = null): string {
   const app = isAppReport(report);
@@ -186,6 +217,7 @@ export function formatReport(report: RunReport, diff: ReportDiff | null = null):
   );
   const notChosen = report.notChosen?.length ?? 0;
   if (notChosen > 0) lines.push(NOT_CHOSEN_TEXT.line(notChosen).en);
+  lines.push(...entryTerminal(report));
   // Counts only: the store's own text is in signals.json and report.html (contracts/report.md).
   const recorded = report.steps.flatMap((step) =>
     step.signals === undefined ? [] : [step.signals],

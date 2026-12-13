@@ -6,8 +6,14 @@ import { FileError } from "../src/files.js";
 import type { MeyarMap } from "../src/map/schema.js";
 import { type LoadedRule, loadPack } from "../src/pack/load.js";
 import { normalizeProfile, type Profile, type Stage } from "../src/profile.js";
-import { evaluateRule } from "../src/run/evaluate.js";
+import {
+  evaluateRule,
+  evaluateRuleByJourney,
+  type JourneyReadings,
+  pagesOf,
+} from "../src/run/evaluate.js";
 import type { Observation, RuleResult, StaleWhy } from "../src/run/types.js";
+import { SIGNALS_PAGE } from "../src/signals/calls.js";
 
 const REAL_PACK = path.resolve(import.meta.dirname, "../../../packs/sa-commerce");
 const created: string[] = [];
@@ -373,5 +379,177 @@ severity: advice
   it("refuses an element listed twice", () => {
     const text = BASE.replace("needs: [checkout.total]", "needs: [checkout.total, checkout.total]");
     expect(failure(text).message).toMatch(/listed twice/u);
+  });
+});
+
+describe("a rule on two pages is decided from one journey's own readings", () => {
+  // The cart's items and the total after a coupon: a coupon never raises the total.
+  const COUPON_RULE = `id: checkout.coupon-lowers
+title:
+  ar: الخصم لا يرفع الإجمالي
+  en: A coupon does not raise the total
+needs: [checkout.items, checkout.total]
+measure: checkout.total
+expect:
+  at_most: checkout.items
+severity: advice
+`;
+  const pack = loadPack(packWith({ "rules/checkout.coupon-lowers.yaml": COUPON_RULE }));
+  const rule = ruleOf("checkout.coupon-lowers", pack);
+  const map: MeyarMap = {
+    version: 1,
+    elements: {
+      "checkout.items": { page: "cart", find: { css: "x" } },
+      "checkout.total": { page: "checkout", find: { css: "y" } },
+    },
+  };
+
+  function journey(
+    scenario: string,
+    pages: Record<string, Record<string, number>>,
+  ): JourneyReadings {
+    const observations = new Map<string, Map<string, Observation>>();
+    for (const [page, values] of Object.entries(pages)) {
+      const seen = new Map<string, Observation>();
+      for (const [id, value] of Object.entries(values)) {
+        seen.set(id, { state: "found", value, readings: {} });
+      }
+      observations.set(page, seen);
+    }
+    return { scenario, observations };
+  }
+
+  function decideByJourney(journeys: readonly JourneyReadings[]) {
+    return evaluateRuleByJourney(
+      rule,
+      { map, constants: pack.constants, profile: BLANK_PROFILE, blocking: null },
+      journeys,
+      new Map(),
+    );
+  }
+
+  // Each journey alone: the first passes (80 <= 100); the second fails (90 > 70).
+  const first = journey("first", {
+    cart: { "checkout.items": 100 },
+    checkout: { "checkout.total": 80 },
+  });
+  const second = journey("second", {
+    cart: { "checkout.items": 70 },
+    checkout: { "checkout.total": 90 },
+  });
+
+  it("does not mix the readings of two journeys: the journey that fails alone fails", () => {
+    const result = decideByJourney([first, second]);
+    expect(result.status).toBe("fail");
+    expect(result.scenario).toBe("second");
+  });
+
+  it("gives the same result whatever the order of the journeys", () => {
+    const forward = decideByJourney([first, second]);
+    const backward = decideByJourney([second, first]);
+    expect(backward.status).toBe(forward.status);
+    expect(backward.scenario).toBe(forward.scenario);
+  });
+
+  it("passes when the only journey that reached every page passes on its own", () => {
+    const result = decideByJourney([first]);
+    expect(result.status).toBe("pass");
+    expect(result.scenario).toBe("first");
+  });
+
+  it("never takes a page from a journey that did not reach it", () => {
+    // Only the cart was read in this journey, so its 100 must not be paired with the other's 80.
+    const cartOnly = journey("cart-only", { cart: { "checkout.items": 100 } });
+    const full = journey("full", {
+      cart: { "checkout.items": 70 },
+      checkout: { "checkout.total": 80 },
+    });
+    const result = decideByJourney([cartOnly, full]);
+    expect(result.status).toBe("fail");
+    expect(result.scenario).toBe("full");
+  });
+
+  it("judges by the furthest journey when no journey reached every page", () => {
+    const cartOnly = journey("cart-only", { cart: { "checkout.items": 100 } });
+    const checkoutOnly = journey("checkout-only", { checkout: { "checkout.total": 80 } });
+    const result = decideByJourney([checkoutOnly, cartOnly]);
+    expect(result.status).toBe("could_not_test");
+    expect(result.reason).toBe("page_not_reached");
+    expect(result.scenario).toBe("cart-only");
+  });
+
+  it("reads a count of the whole run in each journey, on a rule of two pages", () => {
+    const withSignal = loadPack(
+      packWith({
+        "rules/checkout.coupon-lowers.yaml": COUPON_RULE.replace(
+          "needs: [checkout.items, checkout.total]",
+          "needs: [checkout.items, checkout.total, signals.failed_calls]",
+        ),
+      }),
+    );
+    const runWide = new Map([
+      [
+        SIGNALS_PAGE,
+        new Map<string, Observation>([
+          ["signals.failed_calls", { state: "found", value: 0, readings: { failed_calls: 0 } }],
+        ]),
+      ],
+      // Another journey's reading of a browser element: it must not be taken from here.
+      [
+        "checkout",
+        new Map<string, Observation>([
+          ["checkout.total", { state: "found", value: 80, readings: {} }],
+        ]),
+      ],
+    ]);
+    const decide = (journeys: readonly JourneyReadings[]) =>
+      evaluateRuleByJourney(
+        ruleOf("checkout.coupon-lowers", withSignal),
+        { map, constants: withSignal.constants, profile: BLANK_PROFILE, blocking: null },
+        journeys,
+        runWide,
+      );
+    expect(decide([first]).status).toBe("pass");
+    const cartOnly = journey("cart-only", { cart: { "checkout.items": 100 } });
+    expect(decide([cartOnly]).status).toBe("could_not_test");
+  });
+
+  it("finds the pages of a rule, and a rule on one page has exactly one", () => {
+    expect(pagesOf(rule, map)).toEqual(["cart", "checkout"]);
+    const oneMap: MeyarMap = {
+      version: 1,
+      elements: {
+        "checkout.items": { page: "cart", find: { css: "x" } },
+        "checkout.total": { page: "cart", find: { css: "y" } },
+      },
+    };
+    expect(pagesOf(rule, oneMap)).toEqual(["cart"]);
+  });
+
+  it("leaves a rule on one page as it was: the merged readings decide it", () => {
+    const oneMap: MeyarMap = {
+      version: 1,
+      elements: {
+        "checkout.items": { page: "cart", find: { css: "x" } },
+        "checkout.total": { page: "cart", find: { css: "y" } },
+      },
+    };
+    const result = evaluateRule(rule, {
+      map: oneMap,
+      constants: pack.constants,
+      profile: BLANK_PROFILE,
+      observations: new Map([
+        [
+          "cart",
+          new Map<string, Observation>([
+            ["checkout.items", { state: "found", value: 100, readings: {} }],
+            ["checkout.total", { state: "found", value: 80, readings: {} }],
+          ]),
+        ],
+      ]),
+      blocking: null,
+    });
+    expect(result.status).toBe("pass");
+    expect(result.scenario).toBeNull();
   });
 });
