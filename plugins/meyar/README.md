@@ -8,6 +8,7 @@ decides a result. Meyar reads pages; it never pays and never places an order.
 
 | Skill              | Use it to                                                                                                                                                                               |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/meyar:setup`     | set up a project or store: the first questions, the entry steps, the picks and the one list you say yes to. Start here                                                                  |
 | `/meyar:check`     | build a store map, approve journeys, run the rules and read the report                                                                                                                  |
 | `/meyar:new-pack`  | add a rule, a scenario or a country pack as YAML, with no engine change                                                                                                                 |
 | `/meyar:ai-review` | **you** start it: an agent reads the pictures of one report folder, with a read-only reader, and writes the answers file you import. Optional, off unless you set `ai.interface: agent` |

@@ -170,3 +170,6 @@ records below use the old ones. New, with no old number: T031, T095.
 - **T106**: Haiku measured Moyasar and found nothing for the other three; its card list was then checked against the raw document. Tap was measured and Paymob's documents were read by the
   orchestrator. Moyasar and Tap have what an order by Meyar needs. Paymob (form of its key not documented, fields not measured) and HyperPay (documents answer 503) stay for handover, as
   the task says for a gateway without evidence. What would change it: a page in test mode of each, from the owner's UAT store.
+- **T087, T088**: built by Haiku. Its report said every safety sentence was kept; the ChatGPT text had lost the one on a visited site's terms, and the Claude text pointed at the wrong step for
+  the chosen area. Both are put right, with a test for the first. Two older tests failed on the new skill and the report said so: the test that loads every example knows the picks now, and
+  the list of shipped skills has `setup`.

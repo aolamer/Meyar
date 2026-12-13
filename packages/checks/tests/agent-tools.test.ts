@@ -487,7 +487,7 @@ describe("the agent route's skill and its reader (SC-015)", () => {
     const { bundledSkillNames, PLUGIN_ONLY_SKILLS } = await import("../src/skills/bundled.js");
     expect(PLUGIN_ONLY_SKILLS).toContain("ai-review");
     expect(bundledSkillNames()).not.toContain("ai-review");
-    expect(bundledSkillNames()).toEqual(["check", "new-pack", "research"]);
+    expect(bundledSkillNames()).toEqual(["check", "new-pack", "research", "setup"]);
   });
 });
 

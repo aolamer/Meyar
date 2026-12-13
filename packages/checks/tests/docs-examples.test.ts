@@ -9,6 +9,7 @@ import { loadPack } from "../src/pack/load.js";
 import { withProjectRules } from "../src/pack/overlay.js";
 import { parsePersonas } from "../src/personas/load.js";
 import { parseScenarios } from "../src/run/scenario.js";
+import { parsePicks } from "../src/setup/picks.js";
 import { mapPagesOf, parseTrackingPlan, validatePlan } from "../src/signals/plan.js";
 
 /**
@@ -159,6 +160,14 @@ function load(example: Example): string {
     fs.writeFileSync(path.join(project, "meyar-rules", "elements.yaml"), text);
     withProjectRules(loadPack(PACK_DIR), project);
     return "own elements";
+  }
+  if (
+    has("elements") &&
+    Object.values(value.elements as Record<string, object>).every((item) => "reason" in item)
+  ) {
+    // The agent's picks (meyar.picks.yaml): each one has its reason, which a pack's element never has.
+    expect(parsePicks("meyar.picks.yaml", text).elements.length).toBeGreaterThan(0);
+    return "picks";
   }
   if (has("elements")) {
     packWith((dir) => {

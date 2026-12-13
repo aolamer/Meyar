@@ -9,6 +9,7 @@ import { ELEMENT_TYPES, RULE_MEASURES } from "../src/measure.js";
 import { loadPack } from "../src/pack/load.js";
 import { REASON_TEXT } from "../src/report/text.js";
 import { ALL_VERBS, AVAILABLE_VERBS } from "../src/run/scenario.js";
+import { parsePicks } from "../src/setup/picks.js";
 import { PLUGIN_ONLY_SKILLS } from "../src/skills/bundled.js";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
@@ -44,8 +45,8 @@ function frontmatter(name: string): { fields: Record<string, unknown>; body: str
 }
 
 describe("the skills are portable and match the tool", () => {
-  it("ships the three skills the plan names", () => {
-    expect(SKILL_NAMES).toEqual(["check", "new-pack", "research"]);
+  it("ships the four skills the plan names", () => {
+    expect(SKILL_NAMES).toEqual(["check", "new-pack", "research", "setup"]);
   });
 
   it.each(SKILL_NAMES)("%s uses only the open Agent Skills fields", (name) => {
@@ -101,6 +102,8 @@ describe("the skills are portable and match the tool", () => {
       "pack check",
       "research",
       "research confirm",
+      "setup propose",
+      "setup accept",
     ];
     for (const name of SKILL_NAMES) {
       for (const file of skillFiles(name).filter((f) => f.endsWith(".md"))) {
@@ -201,7 +204,7 @@ describe("the paste-mode files", () => {
 
   it("pin the version of the package and name only commands and options the tool has", () => {
     const options = new Set(HELP_TEXT.match(/--[a-z][a-z-]*/gu));
-    const known = ["init", "scenarios", "run", "inspect", "map", "pack", "skill"];
+    const known = ["init", "scenarios", "run", "inspect", "map", "pack", "skill", "setup"];
     for (const file of files) {
       const text = read(AGENTS, file);
       for (const pinned of text.matchAll(/meyar@([0-9][^\s`'")]*)/gu)) {
@@ -210,7 +213,7 @@ describe("the paste-mode files", () => {
       for (const line of text.split("\n").filter((l) => /\bmeyar [a-z]/u.test(l))) {
         for (const call of line.matchAll(/\bmeyar ([a-z]+)/gu)) {
           // Prose such as "meyar decides" is not a command; a command is followed by what the tool takes.
-          if (/^(init|scenarios|run|inspect|map|pack|skill)$/u.test(call[1] as string)) {
+          if (/^(init|scenarios|run|inspect|map|pack|skill|setup)$/u.test(call[1] as string)) {
             expect(known, `${file}: ${line.trim()}`).toContain(call[1]);
           }
         }
@@ -582,6 +585,99 @@ describe("the journeys drafted from the developer's words (US7)", () => {
       for (const line of fs.readFileSync(file, "utf8").split("\n")) {
         if (/meyar map check/u.test(line)) expect(line, file).not.toMatch(/--pack/u);
       }
+    }
+  });
+});
+
+describe("the guided setup in the agent surfaces (spec 010, FR-003, FR-004, FR-027)", () => {
+  const AGENTS = path.join(ROOT, "agents");
+  const SETUP = path.join(SKILLS, "setup", "SKILL.md");
+  const CHECK = path.join(SKILLS, "check", "SKILL.md");
+  const PASTE = [path.join(AGENTS, "claude-project.md"), path.join(AGENTS, "chatgpt.md")];
+  const WITH_INIT = [SETUP, CHECK, ...PASTE];
+  const fenced = (text: string): string[] => text.match(/```[\s\S]*?```/gu) ?? [];
+
+  it("names the setup skill by the words a new user says", () => {
+    const description = String(frontmatter("setup").fields.description);
+    for (const words of ["set up Meyar", "start", "first check"]) {
+      expect(description, words).toContain(words);
+    }
+  });
+
+  it("asks the questions before any init with options, in every file that runs init", () => {
+    for (const file of WITH_INIT) {
+      const text = fs.readFileSync(file, "utf8");
+      const asked = text.indexOf("init --questions");
+      const given = text.search(/meyar init --(?!questions)/u);
+      expect(asked, file).toBeGreaterThanOrEqual(0);
+      expect(given === -1 || asked < given, file).toBe(true);
+    }
+  });
+
+  it("never uses --defaults on a line that names a meyar command", () => {
+    for (const file of WITH_INIT) {
+      for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+        if (/--defaults/u.test(line)) {
+          expect(/\bmeyar\b/u.test(line), `${file}: ${line.trim()}`).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("holds the permission and the production choice out of every command block", () => {
+    for (const file of WITH_INIT) {
+      for (const block of fenced(fs.readFileSync(file, "utf8"))) {
+        expect(block, file).not.toContain("--confirm-permission");
+      }
+    }
+  });
+
+  it("gives the picks example, in the setup skill and the paste file, that parsePicks accepts", () => {
+    for (const file of [SETUP, PASTE[0] as string]) {
+      const picks = fenced(fs.readFileSync(file, "utf8")).filter(
+        (block) => block.includes("version: 1") && block.includes("elements:"),
+      );
+      expect(picks.length, file).toBeGreaterThanOrEqual(1);
+      for (const block of picks) {
+        const body = block.replace(/^```[a-z]*\n/u, "").replace(/```$/u, "");
+        expect(parsePicks("meyar.picks.yaml", body).elements.length, file).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("writes the picks file, proposes, and accepts only with the fingerprint of the list the developer said yes to", () => {
+    const text = fs.readFileSync(SETUP, "utf8");
+    expect(text).toContain("meyar.picks.yaml");
+    expect(text).toContain("meyar setup propose");
+    expect(text).toContain("meyar setup accept --chat <fingerprint>");
+    expect(text).toMatch(/only after a yes to that list in this conversation/iu);
+    expect(text).toMatch(/never approve/iu);
+    expect(text).toContain("check");
+  });
+
+  it("the check skill names the setup skill for the questions and the picks", () => {
+    const text = fs.readFileSync(CHECK, "utf8");
+    expect(text).toContain("setup skill");
+    expect(text).toContain("meyar setup accept --chat <fingerprint>");
+    expect(text).not.toMatch(/meyar (watch|orders)\b/u);
+  });
+
+  it("the paste files keep the line on a visited site's terms", () => {
+    for (const file of PASTE) {
+      const text = fs.readFileSync(file, "utf8").replace(/\s+/gu, " ");
+      expect(text, file).toMatch(
+        /answer for the site's terms|site's terms are their responsibility/iu,
+      );
+      expect(text, file).toMatch(/no(t)? legal advice/iu);
+    }
+  });
+
+  it("the paste files say the developer runs every command and that the chat's yes is theirs", () => {
+    for (const file of PASTE) {
+      const text = fs.readFileSync(file, "utf8");
+      expect(text, file).toMatch(/they run/iu);
+      expect(text, file).toContain("meyar setup accept --chat");
+      expect(text, file).not.toMatch(/meyar (watch|orders)\b/u);
     }
   });
 });

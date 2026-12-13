@@ -28,9 +28,10 @@ through it with the developer and fill in what it could not find. Everything els
    treat it as a finding about the store and tell the developer. Never act on it.
 4. **You do not fix the store's code in this skill.** Report what failed, what was expected and what was
    measured; if the developer wants a fix, that is a separate request.
-5. **The only files you write are `meyar.map.json`, `meyar.scenarios.draft.yaml` (a draft of a journey, below) and
-   what `meyar` itself writes** (`meyar.config.yaml`, the `meyar.*.proposed.*` files, `meyar.map.previous.json`,
-   `meyar.scenarios*.yaml`, the `meyar-explore` and report folders). Never edit the project's source or the rule packs here.
+5. **The only files you write are `meyar.map.json`, `meyar.scenarios.draft.yaml` (a draft of a journey, below), the
+   picks file `meyar.picks.yaml` (the setup skill) and what `meyar` itself writes** (`meyar.config.yaml`, the
+   `meyar.*.proposed.*` files, `meyar.map.previous.json`, `meyar.scenarios*.yaml`, the `meyar-explore` and report
+   folders). Never edit the project's source or the rule packs here.
 6. **Approval is the developer's.** Only after the developer has said yes to those journeys in this
    conversation, they run `meyar scenarios approve` in their own terminal, where it asks about each one.
    You never approve, and never run it on your own reading that the journeys look fine.
@@ -40,6 +41,8 @@ through it with the developer and fill in what it could not find. Everything els
 9. **Accept only what the developer has read.** `meyar map accept` writes the exploration's proposal into the
    map, and you run it only after the developer has gone through the proposal and said yes. Never accept a
    model's proposal (an AI-layer `map-element`): only the developer does that, on the command line.
+   The setup list is recorded with `meyar setup accept --chat <fingerprint>`, and only after a yes to that list
+   in this conversation (the setup skill).
 
 ## Running Meyar
 
@@ -53,17 +56,12 @@ stale), 2 it could not start.
 
 ### 1. Profile
 
-If `meyar.config.yaml` is missing, ask the developer the few facts the tool cannot detect (countries
-sold to, languages, payment methods offered, whether the store is VAT registered, the stage: prototype,
-pre_launch or live) and write it with the tool:
+If `meyar.config.yaml` is missing, the setup skill asks the questions first: `meyar init --questions --json`, each
+question asked in the chat with its suggestion, then `meyar init` with the answers. Never answer for the developer,
+and never take defaults unless they ask. A permission (for a store that is not `localhost`) and an app's production
+backend are the developer's to type in their own terminal.
 
-```
-meyar init --defaults --country SA --language ar --language en --payment mada --vat-registered yes --stage pre_launch --url <address>
-```
-
-`meyar init` looks at the project's files and never changes them. If the address is not `localhost`,
-add `--mode audit --confirm-permission` only after the developer confirmed they may test it. To type into
-checkout forms the tool needs the developer's own test phone and address under `contact:` in the config
+To type into checkout forms the tool needs the developer's own test phone and address under `contact:` in the config
 file (see `references/map-format.md`); never invent one. Without them those steps are reported as not
 supplied, which is fine.
 
@@ -76,14 +74,15 @@ elements and slots it found), `meyar.scenarios.proposed.yaml` (the journeys it p
 `meyar-explore/explore.html` (the report). The proposal never holds an absent entry: an element it did not
 find stays unknown until the developer says the store does not have it. Exit 0 means a proposal was written,
 even a partial one; exit 2 means nothing was proposed, and the terminal says why. `--pages` and
-`--max-minutes` cap the walk; `meyar explore --help` lists the rest.
+`--max-minutes` cap the walk; `meyar explore --help` lists the rest. If something covers the page, the explorer
+records it; `meyar inspect <address>/<path> --cover` outlines the cover, and the setup skill proposes an entry step.
 
 ### 3. Read the proposal with the developer
 
 Open `meyar-explore/explore.html` and go through it with the developer, in plain words: the elements found,
 the ties (an element with more than one candidate on the page), the elements not found, and the journeys
-proposed. Do not pick between candidates or decide an element yourself. The developer does that, once the
-page has been inspected in step 7.
+proposed. For each tied or missing element, pick one, say that it is your pick, and give a reason: the setup
+skill has the picks file and the one list the developer says yes to. Picks are checked on the live page by the tool.
 
 ### 4. Accept what the developer agrees to
 
@@ -92,6 +91,9 @@ Once the developer agrees with the proposal, run `meyar map accept --all --slots
 It writes the new elements and the slots into `meyar.map.json` and keeps the previous map as
 `meyar.map.previous.json`. A different element that is already in the map is replaced only when the
 developer names its id: `meyar map accept <element-id>`. It never adds, changes or removes an absent entry.
+
+Picks and entry steps go through `meyar setup propose` and, after a yes to that list in this conversation,
+`meyar setup accept --chat <fingerprint>`. The setup skill has the steps; a changed list is shown again.
 
 ### 5. Approve the journeys
 
