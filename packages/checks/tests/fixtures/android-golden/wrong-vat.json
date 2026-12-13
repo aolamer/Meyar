@@ -414,6 +414,7 @@
       "element": null,
       "index": 0,
       "outcome": "done",
+      "page": "product",
       "reason": null,
       "scenario": "product-to-checkout",
       "verb": "open"
@@ -422,6 +423,7 @@
       "element": null,
       "index": 1,
       "outcome": "done",
+      "page": "cart",
       "reason": null,
       "scenario": "product-to-checkout",
       "verb": "add_to_cart"
@@ -430,6 +432,7 @@
       "element": null,
       "index": 2,
       "outcome": "done",
+      "page": "checkout",
       "reason": null,
       "scenario": "product-to-checkout",
       "verb": "checkout"
