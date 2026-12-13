@@ -1,4 +1,5 @@
 import type { ScreenshotSaver } from "../browser/screenshot.js";
+import type { Cover } from "../entry/cover.js";
 import type { OutlineItem } from "../map/inspect.js";
 import type { AndroidFind, Find, MapElement } from "../map/schema.js";
 import type { Platform } from "../profile.js";
@@ -158,6 +159,19 @@ export interface Surface {
    * reads only: nothing is pressed, typed or scrolled. Null when the element has no area or lies outside the picture.
    */
   pressPoint(handle: Handle): Promise<Point | null>;
+  /**
+   * The cover over the page: one layer (a dialog, a modal, a fixed layer, or another site's frame) that holds at least
+   * half of the grid of points over the screen. Null when the page is not covered, and when it cannot be read. Web
+   * only; it reads and changes nothing.
+   */
+  cover?(): Promise<Cover | null>;
+  /**
+   * The cover over one element: its centre, once in view, is under a layer that is neither it, nor inside it, nor
+   * around it. Null when it is not covered, has no box, or cannot be read. The scroll positions are put back.
+   */
+  coverOf?(handle: Handle): Promise<Cover | null>;
+  /** Whether the element is inside the layer that covers the page now. False when the page is not covered, and on any failure. */
+  insideCover?(handle: Handle): Promise<boolean>;
   outline(): Promise<OutlineItem[]>;
   environment(): Promise<Environment | null>;
   close(): Promise<void>;

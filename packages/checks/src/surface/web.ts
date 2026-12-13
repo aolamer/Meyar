@@ -6,6 +6,7 @@ import { outlinePage } from "../browser/outline.js";
 import { type Repeated, readRepeatedValues } from "../browser/repeated.js";
 import type { ScreenshotSaver } from "../browser/screenshot.js";
 import type { BlockedNavigation, BrowserSession } from "../browser/session.js";
+import { type Cover, type CoverAsk, type CoverReading, readCover } from "../entry/cover.js";
 import type { OutlineItem } from "../map/inspect.js";
 import type { Find } from "../map/schema.js";
 import { fieldRejects } from "../run/forms.js";
@@ -116,6 +117,9 @@ export interface ExplorePageRead {
    */
   readonly declares: readonly string[];
 }
+
+/** How long a cover question waits for its element, so one that is gone does not cost the time of a whole step. */
+const COVER_READ_MS = 2_000;
 
 export class WebSurface implements Surface {
   readonly platform = "web" as const;
@@ -297,6 +301,30 @@ export class WebSurface implements Surface {
 
   async outline(): Promise<OutlineItem[]> {
     return outlinePage(this.#page);
+  }
+
+  /** Reads the cover question in the page; null when the page could not be asked. Never throws. */
+  async #readCover(anchor: Locator, ask: CoverAsk): Promise<CoverReading | null> {
+    try {
+      return await anchor.evaluate(readCover, ask, { timeout: COVER_READ_MS });
+    } catch {
+      return null;
+    }
+  }
+
+  async cover(): Promise<Cover | null> {
+    const reading = await this.#readCover(this.#page.locator("html"), "page");
+    return reading?.cover ?? null;
+  }
+
+  async coverOf(handle: Handle): Promise<Cover | null> {
+    const reading = await this.#readCover(handle as Locator, "element");
+    return reading?.cover ?? null;
+  }
+
+  async insideCover(handle: Handle): Promise<boolean> {
+    const reading = await this.#readCover(handle as Locator, "inside");
+    return reading?.inside === true;
   }
 
   /**
