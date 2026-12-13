@@ -40,7 +40,13 @@ import type {
 } from "../surface/surface.js";
 import { type ExplorePageRead, WebSurface } from "../surface/web.js";
 import { normalise } from "./addresses.js";
-import { type ExploreSurface, elementResults, type Looked, lookAround } from "./look.js";
+import {
+  type ExploreSurface,
+  elementResults,
+  kindsNotReached,
+  type Looked,
+  lookAround,
+} from "./look.js";
 import { packGroups } from "./preferences.js";
 import {
   compareWithMap,
@@ -557,6 +563,7 @@ export async function runExplore(options: ExploreOptions): Promise<ExploreOutcom
       ],
       stopped_by:
         looked.stoppedBy === "done" && walked?.timedOut === true ? "time_cap" : looked.stoppedBy,
+      kinds_not_reached: kindsNotReached([...looked.pages, ...(walked?.pages ?? [])], hints),
     } satisfies Exploration),
   );
 

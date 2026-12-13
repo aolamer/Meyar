@@ -28,6 +28,7 @@ import {
   looksLikeKind,
 } from "./classify.js";
 import { type ExploreHints, PAGE_KINDS, type PageKind } from "./hints.js";
+import { nextIndex, type QueueEntry } from "./queue.js";
 import type { PageForSlots } from "./slots.js";
 
 /** The surface the explorer reads pages through: a web surface, which also reads links and repeated values. */
@@ -233,14 +234,14 @@ export async function lookAround(options: LookOptions): Promise<Looked> {
     }
   };
 
-  const queue: string[] = [];
+  const queue: QueueEntry[] = [];
   const known = new Set<string>();
   const named = new Set<string>();
   const seenVariants = new Set<string>();
   const add = (address: string): void => {
     known.add(address);
     seenVariants.add(variantKey(address, hints.variantParams));
-    queue.push(address);
+    queue.push({ address, pinned: named.has(address) || address === options.start });
   };
   for (const page of options.first) {
     const address = absolute(page, options.start);
@@ -268,6 +269,9 @@ export async function lookAround(options: LookOptions): Promise<Looked> {
   let botWalls = 0;
   /** The final addresses of the pages opened: a queued address, or a redirect, that ends on one is not a new page. */
   const openedAt = new Set<string>();
+  /** The kinds with a page opened, and the address shapes opened: what the queue's order is chosen from (research 18). */
+  const kindsFound = new Set<PageKind>();
+  const shapesOpened = new Set<string>();
 
   const full = (kind: PageKind, language: string): boolean => {
     if (kind === "home") return homeLanguages.has(language);
@@ -309,19 +313,21 @@ export async function lookAround(options: LookOptions): Promise<Looked> {
   };
 
   while (queue.length > 0) {
-    const address = queue.shift() as string;
+    const next = queue.splice(nextIndex(queue, hints, { kindsFound, shapesOpened }), 1)[0];
+    if (next === undefined) break;
+    const address = next.address;
     // The start address may redirect to a page a link also names (`/` to `/ar`): that page is open already.
     if (openedAt.has(normalise(address))) continue;
     if (opened >= options.pages) {
       stoppedBy = "budget";
       skip(address, "budget");
-      for (const rest of queue) skip(rest, "budget");
+      for (const rest of queue) skip(rest.address, "budget");
       break;
     }
     if (now() >= options.deadline) {
       stoppedBy = "time_cap";
       skip(address, "time_cap");
-      for (const rest of queue) skip(rest, "time_cap");
+      for (const rest of queue) skip(rest.address, "time_cap");
       break;
     }
     if (!named.has(address) && opened > 0 && inForeignLanguage(address)) {
@@ -356,6 +362,8 @@ export async function lookAround(options: LookOptions): Promise<Looked> {
     // A redirect that ends on a page already opened adds no page and costs no page of the budget.
     if (openedAt.has(final)) continue;
     openedAt.add(final);
+    const shape = addressShape(read.address);
+    if (shape !== null) shapesOpened.add(shape);
     opened += 1;
     const n = opened;
     const outline = await surface.outline();
@@ -428,6 +436,7 @@ export async function lookAround(options: LookOptions): Promise<Looked> {
             hints,
           );
     const kind = classified.kind;
+    if (kind !== "other") kindsFound.add(kind);
     const pageLanguage = primaryLanguage(language);
     pages.push({
       n,
@@ -616,6 +625,15 @@ export function elementResults(
 /** The pages of one kind that were opened, by number: for the summary. */
 export function pagesOfKind(pages: readonly PageFound[], kind: PageKind): number[] {
   return pages.filter((page) => page.kind === kind).map((page) => page.n);
+}
+
+/** The kinds the pack's hints know that no page opened was of, in PAGE_KINDS order (spec 010, T039). */
+export function kindsNotReached(
+  pages: readonly Pick<PageFound, "kind">[],
+  hints: ExploreHints,
+): PageKind[] {
+  const opened = new Set<string>(pages.map((page) => page.kind));
+  return PAGE_KINDS.filter((kind) => hints.pages[kind] !== undefined && !opened.has(kind));
 }
 
 export { pathAndQuery };

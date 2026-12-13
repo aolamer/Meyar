@@ -196,9 +196,9 @@ function setUp(
 const HOME_LINKS = [`http://${HOST}/a`, `http://${HOST}/b`];
 const HAPPY_STORE: Record<string, FakePage> = {
   [START]: { links: HOME_LINKS, title: "The shop" },
-  [`http://${HOST}/a`]: { links: [`http://${HOST}/c`] },
+  [`http://${HOST}/a`]: { links: [`http://${HOST}/e`] },
   [`http://${HOST}/b`]: {},
-  [`http://${HOST}/c`]: {},
+  [`http://${HOST}/e`]: {},
 };
 
 function expectVisited(outcome: unknown): {

@@ -17,6 +17,15 @@ import type { Bilingual } from "../report/text.js";
  * added to the Arabic review sheet; change a word here, not in the writers. No store text is ever here.
  */
 
+/**
+ * The line that says which kinds of page the exploration did not reach, and how to name one (spec 010, T039). English only,
+ * as the summary of the command is. Null when every kind the pack knows was reached, or the file predates the field.
+ */
+export function kindsNotReachedLine(kinds: readonly PageKind[] | undefined): string | null {
+  if (kinds === undefined || kinds.length === 0) return null;
+  return `Kinds not reached: ${kinds.join(", ")}. To reach one, name a page of that kind with --first <path or link> and explore again.`;
+}
+
 export const EXPLORATION_TITLE: Bilingual = { ar: "استكشاف المتجر", en: "Exploration" };
 
 export const PAGE_KIND_LABEL: Record<PageKind, Bilingual> = {

@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import type { Repeated } from "../src/browser/repeated.js";
 import { EXPLORE_PAUSE_MS } from "../src/explore/explore.js";
 import type { ExploreHints } from "../src/explore/hints.js";
-import { type ExploreSurface, type LookOptions, lookAround } from "../src/explore/look.js";
+import {
+  type ExploreSurface,
+  kindsNotReached,
+  type LookOptions,
+  lookAround,
+} from "../src/explore/look.js";
+import { kindsNotReachedLine } from "../src/explore/text.js";
 import type { OutlineItem } from "../src/map/inspect.js";
 import { type LoadedPack, loadPack } from "../src/pack/load.js";
 import type { Wall } from "../src/run/walls.js";
@@ -26,7 +32,7 @@ const HINTS: ExploreHints = hintsOf(PACK);
 const START = "http://store.test/";
 const PAGE_A = "http://store.test/a";
 const PAGE_B = "http://store.test/b";
-const PAGE_C = "http://store.test/c";
+const PAGE_E = "http://store.test/e";
 const LONG_DEADLINE_MS = 60_000;
 const NOTHING_FOUND: DetectionResult = {
   paymentControls: false,
@@ -232,7 +238,7 @@ function optionsFor(surface: ExploreSurface, overrides: Partial<LookOptions> = {
   };
 }
 
-/** A small store: the start page links to /a, then to /c. Both are plain pages with no links. */
+/** A small store: the start page links to /a, then to /e. Both are plain pages with no links. */
 function linkedStore(): Map<string, FakePage> {
   return new Map<string, FakePage>([
     [
@@ -240,13 +246,13 @@ function linkedStore(): Map<string, FakePage> {
       makePage({
         links: [
           { address: PAGE_A, name: "First" },
-          { address: PAGE_C, name: "Third" },
+          { address: PAGE_E, name: "Third" },
         ],
       }),
     ],
     [PAGE_A, makePage({ title: "Page A" })],
     [PAGE_B, makePage({ title: "Page B" })],
-    [PAGE_C, makePage({ title: "Page C" })],
+    [PAGE_E, makePage({ title: "Page C" })],
   ]);
 }
 
@@ -309,8 +315,8 @@ describe("looking around through a fake surface", () => {
 
     const looked = await lookAround(optionsFor(surface, { first: ["/b"] }));
 
-    expect(surface.opened).toEqual([PAGE_B, START, PAGE_A, PAGE_C]);
-    expect(looked.pages.map((page) => page.address)).toEqual([PAGE_B, START, PAGE_A, PAGE_C]);
+    expect(surface.opened).toEqual([PAGE_B, START, PAGE_A, PAGE_E]);
+    expect(looked.pages.map((page) => page.address)).toEqual([PAGE_B, START, PAGE_A, PAGE_E]);
     expect(looked.stoppedBy).toBe("done");
   });
 
@@ -343,19 +349,19 @@ describe("looking around through a fake surface", () => {
           makePage({
             links: [
               { address: PAGE_A, name: "Old" },
-              { address: PAGE_C, name: "C" },
+              { address: PAGE_E, name: "C" },
             ],
           }),
         ],
         [PAGE_A, makePage({ redirectTo: START })],
-        [PAGE_C, makePage({ title: "Page C" })],
+        [PAGE_E, makePage({ title: "Page C" })],
       ]),
     );
 
     const looked = await lookAround(optionsFor(surface));
 
-    expect(surface.opened).toEqual([START, PAGE_A, PAGE_C]);
-    expect(looked.pages.map((page) => page.address)).toEqual([START, PAGE_C]);
+    expect(surface.opened).toEqual([START, PAGE_A, PAGE_E]);
+    expect(looked.pages.map((page) => page.address)).toEqual([START, PAGE_E]);
     expect(looked.pages.map((page) => page.n)).toEqual([1, 2]);
   });
 
@@ -402,7 +408,7 @@ describe("looking around through a fake surface", () => {
     expect(looked.pages).toHaveLength(2);
     expect(looked.stoppedBy).toBe("budget");
     expect(looked.skipped.counts.budget).toBe(1);
-    expect(looked.skipped.first).toContainEqual({ address: PAGE_C, reason: "budget" });
+    expect(looked.skipped.first).toContainEqual({ address: PAGE_E, reason: "budget" });
   });
 
   it("stops at the deadline after the first page, and counts the rest as time_cap", async () => {
@@ -472,5 +478,50 @@ describe("looking around through a fake surface", () => {
     expect(looked.stoppedBy).toBe("wall");
     expect(looked.wall).toBe("bot");
     expect(looked.pages).toHaveLength(1);
+  });
+});
+
+describe("the kinds not reached (spec 010, T039)", () => {
+  it("lists the kinds the pack knows that no page opened was of, in page-kind order", () => {
+    const pages = [{ kind: "home" as const }, { kind: "category" as const }];
+    const missing = kindsNotReached(pages, HINTS);
+    expect(missing).toContain("product");
+    expect(missing).toContain("search");
+    expect(missing).not.toContain("home");
+    expect(missing).not.toContain("category");
+    expect(missing).not.toContain("other");
+  });
+
+  it("says in one line which kinds were not reached and how to name one, and nothing when there are none", () => {
+    expect(kindsNotReachedLine(["product", "search"])).toBe(
+      "Kinds not reached: product, search. To reach one, name a page of that kind with --first <path or link> and explore again.",
+    );
+    expect(kindsNotReachedLine([])).toBeNull();
+    expect(kindsNotReachedLine(undefined)).toBeNull();
+  });
+});
+
+describe("the order of links (spec 010, research 18)", () => {
+  it("opens a link that looks like a kind not found yet before earlier links that tell nothing", async () => {
+    const product = "http://store.test/product/arabic-coffee";
+    const surface = new FakeSurface(
+      new Map<string, FakePage>([
+        [
+          START,
+          makePage({
+            links: [
+              { address: PAGE_A, name: "First" },
+              { address: product, name: "Product" },
+            ],
+          }),
+        ],
+        [PAGE_A, makePage({ title: "Page A" })],
+        [product, makePage({ title: "Product" })],
+      ]),
+    );
+
+    await lookAround(optionsFor(surface));
+
+    expect(surface.opened).toEqual([START, product, PAGE_A]);
   });
 });

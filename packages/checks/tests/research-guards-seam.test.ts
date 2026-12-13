@@ -96,10 +96,10 @@ function optionsFor(surface: ExploreSurface, overrides: Partial<LookOptions> = {
 }
 
 const STORE: Record<string, Page> = {
-  [START]: { links: ["http://store.test/a", "http://store.test/b", "http://store.test/c"] },
+  [START]: { links: ["http://store.test/a", "http://store.test/b", "http://store.test/e"] },
   "http://store.test/a": {},
   "http://store.test/b": {},
-  "http://store.test/c": {},
+  "http://store.test/e": {},
 };
 
 describe("the guards seam of the crawl (spec 009, T005)", () => {
@@ -110,7 +110,7 @@ describe("the guards seam of the crawl (spec 009, T005)", () => {
       START,
       "http://store.test/a",
       "http://store.test/b",
-      "http://store.test/c",
+      "http://store.test/e",
     ]);
     expect(looked.stoppedBy).toBe("done");
   });
@@ -154,7 +154,7 @@ describe("the guards seam of the crawl (spec 009, T005)", () => {
     };
     const { surface, opened } = surfaceOf(store);
     const looked = await lookAround(optionsFor(surface, { guards: { botWallLimit: 3 } }));
-    expect(opened).toContain("http://store.test/c");
+    expect(opened).toContain("http://store.test/e");
     expect(looked.wall).toBe("bot");
     expect(looked.stoppedBy).toBe("done");
   });

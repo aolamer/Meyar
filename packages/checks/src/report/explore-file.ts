@@ -303,6 +303,8 @@ export const ExplorationSchema = z
     journeys: JourneysSchema,
     findings: z.array(StoreFindingSchema),
     stopped_by: z.enum(STOPPED_BY),
+    // The kinds the pack's hints know that no page was opened for (spec 010, T039). Optional: older files lack it.
+    kinds_not_reached: z.array(z.enum(PAGE_KINDS)).max(PAGE_KINDS.length).optional(),
   })
   .strict();
 
