@@ -28,7 +28,13 @@ import { RunError } from "../scan/errors.js";
 import { APP_LOG_PLATFORM } from "../signals/app-log.js";
 import { callObservations, SIGNALS_PAGE, signalObservations } from "../signals/calls.js";
 import { followedNames, judgeChains } from "../signals/chain.js";
-import { type JourneyStepKind, judgeTracking, type MeasuredElement } from "../signals/judge.js";
+import {
+  type JourneyStepKind,
+  judgeTracking,
+  type MeasuredElement,
+  type PressedBanner,
+  resultIdOf,
+} from "../signals/judge.js";
 import { chainReachability, reachability, type TrackingPlan } from "../signals/plan.js";
 import { SignalRecorder, type VisitRecord } from "../signals/recorder.js";
 import { loadShape } from "../signals/shape.js";
@@ -68,10 +74,12 @@ import {
   verifyIosPersona,
 } from "./ios.js";
 import { PathRecorder, pictureSize, writePath } from "./path.js";
-import { NO_BANNER_NOTE, runScenario } from "./runner.js";
+import { NO_BANNER_NOTE, type RunnerInput, runScenario, type ScenarioOutcome } from "./runner.js";
 import {
   CONSENT_VERB,
+  isRunnable,
   landingPageOf,
+  type RunnableScenario,
   readOnlyRefusal,
   readOnlyViolations,
   requireRunnable,
@@ -90,6 +98,7 @@ import {
   type MapApproval,
   type Observation,
   REPORT_VERSION,
+  type ReportOrder,
   type ReportTracking,
   type RuleResult,
   type RunReport,
@@ -145,6 +154,57 @@ export interface RunChecksOptions {
   readonly entrySteps?: readonly EntryStep[];
   /** How the map was approved, read by the caller from its stamp (spec 010, FR-027); nothing is reported when absent. */
   readonly mapApproval?: MapApproval;
+  /**
+   * The door of an order test (spec 010, FR-085): how its journeys are opened, walked and judged. Web only, with no evidence
+   * folder, and tracking is never sent. Absent: the run walks no journey that orders, as before.
+   */
+  readonly orders?: OrderDoor;
+}
+
+/**
+ * How an order test opens, walks and judges its journeys (spec 010, FR-085). Only `orders/` makes one; run/ knows only this
+ * shape. The run asks for it in place of the judges of tracking and chains, and takes the order list for the report.
+ */
+export interface OrderDoor {
+  /** The scope of the run's store: the sandbox's, without the live store's hosts. Throws when the address is not the sandbox's. */
+  scope(storeUrl: URL): SiteScope;
+  open(options: Parameters<typeof openSurface>[1]): Promise<OpenedSurface>;
+  walk(input: {
+    readonly scenario: Scenario;
+    readonly opened: OpenedSurface;
+    readonly runner: Omit<RunnerInput, "scenario" | "surface" | "stepOffset">;
+  }): Promise<ScenarioOutcome>;
+  followed(plan: TrackingPlan, pack: LoadedPack, platform: string, name: string): readonly string[];
+  judge(input: {
+    readonly plan: TrackingPlan;
+    readonly pack: LoadedPack;
+    readonly profile: Profile;
+    readonly journeys: readonly Scenario[];
+    readonly visits: readonly VisitRecord[];
+    readonly steps: readonly JourneyStepKind[];
+    readonly pressed: readonly PressedBanner[];
+    readonly measured: readonly MeasuredElement[];
+  }): readonly RuleResult[];
+  orders(): readonly ReportOrder[];
+}
+
+/** The recorder's followed names: the door's when an order test runs, else the plan's (spec 010, FR-085). */
+function followedFor(
+  plan: TrackingPlan | null,
+  orders: OrderDoor | undefined,
+  pack: LoadedPack,
+): (platform: string, name: string) => readonly string[] {
+  if (orders === undefined) return followedParamsOf(plan);
+  if (plan === null) return () => [];
+  return (platform, name) => orders.followed(plan, pack, platform, name);
+}
+
+/** A journey the runner takes: the order steps were split off by `orderParts`, so the type narrows here, never silently. */
+function runnableOf(scenario: Scenario): RunnableScenario {
+  if (!isRunnable(scenario)) {
+    throw new RunError("invalid_options", `Journey ${scenario.id} has an order step: nothing ran`);
+  }
+  return scenario;
 }
 
 /**
@@ -395,6 +455,17 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
   if (ios && options.ios === undefined) {
     throw new RunError("invalid_options", "An iOS run needs the ios settings of the project");
   }
+  // An order test (spec 010, FR-085) is a web run that takes no pictures: the checkout shows an account and an address.
+  const orders = options.orders;
+  if (orders !== undefined && platform !== "web") {
+    throw new RunError("invalid_options", "An order test runs on the web only");
+  }
+  if (orders !== undefined && options.evidenceDir !== undefined) {
+    throw new RunError(
+      "invalid_options",
+      "An order test takes no evidence folder: the checkout shows an account and an address, so it takes no pictures",
+    );
+  }
   /** An app run (Android or iOS) names its app, takes no address and runs its surface on the device. */
   const appRun = android || ios;
   const profile = normalizeProfile(appRun ? { ...options.profile, platform } : options.profile);
@@ -420,7 +491,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
     if (first !== undefined) throw new RunError("invalid_options", readOnlyRefusal(first));
   }
   // An order step is taken by `meyar orders run` only (spec 010, O-S1): refused before any device or browser is touched.
-  const walkable = requireRunnable(journeys);
+  const walkable: readonly Scenario[] = orders === undefined ? requireRunnable(journeys) : journeys;
   // An app run names its app, not an address: the preflight below is the first thing that touches the device.
   const preflight =
     android && options.android !== undefined && !walksNothing
@@ -443,8 +514,17 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
       : parseStoreUrl(options.storeUrl);
   const generatedAt = new Date().toISOString();
   const deadline = Date.now() + maxMinutes * 60_000;
-  const scope = appRun ? null : createSiteScope(storeUrl.origin);
-  const tracking = options.tracking;
+  // An order test's scope is the door's, which refuses the live store's hosts (spec 010, FR-075).
+  const scope = appRun
+    ? null
+    : orders !== undefined
+      ? orders.scope(storeUrl)
+      : createSiteScope(storeUrl.origin);
+  // An order test never sends tracking, whatever the profile says (spec 010, FR-085).
+  const tracking =
+    orders === undefined || options.tracking === undefined
+      ? options.tracking
+      : { ...options.tracking, send: false };
   /** The whole plan, as the chains need it: a link is judged by where the plan says its event is sent. */
   const wholePlan = tracking?.plan ?? null;
   const plan = judgedPlan(wholePlan, choice);
@@ -457,7 +537,12 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
       : new SignalRecorder({
           identifying: options.pack.tracking?.identifying ?? [],
           plannedParams: plannedParamsOf(plan),
-          followedParams: followedParamsOf(plan),
+          // An order test's names are read from the whole plan: a chain is judged from it, whatever the choice judges.
+          followedParams: followedFor(
+            orders === undefined ? plan : wholePlan,
+            orders,
+            options.pack,
+          ),
           send: tracking?.send ?? false,
         });
 
@@ -603,9 +688,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
         openIosLog = surface instanceof IosSurface ? (surface.logSession ?? null) : null;
         personaRecord ??= opened.persona;
         try {
-          const outcome = await runScenario({
-            surface,
-            scenario,
+          const runner: Omit<RunnerInput, "scenario" | "surface"> = {
             pack: options.pack,
             map: map,
             needsByPage: needs,
@@ -675,7 +758,11 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
                       // no photo for these elements
                     }
                   },
-          });
+          };
+          const outcome =
+            orders === undefined
+              ? await runScenario({ ...runner, surface, scenario: runnableOf(scenario) })
+              : await orders.walk({ scenario, opened, runner });
           steps.push(...outcome.steps);
           journeyObservations.push({ scenario: scenario.id, observations: outcome.observations });
           for (const [page, seen] of outcome.observations) {
@@ -744,7 +831,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
     });
   const visits = signalRecorder?.visits() ?? [];
   const judged =
-    plan === null || signalRecorder === null
+    orders !== undefined || plan === null || signalRecorder === null
       ? null
       : judgeTracking({
           plan,
@@ -768,7 +855,10 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
   // A chain is judged when the choice names one of its links; the report keeps only the chosen links (T079, T080).
   const judgedChains = wholePlan === null ? [] : chainsWithChosenLinks(wholePlan, choice);
   const chainResults: RuleResult[] =
-    wholePlan === null || signalRecorder === null || judgedChains.length === 0
+    orders !== undefined ||
+    wholePlan === null ||
+    signalRecorder === null ||
+    judgedChains.length === 0
       ? []
       : judgeChains({
           plan: { ...wholePlan, chains: judgedChains },
@@ -778,7 +868,33 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           visits,
           steps: journeys.flatMap((scenario) => journeySteps(scenario, steps, timedOut)),
         }).filter((result) => choice === undefined || choice.links.has(result.ruleId));
-  const results = [...ruleResults, ...(judged?.results ?? []), ...chainResults];
+  // An order test judges its events and chains through its door, in place of the two judges above (spec 010, FR-085).
+  // The results of the choice only: an event by its id, a chain by its link's id.
+  const doorResults: readonly RuleResult[] =
+    orders === undefined || wholePlan === null || signalRecorder === null
+      ? []
+      : orders
+          .judge({
+            plan: { ...wholePlan, chains: judgedChains },
+            pack: options.pack,
+            profile,
+            journeys,
+            visits,
+            steps: journeys.flatMap((scenario) => journeySteps(scenario, steps, timedOut)),
+            pressed: steps.flatMap((step) =>
+              step.verb === CONSENT_VERB && step.outcome === "done" && step.note !== NO_BANNER_NOTE
+                ? [{ scenario: step.scenario, step: step.index }]
+                : [],
+            ),
+            measured: measuredElements(journeyObservations, visits),
+          })
+          .filter(
+            (result) =>
+              choice === undefined ||
+              plan?.events.some((event) => resultIdOf(event) === result.ruleId) === true ||
+              choice.links.has(result.ruleId),
+          );
+  const results = [...ruleResults, ...(judged?.results ?? []), ...chainResults, ...doorResults];
   const stepsWithSignals =
     signalRecorder === null
       ? steps
@@ -873,6 +989,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
     ...(nothingChecked.length === 0 ? {} : { nothingChecked }),
     ...unconfirmedIn(options, profile),
     ...approvalsIn(options),
+    ...(orders === undefined ? {} : { orders: orders.orders() }),
   };
   return {
     report,
@@ -1101,6 +1218,18 @@ async function openSurfaceFor(
     };
   }
   if (scope === null) throw new RunError("invalid_options", "The run has no scope");
+  if (options.orders !== undefined) {
+    return options.orders.open({
+      scope,
+      startUrl: storeUrl.href,
+      version: options.version,
+      sandbox: options.sandbox,
+      headed: options.headed,
+      settleMs: options.settleMs,
+      persona: options.persona,
+      ...(signals === undefined ? {} : { signals }),
+    });
+  }
   return openSurface("web", {
     scope,
     startUrl: storeUrl.href,

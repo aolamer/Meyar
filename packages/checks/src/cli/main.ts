@@ -104,6 +104,7 @@ import { runHelperBuild } from "./helper.js";
 import type { Io } from "./io.js";
 import { runMapAccept } from "./map-accept.js";
 import { serveMcp } from "./mcp.js";
+import { runOrders } from "./orders.js";
 import { packCheck } from "./pack.js";
 import { runPersonas } from "./personas.js";
 import { runProposals } from "./proposals.js";
@@ -622,6 +623,8 @@ export interface MainDeps {
   readonly watchLaunchArgs?: readonly string[];
   /** `meyar watch`: whether a screen is there; tests pass true or false. */
   readonly hasScreen?: boolean;
+  /** `meyar orders`: the folder of orders.json and its permission; tests pass their own. Absent: the research folder. */
+  readonly ordersDir?: string;
 }
 
 /** Writes the report folder and prints the summary of a run; returns its exit code. Shared by the web and Android runs. */
@@ -976,6 +979,13 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
         ...(deps.hasScreen === undefined ? {} : { hasScreen: deps.hasScreen }),
         ...(deps.watchHeaded === undefined ? {} : { headed: deps.watchHeaded }),
         ...(deps.watchLaunchArgs === undefined ? {} : { launchArgs: deps.watchLaunchArgs }),
+      });
+    }
+    if (command.command === "orders") {
+      return await runOrders(command.args, io, {
+        version: packageVersion(),
+        ...(deps.ordersDir === undefined ? {} : { dir: deps.ordersDir }),
+        ...(deps.interactive === undefined ? {} : { interactive: deps.interactive }),
       });
     }
     const { args } = command;

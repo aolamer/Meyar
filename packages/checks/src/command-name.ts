@@ -91,6 +91,7 @@ export const COMMAND_WORDS = [
   "setup",
   "research",
   "watch",
+  "orders",
   "ai",
   "dashboard",
   "proposals",

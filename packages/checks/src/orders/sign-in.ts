@@ -446,3 +446,44 @@ export async function signIn(
     return stop("cannot_read");
   }
 }
+
+/** The plain English for each sign-in stop, for a developer, with what to do next. No value is in any of them. */
+export function signInText(why: SignInStop): string {
+  switch (why) {
+    case "no_form":
+      return (
+        "The page has no sign-in form, so Meyar typed nothing. Put the sign_in step after a step that opens the " +
+        "store's sign-in page."
+      );
+    case "two_forms":
+      return "The page has two sign-in forms, so Meyar typed nothing. Keep one sign-in form on the store's sign-in page.";
+    case "other_site":
+      return (
+        "The sign-in goes to another site, which Meyar does not sign in on, so nothing was typed there. Give the " +
+        "test account a sign-in on the store itself."
+      );
+    case "captcha":
+      return "The sign-in page shows a CAPTCHA, which Meyar does not answer. Turn the CAPTCHA off for the sandbox's test account.";
+    case "one_time_code":
+      return (
+        "The store asks for a one-time code after the password, which Meyar does not type. Turn the code off for " +
+        "the sandbox's test account."
+      );
+    case "not_accepted":
+      return (
+        "The store did not accept the test account's sign-in. Check that the account exists in the sandbox, and " +
+        "that the two environment variables named in orders.sandbox.account hold its values."
+      );
+    case "cannot_read":
+      return (
+        "The sign-in page could not be read, so nothing was pressed. Run again; if it keeps failing, open the " +
+        "sign-in page in a browser."
+      );
+    default:
+      return assertNeverSignIn(why);
+  }
+}
+
+function assertNeverSignIn(value: never): never {
+  throw new Error(`signInText has no sentence for the reason ${String(value)}`);
+}

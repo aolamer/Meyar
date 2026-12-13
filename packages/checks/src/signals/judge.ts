@@ -539,7 +539,7 @@ export function absenceBlock(
 }
 
 /** The result id of a planned event: `tracking.<id>`. */
-function resultIdOf(event: PlannedEvent): string {
+export function resultIdOf(event: PlannedEvent): string {
   return `tracking.${event.id}`;
 }
 

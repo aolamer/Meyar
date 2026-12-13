@@ -40,7 +40,8 @@ A word in a file is not proof: an agent can write it. All must hold, on the page
 3. For a card: the gateway shows that it is in test mode, by evidence the pack lists (`gateways.yaml`), such as a public key that
    begins with `pk_test_`. No evidence, or evidence of a live key: refused.
 
-**The live store is never opened in a sandbox test** (the owner's decision of 2026-12-13). With no `live` block, `orders check` says that the two
+**The live store is never opened in a sandbox test** (the owner's decision of 2026-12-13). Its host, with and without `www.`, is refused by the scope and cannot be
+resolved by the browser, so a redirect of the sandbox does not reach it either. With no `live` block, `orders check` says that the two
 hosts were not compared. What is left: a developer who runs `orders mark` for their live address and puts the code there has called it a
 sandbox. `orders mark` says so before it prints. A run `--on live` stops when the store carries any mark of Meyar.
 

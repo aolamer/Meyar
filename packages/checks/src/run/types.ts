@@ -324,6 +324,26 @@ export interface RunReport {
    * steps it could use, by how each was given. Absent when the map was never accepted and no entry step is approved.
    */
   readonly approvals?: ApprovalFacts;
+  /** The orders of an order test (spec 010, FR-085): present only when the run was given an order door. */
+  readonly orders?: readonly ReportOrder[];
+}
+
+/**
+ * An order a run placed or was asked to place (spec 010, contracts/report.md "Order tests"): where, by whom, the method,
+ * the total in halalas, the store's number, and the state. No account, card, address, product or page text.
+ */
+export interface ReportOrder {
+  readonly journey: string;
+  readonly where: "sandbox" | "live";
+  readonly by: "meyar" | "person";
+  readonly method: string;
+  readonly total: number | null;
+  readonly orderNumber: string | null;
+  readonly state: "placed" | "declined" | "unknown" | "not_placed";
+  /** A fixed code of why nothing was placed, or null. */
+  readonly why: string | null;
+  /** A developer's message on what to do, or null. Never a value from the store. */
+  readonly message: string | null;
 }
 
 /** How the map was approved, read from its stamp as the run sees it now; the run takes it as an option (spec 010). */

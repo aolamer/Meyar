@@ -78,6 +78,22 @@ export interface RunnerInput {
    * walked and get no record. Absent: the journey runs to its end, as it always did.
    */
   readonly stopAtPayment?: boolean;
+  /**
+   * Added to the index of every record, visit, path entry and log line of this call (spec 010, orders). A journey walked in
+   * pieces gives each piece the journey's own index of its first step. Absent: 0.
+   */
+  readonly stepOffset?: number;
+  /**
+   * Asked after each step that is done, its checks and readings included, and before the next one (spec 010, orders). False
+   * stops the journey as a safety stop: the later steps get no press and are recorded as skipped. Absent: nothing changes.
+   */
+  readonly proceed?: () => Promise<boolean>;
+  /**
+   * An order test's journey before its sign-in: the last step may end on a login page, which the sign-in types into (spec 010,
+   * orders). Only a login page at that step is let through; every other wall stops the walk as it always did. Absent: no
+   * login page is let through.
+   */
+  readonly loginEnds?: boolean;
 }
 
 /** What a step waits for: the planned events, and the most time (`wait_seconds`) it may spend on them. */
@@ -853,7 +869,8 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
   requireRunnable([scenario]);
   await surface.begin();
   // A journey starts with no consent asked (data-model.md "State: consent per journey"); its consent step moves it.
-  surface.signals?.recorder.setConsent(scenario.id, "not_asked");
+  // A continuation (stepOffset above 0, an order test's rest of a journey) keeps the consent its earlier piece left.
+  if ((input.stepOffset ?? 0) === 0) surface.signals?.recorder.setConsent(scenario.id, "not_asked");
   const gate = new ActionGate();
   const steps: StepRecord[] = [];
   const observations = new Map<string, Map<string, Observation>>();
@@ -881,8 +898,10 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
           covered: false,
         };
 
-  for (const [index, step] of scenario.steps.entries()) {
-    if (input.maxSteps !== undefined && index >= input.maxSteps) break;
+  const offset = input.stepOffset ?? 0;
+  for (const [position, step] of scenario.steps.entries()) {
+    if (input.maxSteps !== undefined && position >= input.maxSteps) break;
+    const index = offset + position;
     // The list and place of an open_item are ids and a number, never a value (spec 010, US7).
     const place =
       step.verb === "open_item" && step.target !== null && step.place !== undefined
@@ -935,7 +954,11 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
                 departure: safety.departure,
               };
         }
-        if (safety.wall !== null) {
+        const signInPage =
+          input.loginEnds === true &&
+          safety.wall === "login" &&
+          position === scenario.steps.length - 1;
+        if (safety.wall !== null && !signInPage) {
           return {
             ok: false,
             record: { outcome: "wall", element: null, reason: "blocked_by_wall" },
@@ -996,6 +1019,9 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
           ...(result.page === null ? {} : { page: result.page }),
         }),
       );
+      if (input.proceed !== undefined && !(await input.proceed())) {
+        blocking = { kind: "safety" };
+      }
       // The handover stops here: the payment step is the last one a watched window's walk takes (spec 010).
       if (input.stopAtPayment === true && surface.phaseController.current === "payment-latched") {
         break;

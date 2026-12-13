@@ -460,6 +460,32 @@ export type SetupArgs =
       readonly json: boolean;
     };
 
+/**
+ * `meyar orders`: the sandbox mark, the readiness check, the permission for live orders, the list of orders and the
+ * developer's settling of one. `run` is named here so that its refusal is a parsed command; it places nothing yet.
+ */
+export type OrdersArgs =
+  | { readonly action: "mark"; readonly config: string | null }
+  | {
+      readonly action: "check";
+      readonly config: string | null;
+      readonly pack: string | null;
+      readonly scenarios: string;
+      readonly json: boolean;
+      readonly sandbox: boolean;
+    }
+  | { readonly action: "allow"; readonly config: string | null }
+  | { readonly action: "list"; readonly json: boolean }
+  | {
+      readonly action: "settle";
+      /** The order's number, or null when the order is named by its id. */
+      readonly number: string | null;
+      /** The store's host, to tell two stores' equal numbers apart; null when not given. */
+      readonly store: string | null;
+      readonly id: string | null;
+    }
+  | { readonly action: "run" };
+
 export type ParsedCommand =
   | { readonly command: "help" }
   | { readonly command: "version" }
@@ -473,6 +499,7 @@ export type ParsedCommand =
   | { readonly command: "setup"; readonly args: SetupArgs }
   | { readonly command: "research"; readonly args: ResearchArgs }
   | { readonly command: "watch"; readonly args: WatchArgs }
+  | { readonly command: "orders"; readonly args: OrdersArgs }
   | { readonly command: "android-inspect"; readonly args: AppToolArgs }
   | { readonly command: "android-map-check"; readonly args: AppToolArgs }
   | { readonly command: "pack-check"; readonly args: PackCheckArgs }
@@ -558,6 +585,8 @@ const OPTIONS = {
   "proposal-out": { type: "string" },
   except: { type: "string", multiple: true },
   chat: { type: "string" },
+  store: { type: "string" },
+  id: { type: "string" },
   help: { type: "boolean", short: "h" },
   version: { type: "boolean", short: "v" },
 } as const;
@@ -628,6 +657,12 @@ export const COMMAND_OPTIONS = {
     ...FILE_OPTIONS,
     ...(["no-sandbox", "scenario", "max-minutes", "tracking", "report-dir", "json"] as const),
   ],
+  "orders mark": ["config"],
+  "orders check": ["config", "pack", "scenarios", "json", "no-sandbox"],
+  "orders allow": ["config"],
+  "orders list": ["json"],
+  "orders settle": ["store", "id"],
+  "orders run": [],
 } as const satisfies Readonly<Record<string, readonly (keyof typeof OPTIONS)[]>>;
 
 /** The ids given with a repeatable option, split on commas and spaces as --scope is, each id once. */
@@ -660,6 +695,8 @@ function optionsKeyOf(parsed: ParsedCommand): keyof typeof COMMAND_OPTIONS | nul
       return `setup ${parsed.args.action}`;
     case "watch":
       return "watch";
+    case "orders":
+      return `orders ${parsed.args.action}`;
     case "helper-build":
       return "helper build";
     default:
@@ -695,6 +732,8 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
 
 function parseOperands(values: ParsedValues, positionals: readonly string[]): ParsedCommand {
   const [first, ...rest] = positionals;
+  // `meyar orders` takes its own options and refuses the others by name, as parseCommand does for the rest.
+  if (first === "orders") return parseOrders(values, rest);
   // --tracking is read by meyar tracking check as well as meyar run, so this branch comes before the guard below.
   if (first === "tracking") return parseTracking(values, rest);
   // --tracking and --no-tracking belong to meyar run alone; every other command refuses them as unknown options.
@@ -1851,6 +1890,64 @@ function parseWatch(values: ParsedValues, operands: readonly string[]): ParsedCo
   };
 }
 
+const ORDERS_ACTIONS = ["mark", "check", "allow", "list", "settle", "run"] as const;
+
+/** `meyar orders <action>`: one action, its own operands, and no operand another action takes. */
+function parseOrders(values: ParsedValues, operands: readonly string[]): ParsedCommand {
+  const [action, ...extra] = operands;
+  if (action === undefined || !(ORDERS_ACTIONS as readonly string[]).includes(action)) {
+    return fail("meyar orders takes mark, check, allow, list or settle. See meyar --help.");
+  }
+  if (action === "settle") {
+    if (extra.length > 1) return fail("meyar orders settle takes one order number.");
+    const [number] = extra;
+    if (number === undefined && values.id === undefined) {
+      return fail(
+        "meyar orders settle needs an order number, or --id for an order with no number.",
+      );
+    }
+    if (number !== undefined && values.id !== undefined) {
+      return fail("meyar orders settle takes an order number or --id, not both.");
+    }
+    if (values.id !== undefined && values.store !== undefined) {
+      return fail("--store goes with an order number: an --id names one order already.");
+    }
+    return {
+      command: "orders",
+      args: {
+        action,
+        number: number ?? null,
+        store: values.store ?? null,
+        id: values.id ?? null,
+      },
+    };
+  }
+  if (extra.length > 0) return fail(`meyar orders ${action} takes no operand. See meyar --help.`);
+  if (action === "mark") {
+    return { command: "orders", args: { action, config: values.config ?? null } };
+  }
+  if (action === "allow") {
+    return { command: "orders", args: { action, config: values.config ?? null } };
+  }
+  if (action === "list") {
+    return { command: "orders", args: { action, json: values.json === true } };
+  }
+  if (action === "check") {
+    return {
+      command: "orders",
+      args: {
+        action,
+        config: values.config ?? null,
+        pack: values.pack ?? null,
+        scenarios: values.scenarios ?? "meyar.scenarios.yaml",
+        json: values.json === true,
+        sandbox: values["no-sandbox"] !== true,
+      },
+    };
+  }
+  return { command: "orders", args: { action: "run" } };
+}
+
 /** `meyar tracking check` validates the plan and opens nothing; `meyar tracking propose` writes a proposal from recorded events. */
 function parseTracking(values: ParsedValues, operands: readonly string[]): ParsedCommand {
   const TRACKING_CHECK_OPTIONS = ["tracking", "pack", "scenarios", "json"];
@@ -2076,6 +2173,9 @@ Usage:
   meyar research <address> [options]                  map a public site: pages, kinds, links and walls, with no verdict
   meyar research confirm <address>                    confirm, in your terminal, that you accept a site's terms
   meyar watch [<address>] [options]                   walk an approved journey to the payment step, then hand the window to you
+  meyar orders mark|check [options]                   the sandbox mark for a store; whether orders can be placed on the sandbox
+  meyar orders allow|list [options]                   permit automatic live orders (terminal only); list the orders on this machine
+  meyar orders settle <number> [--store <host>]       settle an order you closed in the store (terminal only)
   meyar inspect --platform android [--open <slot|link>]  outline the emulator's screen, to build the app's map
   meyar map-check --platform android [options]        check every mapped element of the app, with photos
   meyar inspect --platform ios [--udid <id>] [--open <slot|link>]  outline the Simulator's screen, to build the ios map

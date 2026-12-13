@@ -214,6 +214,7 @@ describe("COMMAND_WORDS", () => {
       ["scenarios", "status"],
       ["explore", "https://example.com"],
       ["watch"],
+      ["orders", "list"],
       ["setup", "status"],
       ["research", "https://example.com"],
       ["ai", "suggest"],

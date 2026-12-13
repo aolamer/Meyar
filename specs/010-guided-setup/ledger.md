@@ -230,3 +230,9 @@ records below use the old ones. New, with no old number: T031, T095.
 - **T096, T102, T105**: built by Haiku. `meyar watch` end to end on the demo store: the order by a stand-in, a chain that loses its list, a purchase sent twice, a window closed early, the time limit, a payment at a bank's page
   with every written file and all printed text searched for what was planted (SC-012), and Ctrl+C in a real pseudo-terminal (not on Windows, which has no `script`). Changed in review: one test closed the window before the store's
   page had sent its event, and failed one time in three. A person can do the same and would read "not sent", so the hand-over text now asks them to stay on the confirmation page for a few seconds.
+- **T116, parts a to c** (T116 stays open until `orders run` is a command): built by Haiku. An order test is an ordinary run with a "door" (`orders/run.ts`) that opens, walks and judges its journeys, so rules, events and chains are judged
+  as in every run; a run without the door did not change (golden tests). It takes no pictures. `meyar orders mark`, `check`, `allow`, `list` and `settle` are in `cli/orders.ts`. Changed in review: **a sandbox at `uat.example.com` and a
+  live store at `example.com` have one site scope, so a redirect or the static read reached the live store.** Now the scope of an order test refuses the live store's hosts and the browser cannot resolve them (`orders/live-host.ts`,
+  used by `check` too). The mark is proven after the first step, before anything is typed. With a journey named, the order's event had been dropped from the report. The runner lets a login page end the walk only just before a `sign_in`.
+  Not refused: other subdomains of the live store, such as a shared picture host.
+- **The browser change of T101 is closed**: the whole of `tests/e2e`, `explore` included, passes.

@@ -37,8 +37,8 @@ walked to the payment step. A person placed the order." when the person said yes
 to a person." with their answer. No score, no comparison, no picture from after the handover. When the payment left
 the store, the report says so and whether it came back, and names no page or host outside it.
 
-**Order tests (US9, US10).** A run's report, with `order`: where (`sandbox` or `live`), by whom (`meyar` or `person`), the method, the
-total, the order number, and `state` (`placed`, `unknown`, `not_placed` with the limit that stopped it). On a live store also what Meyar
+**Order tests (US9, US10).** A run's report, with `orders`, one for each journey: where (`sandbox` or `live`), by whom (`meyar` or `person`), the method, the
+total, the order number, and `state` (`placed`, `declined`, `unknown`, `not_placed` with what stopped it). On a live store also what Meyar
 could not hold back, and the orders still open. An order that a person placed, on either store, follows the rules of a watched journey: no
 score, no comparison, and "placed" is marked as the person's word. When two or more journeys differ only in the payment method, the report
 lists the fields that the order's event has with one method and lacks with another, by name and never by value. Results of a sandbox and of a live store are never compared with each other. The account,

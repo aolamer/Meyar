@@ -957,3 +957,62 @@ export function withoutOrderJourneys(journeys: readonly Scenario[]): {
   });
   return { walk: journeys.filter(isRunnable), left };
 }
+
+/**
+ * A journey split for an order test (spec 010, FR-074, FR-085): the steps before the sign-in, the sign-in itself, the steps
+ * between it and the order, and the order. `afterOffset` is the journey's own index of the first `after` step.
+ */
+export interface OrderParts {
+  readonly before: RunnableScenario;
+  /** The journey's own index of the sign_in step, or null when the journey signs in nowhere. */
+  readonly signIn: number | null;
+  readonly after: RunnableScenario;
+  readonly afterOffset: number;
+  readonly place: { readonly index: number; readonly method: string; readonly expect?: "declined" };
+}
+
+/**
+ * Splits a journey with an order step into the parts an order test walks, or says in words why it cannot be ordered.
+ * The rules are those of contracts/orders.md: one place_order, as the last step; at most one sign_in, before it; a
+ * first step that is a regular one, so the store is opened before anything else.
+ */
+export function orderParts(scenario: Scenario): OrderParts | string {
+  const steps = scenario.steps;
+  const at = (verb: AnyVerb): number[] =>
+    steps.flatMap((step, index) => (step.verb === verb ? [index] : []));
+  const places = at("place_order");
+  const signs = at("sign_in");
+  const [place] = places;
+  if (place === undefined || places.length !== 1) {
+    return `Journey ${scenario.id} must place exactly one order: write one place_order step.`;
+  }
+  if (place !== steps.length - 1) {
+    return `Journey ${scenario.id}: place_order is the last step, and step ${place + 1} is not.`;
+  }
+  if (signs.length > 1) return `Journey ${scenario.id} signs in once: remove one sign_in step.`;
+  const [sign] = signs;
+  if (sign !== undefined && sign > place) {
+    return `Journey ${scenario.id}: sign_in comes before place_order.`;
+  }
+  const first = steps[0];
+  if (first === undefined || isOrderVerb(first.verb)) {
+    return `Journey ${scenario.id}: the first step must open the store, not sign in or order.`;
+  }
+  const placed = steps[place];
+  if (placed === undefined) return `Journey ${scenario.id}: place_order has no step.`;
+  const regular = (list: readonly JourneyStep[]): Step[] =>
+    list.filter((step): step is Step => !isOrderVerb(step.verb));
+  const beforeEnd = sign ?? place;
+  const afterStart = sign === undefined ? place : sign + 1;
+  return {
+    before: { ...scenario, steps: regular(steps.slice(0, beforeEnd)) },
+    signIn: sign ?? null,
+    after: { ...scenario, steps: regular(steps.slice(afterStart, place)) },
+    afterOffset: afterStart,
+    place: {
+      index: place,
+      method: placed.target ?? "",
+      ...(placed.expect === undefined ? {} : { expect: placed.expect }),
+    },
+  };
+}
