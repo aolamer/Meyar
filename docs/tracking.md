@@ -47,7 +47,7 @@ events:
 | `id`                     | lower-case words joined by hyphens; the result is `tracking.<id>`                                                      |
 | `platform` or `endpoint` | exactly one: a platform of the pack (`ga4`, `meta`, `tiktok`, `snap`, `google_ads`), or an `endpoint` the plan defines |
 | `name`                   | the event name, matched exactly                                                                                        |
-| `on`                     | `{ page: <name> }`, or `{ step: open \| search \| sort \| add_to_cart \| checkout \| consent \| fill_contact }`        |
+| `on`                     | `{ page: <name> }`, `{ step: <step> }`, or both, `{ step: <step>, page: <name> }`, when a step is done more than once and only one of its pages counts. The steps are `open`, `search`, `sort`, `add_to_cart`, `checkout`, `consent`, `fill_contact`, `open_item`, `choose`, `press`, `open_cart`, `set_quantity`, `remove_from_cart`, `apply_coupon`, `switch_language` and `back` (see [journeys](journeys.md))        |
 | `params`                 | up to 30 parameters, each with an expectation (below)                                                                  |
 | `times`                  | `once`, or a whole number from 1 to 10                                                                                 |
 | `consent`                | `after` (sent only once consent has been given) or `any` (the default)                                                 |
@@ -101,6 +101,8 @@ Each planned event ends as one of these results:
 
 A fail always carries a measured value: the value sent, or how many times the event was sent. A "not sent" fail happens only
 when the step reached its page and Meyar could watch the requests for the whole wait, and consent was as the plan asks.
+The one exception is a link of a chain: it names the detail that is missing or changed, and never shows its values
+([below](#details-that-follow-a-product)).
 
 `wait_seconds` in the config's `tracking` block is how long a step waits for its planned events, from 1 to 30, default 5.
 
@@ -192,6 +194,93 @@ and name:
 ```json
 "consent.accept": { "page": "home", "find": { "css": "#onetrust-accept-btn-handler" } }
 ```
+
+## Details that follow a product
+
+Some checks need more than one event. A shopper searches for a word, opens a product from the results, adds it, and
+goes to the checkout. The product, and the list and the word it came from, should still be there at the checkout. A
+**chain** says that: what the first event holds must still be in each later event.
+
+A chain needs events that send the details. This plan is for a store that sends GA4 events with the product's list and
+search word. The ten journeys in [`examples/journeys/`](../examples/journeys) have a fuller plan of the same kind:
+
+```yaml
+version: 1
+events:
+  - id: ga4-select-item
+    platform: ga4
+    name: select_item
+    on: { step: open_item }
+    params:
+      items:
+        each:
+          item_id: present
+          item_list_id: present
+          search_term: present
+  - id: ga4-add-to-cart
+    platform: ga4
+    name: add_to_cart
+    on: { step: add_to_cart }
+    params:
+      items:
+        each:
+          item_id: present
+  - id: ga4-begin-checkout
+    platform: ga4
+    name: begin_checkout
+    on: { step: checkout }
+    params:
+      items:
+        each:
+          item_id: present
+chains:
+  - id: bought-from-search
+    platform: ga4
+    follows: { product: item_id }
+    starts: { event: select_item, where: { items.item_list_id: search_results } }
+    then: [add_to_cart, begin_checkout]
+    carries: [items.item_list_id, items.search_term]
+    severity: blocker
+```
+
+`follows` says which product is followed: here `item_id`, the one product of the first event. `starts` says which first
+event counts: a `select_item` from the `search_results` list. `then` lists the later events in order. `carries` lists the
+details that must be the same in each later event as in the first.
+
+Each link of a chain gets its own result, `tracking.bought-from-search.<event>`:
+
+| Result | When |
+| --- | --- |
+| pass | The later event holds the followed product, and every carried detail is the same |
+| fail, `chain_missing_product` | The later event was sent without the followed product |
+| fail, `chain_missing` or `chain_changed` | A carried detail is absent, or not the same. The report names the detail and never its values |
+| fail, `fail_not_sent` or `fail_times` | As for an event above |
+| could not test, `chain_not_started` | The first event was not seen, it held several products where one is followed, or it lacked a carried detail |
+| could not test, `step_not_reached` | The journey stopped before the step of the first event |
+| out of reach, `not_reachable_order` | A `purchase` in a run. See below |
+
+**Which first event counts.** A shopper may click several products before the checkout. For a chain that follows a
+product, it is the last click whose product is in the chain's next event, such as `add_to_cart`. If that event holds
+none of the clicked products, it is the last click before it. For `follows: journey`, it is the last first event before the
+chain's first later event.
+
+**Where to keep a detail.** Keep it until the order, where the store can read it again at the payment page: in the cart
+line, or on the server with the order. A mark kept only in the browser, such as a value the page reads once, is often
+lost by the payment page. A run stops before the order, so it cannot show you that loss.
+
+**Comparing values.** Values are compared as text after trimming, and numbers as numbers, so `1` and `1.0` are the same.
+Meyar holds the values in memory and writes them to no file. A search word is the shopper's own text, so it is never
+kept, and a fail names only the detail, not its value.
+
+**What a chain does not prove.** A chain shows what the pages sent, in the order of the journey. It does not show what
+the platform did with an event, an event that the store's server sends, or the order's own event. A run does not reach
+the order, so a `purchase` in `then` is out of reach, with the reason `not_reachable_order`.
+
+**Contact details.** Meyar removes the identifying parameters of a request, such as an email, a phone number or a user
+id, at once, before anything is kept. Meyar does not look for contact details inside other values, such as a search
+word. So take a contact detail out of a search word before the store sends it.
+
+A Meta chain names its products `contents.<field>` instead of `items.<field>`, and the check says which one to use.
 
 ## Out of reach, and why
 

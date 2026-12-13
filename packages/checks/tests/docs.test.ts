@@ -42,6 +42,7 @@ const DOCS = [
   path.join("docs", "explore.md"),
   path.join("docs", "dashboard.md"),
   path.join("docs", "tracking.md"),
+  path.join("docs", "journeys.md"),
   path.join("docs", "research.md"),
   path.join("agents", "README.md"),
   path.join("examples", "README.md"),

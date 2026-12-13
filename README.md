@@ -148,13 +148,16 @@ A journey is a list of steps. These are the steps there are, and none of them pa
 | `consent: accept`                                | press the cookie banner's accept button, through the same safety gate as every press; with no banner the journey goes on. Web only                                                                               |
 | `open_item: { list: <element>, place: 1 }`       | presses an item, 1 to 10, of any list: results, a category, recommendations, a banner row, a wishlist, the cart. A link that leaves the store, or whose words buy, sign in or delete, is not pressed. Web only   |
 | `choose: { element: <element>, option: <text> }` | takes an option shown: a size, a colour, a filter, a city. An option the list does not have, or a control that sends a form with a field to type in, is not chosen. Web only                                     |
-| `open_cart`                                      | opens the cart, from its own link or button. Web only                                                                                                                                                            |
+| `open_cart: true`                                | opens the cart, from its own link or button. Web only                                                                                                                                                            |
 | `set_quantity: 3`                                | sets the quantity of the cart's line, 1 to 10: by its list or field, or by the plus and minus buttons, then presses update. Web only                                                                             |
-| `remove_from_cart`                               | takes one item out of the cart. Its words must say remove or delete, and not name an account, an address or all items. Web only                                                                                  |
+| `remove_from_cart: true`                         | takes one item out of the cart. Its words must say remove or delete, and not name an account, an address or all items. Web only                                                                                  |
 | `apply_coupon: MEYAR10`                          | types the code you wrote into the cart's coupon field and presses the button beside it. The code is in no report and no log. Web only                                                                            |
 | `press: own.favourite`                           | presses any other control the project named: a tab, "show more", a favourite button, a filter. It is refused on any page where a link or a button to the checkout is visible, and a footer link counts. Web only |
 | `switch_language: en`                            | presses the store's own language control, when its words name the language asked for: `en` or `ar`. Web only                                                                                                     |
-| `back`                                           | goes back one page, to a page the journey reached before. It fails when the journey has no earlier page. Web only                                                                                                |
+| `back: true`                                     | goes back one page, to a page the journey reached before. It fails when the journey has no earlier page. Web only                                                                                                |
+
+Any scenario is a list of these steps: how a draft becomes a journey, what the project's own elements are, and what no
+journey can do are in [docs/journeys.md](docs/journeys.md).
 
 ### Approving them
 

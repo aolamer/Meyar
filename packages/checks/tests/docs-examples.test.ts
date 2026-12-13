@@ -6,6 +6,7 @@ import { parse, stringify } from "yaml";
 import { loadConfig } from "../src/config/load.js";
 import { loadMap } from "../src/map/load.js";
 import { loadPack } from "../src/pack/load.js";
+import { withProjectRules } from "../src/pack/overlay.js";
 import { parsePersonas } from "../src/personas/load.js";
 import { parseScenarios } from "../src/run/scenario.js";
 import { mapPagesOf, parseTrackingPlan, validatePlan } from "../src/signals/plan.js";
@@ -148,6 +149,17 @@ function load(example: Example): string {
     packWith((dir) => fs.writeFileSync(path.join(dir, "pack.yaml"), withShippedConstants(value)));
     return "pack";
   }
+  if (
+    has("elements") &&
+    Object.keys(value.elements as object).every((id) => id.startsWith("own."))
+  ) {
+    // The project's own elements (meyar-rules/elements.yaml). A pack may not define an own. id.
+    const project = fs.mkdtempSync(path.join(scratch, "project-"));
+    fs.mkdirSync(path.join(project, "meyar-rules"));
+    fs.writeFileSync(path.join(project, "meyar-rules", "elements.yaml"), text);
+    withProjectRules(loadPack(PACK_DIR), project);
+    return "own elements";
+  }
   if (has("elements")) {
     packWith((dir) => {
       const file = path.join(dir, "elements.yaml");
@@ -186,6 +198,13 @@ describe("the examples in the documents", () => {
   it("are found", () => {
     expect(examples.length).toBeGreaterThan(20);
     expect(examples.some((example) => example.at.startsWith("docs/tracking.md"))).toBe(true);
+  });
+
+  // Spec 010, FR-045: the journeys page's blocks are loaded like the others (T084).
+  it("include the blocks of docs/journeys.md and docs/tracking.md's chains", () => {
+    const journeys = examples.filter((example) => example.at.startsWith("docs/journeys.md"));
+    expect(journeys.length).toBeGreaterThanOrEqual(2);
+    expect(examples.some((example) => example.text.includes("chains:"))).toBe(true);
   });
 
   for (const example of examples) {
