@@ -6,7 +6,13 @@ import { parse } from "yaml";
 import { parseCommand } from "../src/cli/args.js";
 import { type Io, main } from "../src/cli/main.js";
 import { approvalStatus, loadScenarios, StepSchema } from "../src/run/scenario.js";
-import { checkDraft, reviewNotes, reviewOf, STEP_EXAMPLES } from "../src/scenarios/draft.js";
+import {
+  checkAgainstProject,
+  checkDraft,
+  reviewNotes,
+  reviewOf,
+  STEP_EXAMPLES,
+} from "../src/scenarios/draft.js";
 
 const created: string[] = [];
 afterEach(() => {
@@ -643,6 +649,43 @@ describe("the ten examples of the journeys contract, as drafts", () => {
       expect(check.problems).toEqual([]);
       expect(check.draft.journeys).toHaveLength(1);
     });
+  });
+});
+
+describe("a name of the map in place of its value (spec 010, T133)", () => {
+  it("is refused for open, with the address that the map gives the name", async () => {
+    for (const target of ["product", '"{product}"']) {
+      const dir = project();
+      write(dir, "draft.yaml", draftWith(`      - open: ${target}\n        page: product`));
+      const result = await inDir(dir, ["scenarios", "propose", "--from", "draft.yaml"]);
+      expect(result.code).toBe(2);
+      expect(result.err).toMatch(
+        /draft\.yaml:6: step 1 \(open\) opens \{?product\}?, which is no address/u,
+      );
+      expect(result.err).toContain("product is a name in the map: write /product/a.");
+    }
+  });
+
+  it("is refused for search only when nobody would search for it", () => {
+    const problemsOf = (words: string) => {
+      const text = draftWith(
+        `      - open: /search\n        page: search\n      - search: "${words}"\n        page: results`,
+      );
+      const { draft } = checkDraft("d.yaml", text, "web");
+      return checkAgainstProject(draft, {
+        scenariosName: "meyar.scenarios.yaml",
+        elements: new Set(["search.input"]),
+        map: { version: 1, elements: {}, slots: { product: "/product/a", search_term: "coffee" } },
+        existingOurs: () => new Set(),
+        existingTheirs: () => new Set(),
+      } as unknown as Parameters<typeof checkAgainstProject>[1]).map((problem) => problem.message);
+    };
+    expect(problemsOf("search_term")[0]).toContain(
+      "search_term is a name in the map: write coffee.",
+    );
+    expect(problemsOf("{search_term}")[0]).toContain("write the words the shopper types");
+    expect(problemsOf("product")).toEqual([]);
+    expect(problemsOf("coffee beans")).toEqual([]);
   });
 });
 

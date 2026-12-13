@@ -293,7 +293,10 @@ records below use the old ones. New, with no old number: T031, T095.
 **T132 (SC-001)**: a new Haiku agent with the plugin only, an empty folder, the demo store behind its language sheet. The developer named no element and no popup. After the interview: yes to the list, the journeys approved in their own terminal,
 yes to the second, short list: three decisions, and a report with measured results. When the developer answers the question of what to check with "later", it is a fourth. The agent approved nothing itself.
 
-**T133 (SC-015)**: five scenarios in plain words that are not among the examples, three times, each with a new Haiku agent. See the end of this part.
+**T133 (SC-015)**: the same five scenarios in plain words, none among the examples, given three times, each time to a new Haiku agent. Each time all five drafts were accepted in the end with no correction by hand, so the criterion holds. What it does
+not say: the agent needed refusals on the way. In the first two walks it guessed the shapes for many turns; in the third, with each refusal showing the shape to write, one or two refusals for a journey. The payment and the SMS were named each time, in the third
+walk in the agent's answer and not in the draft's `cannot`. Approved and run: 3 of 5 journeys reach their end in the second walk, and 3 of 5 in the third once the addresses were written as the new refusal says. Those that stop: the English page has no button with
+the Arabic words of the map (twice, and the third agent said so beforehand), one `back` from the cart reaches the product and not the list, and mada's logo is nothing to press. The report names each of them.
 
 **What the walks found, all fixed in this round (T135)**:
 
@@ -304,6 +307,7 @@ yes to the second, short list: three decisions, and a report with measured resul
 - The set-up list lost the word to search for; the explorer did not name what it was unsure of; the map check printed a count as money.
 - The set-up skill stopped before the second list, so the search and the checkout were "could not test" in the first report.
 - A draft whose first step opens no page was accepted, and could only end as a stale map. It is refused now, with what to write.
+- `open: product`, a name of the map and not an address, was accepted and opened a page that does not exist; `search: search_term` looked for those letters. Both are refused, with the address or the words to write.
 - A step in the wrong shape was refused without the right shape. The refusal shows it now, and a test feeds each example to the parser.
 - **After `switch_language: en`, the rules for Arabic pages were judged on the English page: a false fail.** They read nothing there now. An order test's second part keeps the language of its first.
 - **A journey that stopped half way was not said beside the score: a run could show 100 with two journeys unfinished.** Now it is named there, with the step and the reason, in the terminal and on the page. It changes no score and no exit code, as "could not test" does not.

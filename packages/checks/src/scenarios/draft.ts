@@ -735,6 +735,28 @@ export function stepLabel(number: number, step: RawStep): string {
 }
 
 /**
+ * What is wrong with an `open` or a `search` that holds a name in place of its value, or null. The map's `slots` give names
+ * to addresses, but only a pack's template has them filled in: a journey holds the address itself. Left alone, `open: product`
+ * would open a page /product that the store does not have, and the journey would end as a stale map.
+ */
+function nameForValue(step: RawStep, map: MeyarMap | null): string | null {
+  if (step.target === null) return null;
+  const name = step.target.replace(/^\{(.*)\}$/u, "$1");
+  const inBraces = name !== step.target;
+  const value = map?.slots !== undefined && Object.hasOwn(map.slots, name) ? map.slots[name] : null;
+  const write = value ? ` ${printable(name)} is a name in the map: write ${printable(value)}.` : "";
+  if (step.verb === "open") {
+    if (/^(?:\/|https?:\/\/)/iu.test(step.target)) return null;
+    return `opens ${printable(step.target)}, which is no address: write a path of the store that starts with /, such as /category/dates.${write}`;
+  }
+  // A shopper may search for a word that is also a name, such as product; search_term is nobody's search.
+  if (step.verb === "search" && (inBraces || (value && name.includes("_")))) {
+    return `searches for ${printable(step.target)}: write the words the shopper types.${write}`;
+  }
+  return null;
+}
+
+/**
  * The problems a draft has against the project: an id already in the scenarios file, an element that
  * neither the pack nor the project defines, and a control whose words the safety rules refuse for the step.
  */
@@ -772,8 +794,12 @@ export function checkAgainstProject(
           message: `${stepLabel(index + 1, step)} names ${element}, which neither the pack nor your project defines.${hint} To add your own, declare it in meyar-rules/elements.yaml with an id that starts with own., such as own.<name>.`,
         });
       }
-      if (journey.platform !== "web" || context.map === null) return;
-      if (step.target === null) return;
+      if (journey.platform !== "web") return;
+      const named = nameForValue(step, context.map);
+      if (named !== null) {
+        problems.push({ line, message: `${stepLabel(index + 1, step)} ${named}` });
+      }
+      if (context.map === null || step.target === null) return;
       const entry = mapEntryOf(context.map, "web", step.target);
       if (entry === undefined || entry.name === null) return;
       if (refusedNameFor(step.verb, entry.name)) {

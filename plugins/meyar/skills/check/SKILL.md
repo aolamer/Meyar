@@ -198,7 +198,7 @@ When the developer asks for a journey that is not among the proposed ones, offer
 1. Ask at most two questions: where the journey starts, and what must be true at the end.
 2. Write the draft: `version: 1`, `scenarios` with the steps, and `cannot`, each part no journey can do with its `why`
    (`sign_in`, `captcha`, `one_time_code`, `pay`, `order`, `typed_text`, `form_or_review` or `server_event`), written as
-   `- part: pay with mada` and `why: pay` under it. On the web the first step is always `open`, such as `open: /` with `page: home`.
+   `- part: pay with mada` and `why: pay` under it. On the web the first step is always `open`, such as `open: /` with `page: home`. Write the address itself, never a name of the map's `slots`.
    Never invent a step. The steps are `open: <path>`, `search: <words>`, `sort: price_asc|price_desc`, `add_to_cart: true`, `checkout`,
    `fill_contact: phone|address`, `consent: accept`, `open_item: {list, place}`, `choose: {element, option}`,
    `press: <element>`, `open_cart`, `set_quantity: 3`, `remove_from_cart`, `apply_coupon: <code>`, `switch_language: en`

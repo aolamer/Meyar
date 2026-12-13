@@ -49,6 +49,7 @@ to the checkout." Then:
 ## The steps
 
 On the web, the first step of every journey is `open`, such as `open: /` with `page: home`: a browser starts on no page.
+Write the address itself (`/product/dates`), not a name that the map gives it.
 
 The first steps (`open`, `search`, `sort`, `add_to_cart`, `checkout`, `fill_contact` and `consent`) work as the
 README says. The steps below came with 0.4.0. Each is for the web only: a journey for an app that uses one is refused before
