@@ -19,6 +19,12 @@ const STATUS_TEXT = {
   changed: "CHANGED",
 } as const;
 
+/** A journey on one line, and its language after it when the file names one, so the developer sees what they approve. */
+function journeyLine(scenario: Scenario): string {
+  const language = scenario.language ? ` [language: ${scenario.language}]` : "";
+  return `${journeyText(scenario.steps)}${language}`;
+}
+
 /** The approval command for a journey of this platform, as the developer types it. */
 function approveCommand(platform: ScenariosArgs["platform"]): string {
   return platform === "web"
@@ -62,6 +68,7 @@ function status(args: ScenariosArgs, io: Io): number {
           status: approvalStatus(scenario),
           approvedOn: scenario.approval?.on ?? null,
           journey: journeyText(scenario.steps),
+          ...(scenario.language ? { language: scenario.language } : {}),
           ...(args.platform === "web" ? {} : { platform: args.platform }),
         })),
         null,
@@ -72,7 +79,7 @@ function status(args: ScenariosArgs, io: Io): number {
   }
   for (const scenario of scenarios) {
     io.out(
-      `${STATUS_TEXT[approvalStatus(scenario)].padEnd(13)} ${scenario.id}  ${journeyText(scenario.steps)}\n`,
+      `${STATUS_TEXT[approvalStatus(scenario)].padEnd(13)} ${scenario.id}  ${journeyLine(scenario)}\n`,
     );
   }
   const waiting = scenarios.filter((scenario) => approvalStatus(scenario) !== "approved");
@@ -145,7 +152,7 @@ async function approve(args: ScenariosArgs, io: Io, today: string): Promise<numb
       left.push(candidate);
       continue;
     }
-    const line = `${candidate.scenario.id}  ${journeyText(candidate.scenario.steps)}`;
+    const line = `${candidate.scenario.id}  ${journeyLine(candidate.scenario)}`;
     if (named.size > 0 || args.yes) {
       chosen.push(candidate);
     } else if (io.ask === undefined) {

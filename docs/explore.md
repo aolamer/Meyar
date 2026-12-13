@@ -141,7 +141,8 @@ The exploration folder, `meyar-explore/`, holds the report:
 
 - `explore.html`: the report. It works offline, in Arabic and English.
 - `explore.json`: the same facts, for scripts and for your coding agent. It marks each element as the same as, new, or
-  different from `meyar.map.json`, and it lists every candidate with the reason for the one chosen.
+  different from `meyar.map.json`, and it lists every candidate with the reason for the one chosen. The address of each
+  page opened is in `pages[].address`.
 - `evidence/`: a photo of each candidate, with an outline round the element.
 
 The report lists:

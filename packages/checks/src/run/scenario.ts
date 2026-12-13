@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { z } from "zod";
-import { FileError, parseStructured, validateFile } from "../files.js";
+import { FileError, type ParsedFile, parseStructured, validateFile } from "../files.js";
 import { LANGUAGE_CODE, PLATFORMS, type Platform } from "../profile.js";
 import { RunError } from "../scan/errors.js";
 
@@ -227,12 +227,74 @@ export function loadScenarios(file: string, platform: Platform = "web"): Scenari
   } catch {
     throw new FileError({ file, line: 0, message: "The scenarios file cannot be read" });
   }
-  return parseScenarios(file, text, platform);
+  return parseScenarios(file, text, platform, true);
+}
+
+/** A blank a rule pack's template fills in, such as {product}. A journey file never holds one. */
+const BLANK = /\{[^{}]*\}/u;
+
+const TEMPLATE_ONLY_SLOTS =
+  "`slots` belongs to a rule pack's template, not to a project's journey. " +
+  "Run meyar scenarios propose: it fills a template in with the pages of your map.";
+const TEMPLATE_ONLY_TITLE =
+  "A journey's title is one text. A title per language belongs to a rule pack's template: " +
+  "run meyar scenarios propose.";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * The blank an `open` step of a web journey still holds, such as {product}, or null. An app journey
+ * fills its blanks from the map at run time, and no other verb's text is a blank, so only this is refused.
+ */
+function webOpenBlank(step: Record<string, unknown>): string | null {
+  const match = typeof step.open === "string" ? BLANK.exec(step.open) : null;
+  return match === null ? null : match[0];
+}
+
+/**
+ * Refuses what only a rule pack's template may hold, before the schema runs. The schema would
+ * give a copied template a generic message, and an unknown key beside `slots` could hide the one
+ * that says what to do.
+ */
+function refuseTemplateOnly(file: string, parsed: ParsedFile, journeyFile: boolean): void {
+  const data: unknown = parsed.data;
+  if (!isRecord(data) || !Array.isArray(data.scenarios)) return;
+  const scenarios: unknown[] = data.scenarios;
+  for (const [index, scenario] of scenarios.entries()) {
+    if (!isRecord(scenario)) continue;
+    const refuse = (keys: readonly (string | number)[], message: string): never => {
+      throw new FileError({ file, line: parsed.lineOf(["scenarios", index, ...keys]), message });
+    };
+    if ("slots" in scenario) refuse(["slots"], TEMPLATE_ONLY_SLOTS);
+    if (isRecord(scenario.title)) refuse(["title"], TEMPLATE_ONLY_TITLE);
+    if (!Array.isArray(scenario.steps)) continue;
+    const steps: unknown[] = scenario.steps;
+    // A proposal's draft holds a blank until the map fills it, so only a journey file refuses one.
+    const onWeb = journeyFile && (scenario.platform ?? "web") === "web";
+    for (const [stepIndex, step] of steps.entries()) {
+      const blank = onWeb && isRecord(step) ? webOpenBlank(step) : null;
+      if (blank !== null) {
+        refuse(
+          ["steps", stepIndex],
+          `The step still holds the placeholder ${blank}. Only a rule pack's template may hold one. ` +
+            "Run meyar scenarios propose: it fills the placeholder in with the pages of your map.",
+        );
+      }
+    }
+  }
 }
 
 /** The scenarios of a file's text, checked exactly as loadScenarios checks a file; `file` only names it in a message. */
-export function parseScenarios(file: string, text: string, platform: Platform = "web"): Scenario[] {
+export function parseScenarios(
+  file: string,
+  text: string,
+  platform: Platform = "web",
+  journeyFile = false,
+): Scenario[] {
   const parsed = parseStructured(file, text);
+  refuseTemplateOnly(file, parsed, journeyFile);
   const data = validateFile(file, parsed, ScenarioFileSchema);
   const seen = new Set<string>();
   const loaded = data.scenarios.map((scenario, scenarioIndex) => {

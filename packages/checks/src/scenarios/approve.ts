@@ -4,7 +4,6 @@ import { FileError } from "../files.js";
 import {
   approvalStatus,
   loadScenarios,
-  type RawStep,
   type Scenario,
   scenarioHash,
   stepToFile,
@@ -26,8 +25,12 @@ export interface Candidate {
   readonly scenario: Scenario;
 }
 
-function sameSteps(a: readonly RawStep[], b: readonly RawStep[]): boolean {
-  return scenarioHash("x", a) === scenarioHash("x", b);
+/** Whether two journeys do the same steps in the same language: a different language is a different journey. */
+function sameSteps(a: Scenario, b: Scenario): boolean {
+  return (
+    scenarioHash("x", a.steps, undefined, a.language ?? null) ===
+    scenarioHash("x", b.steps, undefined, b.language ?? null)
+  );
 }
 
 /** The scenarios that approving could touch. Nothing is written. */
@@ -45,7 +48,7 @@ export function candidatesFor(
   return proposed.flatMap((scenario): Candidate[] => {
     const match = existing.find((entry) => entry.id === scenario.id);
     if (match === undefined) return [{ kind: "new", scenario }];
-    if (sameSteps(match.steps, scenario.steps)) {
+    if (sameSteps(match, scenario)) {
       return approvalStatus(match) === "approved" ? [] : [{ kind: "stamp", scenario: match }];
     }
     return [{ kind: "differs", scenario }];
@@ -67,6 +70,7 @@ function fileForm(
     title: scenario.title,
     ...(scenario.from === null ? {} : { from: scenario.from }),
     ...(scenario.platform === "web" ? {} : { platform: scenario.platform }),
+    ...(scenario.language == null ? {} : { language: scenario.language }),
     steps: scenario.steps.map(stepToFile),
     approved: approval,
   };
@@ -97,7 +101,7 @@ export function writeApprovals(file: string, chosen: readonly Candidate[], today
   for (const { kind, scenario } of chosen) {
     const approval = {
       on: today,
-      hash: scenarioHash(scenario.id, scenario.steps, scenario.platform),
+      hash: scenarioHash(scenario.id, scenario.steps, scenario.platform, scenario.language ?? null),
     };
     const index = list.items.findIndex((item) => isMap(item) && item.get("id") === scenario.id);
     if (kind === "new") {

@@ -933,3 +933,168 @@ ${steps}`;
     );
   });
 });
+
+/** The refusal a journey file gets: the error itself, so a test can read its line and message. */
+function refusalOf(file: string): FileError {
+  try {
+    loadScenarios(file);
+  } catch (error) {
+    if (error instanceof FileError) return error;
+    throw error;
+  }
+  throw new Error("the journey file was accepted");
+}
+
+describe("a journey file that holds what only a template may hold", () => {
+  const head = "version: 1\nscenarios:\n  - id: copied\n    title: Add a product\n";
+  const steps = "    steps:\n      - open: /product/a\n        page: product\n";
+
+  it("refuses slots on its own line, and says to run propose", () => {
+    const file = write(scratch(), "meyar.scenarios.yaml", `${head}    slots: [product]\n${steps}`);
+    const refusal = refusalOf(file);
+    expect(refusal.line).toBe(5);
+    expect(refusal.message).toMatch(
+      /`slots` belongs to a rule pack's template, not to a project's journey\. Run meyar scenarios propose/u,
+    );
+  });
+
+  it("names slots first when other unknown keys are present too", () => {
+    const file = write(
+      scratch(),
+      "meyar.scenarios.yaml",
+      `${head}    slots: [product]\n    script: 1\n${steps}`,
+    );
+    expect(refusalOf(file).message).toMatch(/`slots` belongs to a rule pack's template/u);
+  });
+
+  it("keeps the message of another unknown key", () => {
+    const file = write(scratch(), "meyar.scenarios.yaml", `${head}    script: 1\n${steps}`);
+    expect(refusalOf(file).message).not.toMatch(/slots/u);
+  });
+
+  it("refuses a title with one text per language, on its own line", () => {
+    const file = write(
+      scratch(),
+      "meyar.scenarios.yaml",
+      `version: 1\nscenarios:\n  - id: copied\n    title: { ar: عنوان, en: Title }\n${steps}`,
+    );
+    const refusal = refusalOf(file);
+    expect(refusal.line).toBe(4);
+    expect(refusal.message).toMatch(
+      /A journey's title is one text\. A title per language belongs to a rule pack's template: run meyar scenarios propose/u,
+    );
+  });
+
+  it("refuses a step that still holds a placeholder, on the line of the step", () => {
+    const file = write(
+      scratch(),
+      "meyar.scenarios.yaml",
+      `${head}    steps:\n      - open: "{product}"\n        page: product\n`,
+    );
+    const refusal = refusalOf(file);
+    expect(refusal.line).toBe(6);
+    expect(refusal.message).toMatch(/placeholder \{product\}/u);
+    expect(refusal.message).toMatch(/Run meyar scenarios propose/u);
+  });
+
+  it("refuses the same placeholder in a web journey that names its platform", () => {
+    const file = write(
+      scratch(),
+      "meyar.scenarios.yaml",
+      `${head}    platform: web\n    steps:\n      - open: "{product}"\n        page: product\n`,
+    );
+    expect(refusalOf(file).message).toMatch(/placeholder \{product\}/u);
+  });
+
+  it("loads an open with a blank in an Android or an iOS journey, which the map fills at run time", () => {
+    for (const platform of ["android", "ios"] as const) {
+      const file = write(
+        scratch(),
+        "meyar.scenarios.yaml",
+        `${head}    platform: ${platform}\n    steps:\n      - open: "{product}"\n        page: product\n`,
+      );
+      expect(loadScenarios(file, platform).map((s) => s.steps[0]?.target)).toEqual(["{product}"]);
+    }
+  });
+
+  it("loads a web search for {x}, which is the developer's own text", () => {
+    const file = write(
+      scratch(),
+      "meyar.scenarios.yaml",
+      `${head}    steps:\n      - search: "{x}"\n        page: search\n`,
+    );
+    expect(loadScenarios(file)[0]?.steps[0]).toMatchObject({ verb: "search", target: "{x}" });
+  });
+});
+
+describe("the language of a journey through approval", () => {
+  const ARABIC = `version: 1
+scenarios:
+  - id: arabic-home
+    title: Open the Arabic home page
+    language: ar
+    steps:
+      - open: /ar
+        page: home
+`;
+
+  it("keeps the language when an unapproved journey is stamped, and it stays approved", () => {
+    const file = write(scratch(), "meyar.scenarios.yaml", ARABIC);
+    writeApprovals(file, candidatesFor(loadScenarios(file), null), "2026-12-13");
+    expect(loadScenarios(file).map((scenario) => scenario.language)).toEqual(["ar"]);
+    expect(loadScenarios(file).map(approvalStatus)).toEqual(["approved"]);
+  });
+
+  it("keeps the language of a journey added from a proposal file, and it stays approved", () => {
+    const proposed = write(scratch(), "meyar.scenarios.proposed.yaml", ARABIC);
+    const target = path.join(scratch(), "meyar.scenarios.yaml");
+    writeApprovals(target, candidatesFor([], loadScenarios(proposed)), "2026-12-13");
+    expect(loadScenarios(target).map((scenario) => scenario.language)).toEqual(["ar"]);
+    expect(loadScenarios(target).map(approvalStatus)).toEqual(["approved"]);
+  });
+});
+
+describe("the language a developer sees before approving", () => {
+  const ARABIC = `version: 1
+scenarios:
+  - id: arabic-home
+    title: Open the Arabic home page
+    language: ar
+    steps:
+      - open: /ar
+        page: home
+`;
+
+  it("names the language in the status list and in status --json, only when the file has one", async () => {
+    const file = write(scratch(), "meyar.scenarios.yaml", ARABIC);
+    const text = await cli(["scenarios", "status", "--scenarios", file]);
+    expect(text.out).toContain("arabic-home  open /ar [language: ar]");
+    const json = await cli(["scenarios", "status", "--json", "--scenarios", file]);
+    expect(JSON.parse(json.out)).toEqual([expect.objectContaining({ language: "ar" })]);
+    const plain = write(
+      scratch(),
+      "meyar.scenarios.yaml",
+      ARABIC.replace("    language: ar\n", ""),
+    );
+    const plainText = await cli(["scenarios", "status", "--scenarios", plain]);
+    expect(plainText.out).not.toContain("[language");
+    const plainJson = await cli(["scenarios", "status", "--json", "--scenarios", plain]);
+    expect(JSON.parse(plainJson.out)[0]).not.toHaveProperty("language");
+  });
+
+  it("names the language in the question before a yes", async () => {
+    const file = write(scratch(), "meyar.scenarios.yaml", ARABIC);
+    const result = await cli(["scenarios", "approve", "--scenarios", file], ["no"]);
+    expect(result.asked.join("")).toContain("arabic-home  open /ar [language: ar]? (yes/no)");
+  });
+
+  it("treats a proposal in another language as a different journey", () => {
+    const existing = loadScenarios(write(scratch(), "a.yaml", ARABIC));
+    const english = loadScenarios(
+      write(scratch(), "b.yaml", ARABIC.replace("language: ar", "language: en")),
+    );
+    expect(candidatesFor(existing, english).map((candidate) => candidate.kind)).toEqual([
+      "differs",
+    ]);
+  });
+});
