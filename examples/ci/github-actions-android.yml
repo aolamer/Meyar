@@ -76,7 +76,8 @@ jobs:
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell input keyevent KEYCODE_HOME
             steady=0; for i in $(seq 1 90); do if adb shell dumpsys window displays | grep -m1 mCurrentFocus | grep -qi launcher; then steady=$((steady + 1)); else steady=0; fi; [ "$steady" -ge 5 ] && break; sleep 2; done
-            npx meyar run --platform android --report-dir meyar-android-report
+            # --all checks everything. To check one part, use --area checkout, or save scope in meyar.config.yaml.
+            npx meyar run --platform android --all --report-dir meyar-android-report
 
       # report.html opens offline, in Arabic or English, with a prompt for your coding agent for each finding.
       # report.junit.xml is there for any JUnit reader. The screenshots are the evidence for each result.

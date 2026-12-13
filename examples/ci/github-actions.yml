@@ -45,7 +45,8 @@ jobs:
       # (a missing file, a scenario you have not approved). If Chromium says its sandbox could not start on
       # your runner, add --no-sandbox: a runner is a throwaway machine.
       - name: Run Meyar
-        run: npx meyar run http://localhost:3000 --report-dir meyar-report
+        # --all checks everything. To check one part, use --area checkout, or save scope in meyar.config.yaml.
+        run: npx meyar run http://localhost:3000 --all --report-dir meyar-report
 
       # report.html opens offline, in Arabic or English, with a prompt for your coding agent for each finding.
       # report.junit.xml is there for any JUnit reader.

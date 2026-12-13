@@ -147,7 +147,7 @@ ios:
 ```
 
 ```bash
-meyar run --platform ios --confirm-production --report-dir reports/ios
+meyar run --platform ios --all --confirm-production --report-dir reports/ios
 ```
 
 ## The test account
@@ -270,7 +270,7 @@ have is refused, and it says which step, before anything starts.
 ## Run it
 
 ```bash
-meyar run --platform ios --report-dir reports/ios
+meyar run --platform ios --all --report-dir reports/ios
 ```
 
 Options that matter here: `--udid <id>` to choose a Simulator when several are booted, and `--max-minutes` for the time

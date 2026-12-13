@@ -138,7 +138,7 @@ android:
 ```
 
 ```bash
-meyar run --platform android --confirm-production --report-dir reports/android
+meyar run --platform android --all --confirm-production --report-dir reports/android
 ```
 
 ## The test account
@@ -272,7 +272,7 @@ the contact forms. It cannot search: the first release has no search journey for
 ## Run it
 
 ```bash
-meyar run --platform android --report-dir reports/android
+meyar run --platform android --all --report-dir reports/android
 ```
 
 Options that matter here: `--serial emulator-5554` to choose an emulator when several are running, and

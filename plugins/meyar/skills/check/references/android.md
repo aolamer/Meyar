@@ -75,7 +75,8 @@ link), and its `elements` name each element's screen and `find`:
    Repair every entry that finds nothing, finds several, or finds the wrong kind of element, and run it again.
 4. `meyar scenarios propose --platform android`. Read each journey back to the developer in plain words. The
    developer approves in a terminal: `meyar scenarios approve --from meyar.scenarios.proposed.yaml --platform android`.
-5. `meyar run --platform android --report-dir meyar-report`.
+5. Ask the developer which area to check (`meyar run --list` shows them), then run it:
+   `meyar run --platform android --area <area> --report-dir meyar-report`.
 
 An Android run takes **no address**. Do not pass a URL with `--platform android`; the app is named by `android.app`
 in `meyar.config.yaml`.

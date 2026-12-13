@@ -139,8 +139,12 @@ photos is what proves it. Say so to the developer if a photo is unclear.
 
 ### 8. Run
 
+Ask the developer what to check: one area, some journeys, or everything. Show the list with `meyar run --list`.
+Never choose everything yourself. Then run with their answer: `--area <area>`, `--scenario <id>` for journeys,
+`--rule <id>` for a check, or `--all` only when they say everything.
+
 ```
-meyar run <address> --report-dir meyar-report
+meyar run <address> --area <area> --report-dir meyar-report
 ```
 
 Open `meyar-report/report.html` for the developer if they want to see it, or read `report.json`.

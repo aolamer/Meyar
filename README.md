@@ -58,6 +58,20 @@ agent for each finding. `report.json` and `report.junit.xml` are there for scrip
 rule failed, 0 that none did, 2 that Meyar could not start. The folder holds photos and text taken from your store
 (`signals.json`, `report.html`): keep `meyar-report/` out of version control by adding it to your `.gitignore`.
 
+## Choose what to check
+
+A run checks only what you choose. Choose in the command:
+
+- `--area <id>`: one area, such as `checkout`. `meyar run --list` prints the areas and their journeys.
+- `--scenario <id>`: one journey. `--rule <id>`: one check. Repeat either one to choose more.
+- `--all`: everything.
+
+Without a choice, a run uses the `scope` saved in `meyar.config.yaml`, or asks in a terminal. With neither, it prints the list and checks nothing. The demo's profile saves `scope: all`, so the demo commands above need no choice.
+
+A score marked `partial` covers only what the run chose. The checks it did not choose are listed apart and count in no score.
+
+اختيار ما يُفحص: يفحص معيار ما تختاره فقط. اختر في الأمر: `--area <id>` لمنطقة واحدة مثل `checkout`، و`meyar run --list` يعرض المناطق ورحلاتها. و`--scenario <id>` لرحلة واحدة، و`--rule <id>` لفحص واحد، وكرّر أيًّا منهما لتختار أكثر. و`--all` يفحص كل شيء. بدون اختيار يستعمل معيار الخيار المحفوظ `scope` في `meyar.config.yaml`، أو يسألك في الطرفية؛ وإن لم يوجد أيٌّ منهما يعرض القائمة ولا يفحص شيئًا. ملف المشروع التجريبي يحفظ `scope: all`، فأوامره التجريبية لا تحتاج اختيارًا. النتيجة التي كُتب بجانبها «جزئي» تغطي ما اخترته فقط، والفحوص التي لم تُختر تُذكر منفصلة ولا تدخل في أي نتيجة.
+
 ## On your own project
 
 Start with the explorer. `meyar explore` opens your store's own pages, presses nothing, and proposes a store map and
@@ -70,7 +84,7 @@ npx meyar map accept --all --slots             # writes the proposed map and its
 npx meyar scenarios approve --from meyar.scenarios.proposed.yaml
 npx meyar explore https://your-store.example   # walks each approved journey once, and proposes what they reach
 npx meyar map accept --all
-npx meyar run https://your-store.example
+npx meyar run https://your-store.example --all
 ```
 
 Meyar needs three things about your store, none of which it guesses:
@@ -296,7 +310,7 @@ screen through adb, and never uses a physical phone.
 
 ```bash
 meyar map-check --platform android                           # photograph each mapped element, outlined
-meyar run --platform android --report-dir reports/android    # the approved journeys, then the rules
+meyar run --platform android --all --report-dir reports/android    # the approved journeys, then the rules
 ```
 
 [`docs/android.md`](docs/android.md) covers the setup, the backend you declare (Meyar does not watch the app's
@@ -318,7 +332,7 @@ and the report says so. See [`docs/tracking.md`](docs/tracking.md#apps-and-the-d
 
 ```bash
 meyar map-check --platform ios                              # photograph each mapped element, outlined
-meyar run --platform ios --report-dir reports/ios           # the approved journeys, then the rules
+meyar run --platform ios --all --report-dir reports/ios           # the approved journeys, then the rules
 ```
 
 [`docs/ios.md`](docs/ios.md) covers the Mac and Xcode setup, the helper and its routes, the bundle identifier and the

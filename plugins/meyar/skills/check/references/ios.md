@@ -96,7 +96,8 @@ link whose scheme the app registers), and its `elements` name each element's scr
    Repair every entry that finds nothing, finds several, or finds the wrong kind of element, and run it again.
 4. `meyar scenarios propose --platform ios`. Read each journey back to the developer in plain words. The developer
    approves in a terminal: `meyar scenarios approve --from meyar.scenarios.proposed.yaml --platform ios`.
-5. `meyar run --platform ios --report-dir meyar-report`.
+5. Ask the developer which area to check (`meyar run --list` shows them), then run it:
+   `meyar run --platform ios --area <area> --report-dir meyar-report`.
 
 An iOS run takes **no address**. Do not pass a URL with `--platform ios`; the app is named by `ios.app` in
 `meyar.config.yaml`.

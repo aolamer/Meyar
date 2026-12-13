@@ -119,6 +119,118 @@ describe("commands in the documents", () => {
   });
 });
 
+/** The options that name what a run checks (spec 010, FR-010). `--list` checks nothing, so it names no choice and needs none. */
+const CHOICE_OPTIONS = ["--all", "--area", "--scenario", "--rule", "--list"];
+
+/**
+ * The runs of the demo store's profile, which saves `scope: all` (spec 010, FR-012). They start in a scratch folder that
+ * copies that profile, so they name no choice. Add a line here only when its folder copies the demo's profile.
+ */
+const SAVED_SCOPE_RUNS = new Set([
+  "run http://127.0.0.1:4155",
+  "run http://127.0.0.1:4155 --pack sa-commerce",
+  "run http://127.0.0.1:4155 --pack ../examples/starter-pack",
+]);
+
+/** The documents whose `meyar run` commands are read: code blocks and step lines in Markdown, every line of YAML. */
+const RUN_MARKDOWN = [
+  "README.md",
+  path.join("examples", "README.md"),
+  path.join("docs", "android.md"),
+  path.join("docs", "ios.md"),
+  path.join("docs", "explore.md"),
+  path.join("docs", "tracking.md"),
+  path.join("docs", "ai.md"),
+  path.join("docs", "research.md"),
+  ...fs
+    .readdirSync(path.join(ROOT, "agents"))
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => path.join("agents", name)),
+  ...fs
+    .readdirSync(path.join(ROOT, "plugins", "meyar", "skills", "check"), {
+      recursive: true,
+      encoding: "utf8",
+    })
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => path.join("plugins", "meyar", "skills", "check", name)),
+];
+const RUN_YAML = [
+  ...fs
+    .readdirSync(path.join(ROOT, "examples", "ci"))
+    .filter((name) => name.endsWith(".yml"))
+    .map((name) => path.join("examples", "ci", name)),
+  path.join("examples", "starter-pack", "pack.yaml"),
+];
+
+/** The words after `meyar` of each `meyar run` line a document shows as a command; prose after the command is cut off. */
+function runCommandsIn(text: string, markdown: boolean): string[][] {
+  const found: string[][] = [];
+  let fenced = false;
+  for (const raw of text.split("\n")) {
+    if (raw.trimStart().startsWith("```")) {
+      fenced = !fenced;
+      continue;
+    }
+    const line = raw.replace(/\s+#.*$/u, "");
+    // Markdown: a line in a code block, or a list item that begins with the command ("9. `meyar run ...`").
+    const isCommand = markdown
+      ? fenced || /^\s*(?:\d+\.|[-*])\s+`?(?:npx\s+)?meyar run\b/u.test(line)
+      : true;
+    const match = isCommand ? /(?<![\w@-])meyar (run\b.*)$/u.exec(line.replace(/`/gu, "")) : null;
+    if (match === null) continue;
+    const words = ((match[1] as string).match(/"[^"]*"|\S+/gu) ?? []).map((word) =>
+      word.startsWith("<") ? "x" : word,
+    );
+    const end = words.findIndex((word) => /^[[(.,;:—–-]$|^\[/u.test(word) || /[.:]$/u.test(word));
+    const command = (end === -1 ? words : words.slice(0, end + 1))
+      .map((word) => word.replace(/[.,;:)]+$/u, ""))
+      .filter((word) => word !== "");
+    found.push(command);
+  }
+  return found;
+}
+
+/** The message for a run line that names no choice and is not a saved-scope run, or null when it is fine (FR-010). */
+function missingChoice(file: string, command: readonly string[]): string | null {
+  if (command.some((word) => CHOICE_OPTIONS.includes(word))) return null;
+  if (SAVED_SCOPE_RUNS.has(command.join(" "))) return null;
+  return `${file}: "meyar ${command.join(" ")}" names no choice. Add --all, --area <id>, --scenario <id> or --rule <id>, or save scope in meyar.config.yaml (a demo folder that saves scope is listed in SAVED_SCOPE_RUNS).`;
+}
+
+describe("every meyar run a document shows names what it checks", () => {
+  it("is read from the documents, and the test can fail on a line with no choice", () => {
+    const made = runCommandsIn("```bash\nnpx meyar run https://your-store.example\n```", true);
+    expect(made).toEqual([["run", "https://your-store.example"]]);
+    expect(missingChoice("made-up.md", made[0] as string[])).toContain("made-up.md");
+    expect(missingChoice("made-up.md", made[0] as string[])).toContain(
+      '"meyar run https://your-store.example"',
+    );
+    expect(
+      missingChoice("made-up.md", ["run", "https://your-store.example", "--area", "checkout"]),
+    ).toBeNull();
+    expect(missingChoice("made-up.md", ["run", "--list"])).toBeNull();
+  });
+
+  it("finds the runs in the documents, the examples and the skill", () => {
+    expect(runCommandsIn(read("README.md"), true).length).toBeGreaterThan(3);
+    expect(
+      runCommandsIn(read("plugins", "meyar", "skills", "check", "SKILL.md"), true).length,
+    ).toBeGreaterThan(0);
+  });
+
+  for (const file of [...RUN_MARKDOWN, ...RUN_YAML]) {
+    it(`${file}: every run names a choice, and the tool parses it`, () => {
+      const commands = runCommandsIn(read(file), file.endsWith(".md"));
+      for (const command of commands) {
+        expect(parseCommand(command).command, `${file}: meyar ${command.join(" ")}`).not.toBe(
+          "error",
+        );
+        expect(missingChoice(file, command)).toBeNull();
+      }
+    });
+  }
+});
+
 describe("the README", () => {
   it("lists every rule of the bundled pack, and no other", () => {
     const rules = fs

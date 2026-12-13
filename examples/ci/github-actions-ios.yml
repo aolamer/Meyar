@@ -76,7 +76,8 @@ jobs:
       # (a missing file, a journey you have not approved, no booted Simulator). A check that could not be measured in the
       # time cap is reported as could_not_test and does not fail the job by itself.
       - name: Run Meyar
-        run: npx meyar run --platform ios --report-dir meyar-ios-report
+        # --all checks everything. To check one part, use --area checkout, or save scope in meyar.config.yaml.
+        run: npx meyar run --platform ios --all --report-dir meyar-ios-report
 
       # report.html opens offline, in Arabic or English, with a prompt for your coding agent for each finding.
       # report.junit.xml is there for any JUnit reader. The screenshots are the evidence for each result.

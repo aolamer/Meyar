@@ -2,7 +2,7 @@
 # numbers, add rules. Nothing here changes the engine.
 #
 #   npx meyar pack check examples/starter-pack      read every file, no store needed
-#   npx meyar run <address> --pack examples/starter-pack
+#   npx meyar run <address> --pack examples/starter-pack --all
 id: starter-pack
 version: 0.1.0
 countries: [SA]

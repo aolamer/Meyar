@@ -216,7 +216,7 @@ the sort, the filter or the page number), `kind full` (enough pages of that kind
 5. Run Meyar:
 
    ```bash
-   meyar run https://your-store.example
+   meyar run https://your-store.example --all
    ```
 
 Approving journeys is always your own act. No agent can approve one for you.
