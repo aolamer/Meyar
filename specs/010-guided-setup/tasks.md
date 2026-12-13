@@ -52,9 +52,9 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 
 **Purpose**: what every story below builds on. Nothing here changes a result.
 
-- [ ] T019 [P] Write `command-name.ts` (research 10) with `packages/checks/tests/command-name.test.ts` for a global, a project and a one-off start, and use it wherever a next command is printed (FR-008)
-- [ ] T020 [P] Add `areas` to `pack/schema.ts` and `packs/sa-commerce/pack.yaml` as in data-model.md, titles in both languages; tests in `packages/checks/tests/pack-areas.test.ts`: a prefix in two areas is refused, a prefix in none is its own area (FR-010)
-- [ ] T021 [P] Add the optional fields `unconfirmed` to `config/schema.ts` and `config/load.ts`, `language` to `run/scenario.ts` (in the fingerprint only when present) and `accepted` to `map/schema.ts`; `packages/checks/tests/files-of-0-3-3.test.ts` loads files of 0.3.3 and keeps their approvals (FR-005)
+- [x] T019 [P] Write `command-name.ts` (research 10) with `packages/checks/tests/command-name.test.ts` for a global, a project and a one-off start, and use it wherever a next command is printed (FR-008)
+- [x] T020 [P] Add `areas` to `pack/schema.ts` and `packs/sa-commerce/pack.yaml` as in data-model.md, titles in both languages; tests in `packages/checks/tests/pack-areas.test.ts`: a prefix in two areas is refused, a prefix in none is its own area (FR-010)
+- [x] T021 [P] Add the optional fields `unconfirmed` to `config/schema.ts` and `config/load.ts`, `language` to `run/scenario.ts` (in the fingerprint only when present) and `accepted` to `map/schema.ts`; `packages/checks/tests/files-of-0-3-3.test.ts` loads files of 0.3.3 and keeps their approvals (FR-005)
 
 ## Phase 4: US2, the interview in the chat (P1)
 
@@ -75,8 +75,8 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 
 **Independent test**: quickstart 4 to 7.
 
-- [ ] T026 [P] [US3] Failing tests in `packages/checks/tests/run-choice.test.ts`: areas, journeys, rules and their sum; signals rules take every journey; unknown names with the closest; tracking as an area; `scope` as the saved choice, and the group names that 0.3.3 took there still accepted (FR-010 to FR-013)
-- [ ] T027 [US3] Write `run/choice.ts` over `needsByPage`, and walk only its journeys in `run/run.ts` for web, Android and iOS; choosing approves nothing (FR-010, FR-011, FR-016) (depends on T020, T026)
+- [x] T026 [P] [US3] Failing tests in `packages/checks/tests/run-choice.test.ts`: areas, journeys, rules and their sum; signals rules take every journey; unknown names with the closest; tracking as an area; `scope` as the saved choice, and the group names that 0.3.3 took there still accepted (FR-010 to FR-013)
+- [x] T027 [US3] Write `run/choice.ts` over `needsByPage`, and walk only its journeys in `run/run.ts` for web, Android and iOS; choosing approves nothing (FR-010, FR-011, FR-016) (depends on T020, T026)
 - [ ] T028 [US3] Add `--area`, `--scenario`, `--rule`, `--all` and `--list` to `cli/args.ts` and `cli/main.ts`: with no choice, ask in a terminal, else print the list and exit 2 before a browser or device is touched (FR-012 to FR-014) (depends on T027)
 - [ ] T029 [US3] `areas`, `scenarios`, `rules` and `all` for `meyar_run` in `mcp/tools.ts` and `mcpb/manifest.json`: with none it returns the list and runs nothing; tests in `packages/checks/tests/mcp.test.ts` (FR-013) (depends on T028)
 - [ ] T030 [US3] The choice, "partial" and `not_chosen` in `report/write.ts`, `report/html.ts`, `report/text.ts` and `report/junit.ts`, and only rules decided in both in `report/diff.ts`; tests in `packages/checks/tests/report-choice.test.ts` (FR-015) (depends on T027)
@@ -96,10 +96,10 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 - [ ] T035 [P] [US6] The account of a request in `signals/parsers/` where the format has one, `tag-two-accounts` in `fixtures/demo-store/src/tags.ts`, and `times` judged for each account in `signals/judge.ts`; a test in `tests/e2e/run-tracking.test.ts` searches every written file for the account ids (research 16, FR-041)
 - [ ] T036 [US6] The documented names of GA4's short parameters in `signals/parsers/ga4.ts`, both forms accepted in `signals/plan.ts`, the documented ones written by `signals/propose.ts`; tests in `packages/checks/tests/signals-ga4.test.ts` (FR-048) (depends on T035)
 - [ ] T037 [US6] A known page that no journey opens is out of reach in `signals/plan.ts`, for `tracking check` and for a run; unknown pages and elements get the closest names; tests in `packages/checks/tests/signals-plan.test.ts` (FR-046) (depends on T036)
-- [ ] T038 [P] [US6] The template message for `slots` and for a title per language in `run/scenario.ts`, with tests in `packages/checks/tests/scenarios.test.ts` (FR-049)
+- [x] T038 [P] [US6] The template message for `slots` and for a title per language in `run/scenario.ts`, with tests in `packages/checks/tests/scenarios.test.ts` (FR-049)
 - [ ] T039 [P] [US6] `category-heavy` in `fixtures/demo-store/src/catalogue.ts`, and a failing test of SC-010 in `tests/e2e/explore-order.test.ts`
 - [ ] T040 [US6] The three groups of the queue in `explore/look.ts` (research 18), and the kinds not reached in `explore/text.ts` and `report/explore-file.ts`; the budget tests of a research visit stay green (FR-044) (depends on T039)
-- [ ] T041 [P] [US6] `plugins/meyar/skills/new-pack/SKILL.md` and `docs/rule-guide.md`: tracking is planned for each project, with the link; the explore reference names `pages[].address` (FR-050)
+- [x] T041 [P] [US6] `plugins/meyar/skills/new-pack/SKILL.md` and `docs/rule-guide.md`: tracking is planned for each project, with the link; the explore reference names `pages[].address` (FR-050)
 
 **Checkpoint**: results and messages are as the agent of the first use needed them.
 
@@ -111,15 +111,15 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 
 - [ ] T042 [P] [US1] The language sheet, the late newsletter and the store picker in a new `fixtures/demo-store/src/entry.ts` and `fixtures/demo-store/src/layout.ts`, with no scroll or press behind them; tests in `fixtures/demo-store/tests/entry.test.ts`
 - [ ] T043 [US1] The traps of E-S2 to E-S9 in `fixtures/demo-store/src/entry.ts`, each counting its presses (FR-038) (depends on T042)
-- [ ] T044 [P] [US1] `entry/schema.ts`: the entry file, its limits and its fingerprint, no action that types; tests in `packages/checks/tests/entry-schema.test.ts` (FR-023, FR-029)
-- [ ] T045 [P] [US1] Failing tests in `packages/checks/tests/entry-safety.test.ts` for E-S2 to E-S7, in Arabic and English wording
-- [ ] T046 [US1] `entry/safety.ts` and the intent `entry` in `safety/intent.ts` and `safety/gate.ts` (FR-028) (depends on T045)
+- [x] T044 [P] [US1] `entry/schema.ts`: the entry file, its limits and its fingerprint, no action that types; tests in `packages/checks/tests/entry-schema.test.ts` (FR-023, FR-029)
+- [x] T045 [P] [US1] Failing tests in `packages/checks/tests/entry-safety.test.ts` for E-S2 to E-S7, in Arabic and English wording
+- [x] T046 [US1] `entry/safety.ts` and the intent `entry` in `safety/intent.ts` and `safety/gate.ts` (FR-028) (depends on T045)
 - [ ] T047 [US1] `entry/cover.ts` and `cover()` in `surface/surface.ts` and `surface/web.ts`: covers of the page and of an element, frames, under 100 ms; tests in `packages/checks/tests/entry-cover.test.ts` on the variants and on a plain store with a sticky header, a thin banner and an open menu (no cover) (FR-024) (depends on T042)
 - [ ] T048 [US1] `entry/act.ts`: when steps act, at most 3 a page and 10 a journey, the journey's language, the results of data-model.md; tests in `packages/checks/tests/entry-act.test.ts` (FR-026, FR-030, FR-034) (depends on T044, T046, T047)
 - [ ] T049 [US1] Entry steps before a covered press in `run/runner.ts`, the interrupted press carried out once, and the reason `covered` in `run/types.ts` and `run/evaluate.ts`; tests in `packages/checks/tests/runner-entry.test.ts` (FR-031, FR-032) (depends on T048)
 - [ ] T050 [US1] Covers recorded and approved entry steps taken in `explore/look.ts`, `explore/explore.ts` and `run/tools.ts` (`map check`), and none in research mode; tests in `packages/checks/tests/explore-look.test.ts` (FR-024, FR-026, FR-037) (depends on T048)
 - [ ] T051 [US1] `inspect --cover` in `cli/args.ts`, `cli/main.ts` and `browser/outline.ts`; tests in `packages/checks/tests/browser-outline-names.test.ts` (FR-025) (depends on T047)
-- [ ] T052 [P] [US1] Count dismissed message boxes and refused permission requests in `browser/session.ts`, with a page in `packages/checks/tests/browser-session.test.ts` that asks for both (research 11, FR-035)
+- [x] T052 [P] [US1] Count dismissed message boxes and refused permission requests in `browser/session.ts`, with a page in `packages/checks/tests/browser-session.test.ts` that asks for both (research 11, FR-035)
 - [ ] T053 [US1] `entry`, `covers` and `prompts` in `report/write.ts`, `report/html.ts` and `report/text.ts`, with photos; tests in `packages/checks/tests/report-entry.test.ts` (FR-033) (depends on T049, T050, T052)
 - [ ] T054 [US1] End to end in `tests/e2e/entry-steps.test.ts` and `tests/e2e/entry-traps.test.ts`: E-S1 to E-S10 and E-S12 with approved steps, ten equal runs with no model contacted, and a research visit with an entry file that presses nothing (FR-036, FR-037, SC-004, SC-006) (depends on T043, T053)
 
