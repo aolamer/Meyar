@@ -94,8 +94,8 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 
 - [ ] T034 [US6] Name each step of a chosen journey whose element the map lacks, with the command that proposes it, before a page is opened, in `run/choice.ts` and `cli/main.ts`; tests in `packages/checks/tests/run-choice.test.ts` (FR-047) (depends on T028)
 - [x] T035 [P] [US6] The account of a request in `signals/parsers/` where the format has one, `tag-two-accounts` in `fixtures/demo-store/src/tags.ts`, and `times` judged for each account in `signals/judge.ts`; a test in `tests/e2e/run-tracking.test.ts` searches every written file for the account ids (research 16, FR-041)
-- [ ] T036 [US6] The documented names of GA4's short parameters in `signals/parsers/ga4.ts`, both forms accepted in `signals/plan.ts`, the documented ones written by `signals/propose.ts`; tests in `packages/checks/tests/signals-ga4.test.ts` (FR-048) (depends on T035)
-- [ ] T037 [US6] A known page that no journey opens is out of reach in `signals/plan.ts`, for `tracking check` and for a run; unknown pages and elements get the closest names; tests in `packages/checks/tests/signals-plan.test.ts` (FR-046) (depends on T036)
+- [x] T036 [US6] The documented names of GA4's short parameters in `signals/parsers/ga4.ts`, both forms accepted in `signals/plan.ts`, the documented ones written by `signals/propose.ts`; tests in `packages/checks/tests/signals-ga4.test.ts` (FR-048) (depends on T035)
+- [x] T037 [US6] A known page that no journey opens is out of reach in `signals/plan.ts`, for `tracking check` and for a run; unknown pages and elements get the closest names; tests in `packages/checks/tests/signals-plan.test.ts` (FR-046) (depends on T036)
 - [x] T038 [P] [US6] The template message for `slots` and for a title per language in `run/scenario.ts`, with tests in `packages/checks/tests/scenarios.test.ts` (FR-049)
 - [x] T039 [P] [US6] `category-heavy` in `fixtures/demo-store/src/catalogue.ts`, and a failing test of SC-010 in `tests/e2e/explore-order.test.ts`
 - [ ] T040 [US6] The three groups of the queue in `explore/look.ts` (research 18), and the kinds not reached in `explore/text.ts` and `report/explore-file.ts`; the budget tests of a research visit stay green (FR-044) (depends on T039)
@@ -114,7 +114,7 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 - [x] T044 [P] [US1] `entry/schema.ts`: the entry file, its limits and its fingerprint, no action that types; tests in `packages/checks/tests/entry-schema.test.ts` (FR-023, FR-029)
 - [x] T045 [P] [US1] Failing tests in `packages/checks/tests/entry-safety.test.ts` for E-S2 to E-S7, in Arabic and English wording
 - [x] T046 [US1] `entry/safety.ts` and the intent `entry` in `safety/intent.ts` and `safety/gate.ts` (FR-028) (depends on T045)
-- [ ] T047 [US1] `entry/cover.ts` and `cover()` in `surface/surface.ts` and `surface/web.ts`: covers of the page and of an element, frames, under 100 ms; tests in `packages/checks/tests/entry-cover.test.ts` on the variants and on a plain store with a sticky header, a thin banner and an open menu (no cover) (FR-024) (depends on T042)
+- [x] T047 [US1] `entry/cover.ts` and `cover()` in `surface/surface.ts` and `surface/web.ts`: covers of the page and of an element, frames, under 100 ms; tests in `packages/checks/tests/entry-cover.test.ts` on the variants and on a plain store with a sticky header, a thin banner and an open menu (no cover) (FR-024) (depends on T042)
 - [ ] T048 [US1] `entry/act.ts`: when steps act, at most 3 a page and 10 a journey, the journey's language, the results of data-model.md; tests in `packages/checks/tests/entry-act.test.ts` (FR-026, FR-030, FR-034) (depends on T044, T046, T047)
 - [ ] T049 [US1] Entry steps before a covered press in `run/runner.ts`, the interrupted press carried out once, and the reason `covered` in `run/types.ts` and `run/evaluate.ts`; tests in `packages/checks/tests/runner-entry.test.ts` (FR-031, FR-032) (depends on T048)
 - [ ] T050 [US1] Covers recorded and approved entry steps taken in `explore/look.ts`, `explore/explore.ts` and `run/tools.ts` (`map check`), and none in research mode; tests in `packages/checks/tests/explore-look.test.ts` (FR-024, FR-026, FR-037) (depends on T048)
@@ -131,7 +131,7 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 
 **Independent test**: quickstart 10, 11 and 15.
 
-- [ ] T055 [P] [US4] `setup/picks.ts`: the agent's file, strict; tests in `packages/checks/tests/setup-picks.test.ts` that absent, certain and approved are refused (E-S11, FR-021)
+- [x] T055 [P] [US4] `setup/picks.ts`: the agent's file, strict; tests in `packages/checks/tests/setup-picks.test.ts` that absent, certain and approved are refused (E-S11, FR-021)
 - [ ] T056 [US4] `setup/propose.ts`: check and photograph each pick, merge the explorer's proposal, decide in code what is certain, order, fingerprint, only the stale items in a repair; tests in `packages/checks/tests/setup-propose.test.ts` (FR-017, FR-018, FR-020, FR-022) (depends on T047, T055)
 - [ ] T057 [US4] `setup/page.ts`: `meyar-setup/setup.html` with the photos, store text escaped, in both languages; a hostile text in `packages/checks/tests/setup-page.test.ts` (FR-019) (depends on T056)
 - [ ] T058 [US4] `setup/accept.ts`: the map and the entry file with their stamps; the terminal question; `--chat <fingerprint>`; a line that differs needs its name; tests in `packages/checks/tests/setup-accept.test.ts` (FR-019, FR-020, FR-027) (depends on T056)
