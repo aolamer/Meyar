@@ -55,7 +55,9 @@ export type Reason =
   | "endpoint_unreadable"
   | "platform_not_on_surface"
   | "signals_capped"
-  | "chain_not_started";
+  | "chain_not_started"
+  /** An order's event that nobody confirmed the store took: it cannot be judged (spec 010, T099). */
+  | "order_not_confirmed";
 
 /** The verdict on one occurrence of a planned tracking event (spec 008, data-model.md "Occurrence"). */
 export type TrackingVerdict =
@@ -69,7 +71,9 @@ export type TrackingVerdict =
   /** A link of a chain: a carried detail is absent or empty in the event. The detail is named, its value is not. */
   | "chain_missing"
   /** A link of a chain: a carried detail is not equal to the first event's. The detail is named, its value is not. */
-  | "chain_changed";
+  | "chain_changed"
+  /** An order's event was sent although the payment was declined (spec 010, T099). */
+  | "fail_sent_without_order";
 
 export type StaleWhy =
   | "element_not_found"

@@ -175,6 +175,10 @@ export const REASON_TEXT: Record<Reason, Bilingual> = {
     ar: "لم يظهر الحدث الأول للسلسلة في هذه الرحلة، أو لم يحمل منتجًا أو حمل أكثر من منتج، أو تنقصه معلومة تحملها السلسلة",
     en: "the chain's first event was not seen in this journey, or it held no product or several, or it lacks a detail the chain carries",
   },
+  order_not_confirmed: {
+    ar: "لم يؤكد أحد أن المتجر قبل الطلب، فلا يمكن الحكم على حدث الطلب",
+    en: "nobody confirmed that the store took the order, so its event cannot be judged",
+  },
 };
 
 /**
@@ -193,6 +197,10 @@ export const CHAIN_VERDICT_TEXT: Partial<Record<TrackingVerdict, Bilingual>> = {
   chain_changed: {
     ar: "المعلومة في هذا الحدث تختلف عن معلومة الحدث الأول",
     en: "the detail differs from the first event's",
+  },
+  fail_sent_without_order: {
+    ar: "أُرسل الحدث رغم رفض الدفع",
+    en: "the event was sent although the payment was declined",
   },
 };
 

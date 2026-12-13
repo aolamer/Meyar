@@ -41,7 +41,10 @@ function validatePlanFile(file: string, parsed: ParsedFile): z.infer<typeof Trac
  * presses nothing and sends nothing.
  */
 
-/** The step kinds an event may name in `on.step`. `consent` is accepted now; the engine builds it later. */
+/**
+ * The step kinds an event may name in `on.step`. `consent` is accepted now; the engine builds it later.
+ * `place_order` is the order's step: only an order test (spec 010, T099) reaches it, a plain run never does.
+ */
 export const STEP_KINDS = [
   "open",
   "search",
@@ -59,6 +62,7 @@ export const STEP_KINDS = [
   "apply_coupon",
   "switch_language",
   "back",
+  "place_order",
 ] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
 
