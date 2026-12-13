@@ -69,6 +69,9 @@ const VALUES: Readonly<Record<string, string | null>> = {
   first: "/a",
   never: "/b",
   "proposal-out": "p.yaml",
+  area: "search",
+  rule: "catalogue.sort",
+  list: null,
 };
 
 const URL_ARG = "http://localhost:3000";
@@ -107,11 +110,33 @@ describe("an option a command does not act on", () => {
     });
   }
 
+  it("has a value in VALUES for every option a command acts on", () => {
+    const acted = new Set(Object.values(COMMAND_OPTIONS).flat());
+    for (const option of acted) {
+      expect(Object.keys(VALUES), `--${option} is missing from the table`).toContain(option);
+    }
+  });
+
   it("is named, with the command", () => {
-    expect(parseCommand(["run", URL_ARG, "--scenario", "arabic-pages"])).toEqual({
-      command: "error",
-      message: "--scenario has no effect on meyar run, so nothing was started. See meyar --help.",
-    });
+    expect(parseCommand(["inspect", URL_ARG, "--pack", "sa-commerce", "--area", "search"])).toEqual(
+      {
+        command: "error",
+        message: "--area has no effect on meyar inspect, so nothing was started. See meyar --help.",
+      },
+    );
+  });
+
+  it("refuses --all with a choice, and --list with a choice or --all (spec 010, contracts/cli.md)", () => {
+    for (const extra of [
+      ["--area", "search"],
+      ["--scenario", "arabic-pages"],
+      ["--rule", "catalogue.sort"],
+    ]) {
+      expect(parseCommand(["run", URL_ARG, "--all", ...extra]).command).toBe("error");
+      expect(parseCommand(["run", URL_ARG, "--list", ...extra]).command).toBe("error");
+    }
+    expect(parseCommand(["run", URL_ARG, "--all", "--list"]).command).toBe("error");
+    expect(parseCommand(["run", "--list", "--json"]).command).toBe("run");
   });
 
   it("leaves what a command does act on as it was", () => {

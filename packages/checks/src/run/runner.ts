@@ -140,7 +140,7 @@ type StepResult =
     };
 
 /** The element id each verb acts on. Every one is mapped and checked like any other element. */
-const VERB_ELEMENT: Readonly<Record<string, string>> = {
+export const VERB_ELEMENT: Readonly<Record<string, string>> = {
   add_to_cart: "product.add_to_cart",
   checkout: "cart.checkout",
   consent: "consent.accept",

@@ -14,6 +14,19 @@ import { type Io, main } from "../src/cli/main.js";
 import { resolveIosRun } from "../src/cli/resolve.js";
 import { IosRunError } from "../src/ios/types.js";
 
+/** The run's stderr ends with the refusal: the choice line and the warnings of a run come before it (spec 010, FR-047). */
+function expectRefusedWith(
+  result: { code: number; out: string; err: string },
+  code: number,
+  err: string,
+): void {
+  expect({ code: result.code, out: result.out, endsWith: result.err.endsWith(err) }).toEqual({
+    code,
+    out: "",
+    endsWith: true,
+  });
+}
+
 /**
  * The two production flags of contract production-runs.md section 3: accepted by `meyar run` with
  * `--platform android` or `--platform ios` only, refused as unknown options everywhere else, the scope
@@ -207,30 +220,26 @@ describe("the flags reach the resolver of an android run", () => {
   it("refuses a production run without --confirm-production, and touches no device", () => {
     writeConfig(configWith(`apps:\n  production: read_only\n${APP_LINE}${PROD_BACKEND_LINE}`));
     return runCli([]).then((result) => {
-      expect(result).toEqual({ code: 2, out: "", err: `${R3_READ_ONLY}\n` });
+      expectRefusedWith(result, 2, `${R3_READ_ONLY}\n`);
     });
   });
 
   it("refuses a scope raised to full over a read_only project", async () => {
     writeConfig(configWith(`apps:\n  production: read_only\n${APP_LINE}${PROD_BACKEND_LINE}`));
     const result = await runCli(["--confirm-production", "--production-scope", "full"]);
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: `${messageBackendScopeAbove()}\n`,
-    });
+    expectRefusedWith(result, 2, `${messageBackendScopeAbove()}\n`);
   });
 
   it("refuses a production backend when the project has not permitted production runs", async () => {
     writeConfig(configWith(`${APP_LINE}${PROD_BACKEND_LINE}`));
     const result = await runCli(["--confirm-production"]);
-    expect(result).toEqual({ code: 2, out: "", err: `${messageBackendNotPermitted()}\n` });
+    expectRefusedWith(result, 2, `${messageBackendNotPermitted()}\n`);
   });
 
   it("refuses the production flags on a test backend", async () => {
     writeConfig(configWith(`${APP_LINE}${TEST_BACKEND_LINE}`));
     const result = await runCli(["--confirm-production"]);
-    expect(result).toEqual({ code: 2, out: "", err: `${messageBackendFlagsOnTest()}\n` });
+    expectRefusedWith(result, 2, `${messageBackendFlagsOnTest()}\n`);
   });
 
   it("refuses a backend that names both dates", async () => {
@@ -240,7 +249,7 @@ describe("the flags reach the resolver of an android run", () => {
       ),
     );
     const result = await runCli(["--confirm-production"]);
-    expect(result).toEqual({ code: 2, out: "", err: `${messageBackendBothDates()}\n` });
+    expectRefusedWith(result, 2, `${messageBackendBothDates()}\n`);
   });
 
   it("resolves a confirmed production run past the backend", async () => {
@@ -253,6 +262,7 @@ describe("the flags reach the resolver of an android run", () => {
       "read_only",
       "--serial",
       "emulator-5554",
+      "--all",
     ]);
     expect(result.code).toBe(2);
     expect(result.err).not.toContain("PRODUCTION backend");

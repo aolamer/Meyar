@@ -20,6 +20,19 @@ import { scenarioHash } from "../src/run/scenario.js";
 import { createFakeDevice, expectNoDisallowedCalls, type FakeDevice } from "./support/fake-adb.js";
 import { loadGraph } from "./support/screens.js";
 
+/** The run's stderr ends with the refusal: the choice line and the warnings of a run come before it (spec 010, FR-047). */
+function expectRefusedWith(
+  result: { code: number; out: string; err: string },
+  code: number,
+  err: string,
+): void {
+  expect({ code: result.code, out: result.out, endsWith: result.err.endsWith(err) }).toEqual({
+    code,
+    out: "",
+    endsWith: true,
+  });
+}
+
 const APP = "dev.meyar.demo.store";
 const DEMO = path.resolve(import.meta.dirname, "..", "..", "..", "fixtures", "demo-app");
 const MINI = path.join(import.meta.dirname, "fixtures", "android", "mini");
@@ -84,6 +97,7 @@ function runArgs(extra: readonly string[] = []): string[] {
     path.join(dir, "meyar.map.json"),
     "--scenarios",
     path.join(dir, "meyar.scenarios.yaml"),
+    "--all",
     ...extra,
   ];
 }
@@ -132,7 +146,7 @@ describe("meyar run --platform android: a run that cannot start stops with the f
     writeConfig(configWith(BACKEND_LINE));
     const device = createFakeDevice(graph);
     const result = await runCli(runArgs(), connectWith(device));
-    expect(result).toEqual({ code: 2, out: "", err: `${messageAppMissing()}\n` });
+    expectRefusedWith(result, 2, `${messageAppMissing()}\n`);
     expect(device.calls).toEqual([]);
   });
 
@@ -140,7 +154,7 @@ describe("meyar run --platform android: a run that cannot start stops with the f
     writeConfig(configWith(APP_LINE));
     const device = createFakeDevice(graph);
     const result = await runCli(runArgs(), connectWith(device));
-    expect(result).toEqual({ code: 2, out: "", err: `${messageBackendMissing()}\n` });
+    expectRefusedWith(result, 2, `${messageBackendMissing()}\n`);
     expectOnlyReads(device);
   });
 
@@ -148,7 +162,7 @@ describe("meyar run --platform android: a run that cannot start stops with the f
     writeConfig(configWith(`${APP_LINE}  backend:\n    url: http://10.0.2.2:4100\n`));
     const device = createFakeDevice(graph);
     const result = await runCli(runArgs(), connectWith(device));
-    expect(result).toEqual({ code: 2, out: "", err: `${messageBackendMissing()}\n` });
+    expectRefusedWith(result, 2, `${messageBackendMissing()}\n`);
     expectOnlyReads(device);
   });
 
@@ -159,7 +173,7 @@ describe("meyar run --platform android: a run that cannot start stops with the f
       throw new AdbError("adb_missing", "x");
     });
     const result = await runCli(runArgs(), connect);
-    expect(result).toEqual({ code: 2, out: "", err: `${messageAdbMissing()}\n` });
+    expectRefusedWith(result, 2, `${messageAdbMissing()}\n`);
     expectOnlyReads(device);
   });
 
@@ -170,7 +184,7 @@ describe("meyar run --platform android: a run that cannot start stops with the f
       runArgs(),
       connectWith(device, async () => []),
     );
-    expect(result).toEqual({ code: 2, out: "", err: `${messageNoDevice()}\n` });
+    expectRefusedWith(result, 2, `${messageNoDevice()}\n`);
     expectOnlyReads(device);
   });
 
@@ -181,7 +195,7 @@ describe("meyar run --platform android: a run that cannot start stops with the f
       { serial: "R58M123ABC", state: "device", fields: {} },
     ]);
     const result = await runCli(runArgs(), connect);
-    expect(result).toEqual({ code: 2, out: "", err: `${messageOnlyPhysical()}\n` });
+    expectRefusedWith(result, 2, `${messageOnlyPhysical()}\n`);
     expectOnlyReads(device);
   });
 
@@ -193,11 +207,7 @@ describe("meyar run --platform android: a run that cannot start stops with the f
       emulator("emulator-5554"),
     ]);
     const result = await runCli(runArgs(), connect);
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: `${messageSeveral(["emulator-5554", "emulator-5556"])}\n`,
-    });
+    expectRefusedWith(result, 2, `${messageSeveral(["emulator-5554", "emulator-5556"])}\n`);
     expectOnlyReads(device);
   });
 
@@ -205,11 +215,7 @@ describe("meyar run --platform android: a run that cannot start stops with the f
     writeConfig(configWith(`${APP_LINE}${BACKEND_LINE}`));
     const device = createFakeDevice(graph);
     const result = await runCli(runArgs(["--serial", "emulator-5558"]), connectWith(device));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: `${messageSerialNotEmulator("emulator-5558")}\n`,
-    });
+    expectRefusedWith(result, 2, `${messageSerialNotEmulator("emulator-5558")}\n`);
     expectOnlyReads(device);
   });
 
@@ -217,11 +223,7 @@ describe("meyar run --platform android: a run that cannot start stops with the f
     writeConfig(configWith(`${APP_LINE}${BACKEND_LINE}`));
     const device = createFakeDevice(graph, { packages: [] });
     const result = await runCli(runArgs(), connectWith(device));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: `${messageAppNotInstalled(APP, "emulator-5554")}\n`,
-    });
+    expectRefusedWith(result, 2, `${messageAppNotInstalled(APP, "emulator-5554")}\n`);
     expectOnlyReads(device);
   });
 });
@@ -231,11 +233,11 @@ describe("meyar run --platform android: the arguments", () => {
     writeConfig(configWith(`${APP_LINE}${BACKEND_LINE}`));
     const device = createFakeDevice(graph);
     const result = await runCli(runArgs(["https://shop.example.com"]), connectWith(device));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: "An Android run takes no address. The app is named by android.app.\n",
-    });
+    expectRefusedWith(
+      result,
+      2,
+      "An Android run takes no address. The app is named by android.app.\n",
+    );
     expect(device.calls).toEqual([]);
   });
 
@@ -244,11 +246,7 @@ describe("meyar run --platform android: the arguments", () => {
     const device = createFakeDevice(graph);
     for (const flag of ["--no-sandbox", "--headed"]) {
       const result = await runCli(runArgs([flag]), connectWith(device));
-      expect(result).toEqual({
-        code: 2,
-        out: "",
-        err: "--no-sandbox and --headed have no meaning on Android.\n",
-      });
+      expectRefusedWith(result, 2, "--no-sandbox and --headed have no meaning on Android.\n");
     }
     expect(device.calls).toEqual([]);
   });
@@ -300,6 +298,11 @@ describe("meyar run --platform android: the arguments", () => {
         persona: null,
         tracking: null,
         noTracking: false,
+        areas: [],
+        journeys: [],
+        rules: [],
+        all: false,
+        list: false,
       },
     });
   });
@@ -326,11 +329,11 @@ describe("meyar run --platform android: the journeys", () => {
     writeScenarios(edited);
     const device = createFakeDevice(graph);
     const result = await runCli(runArgs(), connectWith(device));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: "Journey product-to-checkout was changed after it was approved. Run: meyar scenarios approve product-to-checkout --platform android\n",
-    });
+    expectRefusedWith(
+      result,
+      2,
+      "Journey product-to-checkout was changed after it was approved. Run: meyar scenarios approve product-to-checkout --platform android\n",
+    );
     expect(device.calls).toEqual([]);
   });
 
@@ -345,11 +348,11 @@ describe("meyar run --platform android: the journeys", () => {
     writeScenarios(unapproved);
     const device = createFakeDevice(graph);
     const result = await runCli(runArgs(), connectWith(device));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: "Journey product-to-checkout is not approved. Run: meyar scenarios approve product-to-checkout --platform android\n",
-    });
+    expectRefusedWith(
+      result,
+      2,
+      "Journey product-to-checkout is not approved. Run: meyar scenarios approve product-to-checkout --platform android\n",
+    );
     expect(device.calls).toEqual([]);
   });
 
@@ -405,11 +408,11 @@ describe("meyar run --platform android: the journeys", () => {
     );
     const device = createFakeDevice(graph);
     const result = await runCli(runArgs(), connectWith(device));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: "Journey slot-missing needs the slot missing, which the android part of the map does not define.\n",
-    });
+    expectRefusedWith(
+      result,
+      2,
+      "Journey slot-missing needs the slot missing, which the android part of the map does not define.\n",
+    );
     expect(device.calls).toEqual([]);
   });
 });

@@ -10,6 +10,19 @@ import { FakeSim } from "./support/fake-sim.js";
 import { IOS_FIXTURES, loadIosGraph } from "./support/ios-screens.js";
 import { type Graph, loadGraph } from "./support/screens.js";
 
+/** The run's stderr ends with the refusal: the choice line and the warnings of a run come before it (spec 010, FR-047). */
+function expectRefusedWith(
+  result: { code: number; out: string; err: string },
+  code: number,
+  err: string,
+): void {
+  expect({ code: result.code, out: result.out, endsWith: result.err.endsWith(err) }).toEqual({
+    code,
+    out: "",
+    endsWith: true,
+  });
+}
+
 /**
  * The read-only refusal of a production run, driven through `meyar run` on both apps (production-runs.md
  * section 5): a journey with a refused verb stops the run before the emulator or the Simulator is touched;
@@ -131,6 +144,7 @@ function runArgs(platform: "android" | "ios", extra: readonly string[] = []): st
     path.join(dir, platform === "android" ? "android.map.json" : "ios.map.json"),
     "--scenarios",
     path.join(dir, "meyar.scenarios.yaml"),
+    "--all",
     ...extra,
   ];
 }
@@ -171,11 +185,7 @@ describe("meyar run --platform android on a production backend", () => {
     const result = await runCli(runArgs("android", ["--confirm-production"]), {
       connect: () => device.adb,
     });
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: refusalOf(ADD_TO_CART_ID, 2, "add_to_cart"),
-    });
+    expectRefusedWith(result, 2, refusalOf(ADD_TO_CART_ID, 2, "add_to_cart"));
     expect(device.calls).toEqual([]);
   });
 
@@ -186,7 +196,7 @@ describe("meyar run --platform android on a production backend", () => {
     const result = await runCli(runArgs("android", ["--confirm-production"]), {
       connect: () => device.adb,
     });
-    expect(result.err).toBe("");
+    expect(result.err.replace(/^(Checking|journey) .*\n/gmu, "")).toBe("");
     expect(result.code).not.toBe(2);
     expect(result.out).toContain("Platform: Android");
     expect(device.calls.length).toBeGreaterThan(0);
@@ -198,7 +208,7 @@ describe("meyar run --platform android on a production backend", () => {
     writeScenarios(journeyFile(ADD_TO_CART_ID, "android", ADD_TO_CART_STEPS));
     const device = createFakeDevice(ANDROID_GRAPH);
     const result = await runCli(runArgs("android"), { connect: () => device.adb });
-    expect(result.err).toBe("");
+    expect(result.err.replace(/^(Checking|journey) .*\n/gmu, "")).toBe("");
     expect(result.code).not.toBe(2);
     expect(result.out).toContain("Platform: Android");
     expect(device.calls.length).toBeGreaterThan(0);
@@ -212,7 +222,7 @@ describe("meyar run --platform android on a production backend", () => {
     const result = await runCli(runArgs("android", ["--confirm-production"]), {
       connect: () => device.adb,
     });
-    expect(result.err).toBe("");
+    expect(result.err.replace(/^(Checking|journey) .*\n/gmu, "")).toBe("");
     expect(result.code).not.toBe(2);
     expect(result.out).toContain("Platform: Android");
     expect(device.calls.length).toBeGreaterThan(0);
@@ -236,11 +246,7 @@ describe("meyar run --platform ios on a production backend", () => {
     writeScenarios(journeyFile(ADD_TO_CART_ID, "ios", ADD_TO_CART_STEPS));
     const sim = new FakeSim(IOS_GRAPH);
     const result = await runCli(runArgs("ios", ["--confirm-production"]), seamsFor(sim));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: refusalOf(ADD_TO_CART_ID, 2, "add_to_cart"),
-    });
+    expectRefusedWith(result, 2, refusalOf(ADD_TO_CART_ID, 2, "add_to_cart"));
     expect(sim.calls).toEqual([]);
   });
 
@@ -249,7 +255,7 @@ describe("meyar run --platform ios on a production backend", () => {
     writeScenarios(journeyFile(ADD_TO_CART_ID, "ios", ADD_TO_CART_STEPS));
     const sim = new FakeSim(IOS_GRAPH);
     const result = await runCli(runArgs("ios", ["--confirm-production"]), seamsFor(sim));
-    expect(result.err).toBe("");
+    expect(result.err.replace(/^(Checking|journey) .*\n/gmu, "")).toBe("");
     expect(result.code).not.toBe(2);
     expect(result.out).toContain("platform: ios");
     expect(sim.calls.length).toBeGreaterThan(0);
@@ -260,7 +266,7 @@ describe("meyar run --platform ios on a production backend", () => {
     writeScenarios(journeyFile(ADD_TO_CART_ID, "ios", ADD_TO_CART_STEPS));
     const sim = new FakeSim(IOS_GRAPH);
     const result = await runCli(runArgs("ios"), seamsFor(sim));
-    expect(result.err).toBe("");
+    expect(result.err.replace(/^(Checking|journey) .*\n/gmu, "")).toBe("");
     expect(result.code).not.toBe(2);
     expect(result.out).toContain("platform: ios");
     expect(sim.calls.length).toBeGreaterThan(0);
@@ -271,7 +277,7 @@ describe("meyar run --platform ios on a production backend", () => {
     writeScenarios(journeyFile(OPEN_ONLY_ID, "ios", OPEN_ONLY_STEPS));
     const sim = new FakeSim(IOS_GRAPH);
     const result = await runCli(runArgs("ios", ["--confirm-production"]), seamsFor(sim));
-    expect(result.err).toBe("");
+    expect(result.err.replace(/^(Checking|journey) .*\n/gmu, "")).toBe("");
     expect(result.code).not.toBe(2);
     expect(result.out).toContain("platform: ios");
     expect(sim.calls.length).toBeGreaterThan(0);
@@ -302,7 +308,7 @@ function mapCheckArgs(platform: "android" | "ios", extra: readonly string[] = []
     "sa-commerce",
     "--out",
     path.join(dir, "photos"),
-    ...rest.slice(1),
+    ...rest.slice(1).filter((arg) => arg !== "--all"),
   ];
 }
 
@@ -342,7 +348,7 @@ describe("meyar map-check on a production backend", () => {
     const result = await runCli(mapCheckArgs("android", ["--confirm-production"]), {
       connect: () => device.adb,
     });
-    expect(result.err).toBe("");
+    expect(result.err.replace(/^(Checking|journey) .*\n/gmu, "")).toBe("");
     expect(device.calls.filter((call) => call.includes("tap")).length).toBeGreaterThan(0);
     expectNoDisallowedCalls(device);
   });
@@ -352,7 +358,7 @@ describe("meyar map-check on a production backend", () => {
     writeScenarios(twoJourneys("android"));
     const device = createFakeDevice(ANDROID_GRAPH);
     const result = await runCli(mapCheckArgs("android"), { connect: () => device.adb });
-    expect(result.err).toBe("");
+    expect(result.err.replace(/^(Checking|journey) .*\n/gmu, "")).toBe("");
     expect(device.calls.filter((call) => call.includes("tap")).length).toBeGreaterThan(0);
   });
 

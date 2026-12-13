@@ -48,6 +48,10 @@ export interface ResolvedProject {
   readonly tracking: TrackingSettings;
 }
 
+/** Said once on standard error when a run or an explore finds no profile (spec 010, FR-004). */
+export const NO_PROFILE_NOTICE =
+  "There is no profile here: no meyar.config.yaml in this folder. Run meyar init for a person, or meyar init --questions --json for a coding agent.";
+
 export interface ResolvedRun extends ResolvedProject {
   readonly url: string;
 }
@@ -201,6 +205,17 @@ export function resolveRun(
   cwd: string = process.cwd(),
 ): ResolvedRun {
   const project = resolveProject(args, cwd);
+  return { ...project, url: addressOf(args, project) };
+}
+
+/**
+ * The address a web run opens: the command line's, or the config's. Checked only once a run has a choice, so a run that
+ * stops before a page (no choice, --list) needs none (spec 010, contracts/cli.md).
+ */
+export function addressOf(
+  args: Pick<RunArgs, "url">,
+  project: Pick<ResolvedProject, "config">,
+): string {
   const { config } = project;
   const url = args.url ?? config?.target?.url ?? null;
   if (url === null) {
@@ -219,7 +234,7 @@ export function resolveRun(
       );
     }
   }
-  return { ...project, url };
+  return url;
 }
 
 /** What an Android run takes from the project: the pack, the profile, the config, the map and the run's settings. */

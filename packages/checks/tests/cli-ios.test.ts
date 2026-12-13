@@ -9,6 +9,19 @@ import { scenarioHash } from "../src/run/scenario.js";
 import { FAKE_UDID, FakeSim } from "./support/fake-sim.js";
 import { IOS_FIXTURES, type IosGraph, loadIosGraph } from "./support/ios-screens.js";
 
+/** The run's stderr ends with the refusal: the choice line and the warnings of a run come before it (spec 010, FR-047). */
+function expectRefusedWith(
+  result: { code: number; out: string; err: string },
+  code: number,
+  err: string,
+): void {
+  expect({ code: result.code, out: result.out, endsWith: result.err.endsWith(err) }).toEqual({
+    code,
+    out: "",
+    endsWith: true,
+  });
+}
+
 const ROOT = path.resolve(import.meta.dirname, "..", "..", "..");
 const DEMO = path.join(ROOT, "fixtures", "demo-app");
 const GRAPH: IosGraph = loadIosGraph(path.join(IOS_FIXTURES, "product-to-cart"));
@@ -47,11 +60,36 @@ const CHANGING_OPERATIONS = [
 
 let dir: string;
 
+/** One approved iOS journey, so a run walks something and the Simulator is checked (its preflight is skipped for a choice that walks nothing). */
+function approvedIosJourney(): string {
+  const step = {
+    verb: "open",
+    target: "meyardemo://product",
+    page: "product",
+    variant: null,
+  } as const;
+  const hash = scenarioHash("product-to-checkout", [step], "ios");
+  return [
+    "version: 1",
+    "scenarios:",
+    "  - id: product-to-checkout",
+    "    title: Product to checkout",
+    "    platform: ios",
+    "    steps:",
+    '      - open: "meyardemo://product"',
+    "        page: product",
+    "    approved:",
+    "      on: 2026-12-07",
+    `      hash: ${hash}`,
+    "",
+  ].join("\n");
+}
+
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "meyar-cli-ios-"));
   // The demo's map and journeys are copied byte for byte, as the Android CLI test does.
   fs.copyFileSync(path.join(DEMO, "meyar.map.json"), path.join(dir, "meyar.map.json"));
-  fs.copyFileSync(path.join(DEMO, "meyar.scenarios.yaml"), path.join(dir, "meyar.scenarios.yaml"));
+  fs.writeFileSync(path.join(dir, "meyar.scenarios.yaml"), approvedIosJourney());
 });
 
 afterEach(() => {
@@ -78,6 +116,7 @@ function runArgs(extra: readonly string[] = []): string[] {
     path.join(dir, "meyar.map.json"),
     "--scenarios",
     path.join(dir, "meyar.scenarios.yaml"),
+    "--all",
     ...extra,
   ];
 }
@@ -157,11 +196,12 @@ describe("meyar run --platform ios: the host check comes first", () => {
       path.join(dir, "missing.map.json"),
       "--scenarios",
       path.join(dir, "missing.scenarios.yaml"),
+      "--all",
     ];
     const started = performance.now();
     const result = await runCli(argv, seams);
     const elapsed = performance.now() - started;
-    expect(result).toEqual({ code: 2, out: "", err: `${HOST_MESSAGE}\n` });
+    expectRefusedWith(result, 2, `${HOST_MESSAGE}\n`);
     expect(elapsed).toBeLessThan(5000);
     expect(seams.connects).toEqual([]);
     expect(sim.calls).toEqual([]);
@@ -172,7 +212,7 @@ describe("meyar run --platform ios: the host check comes first", () => {
     const sim = simWith();
     const seams = seamsFor(sim, "linux");
     const result = await runCli(runArgs(), seams);
-    expect(result).toEqual({ code: 2, out: "", err: `${HOST_MESSAGE}\n` });
+    expectRefusedWith(result, 2, `${HOST_MESSAGE}\n`);
     expect(seams.connects).toEqual([]);
     expect(sim.calls).toEqual([]);
   });
@@ -181,7 +221,7 @@ describe("meyar run --platform ios: the host check comes first", () => {
     writeConfig(configWith(`ios:\n  signed_in: false\n`));
     const sim = simWith();
     const result = await runCli(runArgs(), seamsFor(sim, "linux"));
-    expect(result).toEqual({ code: 2, out: "", err: `${HOST_MESSAGE}\n` });
+    expectRefusedWith(result, 2, `${HOST_MESSAGE}\n`);
     expect(sim.calls).toEqual([]);
   });
 });
@@ -191,11 +231,11 @@ describe("meyar run --platform ios: a run that cannot start stops with the fixed
     writeConfig(configWith(`ios:\n${BACKEND_BLOCK}`));
     const sim = simWith();
     const result = await runCli(runArgs(), seamsFor(sim));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: "The project does not name the app. Add ios.app (the bundle identifier) to meyar.config.yaml.\n",
-    });
+    expectRefusedWith(
+      result,
+      2,
+      "The project does not name the app. Add ios.app (the bundle identifier) to meyar.config.yaml.\n",
+    );
     expectNothingChanged(sim);
   });
 
@@ -203,11 +243,11 @@ describe("meyar run --platform ios: a run that cannot start stops with the fixed
     writeConfig(configWith(IOS_BLOCK));
     const sim = simWith();
     const result = await runCli(runArgs(), seamsFor(sim));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: "The test backend is not declared. Add ios.backend.url and ios.backend.confirmed_not_production. Meyar does not observe the app's network traffic, so you are the one who keeps the test build off production.\n",
-    });
+    expectRefusedWith(
+      result,
+      2,
+      "The test backend is not declared. Add ios.backend.url and ios.backend.confirmed_not_production. Meyar does not observe the app's network traffic, so you are the one who keeps the test build off production.\n",
+    );
     expectNothingChanged(sim);
   });
 
@@ -215,11 +255,11 @@ describe("meyar run --platform ios: a run that cannot start stops with the fixed
     writeConfig(configWith(`${IOS_BLOCK}  backend:\n    url: http://127.0.0.1:4100\n`));
     const sim = simWith();
     const result = await runCli(runArgs(), seamsFor(sim));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: "The test backend is not declared. Add ios.backend.url and ios.backend.confirmed_not_production. Meyar does not observe the app's network traffic, so you are the one who keeps the test build off production.\n",
-    });
+    expectRefusedWith(
+      result,
+      2,
+      "The test backend is not declared. Add ios.backend.url and ios.backend.confirmed_not_production. Meyar does not observe the app's network traffic, so you are the one who keeps the test build off production.\n",
+    );
     expectNothingChanged(sim);
   });
 
@@ -227,11 +267,11 @@ describe("meyar run --platform ios: a run that cannot start stops with the fixed
     writeConfig(configWith(FULL_IOS));
     const sim = simWith({ toolsVersion: async () => null });
     const result = await runCli(runArgs(), seamsFor(sim));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: "Xcode was not found (xcrun could not run). Install Xcode and select it with xcode-select.\n",
-    });
+    expectRefusedWith(
+      result,
+      2,
+      "Xcode was not found (xcrun could not run). Install Xcode and select it with xcode-select.\n",
+    );
     expectNothingChanged(sim);
   });
 
@@ -239,11 +279,11 @@ describe("meyar run --platform ios: a run that cannot start stops with the fixed
     writeConfig(configWith(FULL_IOS));
     const sim = simWith({ licenceAccepted: async () => false });
     const result = await runCli(runArgs(), seamsFor(sim));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: "The Xcode licence has not been accepted. Open Xcode once, or run: sudo xcodebuild -license accept\n",
-    });
+    expectRefusedWith(
+      result,
+      2,
+      "The Xcode licence has not been accepted. Open Xcode once, or run: sudo xcodebuild -license accept\n",
+    );
     expectNothingChanged(sim);
   });
 
@@ -251,11 +291,11 @@ describe("meyar run --platform ios: a run that cannot start stops with the fixed
     writeConfig(configWith(FULL_IOS));
     const sim = simWith({ devices: async () => [device(FAKE_UDID, "iPhone 17", false)] });
     const result = await runCli(runArgs(), seamsFor(sim));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: 'No iOS Simulator is booted. Boot one (for example: xcrun simctl boot "iPhone 17") and wait until it has booted.\n',
-    });
+    expectRefusedWith(
+      result,
+      2,
+      'No iOS Simulator is booted. Boot one (for example: xcrun simctl boot "iPhone 17") and wait until it has booted.\n',
+    );
     expectNothingChanged(sim);
   });
 
@@ -268,11 +308,11 @@ describe("meyar run --platform ios: a run that cannot start stops with the fixed
       ],
     });
     const result = await runCli(runArgs(), seamsFor(sim));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: `Several Simulators are booted (iPhone 17 ${FAKE_UDID}, iPhone 16 ${OTHER_UDID}). Say which with --udid or ios.udid.\n`,
-    });
+    expectRefusedWith(
+      result,
+      2,
+      `Several Simulators are booted (iPhone 17 ${FAKE_UDID}, iPhone 16 ${OTHER_UDID}). Say which with --udid or ios.udid.\n`,
+    );
     expectNothingChanged(sim);
   });
 
@@ -280,11 +320,11 @@ describe("meyar run --platform ios: a run that cannot start stops with the fixed
     writeConfig(configWith(FULL_IOS));
     const sim = simWith();
     const result = await runCli(runArgs(["--udid", PHYSICAL_ID]), seamsFor(sim));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: `The identifier ${PHYSICAL_ID} is not a booted iOS Simulator. Only Simulators are used, never a physical iPhone or iPad, because a real phone brings real accounts and wallets within reach.\n`,
-    });
+    expectRefusedWith(
+      result,
+      2,
+      `The identifier ${PHYSICAL_ID} is not a booted iOS Simulator. Only Simulators are used, never a physical iPhone or iPad, because a real phone brings real accounts and wallets within reach.\n`,
+    );
     expectNothingChanged(sim);
   });
 
@@ -292,11 +332,11 @@ describe("meyar run --platform ios: a run that cannot start stops with the fixed
     writeConfig(configWith(FULL_IOS));
     const sim = simWith({}, { installed: false });
     const result = await runCli(runArgs(), seamsFor(sim));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: "The app dev.meyar.demo.store is not installed on iPhone 17. Install your debug build on it (xcrun simctl install). Meyar never installs or changes the app.\n",
-    });
+    expectRefusedWith(
+      result,
+      2,
+      "The app dev.meyar.demo.store is not installed on iPhone 17. Install your debug build on it (xcrun simctl install). Meyar never installs or changes the app.\n",
+    );
     expect(sim.count("launchApp")).toBe(0);
     expectNothingChanged(sim);
   });
@@ -311,11 +351,11 @@ describe("meyar run --platform ios: a run that cannot start stops with the fixed
     };
     const sim = simWith({ helperBuild: failure, helperStart: failure });
     const result = await runCli(runArgs(), seamsFor(sim));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: "The helper could not be built. Meyar builds it from helper-ios/ with Xcode. The build log is at /tmp/meyar/build.log.\n",
-    });
+    expectRefusedWith(
+      result,
+      2,
+      "The helper could not be built. Meyar builds it from helper-ios/ with Xcode. The build log is at /tmp/meyar/build.log.\n",
+    );
     expectNothingChanged(sim);
   });
 
@@ -336,11 +376,11 @@ describe("meyar run --platform ios: a run that cannot start stops with the fixed
       },
     });
     const result = await runCli(runArgs(), seamsFor(sim));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: "The helper build took longer than 10 minutes and was stopped. Run meyar helper build to see why.\n",
-    });
+    expectRefusedWith(
+      result,
+      2,
+      "The helper build took longer than 10 minutes and was stopped. Run meyar helper build to see why.\n",
+    );
     expectNothingChanged(sim);
   });
 
@@ -355,11 +395,11 @@ describe("meyar run --platform ios: a run that cannot start stops with the fixed
       },
     });
     const result = await runCli(runArgs(), seamsFor(sim));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: "The helper did not answer within 20 seconds. Its log is at /tmp/meyar/helper.log. Nothing was pressed.\n",
-    });
+    expectRefusedWith(
+      result,
+      2,
+      "The helper did not answer within 20 seconds. Its log is at /tmp/meyar/helper.log. Nothing was pressed.\n",
+    );
     expectNothingChanged(sim);
   });
 
@@ -374,11 +414,11 @@ describe("meyar run --platform ios: a run that cannot start stops with the fixed
       },
     });
     const result = await runCli(runArgs(), seamsFor(sim));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: "The Simulator tool did not answer within 240 seconds. A freshly started Mac can need several minutes the first time. Run: xcrun simctl list\n",
-    });
+    expectRefusedWith(
+      result,
+      2,
+      "The Simulator tool did not answer within 240 seconds. A freshly started Mac can need several minutes the first time. Run: xcrun simctl list\n",
+    );
     expectNothingChanged(sim);
   });
 });
@@ -405,7 +445,7 @@ describe("meyar run --platform ios: the first problem in the table is the one re
     writeConfig(configWith(FULL_IOS));
     const sim = simWith({ licenceAccepted: async () => false, devices: async () => [] });
     const result = await runCli(runArgs(), seamsFor(sim));
-    expect(result.err).toMatch(/^The Xcode licence has not been accepted\./u);
+    expect(result.err).toMatch(/^The Xcode licence has not been accepted\./mu);
     expect(result.code).toBe(2);
   });
 });
@@ -416,11 +456,7 @@ describe("meyar run --platform ios: the arguments", () => {
     const sim = simWith();
     const seams = seamsFor(sim);
     const result = await runCli(runArgs(["https://shop.example.com"]), seams);
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: "An iOS run takes no address. The app is named by ios.app.\n",
-    });
+    expectRefusedWith(result, 2, "An iOS run takes no address. The app is named by ios.app.\n");
     expect(seams.connects).toEqual([]);
     expect(sim.calls).toEqual([]);
   });
@@ -505,11 +541,11 @@ describe("meyar run --platform ios: the journeys", () => {
     );
     const sim = simWith();
     const result = await runCli(runArgs(), seamsFor(sim));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: "Journey product-to-checkout was changed after it was approved. Run: meyar scenarios approve product-to-checkout --platform ios\n",
-    });
+    expectRefusedWith(
+      result,
+      2,
+      "Journey product-to-checkout was changed after it was approved. Run: meyar scenarios approve product-to-checkout --platform ios\n",
+    );
     expectNothingChanged(sim);
   });
 
@@ -565,11 +601,11 @@ describe("meyar run --platform ios: the journeys", () => {
     );
     const sim = simWith();
     const result = await runCli(runArgs(), seamsFor(sim));
-    expect(result).toEqual({
-      code: 2,
-      out: "",
-      err: "Journey slot-missing needs the slot missing, which the ios part of the map does not define.\n",
-    });
+    expectRefusedWith(
+      result,
+      2,
+      "Journey slot-missing needs the slot missing, which the ios part of the map does not define.\n",
+    );
     expectNothingChanged(sim);
   });
 });

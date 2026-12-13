@@ -39,6 +39,7 @@ import { loadPersonas, requireApprovedPersona } from "../personas/load.js";
 import { PERSONAS_FILE } from "../personas/schema.js";
 import { type ScreenPresetName, TEXT_SIZE_PIXELS } from "../personas/screens.js";
 import { PRODUCT_NAME } from "../product.js";
+import type { Platform } from "../profile.js";
 import { diffReports } from "../report/diff.js";
 import type { SignalsFile } from "../report/signals-file.js";
 import { readPrevious, type WrittenReports, writeReports } from "../report/write.js";
@@ -46,6 +47,7 @@ import type { PublicAddressPolicy } from "../research/address-policy.js";
 import type { ConfirmationState } from "../research/confirmation.js";
 import { RUN_RESEARCH_INSTEAD } from "../research/text.js";
 import type { AdbFactory } from "../run/android.js";
+import { type ResolvedChoice, unmappedSteps } from "../run/choice.js";
 import {
   DEFAULT_IOS_MAX_MINUTES,
   type IosRunOptions,
@@ -56,7 +58,14 @@ import {
 import { type RunTracking, runChecks, runChecksWithSignals } from "../run/run.js";
 import { runScenario } from "../run/runner.js";
 import type { Scenario } from "../run/scenario.js";
-import { loadApprovedScenarios, readOnlyLeftOut, readOnlyWalk } from "../run/scenario.js";
+import {
+  approvalStatus,
+  loadApprovedScenarios,
+  loadScenarios,
+  readOnlyLeftOut,
+  readOnlyWalk,
+  requireApproved,
+} from "../run/scenario.js";
 import {
   checkAndroidMap,
   checkMap,
@@ -80,6 +89,7 @@ import {
 } from "./args.js";
 import { createAsker } from "./ask.js";
 import type { RunBackend } from "./backend.js";
+import { chooseForRun } from "./choice.js";
 import { runDashboard } from "./dashboard.js";
 import { exploreCommand } from "./explore.js";
 import { formatMapCheck, formatReport } from "./format.js";
@@ -92,11 +102,14 @@ import { runPersonas } from "./personas.js";
 import { runProposals } from "./proposals.js";
 import { runResearchCommand } from "./research.js";
 import {
+  addressOf,
   fillAndroidSlots,
   fillIosSlots,
+  NO_PROFILE_NOTICE,
+  type ResolvedProject,
   resolveAndroidRun,
   resolveIosRun,
-  resolveRun,
+  resolveProject,
   type TrackingSettings,
 } from "./resolve.js";
 import { runRules } from "./rules.js";
@@ -549,37 +562,22 @@ async function finishRun(
 }
 
 /**
- * The run's tracking: the plan read and checked against the pack, the map and the approved journeys,
- * before any page is opened. An invalid plan stops the run (exit 2). With a plan, what it cannot reach
- * is said first, one line per reason (contracts/cli.md).
+ * The run's tracking plan, read and checked against the pack, the map and the approved journeys, before any page is
+ * opened. An invalid plan stops the run (exit 2). Which events the run judges is the choice's (see announceOutOfReach).
  */
-function trackingForRun(
+function planForRun(
   settings: TrackingSettings,
   pack: LoadedPack,
   map: MeyarMap,
-  scenarios: readonly Scenario[],
-  io: Io,
-  platform: "web" | "android" | "ios",
+  approved: readonly Scenario[],
 ): RunTracking {
   if (settings.plan === null) {
     return { plan: null, planFile: null, send: settings.send, waitSeconds: settings.waitSeconds };
   }
   const plan = loadTrackingPlan(settings.plan, pack.tracking?.endpoints ?? []);
-  const problem = validatePlan(plan, pack, mapPagesOf(map), scenarios)[0];
+  const problem = validatePlan(plan, pack, mapPagesOf(map), approved)[0];
   if (problem !== undefined) {
     throw new FileError({ file: settings.plan, line: problem.line, message: problem.message });
-  }
-  const reasons = new Map<string, number>();
-  // What the run's surface cannot reach is listed before any page opens (contracts/cli.md): a web run for the web's
-  // events, an app run for the app's (a Firebase event of an app is reached, any other platform's is not).
-  for (const item of reachability(plan, pack, scenarios, platform)) {
-    if (item.state === "out_of_reach")
-      reasons.set(item.reason, (reasons.get(item.reason) ?? 0) + 1);
-  }
-  for (const [reason, count] of reasons) {
-    io.err(
-      `Tracking: ${count} planned ${count === 1 ? "event is" : "events are"} out of reach: ${reason}\n`,
-    );
   }
   const shown = path.relative(process.cwd(), settings.plan);
   return {
@@ -588,6 +586,32 @@ function trackingForRun(
     send: settings.send,
     waitSeconds: settings.waitSeconds,
   };
+}
+
+/**
+ * What the run's surface cannot reach among the chosen events is listed before any page opens (contracts/cli.md): a web
+ * run for the web's events, an app run for the app's. Events that were not chosen are not judged, so are not counted.
+ */
+function announceOutOfReach(
+  tracking: RunTracking,
+  pack: LoadedPack,
+  approved: readonly Scenario[],
+  io: Io,
+  platform: "web" | "android" | "ios",
+  chosen: ReadonlySet<string>,
+): void {
+  if (tracking.plan === null) return;
+  const plan = { ...tracking.plan, events: tracking.plan.events.filter((e) => chosen.has(e.id)) };
+  const reasons = new Map<string, number>();
+  for (const item of reachability(plan, pack, approved, platform)) {
+    if (item.state === "out_of_reach")
+      reasons.set(item.reason, (reasons.get(item.reason) ?? 0) + 1);
+  }
+  for (const [reason, count] of reasons) {
+    io.err(
+      `Tracking: ${count} planned ${count === 1 ? "event is" : "events are"} out of reach: ${reason}\n`,
+    );
+  }
 }
 
 /** The report folder of a run, or null when nothing is written. */
@@ -624,25 +648,111 @@ function webPersonaOf(id: string, forIos = false): WebPersona {
   };
 }
 
+/**
+ * The journeys of a file, all of them, for the choice. A missing file is not an error for a choice that walks nothing; the
+ * error is kept, and raised only when a journey is walked or everything is checked (as before).
+ */
+function readJourneys(
+  file: string,
+  platform: Platform,
+): { readonly journeys: Scenario[]; readonly missing: FileError | null } {
+  if (fs.existsSync(file)) return { journeys: loadScenarios(file, platform), missing: null };
+  try {
+    loadScenarios(file, platform);
+  } catch (error) {
+    if (error instanceof FileError) return { journeys: [], missing: error };
+    throw error;
+  }
+  return { journeys: [], missing: null };
+}
+
+/** A run's resolved choice, with its tracking plan. */
+interface RunChoice {
+  readonly resolved: ResolvedChoice;
+  readonly tracking: RunTracking;
+}
+
+/** What a run decides before a page, a device or an address is touched: the choice, its tracking and its journeys. */
+interface RunChoiceInput {
+  readonly args: RunArgs;
+  readonly io: Io;
+  readonly deps: MainDeps;
+  readonly project: ResolvedProject;
+  readonly map: MeyarMap;
+  readonly platform: Platform;
+}
+
+/**
+ * The choice of a run, with the journeys it walks approved (FR-010, FR-011, FR-013). Only the walked journeys need
+ * approval: a journey the choice does not need does not stop the run. Stops with an exit code when nothing was chosen.
+ */
+async function chooseForRunOn(
+  input: RunChoiceInput,
+): Promise<{ readonly stop: number } | RunChoice> {
+  const { args, io, deps, project, map, platform } = input;
+  const { pack, profile, config, configFile, tracking } = project;
+  if (configFile === null && !args.list) io.err(`${NO_PROFILE_NOTICE}\n`);
+  const journeysFile = path.resolve(args.scenarios);
+  const loaded = readJourneys(journeysFile, platform);
+  const approved = loaded.journeys.filter((scenario) => approvalStatus(scenario) === "approved");
+  const runTracking = planForRun(tracking, pack, map, approved);
+  const chosen = await chooseForRun(
+    args,
+    {
+      pack,
+      profile: { ...profile, platform },
+      map,
+      scenarios: loaded.journeys,
+      plan: runTracking.plan,
+    },
+    config?.scope,
+    configFile,
+    io,
+    { interactive: deps.interactive === true },
+  );
+  if ("stop" in chosen) return chosen;
+  const { resolved } = chosen;
+  if (loaded.missing !== null && (resolved.walk.length > 0 || resolved.choice.kind === "all")) {
+    throw loaded.missing;
+  }
+  requireApproved(resolved.walk, journeysFile, platform);
+  announceOutOfReach(runTracking, pack, approved, io, platform, resolved.events);
+  return { resolved, tracking: runTracking };
+}
+
+/** Names, on standard error, each step of a walked journey whose element the map lacks (FR-047). The run goes on. */
+function reportUnmapped(
+  io: Io,
+  walk: readonly Scenario[],
+  map: MeyarMap,
+  pack: LoadedPack,
+  propose: string,
+): void {
+  for (const item of unmappedSteps(walk, map, pack)) {
+    io.err(
+      `journey ${item.journey}, step ${item.step} (${item.verb}): ${item.element} is not in the map. Propose it: ${propose}\n`,
+    );
+  }
+}
+
 /** `meyar run --platform android`: the journeys approved for Android, against the emulator; takes no address. */
 async function runAndroid(args: RunArgs, io: Io, deps: MainDeps): Promise<number> {
   // An unapproved or changed persona stops the run here, before the emulator is touched.
   const persona = args.persona === null ? null : webPersonaOf(args.persona);
-  const { pack, profile, config, map, android, tracking } = resolveAndroidRun(args, process.cwd(), {
-    forRun: true,
-  });
-  const scenarios = fillAndroidSlots(
-    loadApprovedScenarios(path.resolve(args.scenarios), "android"),
-    map,
-  );
-  const runTracking = trackingForRun(tracking, pack, map, scenarios, io, "android");
+  const project = resolveAndroidRun(args, process.cwd(), { forRun: true });
+  const { pack, profile, config, map, android } = project;
+  const chosen = await chooseForRunOn({ args, io, deps, project, map, platform: "android" });
+  if ("stop" in chosen) return chosen.stop;
+  reportUnmapped(io, chosen.resolved.walk, map, pack, "meyar explore --platform android");
+  const scenarios = fillAndroidSlots([...chosen.resolved.walk], map);
   const reportDir = reportDirOf(args);
   const previous = previousOf(args, reportDir);
   const report = await runChecks({
     platform: "android",
     storeUrl: "",
     android: { ...android, connect: deps.connect },
-    tracking: runTracking,
+    tracking: chosen.tracking,
+    choice: chosen.resolved,
     evidenceDir: reportDir ?? undefined,
     pack,
     map,
@@ -662,17 +772,19 @@ async function runIos(args: RunArgs, io: Io, deps: MainDeps): Promise<number> {
   if ((deps.platform ?? process.platform) !== "darwin") throw notMacosError();
   // An unapproved or changed persona stops the run here, before the Simulator is touched.
   const persona = args.persona === null ? null : webPersonaOf(args.persona, true);
-  const { pack, profile, config, map, ios, tracking } = resolveIosRun(args, process.cwd(), {
-    forRun: true,
-  });
-  const scenarios = fillIosSlots(loadApprovedScenarios(path.resolve(args.scenarios), "ios"), map);
-  const runTracking = trackingForRun(tracking, pack, map, scenarios, io, "ios");
+  const project = resolveIosRun(args, process.cwd(), { forRun: true });
+  const { pack, profile, config, map, ios } = project;
+  const chosen = await chooseForRunOn({ args, io, deps, project, map, platform: "ios" });
+  if ("stop" in chosen) return chosen.stop;
+  reportUnmapped(io, chosen.resolved.walk, map, pack, "meyar explore --platform ios");
+  const scenarios = fillIosSlots([...chosen.resolved.walk], map);
   const reportDir = reportDirOf(args);
   const previous = previousOf(args, reportDir);
   const report = await runChecks({
     platform: "ios",
     storeUrl: "",
-    tracking: runTracking,
+    tracking: chosen.tracking,
+    choice: chosen.resolved,
     ios: {
       ...ios,
       ...(deps.iosConnect === undefined ? {} : { connect: deps.iosConnect }),
@@ -790,10 +902,14 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
     if (args.platform === "ios") return await runIos(args, io, deps);
     // An unapproved or changed persona stops the run here, before the project or the browser is touched.
     const persona = args.persona === null ? null : webPersonaOf(args.persona);
-    const { url, pack, profile, config, tracking } = resolveRun(args);
+    const project = resolveProject(args);
+    const { pack, profile, config } = project;
     const map = loadMap(path.resolve(args.map));
-    const scenarios = loadApprovedScenarios(path.resolve(args.scenarios));
-    const runTracking = trackingForRun(tracking, pack, map, scenarios, io, "web");
+    const chosen = await chooseForRunOn({ args, io, deps, project, map, platform: "web" });
+    if ("stop" in chosen) return chosen.stop;
+    // The address is needed only now: a run with no choice, or --list, opens nothing and needs none.
+    const url = addressOf(args, project);
+    reportUnmapped(io, chosen.resolved.walk, map, pack, `meyar explore ${url}`);
     const reportDir = reportDirOf(args);
     // The earlier report is read before this run replaces anything in the folder.
     const previous = previousOf(args, reportDir);
@@ -802,7 +918,8 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
       storeUrl: url,
       pack,
       map,
-      scenarios,
+      scenarios: [...chosen.resolved.walk],
+      choice: chosen.resolved,
       profile,
       contact: config?.contact ?? null,
       version: packageVersion(),
@@ -810,7 +927,7 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
       sandbox: args.sandbox,
       headed: args.headed,
       projectDir: path.dirname(path.resolve(args.map)),
-      tracking: runTracking,
+      tracking: chosen.tracking,
       ...(persona === null ? {} : { persona }),
     });
     return finishRun(args, io, report, reportDir, previous, signals);

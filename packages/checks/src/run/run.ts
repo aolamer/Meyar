@@ -307,10 +307,11 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
   const profile = normalizeProfile(appRun ? { ...options.profile, platform } : options.profile);
   /** What the shared code reads: the map's `elements`, which for an app run are its entries for that platform. */
   const map = ios ? iosMapView(options.map) : android ? androidMapView(options.map) : options.map;
-  // A choice that walks no journey opens no browser and no device: the preflight below is skipped for it.
+  // A part that walks no journey opens no browser and no device: the preflight below is skipped for it. Everything is
+  // checked as it was before there was a choice, so a project with no journey still learns what its device lacks.
   const choice = options.choice;
   const journeys = walkedOf(options);
-  const walksNothing = choice !== undefined && choice.walk.length === 0;
+  const walksNothing = choice?.choice.kind === "part" && choice.walk.length === 0;
   // The options are checked before anything touches a device or the network.
   const maxMinutes =
     options.maxMinutes ??

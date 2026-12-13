@@ -6,6 +6,8 @@ import type { LoadedPack, LoadedRule } from "../pack/load.js";
 import { appliesTo, type Platform, type Profile } from "../profile.js";
 import { RunError } from "../scan/errors.js";
 import type { PlannedEvent, TrackingPlan } from "../signals/plan.js";
+import { ADDRESS_PARTS } from "./forms.js";
+import { VERB_ELEMENT } from "./runner.js";
 import { approvalStatus, landingPageOf, type Scenario } from "./scenario.js";
 
 /** What the developer asked for, as names: an area, a journey or a rule each by its id, or everything. */
@@ -391,4 +393,56 @@ function unknownName(
     "invalid_options",
     `Unknown ${kind} "${name}".${hint}${all} Check the spelling, or pick one of the names listed.`,
   );
+}
+
+/** A step of a journey whose element the map does not have: the journey, its step number (from 1), the verb and the element. */
+export interface UnmappedStep {
+  readonly journey: string;
+  readonly step: number;
+  readonly verb: string;
+  readonly element: string;
+}
+
+/** The elements a step needs on the page (run/runner.ts): none for a verb the map does not name, and none for consent. */
+function elementsOfStep(step: Scenario["steps"][number]): readonly string[] {
+  if (step.verb === "search") return ["search.input"];
+  if (step.verb === "sort") return step.target === null ? [] : [`catalogue.sort_${step.target}`];
+  if (step.verb === "fill_contact") {
+    return step.target === "phone"
+      ? ["checkout.mobile"]
+      : ADDRESS_PARTS.map((part) => `checkout.${part}`);
+  }
+  const id = VERB_ELEMENT[step.verb];
+  return id === undefined ? [] : [id];
+}
+
+/**
+ * The steps of the chosen journeys whose element the map lacks (FR-047), named before any page opens. An element the map
+ * marks absent is not missing; nor is one the pack does not define, since a proposal could not fill it. Consent is
+ * not named: a site without a banner is a fact the run reports. A fill of the address names its first unmapped part only.
+ */
+export function unmappedSteps(
+  walk: readonly Scenario[],
+  map: MeyarMap,
+  pack: LoadedPack,
+): readonly UnmappedStep[] {
+  const found: UnmappedStep[] = [];
+  for (const scenario of walk) {
+    scenario.steps.forEach((step, index) => {
+      if (step.verb === "consent") return;
+      // An absent element is in the map (marked absent), so only a name the map does not hold is missing.
+      const missing = elementsOfStep(step).find(
+        (id) => pack.elements.has(id) && map.elements[id] === undefined,
+      );
+      if (missing !== undefined) {
+        found.push({
+          journey: scenario.id,
+          step: index + 1,
+          verb: step.verb as string,
+          element: missing,
+        });
+      }
+    });
+  }
+  return found;
 }

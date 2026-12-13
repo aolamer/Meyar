@@ -83,7 +83,7 @@ async function run(argv: readonly string[]): Promise<Run> {
     },
   };
   // These tests check what reaches the run; the faked result has no report to write.
-  const code = await main(argv[0] === "run" ? [...argv, "--no-report"] : argv, io);
+  const code = await main(argv[0] === "run" ? [...argv, "--no-report", "--all"] : argv, io);
   return { code, out, err };
 }
 

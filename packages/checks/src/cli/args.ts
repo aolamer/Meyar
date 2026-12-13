@@ -62,6 +62,16 @@ export interface RunArgs extends Omit<CommonArgs, "url" | "pack"> {
   readonly tracking: string | null;
   /** True when --no-tracking is given: the plan is ignored for this run. */
   readonly noTracking: boolean;
+  /** The areas named with --area, each id once, in the order given; empty when none. */
+  readonly areas: readonly string[];
+  /** The journeys named with --scenario (run only), each id once; empty when none. */
+  readonly journeys: readonly string[];
+  /** The rules or tracking events named with --rule, each once; empty when none. */
+  readonly rules: readonly string[];
+  /** True when --all is given: everything is checked. */
+  readonly all: boolean;
+  /** True when --list is given: the choices are printed and nothing is checked. */
+  readonly list: boolean;
 }
 
 export interface InitArgs {
@@ -199,7 +209,19 @@ export type AppToolPlatform = "android" | "ios";
 export interface AppToolArgs
   extends Omit<
     RunArgs,
-    "reportDir" | "previous" | "url" | "persona" | "udid" | "platform" | "tracking" | "noTracking"
+    | "reportDir"
+    | "previous"
+    | "url"
+    | "persona"
+    | "udid"
+    | "platform"
+    | "tracking"
+    | "noTracking"
+    | "areas"
+    | "journeys"
+    | "rules"
+    | "all"
+    | "list"
   > {
   readonly platform: AppToolPlatform;
   /** iOS only: which Simulator, from `--udid`; null for Android and when the flag is absent. */
@@ -451,7 +473,10 @@ const OPTIONS = {
   scope: { type: "string", multiple: true },
   map: { type: "string" },
   scenarios: { type: "string" },
-  scenario: { type: "string" },
+  scenario: { type: "string", multiple: true },
+  area: { type: "string", multiple: true },
+  rule: { type: "string", multiple: true },
+  list: { type: "boolean" },
   platform: { type: "string" },
   open: { type: "string" },
   serial: { type: "string" },
@@ -514,11 +539,13 @@ export const COMMAND_OPTIONS = {
     ...BROWSER_OPTIONS,
     ...(["platform", "json", "max-minutes", "persona", "previous"] as const),
     ...(["report-dir", "no-report", "tracking", "no-tracking"] as const),
+    ...(["area", "scenario", "rule", "all", "list"] as const),
   ],
   inspect: [
     ...FILE_OPTIONS,
     ...BROWSER_OPTIONS,
-    ...(["platform", "scenario", "steps", "max-minutes"] as const),
+    ...(["platform", "steps", "max-minutes"] as const),
+    "scenario",
   ],
   "map check": [
     ...FILE_OPTIONS,
@@ -551,6 +578,12 @@ export const COMMAND_OPTIONS = {
   mcp: ["dir"],
   "helper build": [],
 } as const satisfies Readonly<Record<string, readonly (keyof typeof OPTIONS)[]>>;
+
+/** The ids given with a repeatable option, split on commas and spaces as --scope is, each id once. */
+function idsOf(given: readonly string[] | undefined): string[] {
+  const ids = (given ?? []).flatMap((value) => value.split(/[\s,]+/u).filter((id) => id !== ""));
+  return [...new Set(ids)];
+}
 
 /** The command's name in COMMAND_OPTIONS, or null when its own parser already refuses what it does not take. */
 function optionsKeyOf(parsed: ParsedCommand): keyof typeof COMMAND_OPTIONS | null {
@@ -656,7 +689,7 @@ function parseOperands(values: ParsedValues, positionals: readonly string[]): Pa
     return fail("An option is not known or is missing its value. See meyar --help.");
   }
   // --all and --slots belong to map accept alone.
-  if (values.all !== undefined) return fail("--all goes with map accept.");
+  if (values.all !== undefined && first !== "run") return fail("--all goes with map accept.");
   if (values.slots !== undefined) return fail("--slots goes with map accept.");
   const isMapCheck = first === "map" && rest[0] === "check";
   const command = isMapCheck ? "map-check" : first;
@@ -877,11 +910,26 @@ function parseOperands(values: ParsedValues, positionals: readonly string[]): Pa
   if (command === "inspect") {
     if (values.scenario === undefined && steps !== null)
       return fail("--steps goes with --scenario.");
+    if (values.scenario !== undefined && values.scenario.length > 1)
+      return fail("meyar inspect takes one --scenario. Give one journey id.");
     if (values.scenario !== undefined && common.pack === null)
       return fail("--scenario needs --pack as well.");
-    return { command, args: { ...common, scenario: values.scenario ?? null, steps } };
+    return {
+      command,
+      args: { ...common, scenario: values.scenario?.[0] ?? null, steps },
+    };
   }
   if (command === "run") {
+    const choiceOptions = [values.area, values.scenario, values.rule];
+    const choiceCount = choiceOptions.filter((given) => given !== undefined).length;
+    if (values.all === true && choiceCount > 0) {
+      return fail("--all goes alone: drop --area, --scenario and --rule, or drop --all.");
+    }
+    if (values.list === true && (choiceCount > 0 || values.all === true)) {
+      return fail(
+        "--list prints the choices and checks nothing: drop --all, --area, --scenario and --rule.",
+      );
+    }
     return {
       command,
       args: {
@@ -904,6 +952,11 @@ function parseOperands(values: ParsedValues, positionals: readonly string[]): Pa
         persona: values.persona ?? null,
         tracking: values.tracking ?? null,
         noTracking: values["no-tracking"] === true,
+        areas: idsOf(values.area),
+        journeys: idsOf(values.scenario),
+        rules: idsOf(values.rule),
+        all: values.all === true,
+        list: values.list === true,
       },
     };
   }
@@ -1951,7 +2004,12 @@ Dashboard options (meyar dashboard; it binds 127.0.0.1 and ::1 only, and never a
   --for <minutes>       stop by itself after this many minutes (above 0, at most 1440)
 
 Other options:
-  --scenario <id>       inspect: run this scenario first and outline the page it stops on
+  --scenario <id>       inspect: run this scenario first and outline the page it stops on;
+                        run: walk this journey (repeatable; the journey must be approved)
+  --area <id>           run: check an area of the rule pack (repeatable, or comma-separated)
+  --rule <id>           run: check one rule, or tracking.<event> (repeatable)
+  --all                 run: check everything (alone; not with --area, --scenario or --rule)
+  --list                run: print the areas and journeys to choose from; checks nothing (--json for an agent)
   --target <where>      skill install: agents (Codex, OpenCode, agy), claude, or all (default)
   --steps <n>           inspect: stop the scenario after n steps
   --out <folder>        map check: where the photos go (default meyar-map-check)

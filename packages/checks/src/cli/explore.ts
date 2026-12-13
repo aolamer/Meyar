@@ -18,7 +18,13 @@ import type { IosSimFactory } from "../run/ios.js";
 import { RunError } from "../scan/errors.js";
 import type { ExploreArgs } from "./args.js";
 import type { Io } from "./io.js";
-import { type ResolvedProject, resolveAndroidRun, resolveIosRun, resolveRun } from "./resolve.js";
+import {
+  NO_PROFILE_NOTICE,
+  type ResolvedProject,
+  resolveAndroidRun,
+  resolveIosRun,
+  resolveRun,
+} from "./resolve.js";
 
 /** What the command needs from main: the version, the pause (tests set zero), the date and whether input is a terminal. */
 export interface ExploreDeps {
@@ -318,6 +324,8 @@ export async function exploreCommand(
     stage: null,
     flags: [],
   });
+  // Said once, and nothing else changes: an explore with no profile works as before (spec 010, FR-004).
+  if (configFile === null) io.err(`${NO_PROFILE_NOTICE}\n`);
   if (pack.exploreHints === null || pack.exploreHints === undefined) {
     throw new RunError(
       "invalid_options",

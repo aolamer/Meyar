@@ -87,6 +87,7 @@ describe("meyar run: the pre-run list of what the plan cannot reach, by platform
         path.join(dir, "meyar.scenarios.yaml"),
         "--tracking",
         path.join(dir, "meyar.tracking.yaml"),
+        "--all",
       ],
       { connect },
     );
@@ -112,6 +113,7 @@ describe("meyar run: the pre-run list of what the plan cannot reach, by platform
         path.join(dir, "meyar.scenarios.yaml"),
         "--tracking",
         path.join(dir, "meyar.tracking.yaml"),
+        "--all",
       ],
       { platform: "darwin", iosConnect: () => sim },
     );
