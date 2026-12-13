@@ -104,6 +104,7 @@ describe("the skills are portable and match the tool", () => {
       "research confirm",
       "setup propose",
       "setup accept",
+      "watch",
     ];
     for (const name of SKILL_NAMES) {
       for (const file of skillFiles(name).filter((f) => f.endsWith(".md"))) {
@@ -572,7 +573,7 @@ describe("the journeys drafted from the developer's words (US7)", () => {
       for (const key of ["follows:", "starts:", "then:", "carries:"]) {
         expect(text, `${file}: ${key}`).toContain(key);
       }
-      expect(text, file).not.toMatch(/meyar (watch|orders)\b/u);
+      expect(text, file).not.toMatch(/meyar orders\b/u);
     }
   });
 
@@ -659,7 +660,30 @@ describe("the guided setup in the agent surfaces (spec 010, FR-003, FR-004, FR-0
     const text = fs.readFileSync(CHECK, "utf8");
     expect(text).toContain("setup skill");
     expect(text).toContain("meyar setup accept --chat <fingerprint>");
-    expect(text).not.toMatch(/meyar (watch|orders)\b/u);
+    expect(text).not.toMatch(/meyar orders\b/u);
+  });
+
+  it("gives the developer meyar watch to type, and never orders, answers or confirms for them (FR-058)", () => {
+    for (const file of [CHECK, ...PASTE]) {
+      const text = fs.readFileSync(file, "utf8").replace(/\s+/gu, " ");
+      expect(text, file).toMatch(/meyar watch --scenario (?:ID|<id>)/u);
+      expect(text, file).toMatch(/own terminal/u);
+      expect(text, file).toMatch(/never (?:place an |place the )?order .{0,60}browser/iu);
+      expect(text, file).toMatch(/never answer Meyar's question/iu);
+      expect(text, file).toMatch(
+        /never write the (?:profile's `watch:`|`watch:`|confirmation) line/iu,
+      );
+    }
+  });
+
+  it("has no desktop tool that runs meyar watch: the window is the developer's to open", () => {
+    const source = read(ROOT, "packages", "checks", "src", "mcp", "tools.ts");
+    const started = [...source.matchAll(/(?:\bargv = |\bcli\(|\brun\()\[\s*"([a-z]+)"/gu)].map(
+      (match) => match[1],
+    );
+    for (const known of ["explore", "inspect", "run"]) expect(started).toContain(known);
+    expect(started).not.toContain("watch");
+    expect(source).not.toMatch(/from "\.\.\/(?:watch\/|cli\/watch)/u);
   });
 
   it("the paste files keep the line on a visited site's terms", () => {
@@ -677,7 +701,7 @@ describe("the guided setup in the agent surfaces (spec 010, FR-003, FR-004, FR-0
       const text = fs.readFileSync(file, "utf8");
       expect(text, file).toMatch(/they run/iu);
       expect(text, file).toContain("meyar setup accept --chat");
-      expect(text, file).not.toMatch(/meyar (watch|orders)\b/u);
+      expect(text, file).not.toMatch(/meyar orders\b/u);
     }
   });
 });

@@ -206,7 +206,7 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 - [x] T100 [US8] `watch/report.ts`: `watched.json` and `watched.html` in both languages, no score, refused as a side of a comparison in `report/diff.ts` and not listed as a run in `dashboard/runs.ts`; tests in `packages/checks/tests/watch-report.test.ts` (FR-065, W-S10) (depends on T099)
 - [x] T101 [US8] `meyar watch` in `cli/args.ts`, `cli/main.ts` and a new `cli/watch.ts`: the question each time, and the refusals of contracts/cli.md (FR-059, FR-060) (depends on T100)
 - [x] T102 [US8] `tests/e2e/watch.test.ts` and `packages/checks/tests/watch-safety.test.ts` pass, `tests/e2e/safety-traps.test.ts` stays green for every other command, and a search of every written file proves SC-012 (depends on T101)
-- [ ] T103 [US8] `docs/tracking.md`, `plugins/meyar/skills/check/SKILL.md`, `agents/claude-project.md` and `agents/chatgpt.md`: the agent gives the command and never places the order by another way; `packages/checks/tests/agent-surfaces.test.ts` proves that no desktop tool reaches `watch/` (FR-060, W-S4) (depends on T101)
+- [x] T103 [US8] `docs/tracking.md`, `plugins/meyar/skills/check/SKILL.md`, `agents/claude-project.md` and `agents/chatgpt.md`: the agent gives the command and never places the order by another way; `packages/checks/tests/agent-surfaces.test.ts` proves that no desktop tool reaches `watch/` (FR-060, W-S4) (depends on T101)
 - [x] T104 [US8] Owner (G6): yes, on 2026-12-13, to the gateway's and the bank's pages after a handover. Applied to `.specify/memory/constitution.md` as 13.0.0
 - [x] T105 [US8] The person's payment may leave the store in `watch/session.ts` after the handover, with nothing read, kept or photographed there, and a fake bank page in `fixtures/demo-store/src/other-site.ts` whose words and host are in no file (FR-063, W-S7) (depends on T102)
 
@@ -245,8 +245,8 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 **Independent test**: quickstart 39 to 42.
 
 - [ ] T120 [US10] Failing tests for O-S5 (the amount limits), O-S6, O-S7 and O-S9 in `packages/checks/tests/orders-limits.test.ts`: each limit broken by one unit, a crash after writing down, two runs at once, another machine's key
-- [ ] T122 [US10] `orders/permission.ts` and `meyar orders allow` in `cli/orders.ts`: host typed, 30 days, hash of the limits, this machine (FR-080) (depends on T120, T121)
-- [ ] T123 [US10] `orders/list.ts` gains the day's limits under a lock on Windows and Linux, open orders; `list` and `settle` in `cli/orders.ts` (FR-081, O-S7) (depends on T122)
+- [x] T122 [US10] `orders/permission.ts` and `meyar orders allow` in `cli/orders.ts`: host typed, 30 days, hash of the limits, this machine (FR-080) (depends on T120, T121)
+- [x] T123 [US10] `orders/list.ts` gains the day's limits under a lock on Windows and Linux, open orders; `list` and `settle` in `cli/orders.ts` (FR-081, O-S7) (depends on T122)
 - [ ] T124 [US10] `orders/limits.ts`: the automatic methods in code (store credit, gift card), and method, total, account and product read again just before the press (FR-078, FR-079) (depends on T123)
 - [ ] T125 [US10] `orders run --on live` in `cli/orders.ts`: the question of each run with the most it can cost, what cannot be held back, the handover for the other methods (FR-077, FR-080, FR-083) (depends on T098, T124)
 - [ ] T126 [US10] End to end in `tests/e2e/orders-live.test.ts`: an order within the limits, every refusal, the handover, the traps O-S1 to O-S12 (SC-018) (depends on T125)

@@ -243,3 +243,6 @@ records below use the old ones. New, with no old number: T031, T095.
   waited for ever, so any command, `meyar run` too, could hang without its report. Every part of closing has a limit now (`browser/session.ts`). The released 0.3.3 has the fault; the fix comes with this spec's release. A card order through
   the command is proven in T118, since the pack lists no card of the demo store.
 - **CI was red on `deb7481`** on Windows only: one test set the settings folder the Linux way, so on Windows it read the runner's own, and one hook ran out of its ten seconds while closing browsers. Both fixed.
+- **T103**: built by Haiku, which stopped twice to report a conflict instead of guessing: a wrong path in the brief, and three assertions that forbade `meyar watch` in the agent files because it did not exist then. They now forbid `meyar orders` only, until T119. Put right in review:
+  the approval line for iOS had lost `--platform ios`, the handover can also be at the checkout page, and the shortened ChatGPT text had lost that app and site text is untrusted.
+- **T122 and T123 closed**: `allow`, `list` and `settle` are commands since T116, and each limit, the lock, the crash and the other machine's key have their tests (`orders-permission`, `orders-limits`, `orders-list`, `cli-orders`).

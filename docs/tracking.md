@@ -288,6 +288,48 @@ word. So take a contact detail out of a search word before the store sends it.
 
 A Meta chain names its products `contents.<field>` instead of `items.<field>`, and the check says which one to use.
 
+## Check the purchase event
+
+An ordinary run stops at the payment step. Meyar never places an order in a run, so the purchase event stays "could not
+test". To see it, open a watched window and place a test order yourself:
+
+```bash
+meyar watch --scenario <id>
+```
+
+`<id>` is a journey you have approved. Leave out `--scenario` and the window opens at the store's first page instead.
+
+Meyar asks in your terminal, each time, whether the store takes test orders only. Nothing answers that question for you.
+It opens only when your profile holds the date of that answer, written by you:
+
+```yaml
+watch:
+  confirmed_test_orders: 2026-12-13
+```
+
+The date must be today or earlier, and no older than 90 days. After that the command stops and says which line to renew.
+It also stops for a live store, an audit or research profile, an app, a run with no terminal or no screen, and a store
+with no tracking plan. It stops before any page opens.
+
+Then Meyar walks the journey to the payment step, under the same limits as a run, or to the checkout page when the store
+asks for the address first. It hands the window to you there. From
+that moment Meyar presses, types, chooses and submits nothing in the window, and nothing in the command can undo the
+handover. You add the address if the checkout asks for it, choose the payment, and place the order. Once the store
+confirms the order, stay on that page for a few seconds: the purchase event is sent from there. Then close the window,
+or press Ctrl+C.
+
+Your payment may go on to the payment gateway's and the bank's own pages. Meyar reads, keeps and photographs nothing on
+those pages. It records only that the window left the store, and whether it came back. Pop-up windows are refused.
+
+The window closes by itself after 15 minutes. `--max-minutes` sets another time, up to 30. Once it closes, Meyar asks
+"Did the store confirm the order?" and writes the report to `meyar-watched/`, as `watched.json` and `watched.html`.
+`--report-dir` picks another folder. The report marks your answer as your word. Meyar cannot check it. Nor can Meyar
+know whether the store's payment method is a test one: that is the question you answer.
+
+The report lists the plan's events and chains with their results, as a run does, plus the order's outcome as your word.
+It has no score. The exit code is 0 when no result failed, 1 when one did, and 2 when the command stopped before the
+handover. Use `--json` for the report as JSON.
+
 ## Out of reach, and why
 
 Some events Meyar can never produce, because they need an order, a form or a sign-in. Meyar never places an order, never

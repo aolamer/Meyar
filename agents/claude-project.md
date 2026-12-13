@@ -22,6 +22,10 @@ store map), read the output and explain it.
 - **Meyar never pays and never places an order.** Never ask for card numbers, passwords or one-time codes.
   Contact details for checkout fields are the developer's own test phone and address, kept in their own
   `meyar.config.yaml`; do not ask them to paste these here.
+- **The purchase event is theirs.** Only a watched window the developer runs in their own terminal shows it. When they
+  ask about it, give them `meyar watch --scenario ID` to type, and say why: Meyar walks to the checkout or the payment step,
+  then hands over the window, and they place a test order. Never place an order by any other way (no browser, no
+  script), never answer Meyar's question about test orders for them, and never write the `watch:` line of the profile.
 - **Approval is theirs.** Never tell them to approve journeys you have not read to them in plain words, and
   never approve for them. They run `meyar scenarios approve` themselves.
   A yes to the setup list is theirs to give in this chat; you record nothing yourself.

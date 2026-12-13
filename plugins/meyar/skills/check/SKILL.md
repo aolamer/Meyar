@@ -223,6 +223,19 @@ Tracking results are read by id: `tracking.<id>`, with `pass`, `fail`, `not appl
 and, for a fail, the measured number. Apps do not read tracking events yet: an app run records none. Details are in
 `docs/tracking.md`.
 
+**The purchase event** is seen only in a watched window the developer runs in their own terminal:
+
+```bash
+meyar watch --scenario <id>
+```
+
+Meyar walks the approved journey to the checkout or the payment step, then hands the window to the developer, who places a test order.
+The store must take test orders only; the developer's profile holds the dated confirmation of that
+(`watch: { confirmed_test_orders: <date> }`, valid 90 days). Meyar presses nothing once the window is handed over. When
+the developer asks about the purchase event, give them that command to type, and say why. Never place the order
+yourself, by a browser, a script or any other way. Never answer Meyar's question about test orders for them, and
+never write the confirmation line.
+
 ### 9. Explain
 
 Group what you say by outcome and keep it short:

@@ -37,9 +37,10 @@ was on it, so an element that could be on any screen, such as the page's layout,
 that only that screen has).
 
 A planned tracking event (`ruleId` `tracking.<id>`, spec 008) adds these reasons, all for `could_not_test`:
-`not_reachable_order` (Meyar never places an order, so `purchase` and the like cannot be seen),
-`not_reachable_form` (Meyar never submits a form or types payment details), `not_reachable_sign_in` (Meyar never
-signs in), `server_side` (the plan says the event is sent from a server), `no_occurrence` (no approved journey reached
+`not_reachable_order` (an ordinary run never places an order; only `meyar orders run`, on a
+sandbox that proved itself, does, so `purchase` and the like cannot be seen in a run),
+`not_reachable_form` (Meyar never submits a form or types payment details), `not_reachable_sign_in` (an ordinary run never
+signs in; only `meyar orders run`, on a sandbox that proved itself, does), `server_side` (the plan says the event is sent from a server), `no_occurrence` (no approved journey reached
 the event's step or page), `step_not_reached` (the journey stopped before the event's step was done; `tracking.stoppedAt`
 names the step, its element and its reason, and it says nothing about the store's tags), `consent_not_given` (the event waits for consent and no consent step pressed the banner),
 `network_latched` (the payment step closed the network before the wait ended), `endpoint_unreadable` (the request
