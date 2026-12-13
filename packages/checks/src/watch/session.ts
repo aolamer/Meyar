@@ -127,13 +127,37 @@ export async function openWatchSession(options: WatchSessionOptions): Promise<Wa
   });
   try {
     // Meyar's own sign is drawn on every page from the first one, in a world of its own (T097b item 3).
-    const sign = await SignHolder.open(session.page, "meyar");
+    const window = await attachWindow(session, { scope: options.scope });
     await session.goto(options.startUrl);
-    return new WatchWindowSession(session, options, sign);
+    return window;
   } catch (error) {
     await session.close().catch(() => undefined);
     throw error;
   }
+}
+
+/** What a window needs beside its session: the scope its pages are held to, and the surface the walk reads them with. */
+export interface AttachOptions {
+  readonly scope: SiteScope;
+  /** The surface the walk before the handover acts on. Absent: a new one is made over the session. */
+  readonly surface?: WebSurface;
+}
+
+/**
+ * Draws Meyar's sign on the session's pages and returns the window over them (spec 010, live handover). It is the same
+ * window `openWatchSession` makes, for a session the caller already opened; the caller owns the session until the handover.
+ */
+export async function attachWindow(
+  session: BrowserSession,
+  options: AttachOptions,
+): Promise<WatchSession> {
+  const sign = await SignHolder.open(session.page, "meyar");
+  return new WatchWindowSession(
+    session,
+    options.scope,
+    sign,
+    options.surface ?? new WebSurface(session),
+  );
 }
 
 /** The sign's script in the page's own world: a new script replaces the one that was there before it. */
@@ -191,10 +215,10 @@ class WatchWindowSession implements WatchSession {
     void this.#finish("closed");
   };
 
-  constructor(session: BrowserSession, options: WatchSessionOptions, sign: SignHolder) {
+  constructor(session: BrowserSession, scope: SiteScope, sign: SignHolder, surface: WebSurface) {
     this.#session = session;
     this.#sign = sign;
-    this.surface = new WebSurface(session);
+    this.surface = surface;
     this.#ended = new Promise<WatchEnd>((resolve) => {
       this.#resolveEnded = resolve;
     });
@@ -206,7 +230,7 @@ class WatchWindowSession implements WatchSession {
       if (!this.#handed || frame !== session.page.mainFrame()) return;
       const url = frame.url();
       if (!/^https?:/u.test(url)) return;
-      if (options.scope.allows(url)) {
+      if (scope.allows(url)) {
         if (this.#leftStore) this.#cameBack = true;
       } else {
         this.#leftStore = true;
