@@ -10,7 +10,7 @@
 | 2026-12-13 | Phase 2 ships first, as 0.3.3 (T018) | Owner: "ship the corrections first" |
 | 2026-12-13 | FR-014 leaves out the four options that say where the project's files are: scripts and Meyar's own desktop tools give them to every command as one set, and ignoring one misleads nobody | Agent |
 | 2026-12-13 | Following a sale from the search to the order joins this specification, as US7 and US8 | Owner: "add this to spec 010" |
-| 2026-12-13 | **Open, G4**: may a person complete a purchase on a test store while Meyar watches? The wording is in contracts/safety.md. Adding the story is not read as approving it | Waits for the owner |
+| 2026-12-13 | G4: a person may complete a purchase on a test store while Meyar watches. Constitution 11.0.0, the wording of contracts/safety.md unchanged | Owner: "approved, yes" |
 
 ## Exceptions to the standing rule (one gate, one landing, at the end)
 

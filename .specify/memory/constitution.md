@@ -1,7 +1,20 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 10.0.1 → 10.1.0 (MINOR, 2026-12-13, spec 010, "guided setup": a coding agent may also propose entry steps, and the
+Version change: 10.1.0 → 11.0.0 (MAJOR, 2026-12-13, spec 010, User Story 8: a person may complete a purchase themselves, on a store
+confirmed to take test orders only, in a window the tool opened to watch. The tool itself still never buys, orders or pays, in any mode.
+MAJOR because Principle I is non-negotiable and the tool no longer closes the network at the payment step of that one window. The owner
+approved it on 2026-12-13, as gate G4 of the plan.)
+
+Modified principles (11.0.0):
+- I. Never Buy by Accident: one new bullet, the watched journey, with its limits. Every other bullet is unchanged.
+Added sections: none
+Removed sections: none
+Removed requirements: none
+Sources: specs/010-guided-setup/spec.md (FR-058 to FR-066), contracts/safety.md (W-S1 to W-S10), research.md section 21
+Deferred placeholders: none
+
+Previous version change: 10.0.1 → 10.1.0 (MINOR, 2026-12-13, spec 010, "guided setup": a coding agent may also propose entry steps, and the
 developer may confirm map entries and entry steps in words to the agent. A new permission with its limits, under principle IV; Principles
 I and II are unchanged and bind every entry step. The owner approved it on 2026-12-13, after choosing option C: elements, pages and entry
 steps in the chat, journeys in the developer's own terminal.)
@@ -229,6 +242,15 @@ code.
 - The tool MUST NOT place an order or submit payment details, in any mode. There is no test mode.
 - The tool MUST stop at the payment step. Once payment options are on screen it MUST NOT activate
   anything that could submit an order.
+- *A person MAY complete a purchase themselves in a window the tool opened to watch (a watched
+  journey), only on a store the developer confirmed, with a date, takes test orders only, never on
+  a live store, in an audit or in research mode, and only when the developer started it and
+  answered for it in their own terminal, that time. In it the tool MUST NOT press, type, choose or
+  submit anything; no agent, model, map, scenario, entry step or rule pack can start it, act in it
+  or answer for the person. The tool then leaves the network open at the payment step, in that
+  window and nowhere else. It MUST hold tracking requests back as in every run, MUST NOT keep what
+  was typed, page text or a picture, and its report MUST say that a person completed the purchase,
+  MUST mark as their word what it did not observe, and MUST NOT hold a score.*
 - These limits MUST be enforced by code that sits between the scenario runner and the browser.
   Nothing a store map, a scenario, a rule pack or a store page says can loosen them. A scenario has
   no verb that pays or orders.
@@ -409,4 +431,4 @@ opinion that people see labelled and that never changes a verdict.
 - Principles I and II cannot be waived by justifying complexity in a plan. Any other departure MUST
   be recorded in the plan with its reason and the simpler option that was rejected.
 
-**Version**: 10.1.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-13
+**Version**: 11.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-13

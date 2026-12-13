@@ -33,5 +33,4 @@
 
 - FR-027 (where the approval is given) was decided by the owner on 2026-12-13: option C.
 - Command names appear because the command line is the product's surface, as in the earlier specifications.
-- US7 and US8 were added on 2026-12-13 and checked against this list. One decision is open, gate G4. It holds back US8 only, and
-  the specification says what happens with a no.
+- US7 and US8 were added on 2026-12-13 and checked against this list. Gate G4 was decided by the owner the same day: yes.

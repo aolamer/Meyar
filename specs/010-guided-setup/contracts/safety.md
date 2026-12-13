@@ -29,7 +29,7 @@ Principle IV, second bullet, after "propose scenarios, and the developer MUST co
 
 This names a new permission, so it is a MINOR version: 10.1.0.
 
-## Watched journeys (US8, only after gate G4)
+## Watched journeys (US8)
 
 | # | Must hold | Proof on the demo store |
 |---|---|---|
@@ -46,7 +46,7 @@ This names a new permission, so it is a MINOR version: 10.1.0.
 
 What Meyar cannot know: whether the store's payment method really is a test one. The question says so, and the person answers.
 
-## Constitution wording, gate G4 (proposed, NOT applied)
+## Constitution wording, gate G4 (approved by the owner on 2026-12-13, applied as 11.0.0)
 
 Principle I, a new bullet after "The tool MUST stop at the payment step…", and "There is no test mode" stays as it is:
 
@@ -58,4 +58,4 @@ Principle I, a new bullet after "The tool MUST stop at the payment step…", and
 > run, MUST NOT keep what was typed, page text or a picture, and its report MUST say that a person completed the purchase, MUST mark
 > as their word what it did not observe, and MUST NOT hold a score.*
 
-It opens a NON-NEGOTIABLE principle, so the proposal is a MAJOR version, 11.0.0, though the tool itself still never buys.
+It opens a NON-NEGOTIABLE principle, so it is a MAJOR version, 11.0.0, though the tool itself still never buys.

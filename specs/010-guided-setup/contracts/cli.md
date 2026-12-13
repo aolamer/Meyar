@@ -51,7 +51,7 @@ Save a choice: scope in meyar.config.yaml.
 
 Outlines only what covers the page, under the usual header that the text is untrusted. "Nothing covers the page." when so.
 
-## `meyar watch <address>` (US8, only after gate G4)
+## `meyar watch <address>` (US8)
 
 | Call | Result |
 |---|---|

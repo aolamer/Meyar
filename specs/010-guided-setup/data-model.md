@@ -69,7 +69,7 @@ kinds but `close`. The hash covers everything but `approved`. A step with no app
 **Followed product (in memory only)**: the journey, the chain, the product's identifier, and the carried fields' values from the last
 `starts` event before the first event of `then`. Dropped when the journey is judged.
 
-## Watched journey (new, after G4)
+## Watched journey (new)
 
 Profile: `watch: { confirmed_test_orders: <date> }`. Report: [contracts/report.md](contracts/report.md). States: asked → open →
 (`completed` | `closed` | `time_limit` | `left_site`) → the person's word → judged. Never goes back to open.

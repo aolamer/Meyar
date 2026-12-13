@@ -3,7 +3,7 @@
 **Input**: Design documents from `/specs/010-guided-setup/`: plan.md, spec.md, research.md, data-model.md, contracts/ (`cli.md`,
 `safety.md`, `agent-surfaces.md`, `report.md`), quickstart.md.
 
-**Branch**: `010-guided-setup`, from `main` at `46badfb`. Constitution **10.1.0** is applied on this branch (G1 passed).
+**Branch**: `010-guided-setup`, from `main` at `46badfb`. Constitution **11.0.0** is applied on this branch (G1 and G4 passed).
 
 **Tests**: Included. Principle VII asks for a trap per limit, and the spec names its proofs (SC-001 to SC-010). A test task is
 written first and must fail before its code is written.
@@ -130,9 +130,9 @@ its targeted tests and is committed on the branch. The one possible exception is
 
 ## Phase 8c: US8, a person completes the purchase while Meyar watches (P3)
 
-**Not started before T083.** Independent test: quickstart 27 to 30.
+**Independent test**: quickstart 27 to 30.
 
-- [ ] T083 [US8] Owner (G4): approve the wording for Principle I in contracts/safety.md, or leave US8 out. With a yes, apply it to `.specify/memory/constitution.md` as 11.0.0; with a no, mark T084 to T092 as left out, and go on
+- [x] T083 [US8] Owner (G4): the wording for Principle I in contracts/safety.md approved on 2026-12-13, and applied to `.specify/memory/constitution.md` as 11.0.0
 - [ ] T084 [P] [US8] `watch.confirmed_test_orders` in `config/schema.ts`: a date, refused on a live stage, in audit and in research mode, with tests (depends on T083)
 - [ ] T085 [P] [US8] Failing tests for W-S1 to W-S10 in `packages/checks/tests/watch-safety.test.ts` and `tests/e2e/watch.test.ts`, with a scripted stand-in for the person, and a trap that redirects the payment to a third site in `fixtures/demo-store/src/traps.ts` (depends on T073, T083)
 - [ ] T086 [US8] `watch/session.ts`: a window with no latch at the payment step, tracking held back, the store and the one checkout site only, the time limit, the sign that Meyar is watching; no import of a runner, a gate or an entry step (depends on T084, T085)
@@ -154,7 +154,7 @@ its targeted tests and is committed on the branch. The one possible exception is
 
 ## Phase 10: The one gate and the one landing
 
-- [ ] T064 Walk quickstart 1 to 30 (27 to 30 only if G4 passed) on the demo store and record each row in `ledger.md`
+- [ ] T064 Walk quickstart 1 to 30 on the demo store and record each row in `ledger.md`
 - [ ] T065 Walk the setup headless with a real agent on the demo store with `language-sheet` (SC-001), and record the decisions it asked for
 - [ ] T066 Compare the shipped behaviour with the constitution then in force, clause by clause, in `ledger.md`
 - [ ] T067 Merge `main` into the branch, run `npm run release:check` and the full gate once, then land on `main` and read the gate job by job
@@ -171,7 +171,7 @@ its targeted tests and is committed on the branch. The one possible exception is
 
 - Phase 2 needs phase 1 only. Phase 3 needs nothing from phase 2 but comes after it, so that phase 2 can ship alone.
 - US2 and US3 need phase 3. US6's second part needs phase 1. US1 needs phase 3. US4 needs US1. US5 needs US2, US3 and US4.
-- US7 needs phase 3 and T032, and nothing of US1 or US4. US8 needs US7 and the owner's yes (T083). Only US8 waits for that yes.
+- US7 needs phase 3 and T032, and nothing of US1 or US4. US8 needs US7.
 
 ## In parallel
 

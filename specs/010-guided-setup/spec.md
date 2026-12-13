@@ -52,8 +52,7 @@ gives the same answer.
   terminal for journeys, above all those that add to the cart or reach the checkout (owner, option C). FR-027.
 - Q: May the constitution name entry steps and the chat approval (gate G1)? → A: Yes (owner). Constitution 10.1.0.
 - Q: Where does following a sale from the search to the order belong? → A: In this specification (owner). User Stories 7 and 8.
-- Q: May a person complete a purchase on a test store while Meyar watches (gate G4)? → A: **Open.** The wording waits for the
-  owner in [contracts/safety.md](contracts/safety.md). User Story 8 is not built before it is approved; the rest does not wait.
+- Q: May a person complete a purchase on a test store while Meyar watches (gate G4)? → A: Yes (owner). Constitution 11.0.0.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -423,7 +422,7 @@ The chain passes on the clean store, and fails with a tag that sends the order t
 - **FR-057**: The documents MUST show how a developer sends such a chain: which events, which details, where to keep them until
   the order, and that contact details a shopper typed into the search must be removed. They MUST say what a chain does not prove.
 
-#### A watched purchase (only after gate G4)
+#### A watched purchase
 
 - **FR-058**: In a watched journey Meyar MUST NOT press, type, choose or submit anything, at any step. The person does it all. No
   journey, map, entry step, plan, agent or model may act in it.
@@ -501,7 +500,7 @@ The chain passes on the clean store, and fails with a tag that sends the order t
   stays their reference.
 - Chains and watched journeys are for the web, and for GA4 first. Google's pages read on 2026-12-13 link a list to a later
   purchase but do not state the rule, so a chain asks that every event carries the details itself.
-- If the owner does not approve gate G4, User Story 8 is left out and everything else ships.
+- A watched purchase needed a change to Principle I (gate G4). The owner approved it on 2026-12-13, as constitution 11.0.0.
 - The agent's fourteen findings reached this specification with some lines cut short. They are answered as far as they read.
 - The owner's example comes from a screenshot of a phone browser. Whether that store admits an automated visitor is not
   known from it: an earlier research visit there was stopped by a bot challenge.

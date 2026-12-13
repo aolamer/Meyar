@@ -18,7 +18,7 @@ rejected alternatives are in [research.md](research.md).
 
 Two stories joined on 2026-12-13. **Chains** (US7): a journey opens a product from the search results, and the tracking plan says
 which details must follow that product from event to event. **Watched journeys** (US8): a person completes a purchase on a test
-store in a window where Meyar only records. The second changes Principle I and waits for gate G4.
+store in a window where Meyar only records. The second needed a change to Principle I, which the owner approved (gate G4).
 
 ## Technical Context
 
@@ -47,11 +47,11 @@ approved.
 
 ## Constitution Check
 
-*GATE: must pass before Phase 0 research; re-checked after Phase 1 design.* Constitution 10.1.0 (drafted against 10.0.1; G1 is applied).
+*GATE: must pass before Phase 0 research; re-checked after Phase 1 design.* Constitution 11.0.0 (drafted against 10.0.1; G1 and G4 are applied).
 
 | Principle | Check | Result |
 |---|---|---|
-| **I. Never Buy by Accident** | Entry presses go through the gate and a narrower intent: inside the cover, no action words, never in the payment phase (research 7). An approval widens nothing. Unclear means refused. Opening a search result is a press through the same gate. **US8**: the tool still never orders, but it no longer closes the network at the payment step of a watched journey, which the principle's second bullet ("MUST stop at the payment step") does not allow today. | Pass without US8. **US8: blocked until G4** |
+| **I. Never Buy by Accident** | Entry presses go through the gate and a narrower intent: inside the cover, no action words, never in the payment phase (research 7). An approval widens nothing. Unclear means refused. Opening a search result is a press through the same gate. **US8**: the tool still never orders, but it no longer closes the network at the payment step of a watched journey. Principle I allows that since 11.0.0, within the limits W-S1 to W-S10. | Pass |
 | **II. Stay in Bounds and Protect People** | Off-site choices are refused, and the redirect guard stays. Nothing is typed. A login, CAPTCHA, one-time code or bot wall is never an entry step. Location and notifications are refused. Store text reaches the agent only through the trimmed outline, the cover's outline included. Research mode keeps pressing nothing. A watched journey stays on the store and the one checkout site, keeps nothing typed and takes no picture. | Pass |
 | **III. Report Only What Was Observed** | Rules not chosen have no result and stand apart, so each decided check has one of the five. A cover is observed, with a photo. Only presses are stopped by it. Unconfirmed facts are named. A chain's links each have one result. In a watched journey, that the order was completed is marked as the person's word. | Pass |
 | **IV. Code Decides; an Agent Only Maps** | The run consults nobody. The agent proposes; code checks each pick and decides what is certain; the developer confirms. Entry steps and the chat approval are named since 10.1.0. | Pass |
@@ -60,15 +60,15 @@ approved.
 | **VII. Proven on the Demo Store** | A variant for each kind of entry step and a trap for each refusal (contracts/safety.md). The redesigned variant and the look-alike test the picks. | Pass |
 | **Technology and platform** | No new dependency. The plugin reference was read on 2026-12-13 (research 10). | Pass |
 
-**After Phase 1**: unchanged. The design adds no exception, and no complexity needs justifying. US8 is the one part that the
-constitution does not allow yet.
+**After Phase 1**: unchanged. The design adds no exception, and no complexity needs justifying. US8 needed the
+amendment of gate G4, which is applied.
 
 ### Gates
 
 - **G1, passed on 2026-12-13**: the owner approved the added sentences of Principle IV. They are constitution 10.1.0
   ([contracts/safety.md](contracts/safety.md)).
-- **G4, before T083 and all of US8**: the owner approves the wording for Principle I in [contracts/safety.md](contracts/safety.md),
-  or leaves US8 out. Nothing else waits for it.
+- **G4, passed on 2026-12-13**: the owner approved the bullet on watched journeys in Principle I. It is constitution 11.0.0
+  ([contracts/safety.md](contracts/safety.md)).
 - **G2, before the release**: a native reader reads the new Arabic wording (questions, areas, report lines).
 - **G3, before the release**: the owner's walk on a new project (SC-008).
 
@@ -103,7 +103,7 @@ packages/checks/src/
 │   ├── propose.ts                #   check, photograph, merge, decide what is certain, order
 │   ├── accept.ts                 #   write map and entry file with the stamp
 │   └── page.ts                   #   setup.html
-├── watch/                        # NEW (US8, after G4): the watched window, its limits, its report
+├── watch/                        # NEW (US8): the watched window, its limits, its report
 ├── signals/chain.ts              # NEW (US7): follow one product through the events
 ├── run/choice.ts                 # NEW: areas, scenarios, rules to journeys and rules
 ├── command-name.ts               # NEW: the form printed commands use
@@ -139,7 +139,7 @@ checkable the same way.
 3. **Covers and entry steps** (US1).
 4. **Picks and the one list** (US4), which carries entry steps too.
 5. **Chains** (US7): beside 3 and 4, since it touches the tracking plan and one verb.
-6. **Watched journeys** (US8), only after G4. It needs chains.
+6. **Watched journeys** (US8). They need chains.
 7. **Agent surfaces, the command's form and the documents** (US5), then one gate, one landing, one release.
 
 ## Complexity Tracking
