@@ -268,10 +268,22 @@ export class BrowserSession {
   async close(): Promise<void> {
     if (this.#closed) return;
     this.#closed = true;
-    await this.#guard.close().catch(() => undefined);
-    await this.#context.close().catch(() => undefined);
-    await this.#browser.close().catch(() => undefined);
+    // A store that never answered leaves its request open, and the browser then answers none of these: each has its own
+    // limit, so that a run always ends with its report. Closing the browser ends what the first two left.
+    await within(this.#guard.close(), 3_000);
+    await within(this.#context.close(), 3_000);
+    await within(this.#browser.close(), 10_000);
   }
+}
+
+/** Waits for the work, its failure included, but never longer than the limit. */
+async function within(work: Promise<unknown>, limitMs: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, limitMs);
+  });
+  await Promise.race([work.catch(() => undefined), limit]);
+  clearTimeout(timer);
 }
 
 /**

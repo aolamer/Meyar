@@ -29,5 +29,7 @@ export default defineConfig({
     // CI (twice, in two different files, on 2026-12-08), though each takes about 0.1 s on Linux. A longer limit only
     // changes when a hang is noticed; the e2e files set their own, longer one.
     testTimeout: 30_000,
+    // A hook that closes browsers takes longer than the default ten seconds on a busy Windows runner.
+    hookTimeout: 60_000,
   },
 });

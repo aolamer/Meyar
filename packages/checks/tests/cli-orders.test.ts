@@ -69,6 +69,7 @@ beforeEach(async () => {
     LIVE_USER_NAME,
     LIVE_PASSWORD_NAME,
     "XDG_CONFIG_HOME",
+    "APPDATA",
   ])
     savedEnv[name] = process.env[name];
   process.env[USER_NAME] = USER_VALUE;
@@ -447,7 +448,9 @@ describe("meyar orders list and settle", () => {
 
   it("reads the folder of the research confirmation when no folder is named", async () => {
     const home = folder("meyar-orders-home-");
+    // Windows keeps it under APPDATA, the others under XDG_CONFIG_HOME: never the real folder.
     process.env.XDG_CONFIG_HOME = home;
+    process.env.APPDATA = home;
     writeWritten(path.join(home, "meyar"), FACTS);
     const run = await orders(folder("meyar-orders-"), ["list"], { withConfig: false });
     expect(run.code).toBe(0);
@@ -507,11 +510,11 @@ describe("meyar orders list and settle", () => {
 });
 
 describe("meyar orders refusals and run", () => {
-  it("says run is not built yet, in one line, with exit 2", async () => {
+  it("refuses a run that names no store, in one line, with exit 2: --on has no default", async () => {
     const run = await orders(folder("meyar-orders-"), ["run"], { withConfig: false });
     expect(run.code).toBe(2);
     expect(run.io.stderr().trim().split("\n")).toHaveLength(1);
-    expect(run.io.stderr()).toContain("not built yet");
+    expect(run.io.stderr()).toContain("--on sandbox");
   });
 
   it("refuses an unknown action, and a settle with no number", () => {

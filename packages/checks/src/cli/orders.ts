@@ -3,8 +3,17 @@ import os from "node:os";
 import path from "node:path";
 import { type BrowserSession, createBrowserSession } from "../browser/session.js";
 import { DEFAULT_CONFIG_FILE, loadConfig } from "../config/load.js";
-import type { LiveOrders, OrdersConfig, SandboxOrders } from "../config/orders.js";
+import {
+  type LiveOrders,
+  ORDERS_REFUSALS,
+  type OrdersConfig,
+  ordersRefusal,
+  type SandboxOrders,
+} from "../config/orders.js";
 import type { ConfigFile } from "../config/schema.js";
+import { entryStepsBeside } from "../entry/load.js";
+import { loadMap } from "../map/load.js";
+import type { MeyarMap } from "../map/schema.js";
 import {
   type DamagedOrder,
   listIsSound,
@@ -18,26 +27,40 @@ import {
 import { liveHostsOf, liveLaunchArgs, withoutLive } from "../orders/live-host.js";
 import { allowInTerminal, type TerminalIo } from "../orders/permission.js";
 import { type MarkProof, markFor, proofText, proveMark } from "../orders/proof.js";
+import { sandboxDoor } from "../orders/run.js";
+import { readAccount } from "../orders/sign-in.js";
 import type { LoadedPack } from "../pack/load.js";
 import { PRODUCT_NAME } from "../product.js";
 import { defaultStateDir } from "../research/confirmation.js";
+import { type ResolvedChoice, resolveChoice, unmappedSteps } from "../run/choice.js";
+import { runChecksWithSignals } from "../run/run.js";
 import {
   approvalStatus,
+  hasOrderSteps,
   loadScenarios,
   type OrderParts,
   orderParts,
+  requireApproved,
   type Scenario,
 } from "../run/scenario.js";
+import type { ReportOrder } from "../run/types.js";
 import { createSiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
 import type { OrdersArgs } from "./args.js";
+import { finishRun, mapApprovalOf, previousOf, reportDirOf } from "./finish.js";
 import type { Io } from "./io.js";
-import { NO_PROFILE_NOTICE, resolveProject } from "./resolve.js";
+import {
+  NO_PROFILE_NOTICE,
+  type ResolvedProject,
+  resolveProject,
+  unconfirmedForRun,
+} from "./resolve.js";
+import { planForRun } from "./run-plan.js";
 
 /*
  * `meyar orders` (spec 010, US9 and US10, FR-074, FR-075, FR-080, FR-081, FR-083): the commands that set up and look at
  * order tests. `mark` and `check` open nothing but the sandbox's first page, and `check` presses and types nothing. `allow`
- * and `settle` need a person at a terminal, and every other way of saying yes is refused. `run` places no order yet.
+ * and `settle` need a person at a terminal, and every other way of saying yes is refused. `run` orders on the sandbox only.
  * No output, error or file here holds a value of the account's variables: only their names are ever printed.
  */
 
@@ -65,8 +88,8 @@ const CARD_METHODS = ["card", "mada"] as const;
 
 const YES = ["y", "yes", "نعم"] as const;
 
-const RUN_NOT_BUILT =
-  "meyar orders run is not built yet: this command places no order and opens nothing. Nothing was run.\n";
+const LIVE_NOT_BUILT =
+  "meyar orders run --on live is not built yet: it opens no live store and places no order. Nothing was run.\n";
 
 /** Refused with the reason, as an exit 2 with nothing done: the command names what to do. */
 function refuse(message: string): never {
@@ -539,6 +562,192 @@ async function runSettle(
   return 0;
 }
 
+/** The approved journeys that end with an order, by id: what --scenario takes, named in its refusal. */
+function approvedOrderJourneys(scenarios: readonly Scenario[]): string[] {
+  return scenarios
+    .filter((scenario) => approvalStatus(scenario) === "approved" && hasOrderSteps(scenario))
+    .map((scenario) => scenario.id);
+}
+
+/** The line of one order on standard output: journey, method, total, number, state and its message. */
+function orderRunLine(order: ReportOrder, currency: string): string {
+  const total =
+    order.total === null ? "total not read" : `${(order.total / 100).toFixed(2)} ${currency}`;
+  return [
+    order.journey,
+    order.method,
+    total,
+    order.orderNumber ?? "-",
+    order.state,
+    order.message ?? order.why ?? "-",
+  ].join("  ");
+}
+
+/** An order that is not what its journey expects: nothing placed or unknown, or declined where no decline is expected. */
+function orderMissesExpectation(
+  order: ReportOrder,
+  expects: ReadonlyMap<string, string | undefined>,
+): boolean {
+  if (order.state === "not_placed" || order.state === "unknown") return true;
+  return order.state === "declined" && expects.get(order.journey) !== "declined";
+}
+
+/** Whether an approved journey signs in with the test account (its order parts are read before this is asked). */
+function signsIn(walk: readonly Scenario[]): boolean {
+  return walk.some((scenario) => {
+    const parts = orderParts(scenario);
+    return typeof parts !== "string" && parts.signIn !== null;
+  });
+}
+
+/** The refusals of `orders run` that need the profile, its journeys and the map: each names what to do, nothing is opened. */
+function sandboxRunRefusals(
+  walk: readonly Scenario[],
+  sandbox: SandboxOrders,
+  live: LiveOrders | undefined,
+  map: MeyarMap,
+  project: ResolvedProject,
+): Map<string, string | undefined> {
+  const expects = new Map<string, string | undefined>();
+  const unmapped = unmappedSteps(walk, map, project.pack);
+  if (unmapped.length > 0) {
+    refuse(
+      unmapped
+        .map(
+          (item) =>
+            `journey ${item.journey}, step ${item.step} (${item.verb}): ${item.element} is not in the map. Propose it: meyar explore ${sandbox.address}`,
+        )
+        .join("\n"),
+    );
+  }
+  for (const scenario of walk) {
+    const parts = orderParts(scenario);
+    if (typeof parts === "string") refuse(parts);
+    if (!sandbox.methods.includes(parts.place.method)) {
+      refuse(
+        `Journey ${scenario.id} orders by ${parts.place.method}, which orders.sandbox.methods does not name. Add it there, or name another method.`,
+      );
+    }
+    const method = methodPoints([parts.place.method], project.pack.gateways).find(
+      (point) => !point.ok,
+    );
+    if (method !== undefined) refuse(method.message);
+    expects.set(scenario.id, parts.place.expect);
+  }
+  const hosts = hostsPoint(sandbox, live);
+  if (!hosts.ok) refuse(hosts.message);
+  return expects;
+}
+
+/** `meyar orders run --on sandbox`: the approved order journeys, placed on the sandbox and nothing else (FR-074, FR-085). */
+async function runOrdersRun(
+  args: Extract<OrdersArgs, { action: "run" }>,
+  io: Io,
+  deps: OrdersCommandDeps,
+): Promise<number> {
+  if (args.on === null) {
+    refuse(
+      "meyar orders run needs --on sandbox: it has no default, so name the store it orders on. Nothing was run.",
+    );
+  }
+  if (args.on === "live") {
+    io.err(LIVE_NOT_BUILT);
+    return 2;
+  }
+  const config = profileOf(args.config);
+  const refusal = ordersRefusal(config);
+  if (refusal !== null) refuse(`${ORDERS_REFUSALS[refusal]}. Nothing was run.`);
+  const sandbox = sandboxOf(config.orders);
+  const project = resolveProject({
+    config: args.config,
+    pack: args.pack,
+    countries: null,
+    stage: null,
+    flags: [],
+    tracking: args.tracking,
+    noTracking: args.noTracking,
+  });
+  const { pack, profile } = project;
+  const map = loadMap(path.resolve(args.map));
+  const journeysFile = path.resolve(args.scenarios);
+  const scenarios = loadScenarios(journeysFile, "web");
+  if (args.journeys.length === 0) {
+    const named = approvedOrderJourneys(scenarios);
+    refuse(
+      `meyar orders run needs --scenario <id>, at least one. The approved journeys that end with an order: ${named.length === 0 ? "none" : named.join(", ")}. Nothing was run.`,
+    );
+  }
+  const tracking = planForRun(project.tracking, pack, map, scenarios);
+  const resolved: ResolvedChoice = resolveChoice(
+    { all: false, areas: [], scenarios: args.journeys, rules: [] },
+    "option",
+    { pack, profile, map, scenarios, plan: tracking.plan },
+  );
+  requireApproved(resolved.walk, journeysFile, "web");
+  const walk = resolved.walk;
+  const expects = sandboxRunRefusals(walk, sandbox, config.orders?.live, map, project);
+  // The account is read by name: a missing variable is named, its value is never read into a message (O-S10).
+  const read = sandbox.account === undefined ? null : readAccount(sandbox.account, process.env);
+  if (signsIn(walk)) {
+    if (read === null) {
+      refuse(
+        "An approved journey signs in, so the sandbox needs account: { user, password }, naming two environment variables.",
+      );
+    }
+    if (!read.ok) {
+      refuse(
+        `These variables are not set in the environment: ${read.missing.join(", ")}. Set them, by name, before the order.`,
+      );
+    }
+  }
+  const list = readOrders(ordersDirOf(deps));
+  if (!list.readable || !listIsSound(list)) {
+    refuse(
+      "The list of orders is damaged or cannot be read, so no order is placed. Look at orders.json in the Meyar configuration folder. Meyar will not guess.",
+    );
+  }
+  io.err(
+    `meyar orders run: ${walk.length} order journey(s) on the sandbox ${hostOfAddress(sandbox.address)}, methods ${sandbox.methods.join(", ")}. The live store is not opened.\n`,
+  );
+  const door = sandboxDoor({
+    sandbox,
+    liveAddress: config.orders?.live?.address ?? null,
+    gateways: pack.gateways ?? [],
+    account: read?.ok === true ? read.account : null,
+    currency: pack.currency,
+    listDir: ordersDirOf(deps),
+    waitSeconds: tracking.waitSeconds,
+  });
+  const reportDir = reportDirOf(args);
+  const previous = previousOf(args, reportDir);
+  const { report, signals } = await runChecksWithSignals({
+    storeUrl: sandbox.address,
+    pack,
+    map,
+    scenarios: [...walk],
+    choice: resolved,
+    ...unconfirmedForRun({ url: null, countries: null, stage: null, flags: [] }, config),
+    profile,
+    contact: config.contact ?? null,
+    version: deps.version,
+    maxMinutes: args.maxMinutes ?? undefined,
+    sandbox: args.sandbox,
+    headed: false,
+    projectDir: path.dirname(path.resolve(args.map)),
+    tracking,
+    entrySteps: entryStepsBeside(args.map),
+    mapApproval: mapApprovalOf(map),
+    orders: door,
+  });
+  const code = await finishRun(args, io, report, reportDir, previous, signals);
+  const orders = report.orders ?? [];
+  if (!args.json) {
+    for (const order of orders) io.out(`${orderRunLine(order, pack.currency)}\n`);
+  }
+  const missed = orders.some((order) => orderMissesExpectation(order, expects));
+  return code === 1 || missed ? 1 : 0;
+}
+
 /**
  * Runs one `meyar orders` action and returns the exit code: 0 nothing failed, 1 a rule failed or a record is damaged,
  * 2 it could not start or did not do what was asked.
@@ -560,7 +769,6 @@ export async function runOrders(
     case "settle":
       return runSettle(args, io, deps);
     case "run":
-      io.err(RUN_NOT_BUILT);
-      return 2;
+      return runOrdersRun(args, io, deps);
   }
 }

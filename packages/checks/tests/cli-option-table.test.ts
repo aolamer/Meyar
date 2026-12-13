@@ -32,6 +32,7 @@ const VALUES: Readonly<Record<string, string | null>> = {
   map: "m.json",
   scenarios: "s.yaml",
   scenario: "arabic-pages",
+  on: "sandbox",
   platform: "web",
   open: "product",
   serial: "emulator-5554",

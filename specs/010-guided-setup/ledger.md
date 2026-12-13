@@ -239,3 +239,7 @@ records below use the old ones. New, with no old number: T031, T095.
 - **T117**: built by Haiku. The report has an "Orders" section (page, terminal, JUnit), compares an order test only with an order test on the same side, and names the fields of the order's event that one payment method sends and another
   does not. Changed in review: an order that was not placed no longer reads "placed by Meyar"; two platforms with one event name are kept apart; a live order in state unknown says too what Meyar cannot hold back; the words of that
   sentence are in one place. A person's order gives no score in `run.ts`, but no command makes such a report yet, so that line is proven with the live handover (T125). The Arabic waits for a native reader.
+- **T116**: `meyar orders run --scenario <id>… --on sandbox`, built by Haiku, which needs no terminal and writes to `meyar-orders/`. **Found with it, and older than this spec:** when a store never answers a page request, closing the browser
+  waited for ever, so any command, `meyar run` too, could hang without its report. Every part of closing has a limit now (`browser/session.ts`). The released 0.3.3 has the fault; the fix comes with this spec's release. A card order through
+  the command is proven in T118, since the pack lists no card of the demo store.
+- **CI was red on `deb7481`** on Windows only: one test set the settings folder the Linux way, so on Windows it read the runner's own, and one hook ran out of its ten seconds while closing browsers. Both fixed.

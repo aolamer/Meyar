@@ -939,3 +939,26 @@ describe("browser session at the payment step", () => {
     expect((withSend as RunError).code).toBe("invalid_options");
   });
 });
+
+describe("closing a session while the store owes an answer", () => {
+  it("closes in seconds when a page request was never answered, so that a run always ends", {
+    timeout: 60_000,
+  }, async () => {
+    const site = await startSite((request, response) => {
+      if (request.url === "/never") return;
+      html(response, '<a id="next" href="/never">next</a>');
+    });
+    const session = await createBrowserSession(sessionOptions(`${site.origin}/`));
+    try {
+      await session.goto(`${site.origin}/`);
+      const asked = session.page.waitForRequest(`${site.origin}/never`);
+      await session.page.locator("#next").click({ noWaitAfter: true });
+      await asked;
+      const began = Date.now();
+      await session.close();
+      expect(Date.now() - began).toBeLessThan(20_000);
+    } finally {
+      await site.close();
+    }
+  });
+});

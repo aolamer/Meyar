@@ -42,9 +42,6 @@ import { PERSONAS_FILE } from "../personas/schema.js";
 import { type ScreenPresetName, TEXT_SIZE_PIXELS } from "../personas/screens.js";
 import { PRODUCT_NAME } from "../product.js";
 import type { Platform } from "../profile.js";
-import { diffReports } from "../report/diff.js";
-import type { SignalsFile } from "../report/signals-file.js";
-import { readPrevious, type WrittenReports, writeReports } from "../report/write.js";
 import type { PublicAddressPolicy } from "../research/address-policy.js";
 import type { ConfirmationState } from "../research/confirmation.js";
 import { RUN_RESEARCH_INSTEAD } from "../research/text.js";
@@ -79,9 +76,7 @@ import {
   inspectStore,
   movingNote,
 } from "../run/tools.js";
-import type { MapApproval, RunReport } from "../run/types.js";
 import { RunError } from "../scan/errors.js";
-import { mapAcceptance } from "../setup/accept.js";
 import type { proposeSetup } from "../setup/propose.js";
 import { reachability } from "../signals/plan.js";
 import { runAi } from "./ai.js";
@@ -99,7 +94,8 @@ import type { RunBackend } from "./backend.js";
 import { chooseForRun } from "./choice.js";
 import { runDashboard } from "./dashboard.js";
 import { exploreCommand } from "./explore.js";
-import { formatMapCheck, formatReport } from "./format.js";
+import { finishRun, mapApprovalOf, previousOf, reportDirOf } from "./finish.js";
+import { formatMapCheck } from "./format.js";
 import { runHelperBuild } from "./helper.js";
 import type { Io } from "./io.js";
 import { runMapAccept } from "./map-accept.js";
@@ -155,16 +151,6 @@ function researchModeNotice(configOption: string | null): string | null {
   const config = readableConfig(configOption);
   if (config?.mode !== "research") return null;
   return RUN_RESEARCH_INSTEAD[config.languages?.[0] === "ar" ? "ar" : "en"];
-}
-
-/**
- * How the map was approved, as the report states it (FR-027). The state is read from the stamp as the map is now.
- * It is handed to the run as an option: the run does not import the setup code.
- */
-function mapApprovalOf(map: MeyarMap): MapApproval {
-  const state = mapAcceptance(map);
-  if (state === "none" || map.accepted === undefined) return { state: null, how: null, on: null };
-  return { state, how: map.accepted.how, on: map.accepted.on };
 }
 
 /**
@@ -627,29 +613,6 @@ export interface MainDeps {
   readonly ordersDir?: string;
 }
 
-/** Writes the report folder and prints the summary of a run; returns its exit code. Shared by the web and Android runs. */
-async function finishRun(
-  args: RunArgs,
-  io: Io,
-  report: RunReport,
-  reportDir: string | null,
-  previous: ReturnType<typeof readPrevious>,
-  signals: SignalsFile | null = null,
-): Promise<number> {
-  let diff = previous === null ? null : diffReports(previous, report);
-  let written: WrittenReports | null = null;
-  if (reportDir !== null) {
-    written = await writeReports(reportDir, report, previous, signals);
-    diff = written.diff;
-  }
-  io.out(
-    args.json
-      ? `${JSON.stringify(report, null, 2)}\n`
-      : `${formatReport(report, diff)}${written === null ? "" : `Report: ${written.html}\n`}`,
-  );
-  return report.counts.fail > 0 ? 1 : 0;
-}
-
 /**
  * What the run's surface cannot reach among the chosen events is listed before any page opens (contracts/cli.md): a web
  * run for the web's events, an app run for the app's. Events that were not chosen are not judged, so are not counted.
@@ -674,17 +637,6 @@ function announceOutOfReach(
       `Tracking: ${count} planned ${count === 1 ? "event is" : "events are"} out of reach: ${reason}\n`,
     );
   }
-}
-
-/** The report folder of a run, or null when nothing is written. */
-function reportDirOf(args: RunArgs): string | null {
-  return args.reportDir === null ? null : path.resolve(args.reportDir);
-}
-
-/** The earlier report, read before this run replaces anything in the folder. */
-function previousOf(args: RunArgs, reportDir: string | null): ReturnType<typeof readPrevious> {
-  if (args.previous !== null) return readPrevious(".", args.previous);
-  return reportDir === null ? null : readPrevious(reportDir, null);
 }
 
 /**

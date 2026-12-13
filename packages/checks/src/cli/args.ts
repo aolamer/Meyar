@@ -484,7 +484,27 @@ export type OrdersArgs =
       readonly store: string | null;
       readonly id: string | null;
     }
-  | { readonly action: "run" };
+  | {
+      readonly action: "run";
+      /** The store the order test places orders on: sandbox, or live (not built yet). Null when --on is not given: no default. */
+      readonly on: "sandbox" | "live" | null;
+      /** The journeys named with --scenario, each id once; empty when none. */
+      readonly journeys: readonly string[];
+      readonly config: string | null;
+      readonly pack: string | null;
+      readonly map: string;
+      readonly scenarios: string;
+      readonly tracking: string | null;
+      readonly noTracking: boolean;
+      /** --max-minutes, or null for the run's default. */
+      readonly maxMinutes: number | null;
+      /** The report folder (default meyar-orders), or null with --no-report. */
+      readonly reportDir: string | null;
+      readonly previous: string | null;
+      readonly json: boolean;
+      /** False with --no-sandbox: the browser's own sandbox is off, as for run. It is not the store's sandbox. */
+      readonly sandbox: boolean;
+    };
 
 export type ParsedCommand =
   | { readonly command: "help" }
@@ -542,6 +562,7 @@ const OPTIONS = {
   map: { type: "string" },
   scenarios: { type: "string" },
   scenario: { type: "string", multiple: true },
+  on: { type: "string" },
   area: { type: "string", multiple: true },
   rule: { type: "string", multiple: true },
   list: { type: "boolean" },
@@ -662,7 +683,11 @@ export const COMMAND_OPTIONS = {
   "orders allow": ["config"],
   "orders list": ["json"],
   "orders settle": ["store", "id"],
-  "orders run": [],
+  "orders run": [
+    ...FILE_OPTIONS,
+    ...(["on", "scenario", "tracking", "no-tracking", "max-minutes", "report-dir"] as const),
+    ...(["no-report", "previous", "json", "no-sandbox"] as const),
+  ],
 } as const satisfies Readonly<Record<string, readonly (keyof typeof OPTIONS)[]>>;
 
 /** The ids given with a repeatable option, split on commas and spaces as --scope is, each id once. */
@@ -1945,7 +1970,51 @@ function parseOrders(values: ParsedValues, operands: readonly string[]): ParsedC
       },
     };
   }
-  return { command: "orders", args: { action: "run" } };
+  return parseOrdersRun(values);
+}
+
+/** The reports folder of `meyar orders run`: apart from a run's own, so that a run's report is never replaced. */
+const ORDERS_REPORT_DIR = "meyar-orders";
+const ON_STORES = ["sandbox", "live"] as const;
+
+/** `meyar orders run`: the journeys, the store and the run's options. The refusals that need the profile come in orders.ts. */
+function parseOrdersRun(values: ParsedValues): ParsedCommand {
+  if (values.on !== undefined && !(ON_STORES as readonly string[]).includes(values.on)) {
+    return fail("--on takes sandbox or live.");
+  }
+  if (values.tracking !== undefined && values["no-tracking"] === true) {
+    return fail("--tracking and --no-tracking cannot be given together.");
+  }
+  if (values["report-dir"] !== undefined && values["no-report"] === true) {
+    return fail("--report-dir and --no-report cannot be given together.");
+  }
+  let maxMinutes: number | null = null;
+  if (values["max-minutes"] !== undefined) {
+    const value = values["max-minutes"];
+    maxMinutes = /^\d+(?:\.\d+)?$/u.test(value) ? Number(value) : Number.NaN;
+    if (!(maxMinutes > 0 && maxMinutes <= 120)) {
+      return fail("--max-minutes must be a number from 1 to 120.");
+    }
+  }
+  return {
+    command: "orders",
+    args: {
+      action: "run",
+      on: values.on === "sandbox" ? "sandbox" : values.on === "live" ? "live" : null,
+      journeys: idsOf(values.scenario),
+      config: values.config ?? null,
+      pack: values.pack ?? null,
+      map: values.map ?? "meyar.map.json",
+      scenarios: values.scenarios ?? "meyar.scenarios.yaml",
+      tracking: values.tracking ?? null,
+      noTracking: values["no-tracking"] === true,
+      maxMinutes,
+      reportDir: values["no-report"] === true ? null : (values["report-dir"] ?? ORDERS_REPORT_DIR),
+      previous: values.previous ?? null,
+      json: values.json === true,
+      sandbox: values["no-sandbox"] !== true,
+    },
+  };
 }
 
 /** `meyar tracking check` validates the plan and opens nothing; `meyar tracking propose` writes a proposal from recorded events. */
@@ -2174,6 +2243,7 @@ Usage:
   meyar research confirm <address>                    confirm, in your terminal, that you accept a site's terms
   meyar watch [<address>] [options]                   walk an approved journey to the payment step, then hand the window to you
   meyar orders mark|check [options]                   the sandbox mark for a store; whether orders can be placed on the sandbox
+  meyar orders run --scenario <id>... --on sandbox    place the approved order journeys on the sandbox (live: not built yet)
   meyar orders allow|list [options]                   permit automatic live orders (terminal only); list the orders on this machine
   meyar orders settle <number> [--store <host>]       settle an order you closed in the store (terminal only)
   meyar inspect --platform android [--open <slot|link>]  outline the emulator's screen, to build the app's map
@@ -2295,6 +2365,15 @@ after that; it needs a terminal, a screen and a store the profile confirms takes
   --tracking <file>     the tracking plan; its events are judged, and nothing is sent
   --report-dir <folder> where watched.json and watched.html go (default meyar-watched)
   --pack, --config, --map, --scenarios, --json and --no-sandbox as for run
+
+Orders run options (meyar orders run; it places orders, so it names each journey and the store it orders on):
+  --scenario <id>       an approved journey that ends with place_order, repeatable; at least one is needed
+  --on <sandbox|live>   the store to order on: sandbox now, live later; there is no default
+  --max-minutes <n>     most minutes to spend, 1 to 120
+  --report-dir <folder> where the report goes (default meyar-orders, so a run's report is never replaced)
+  --no-report           write no report for this run
+  --tracking <file>, --no-tracking, --previous, --json, --pack, --config, --map and --scenarios as for run
+  --no-sandbox          the browser runs without its own sandbox; this is not the store's sandbox
 
 Research options (meyar research; it maps a public site's pages and presses nothing, and every
                   sentence of its report says it was observed from public pages):
