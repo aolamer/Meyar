@@ -109,6 +109,11 @@ export interface TrackingDetail {
   readonly occurrences: { readonly judged: number; readonly passed: number };
   /** The occurrence that decided a pass or a fail: its journey and step; null otherwise. */
   readonly decidedBy: { readonly scenario: string; readonly step: number } | null;
+  /**
+   * How many accounts received the event in the deciding occurrence, only when more than one (FR-041). The count
+   * is all that is kept: never which accounts.
+   */
+  readonly accounts?: number;
   /** Only with the reason `step_not_reached`: the step that stopped its journey before the event's step was done. */
   readonly stoppedAt?: StoppedStep;
 }

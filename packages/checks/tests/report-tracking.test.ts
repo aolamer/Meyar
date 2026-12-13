@@ -7,6 +7,7 @@ import { normalizeProfile } from "../src/profile.js";
 import { renderHtml } from "../src/report/html.js";
 import { promptFor } from "../src/report/prompt.js";
 import { SIGNALS_NOTICE, type SignalsFile } from "../src/report/signals-file.js";
+import { describeResult } from "../src/report/text.js";
 import { writeReports } from "../src/report/write.js";
 import {
   countResults,
@@ -270,5 +271,60 @@ describe("report-tracking: the store's text stays in signals.json and report.htm
   it("shows no tracking line when the report has no tracking block", () => {
     const report = reportWith({ tracking: undefined, results: [], counts: countResults([]) });
     expect(formatReport(report)).not.toContain("Tracking:");
+  });
+});
+
+// Spec 010, T036 (FR-041): how many accounts received the deciding occurrence's event, in both languages.
+describe("report-tracking: the number of accounts (T036, FR-041)", () => {
+  function withAccounts(accounts: number): RuleResult {
+    return {
+      ...TRACKING_PASS,
+      tracking: {
+        platform: "ga4",
+        name: "add_to_cart",
+        verdict: "pass",
+        param: null,
+        occurrences: { judged: 1, passed: 1 },
+        decidedBy: { scenario: "product-to-checkout", step: 1 },
+        accounts,
+      },
+    };
+  }
+
+  it("says in English how many accounts, each counted on its own", () => {
+    expect(describeResult(withAccounts(2), "SAR", "en")).toContain(
+      "Sent to 2 accounts; each is counted on its own",
+    );
+  });
+
+  it("says it in Arabic with the right plural for 2, for 3 to 10, and for 11 and more", () => {
+    expect(describeResult(withAccounts(2), "SAR", "ar")).toContain(
+      "أُرسل إلى حسابين؛ يُحسب كل حساب وحده",
+    );
+    expect(describeResult(withAccounts(3), "SAR", "ar")).toContain(
+      "أُرسل إلى 3 حسابات؛ يُحسب كل حساب وحده",
+    );
+    expect(describeResult(withAccounts(10), "SAR", "ar")).toContain(
+      "أُرسل إلى 10 حسابات؛ يُحسب كل حساب وحده",
+    );
+    expect(describeResult(withAccounts(11), "SAR", "ar")).toContain(
+      "أُرسل إلى 11 حسابًا؛ يُحسب كل حساب وحده",
+    );
+  });
+
+  it("says nothing about accounts for one account, or none", () => {
+    const one = describeResult(TRACKING_PASS, "SAR", "en");
+    expect(one.join("\n")).not.toContain("accounts");
+    expect(describeResult(withAccounts(2), "SAR", "en")).toHaveLength(one.length + 1);
+  });
+
+  it("puts the same sentence in the report's HTML, beside the event's other facts", () => {
+    const html = renderHtml(reportWith({ results: [withAccounts(2), TRACKING_FAIL] }), {
+      evidence: new Map(),
+      diff: null,
+      signals: null,
+    });
+    expect(html).toContain("Sent to 2 accounts; each is counted on its own");
+    expect(html).toContain("أُرسل إلى حسابين؛ يُحسب كل حساب وحده");
   });
 });

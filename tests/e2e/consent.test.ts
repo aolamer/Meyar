@@ -129,10 +129,11 @@ async function runJourney(
   const scenarios = journey(id, steps);
   await approveAll(scenarios);
   const config = loadConfig(path.join(DEMO, "meyar.config.yaml"));
+  // The demo project's own meyar-rules/ add its sink and first-party endpoints to the pack's.
+  const pack = withProjectRules(loadPack(PACK), DEMO);
   const output = await runChecksWithSignals({
     storeUrl: store.address,
-    // The demo project's own meyar-rules/ add its sink and first-party endpoints to the pack's.
-    pack: withProjectRules(loadPack(PACK), DEMO),
+    pack,
     map: loadMap(mapWith(find)),
     scenarios: loadScenarios(scenarios),
     profile: profileOf(config),
@@ -141,7 +142,7 @@ async function runJourney(
     sandbox: false,
     projectDir: DEMO,
     tracking: {
-      plan: loadTrackingPlan(planFile),
+      plan: loadTrackingPlan(planFile, pack.tracking?.endpoints ?? []),
       planFile: "meyar.tracking.yaml",
       send: false,
       waitSeconds: 2,

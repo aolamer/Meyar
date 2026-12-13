@@ -113,7 +113,7 @@ export function checkTracking(
   );
   const planFile = project.tracking.plan;
   if (planFile === null) return null;
-  const plan = loadTrackingPlan(planFile);
+  const plan = loadTrackingPlan(planFile, project.pack.tracking?.endpoints ?? []);
   const scenarios = journeysOf(path.resolve(cwd, args.scenarios));
   const problems = validatePlan(
     plan,

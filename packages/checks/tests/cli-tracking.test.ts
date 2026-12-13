@@ -222,6 +222,48 @@ events:
   });
 });
 
+describe("meyar tracking check: names a developer writes (spec 010)", () => {
+  async function check(event: string): Promise<{ code: number; stdout: string }> {
+    const text = `version: 1\nevents:\n  - id: seen\n${event}`;
+    const dir = project({ "meyar.tracking.yaml": text, "meyar.scenarios.yaml": scenariosText() });
+    const io = capture();
+    const code = await main([...argvFor(dir, "meyar.tracking.yaml")], io);
+    return { code, stdout: io.stdout() + io.stderr() };
+  }
+
+  it("reads an event that names the pack's own endpoint by that endpoint's platform", async () => {
+    const both = `    endpoint: ga4
+    name: page_view
+    on:
+      page: product
+    params:
+      dl: present
+      page_location: present
+`;
+    const refused = await check(both);
+    expect(refused.code).toBe(2);
+    expect(refused.stdout).toContain("dl and page_location name the same GA4 parameter");
+    const one = await check(both.replace("      dl: present\n", ""));
+    expect(one.code, one.stdout).toBe(0);
+  });
+
+  it("says out of reach for a page the pack knows and no journey opens", async () => {
+    const result = await check(
+      "    platform: ga4\n    name: view_item_list\n    on:\n      page: category\n",
+    );
+    expect(result.code, result.stdout).toBe(0);
+    expect(result.stdout).toContain("tracking.seen  out of reach: no_occurrence");
+  });
+
+  it("names the closest page to a mistyped one", async () => {
+    const result = await check(
+      "    platform: ga4\n    name: view_item\n    on:\n      page: prodcut\n",
+    );
+    expect(result.code).toBe(2);
+    expect(result.stdout).toContain("Closest pages: product");
+  });
+});
+
 describe("meyar tracking check: no plan", () => {
   it("exits 2 and says there is no plan, when none is named and none is in the folder", async () => {
     const dir = project({ "meyar.scenarios.yaml": scenariosText() });

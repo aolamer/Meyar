@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import { z } from "zod";
+import { closestNames } from "../closest.js";
+import { PAGE_KINDS } from "../explore/hints.js";
 import { type Expr, ExpressionError, namesIn, parseExpression } from "../expr/expr.js";
 import { FileError, parseStructured, validateFile } from "../files.js";
 import type { MeyarMap } from "../map/schema.js";
@@ -9,6 +11,7 @@ import type { AppliesTo, Platform } from "../profile.js";
 import { approvalStatus, landingPageOf, type Scenario } from "../run/scenario.js";
 import { TrackingPackFileSchema } from "./endpoints.js";
 import { identifyingNames, isIdentifying, MAX_VALUE_LENGTH } from "./identifying.js";
+import { GA4_DOCUMENTED_NAMES } from "./parsers/ga4.js";
 import type { TrackingEndpoint } from "./types.js";
 
 /**
@@ -253,11 +256,22 @@ export type Reachability =
 
 /**
  * Reads a plan from its text. Every refusal names the file and the line; the first is thrown, as in
- * the other YAML files. `file` only names it in messages.
+ * the other YAML files. `file` only names it in messages. `packEndpoints` are the pack's endpoints, so
+ * an event that names one of them is read by its platform (a GA4 event reads the documented names).
  */
-export function parseTrackingPlan(file: string, text: string): TrackingPlan {
+export function parseTrackingPlan(
+  file: string,
+  text: string,
+  packEndpoints: readonly TrackingEndpoint[] = [],
+): TrackingPlan {
   const parsed = parseStructured(file, text);
   const data = validateFile(file, parsed, TrackingPlanSchema);
+  const platformOfEndpoint = new Map<string, string>(
+    [...(data.endpoints ?? []), ...packEndpoints].map((endpoint) => [
+      endpoint.id,
+      endpoint.platform,
+    ]),
+  );
   const endpoints: TrackingEndpoint[] = (data.endpoints ?? []).map((endpoint) => ({
     id: endpoint.id,
     platform: endpoint.platform,
@@ -272,11 +286,30 @@ export function parseTrackingPlan(file: string, text: string): TrackingPlan {
   );
   const events = data.events.map((event, index): PlannedEvent => {
     const params = event.params ?? {};
+    const platform = event.platform ?? platformOfEndpoint.get(event.endpoint ?? "") ?? null;
+    // Only a GA4 event's parameters have documented names (FR-048); another platform's names stay as written.
+    const documented = (name: string): string =>
+      platform === "ga4" ? (GA4_DOCUMENTED_NAMES.get(name) ?? name) : name;
+    const written = Object.keys(params);
+    for (const name of written) {
+      const target = documented(name);
+      if (target === name || !written.includes(target)) continue;
+      const line = Math.max(
+        parsed.lineOf(["events", index, "params", name]),
+        parsed.lineOf(["events", index, "params", target]),
+      );
+      throw new FileError({
+        file,
+        line,
+        message: `${name} and ${target} name the same GA4 parameter; write only one of them`,
+      });
+    }
     const paramLines: Record<string, number> = {};
     const values: Record<string, Expectation> = {};
     for (const [name, raw] of Object.entries(params)) {
-      paramLines[name] = parsed.lineOf(["events", index, "params", name]);
-      values[name] = toExpectation(raw);
+      const target = documented(name);
+      paramLines[target] = parsed.lineOf(["events", index, "params", name]);
+      values[target] = toExpectation(raw);
     }
     return {
       id: event.id,
@@ -304,14 +337,17 @@ export function parseTrackingPlan(file: string, text: string): TrackingPlan {
 }
 
 /** Reads `meyar.tracking.yaml`. A file that cannot be read stops the command with line 0. */
-export function loadTrackingPlan(file: string): TrackingPlan {
+export function loadTrackingPlan(
+  file: string,
+  packEndpoints: readonly TrackingEndpoint[],
+): TrackingPlan {
   let text: string;
   try {
     text = fs.readFileSync(file, "utf8");
   } catch {
     throw new FileError({ file, line: 0, message: "The tracking plan cannot be read" });
   }
-  return parseTrackingPlan(file, text);
+  return parseTrackingPlan(file, text, packEndpoints);
 }
 
 /** The pages a map names: the web elements' pages, and the app parts' screens. */
@@ -357,6 +393,15 @@ export function validatePlan(
       scenario.steps.flatMap((step) => (step.page === null ? [] : [step.page])),
     ),
   );
+  // A page the pack knows (a page kind, or a step page of its templates) is reachable or not, never a mistake (FR-046).
+  const knownPages = new Set<string>([
+    ...PAGE_KINDS,
+    ...pack.templates.flatMap((template) =>
+      template.steps.flatMap((step) => (step.page === null ? [] : [step.page])),
+    ),
+  ]);
+  const pageNames = [...new Set([...mapPages, ...journeyPages, ...knownPages])];
+  const nameNames = [...names];
 
   for (const [index, endpoint] of plan.endpoints.entries()) {
     if (packEndpointIds.has(endpoint.id)) {
@@ -386,11 +431,14 @@ export function validatePlan(
         `platform ${event.platform} is not one the pack knows; use an endpoint for it`,
       );
     }
-    if ("page" in event.on && !mapPages.has(event.on.page) && !journeyPages.has(event.on.page)) {
-      fail(
-        event.line,
-        `page ${event.on.page} is neither a page of the map nor of an approved journey`,
-      );
+    if ("page" in event.on) {
+      const page = event.on.page;
+      if (!mapPages.has(page) && !journeyPages.has(page) && !knownPages.has(page)) {
+        fail(
+          event.line,
+          `page ${page} is neither a page of the map nor of an approved journey, nor one the pack knows.${hint(page, pageNames, "pages")}`,
+        );
+      }
     }
     for (const [name, expectation] of Object.entries(event.params)) {
       const line = event.paramLines[name] ?? event.line;
@@ -404,12 +452,21 @@ export function validatePlan(
       ) {
         const unknown = namesIn(expectation.expr).find((item) => !names.has(item));
         if (unknown !== undefined) {
-          fail(line, `${unknown} is neither an element nor a constant of the pack`);
+          fail(
+            line,
+            `${unknown} is neither an element nor a constant of the pack.${hint(unknown, nameNames, "names")}`,
+          );
         }
       }
     }
   }
   return problems;
+}
+
+/** The hint that names the closest known names to a mistyped one, or nothing when none is close. */
+function hint(name: string, known: readonly string[], kind: string): string {
+  const closest = closestNames(name, known);
+  return closest.length === 0 ? "" : ` Closest ${kind}: ${closest.join(", ")}.`;
 }
 
 /**

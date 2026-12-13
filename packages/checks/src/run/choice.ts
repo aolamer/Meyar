@@ -1,3 +1,4 @@
+import { closestNames } from "../closest.js";
 import { namesIn } from "../expr/expr.js";
 import { isAbsent, type MeyarMap } from "../map/schema.js";
 import { type Area, areasOf, prefixOf } from "../pack/areas.js";
@@ -374,28 +375,6 @@ function decidedBy(reads: Reads, journeys: readonly Scenario[]): boolean {
     [...reads.pages].some((page) => pages.has(page)) ||
     [...reads.steps].some((verb) => verbs.has(verb));
   return covered && (touched || reads.everyJourney);
-}
-
-/** The names closest to a mistyped one, by edit distance, at most three. */
-function closestNames(name: string, known: readonly string[]): string[] {
-  return known
-    .map((candidate) => ({ candidate, distance: editDistance(name, candidate) }))
-    .sort((a, b) => a.distance - b.distance || a.candidate.localeCompare(b.candidate))
-    .slice(0, 3)
-    .map((item) => item.candidate);
-}
-
-function editDistance(a: string, b: string): number {
-  let row = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (let i = 1; i <= a.length; i += 1) {
-    const next = [i];
-    for (let j = 1; j <= b.length; j += 1) {
-      const substitute = (row[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1);
-      next.push(Math.min((row[j] ?? 0) + 1, (next[j - 1] ?? 0) + 1, substitute));
-    }
-    row = next;
-  }
-  return row[b.length] ?? 0;
 }
 
 /** The refusal for a name that is no area, journey or rule: the kind, the closest names, and for an area all of them. */

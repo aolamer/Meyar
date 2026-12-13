@@ -564,7 +564,7 @@ function trackingForRun(
   if (settings.plan === null) {
     return { plan: null, planFile: null, send: settings.send, waitSeconds: settings.waitSeconds };
   }
-  const plan = loadTrackingPlan(settings.plan);
+  const plan = loadTrackingPlan(settings.plan, pack.tracking?.endpoints ?? []);
   const problem = validatePlan(plan, pack, mapPagesOf(map), scenarios)[0];
   if (problem !== undefined) {
     throw new FileError({ file: settings.plan, line: problem.line, message: problem.message });

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { identifyingNames, splitParams } from "../src/signals/identifying.js";
 import { parseGa4 } from "../src/signals/parsers/ga4.js";
 import type { TrackingEndpoint, TrackingRequestInput } from "../src/signals/types.js";
 
@@ -30,10 +31,13 @@ describe("parseGa4", () => {
     expect(events).toHaveLength(1);
     const [event] = events;
     expect(event?.name).toBe("page_view");
-    expect(event?.params.dl).toBe("https://shop.example.test/en/");
-    expect(event?.params.dt).toBe("Example Store");
+    // The short names come out under their documented names (T036, FR-048).
+    expect(event?.params.page_location).toBe("https://shop.example.test/en/");
+    expect(event?.params.page_title).toBe("Example Store");
     expect(event?.params.tid).toBe("G-TEST0001");
-    expect(event?.params.ul).toBe("en-us");
+    expect(event?.params.language).toBe("en-us");
+    expect(event?.params).not.toHaveProperty("dl");
+    expect(event?.params).not.toHaveProperty("ul");
     expect(event?.params).not.toHaveProperty("en");
     expect(event?.params).not.toHaveProperty("items");
     expect(event?.consentSignal).toBe("granted");
@@ -107,7 +111,8 @@ describe("parseGa4", () => {
   it("keeps identifying fields as raw params under their own names", () => {
     const [event] = parseGa4(sample("get-page-view.json"), ENDPOINT);
     expect(event?.params).toHaveProperty("cid");
-    expect(event?.params).toHaveProperty("sid");
+    expect(event?.params).toHaveProperty("ga_session_id");
+    expect(event?.params).not.toHaveProperty("sid");
   });
 
   it("returns nothing for a request with no event", () => {
@@ -186,5 +191,92 @@ describe("parseGa4 account (T035)", () => {
       contentType: null,
     };
     expect(parseGa4(request, ENDPOINT)[0]?.account).toBeUndefined();
+  });
+});
+
+// Spec 010, T036 (FR-048): the short names of GA4 parameters come out under their documented names.
+function get(query: string): TrackingRequestInput {
+  return {
+    url: `https://www.google-analytics.com/g/collect?v=2&tid=G-TEST0001&en=page_view&${query}`,
+    method: "GET",
+    body: null,
+    contentType: null,
+  };
+}
+
+describe("parseGa4 documented names (T036)", () => {
+  it("gives each short name its documented name", () => {
+    const [event] = parseGa4(
+      get(
+        "dl=https%3A%2F%2Fshop.example.test%2F&dt=Home&dr=https%3A%2F%2Fsearch.example.test%2F&ul=ar-sa&sr=390x844&sid=17&sct=2&_et=120",
+      ),
+      ENDPOINT,
+    );
+    expect(event?.params).toMatchObject({
+      page_location: "https://shop.example.test/",
+      page_title: "Home",
+      page_referrer: "https://search.example.test/",
+      language: "ar-sa",
+      screen_resolution: "390x844",
+      ga_session_id: "17",
+      ga_session_number: "2",
+      engagement_time_msec: 120,
+    });
+    for (const short of ["dl", "dt", "dr", "ul", "sr", "sid", "sct", "_et"]) {
+      expect(event?.params).not.toHaveProperty(short);
+    }
+  });
+
+  it("reads _et as a number, and a value that is not one as text", () => {
+    const [number] = parseGa4(get("_et=45"), ENDPOINT);
+    expect(number?.params.engagement_time_msec).toBe(45);
+    const [text] = parseGa4(get("_et=soon"), ENDPOINT);
+    expect(text?.params.engagement_time_msec).toBe("soon");
+  });
+
+  it("lets an explicit ep. or epn. parameter of the same event win over the short name", () => {
+    const [text] = parseGa4(
+      get(
+        "dl=https%3A%2F%2Fold.example.test%2F&ep.page_location=https%3A%2F%2Fnew.example.test%2F",
+      ),
+      ENDPOINT,
+    );
+    expect(text?.params.page_location).toBe("https://new.example.test/");
+    const [number] = parseGa4(get("_et=10&epn.engagement_time_msec=99"), ENDPOINT);
+    expect(number?.params.engagement_time_msec).toBe(99);
+    // The order in the query does not matter.
+    const [reversed] = parseGa4(
+      get(
+        "ep.page_location=https%3A%2F%2Fnew.example.test%2F&dl=https%3A%2F%2Fold.example.test%2F",
+      ),
+      ENDPOINT,
+    );
+    expect(reversed?.params.page_location).toBe("https://new.example.test/");
+  });
+
+  it("keeps the class of each short name's long form: no identifying name is added or lost", () => {
+    // Before T036 each short name was an other name (its name shown, its value dropped unless planned).
+    // Under its documented name it must still be one, so the privacy of a store's request does not change.
+    const sent = ["dl", "dt", "dr", "ul", "sr", "sid", "sct", "_et"].map((short) => `${short}=x`);
+    const [event] = parseGa4(get(sent.join("&")), ENDPOINT);
+    const split = splitParams(event?.params ?? {}, [], identifyingNames());
+    expect(split.identifying).toEqual([]);
+    expect(split.otherNames).toEqual(
+      expect.arrayContaining([
+        "engagement_time_msec",
+        "ga_session_id",
+        "ga_session_number",
+        "language",
+        "page_location",
+        "page_referrer",
+        "page_title",
+        "screen_resolution",
+      ]),
+    );
+  });
+
+  it("reads a documented name that a request sends in full the same way", () => {
+    const [event] = parseGa4(get("page_location=https%3A%2F%2Fshop.example.test%2F"), ENDPOINT);
+    expect(event?.params.page_location).toBe("https://shop.example.test/");
   });
 });

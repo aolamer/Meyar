@@ -81,6 +81,12 @@ meyar tracking propose meyar-report  # writes meyar.tracking.proposed.yaml, name
 It never writes over `meyar.tracking.yaml`, and it refuses to overwrite a file (`--out <file>` names another). Read the
 proposal, keep what is right, and save it as your plan.
 
+A GA4 event may name a parameter by its documented name (`page_location`, `page_title`, `page_referrer`, `language`,
+`screen_resolution`, `ga_session_id`, `ga_session_number`, `engagement_time_msec`) or by the short name the request sends
+(`dl`, `dt`, `dr`, `ul`, `sr`, `sid`, `sct`, `_et`). Both mean the same parameter, so an older plan with `dl` still judges
+the same events. Naming one parameter in both forms in one event is refused. On any other platform a name is taken as
+written.
+
 ## Results
 
 Each planned event ends as one of these results:
@@ -202,6 +208,10 @@ test", never "fail":
 | `step_not_reached`        | an event whose step was not done: the journey stopped there or before, for example because the map lacks the search box. The report names the step and the element                                                                                |
 | `no_occurrence`           | an event whose `on` no approved journey reaches                                                                                                                                                                                                   |
 | `platform_not_on_surface` | on the web, a `firebase` event (the app log is not read on the web); on an app, any event that is not `firebase`                                                                                                                                  |
+
+A page the pack knows, a page kind such as `checkout` or a step page of a journey template, that no approved journey opens
+is out of reach for `no_occurrence`, not a mistake in the plan. A page name that nobody knows is a mistake, and the check
+names the closest known pages. When an event is out of reach the run reports it as could not test, never as a fail.
 
 The lists are in the pack's `tracking.yaml`. Server-side events are out of reach because Meyar sees only the browser's
 requests.

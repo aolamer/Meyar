@@ -850,3 +850,69 @@ describe("verdict fail_times with two accounts (T035)", () => {
     expect(result.status).toBe("pass");
   });
 });
+
+// Spec 010, T036 (FR-041, FR-046): the number of accounts a deciding occurrence went to, and a page no journey opens.
+describe("the number of accounts of the deciding occurrence (T036)", () => {
+  const plan = CART_PLAN.replace("    params:", "    times: once\n    params:");
+  const params = { currency: "SAR", value: 57.5 };
+
+  it("says how many accounts received the event when more than one did, and never which", () => {
+    const tracking = [
+      sentEvent("add_to_cart", params, { account: "G-SECRETA" }),
+      sentEvent("add_to_cart", params, { account: "G-SECRETB" }),
+    ];
+    const result = only(judgeTracking(input(plan, { visits: [cartVisit({ tracking })] })).results);
+    expect(result.tracking?.accounts).toBe(2);
+    expect(JSON.stringify(result)).not.toContain("G-SECRET");
+  });
+
+  it("counts a nameless account as one, and leaves the number out for one account", () => {
+    const tracking = [sentEvent("add_to_cart", params, { account: "G-SECRETA" })];
+    const result = only(judgeTracking(input(plan, { visits: [cartVisit({ tracking })] })).results);
+    expect(result.tracking).not.toHaveProperty("accounts");
+    const none = only(
+      judgeTracking(
+        input(plan, { visits: [cartVisit({ tracking: [sentEvent("add_to_cart", params)] })] }),
+      ).results,
+    );
+    expect(none.tracking).not.toHaveProperty("accounts");
+  });
+
+  it("counts the accounts of the occurrence that decided the verdict", () => {
+    const tracking = [
+      sentEvent("add_to_cart", params, { account: "G-SECRETA" }),
+      sentEvent("add_to_cart", params, { account: "G-SECRETB" }),
+      sentEvent("add_to_cart", params, { account: "G-SECRETC" }),
+    ];
+    const result = only(judgeTracking(input(plan, { visits: [cartVisit({ tracking })] })).results);
+    expect(result.status).toBe("pass");
+    expect(result.tracking?.accounts).toBe(3);
+  });
+});
+
+describe("a page the pack knows but no approved journey opens (T036, FR-046)", () => {
+  const plan = `
+version: 1
+events:
+  - id: ga4-checkout
+    platform: ga4
+    name: begin_checkout
+    on: { page: checkout }
+    params:
+      currency: SAR
+`;
+
+  it("is could-not-test with no_occurrence, never a fail, even with a send on another page", () => {
+    const sent = sentEvent("begin_checkout", { currency: "USD" });
+    const result = only(
+      judgeTracking(
+        input(plan, {
+          visits: [visitOf({ step: 1, page: "cart", tracking: [sent] })],
+          reachability: [{ id: "ga4-checkout", state: "out_of_reach", reason: "no_occurrence" }],
+        }),
+      ).results,
+    );
+    expect([result.status, result.reason]).toEqual(["could_not_test", "no_occurrence"]);
+    expect(result.tracking?.verdict).toBeNull();
+  });
+});

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { closestNames, editDistance } from "../src/closest.js";
 import { FileError } from "../src/files.js";
 import { type LoadedPack, loadPack } from "../src/pack/load.js";
 import type { Platform } from "../src/profile.js";
@@ -274,9 +275,9 @@ describe("the plan's schema refuses a bad plan with its line", () => {
     created.push(dir);
     const file = path.join(dir, "meyar.tracking.yaml");
     fs.writeFileSync(file, good);
-    expect(loadTrackingPlan(file).events).toHaveLength(1);
+    expect(loadTrackingPlan(file, []).events).toHaveLength(1);
     try {
-      loadTrackingPlan(path.join(dir, "missing.yaml"));
+      loadTrackingPlan(path.join(dir, "missing.yaml"), []);
       throw new Error("a missing file was read");
     } catch (error) {
       expect(error).toBeInstanceOf(FileError);
@@ -577,5 +578,167 @@ describe("reachability says which events the run can reach", () => {
     expect(reach(text, "web", firstOnly)).toEqual([
       { id: "ga4-add", state: "ok", consentCheck: false },
     ]);
+  });
+});
+
+// Spec 010, T036 (FR-048): a GA4 plan may write a parameter's short name or its documented name.
+describe("a GA4 plan reads the documented names of parameters (T036)", () => {
+  it("reads dl as page_location, at the line of dl", () => {
+    const text = plan(`  - id: ga4-view
+    platform: ga4
+    name: page_view
+    on: { page: product }
+    params:
+      dl: present
+`);
+    const [event] = parseTrackingPlan("meyar.tracking.yaml", text).events;
+    expect(Object.keys(event?.params ?? {})).toEqual(["page_location"]);
+    expect(event?.paramLines.page_location).toBe(lineOf(text, "dl: present"));
+    expect(problemsOf(text)).toEqual([]);
+  });
+
+  it("reads an old plan's dl the same as page_location, with the same expectation", () => {
+    const short = parseTrackingPlan(
+      "meyar.tracking.yaml",
+      plan(`  - id: ga4-view
+    platform: ga4
+    name: page_view
+    on: { page: product }
+    params:
+      dl: { pattern: "^https://" }
+`),
+    );
+    const long = parseTrackingPlan(
+      "meyar.tracking.yaml",
+      plan(`  - id: ga4-view
+    platform: ga4
+    name: page_view
+    on: { page: product }
+    params:
+      page_location: { pattern: "^https://" }
+`),
+    );
+    expect(short.events[0]?.params).toEqual(long.events[0]?.params);
+  });
+
+  it("reads the short names of an endpoint the pack declares, when the event is ga4", () => {
+    const text = plan(`  - id: ga4-view
+    endpoint: ga4
+    name: page_view
+    on: { page: product }
+    params:
+      sid: present
+      _et: { at_least: "0" }
+`);
+    const pack = realPack();
+    const parsed = parseTrackingPlan("meyar.tracking.yaml", text, pack.tracking?.endpoints ?? []);
+    expect(Object.keys(parsed.events[0]?.params ?? {}).sort()).toEqual([
+      "engagement_time_msec",
+      "ga_session_id",
+    ]);
+  });
+
+  it("leaves dl as it is on a platform other than ga4", () => {
+    const text = plan(`  - id: meta-view
+    platform: meta
+    name: ViewContent
+    on: { page: product }
+    params:
+      dl: present
+`);
+    const [event] = parseTrackingPlan("meyar.tracking.yaml", text).events;
+    expect(Object.keys(event?.params ?? {})).toEqual(["dl"]);
+  });
+
+  it("refuses a ga4 event that names one parameter in both forms, at the second form's line", () => {
+    const text = plan(`  - id: ga4-view
+    platform: ga4
+    name: page_view
+    on: { page: product }
+    params:
+      dl: present
+      page_location: present
+`);
+    const error = refusal(text);
+    expect(error.line).toBe(lineOf(text, "page_location: present"));
+    expect(error.message).toContain("page_location");
+    expect(error.message).toContain("dl");
+  });
+});
+
+// Spec 010, T036 (FR-046): a page the pack knows, which no approved journey opens, is out of reach.
+describe("a page the pack knows is out of reach, not a mistake (T036)", () => {
+  it("accepts a page kind of the pack that no journey or map opens", () => {
+    const text = plan(`  - id: ga4-checkout
+    platform: ga4
+    name: begin_checkout
+    on: { page: checkout }
+`);
+    expect(problemsOf(text, [])).toEqual([]);
+    expect(reach(text, "web", [])).toEqual([
+      { id: "ga4-checkout", state: "out_of_reach", reason: "no_occurrence" },
+    ]);
+  });
+
+  it("still refuses a page nobody knows, and names the closest known page", () => {
+    const text = plan(`  - id: ga4-checkout
+    platform: ga4
+    name: begin_checkout
+    on: { page: chekout }
+`);
+    const [problem] = problemsOf(text, []);
+    expect(problem).toMatchObject({
+      eventId: "ga4-checkout",
+      line: lineOf(text, "- id: ga4-checkout"),
+    });
+    expect(problem?.message).toContain("chekout");
+    expect(problem?.message).toContain("checkout");
+  });
+
+  it("names no close page when nothing is close", () => {
+    const text = plan(`  - id: ga4-x
+    platform: ga4
+    name: page_view
+    on: { page: zzqqxxyy }
+`);
+    const [problem] = problemsOf(text, []);
+    expect(problem?.message).not.toContain("Closest");
+  });
+
+  it("names the closest expression name for an element that is not in the pack", () => {
+    const text = plan(`  - id: ga4-view
+    platform: ga4
+    name: view_item
+    on: { page: product }
+    params:
+      value: { equals: checkout.totl, within: 0.01 }
+`);
+    const [problem] = problemsOf(text);
+    expect(problem?.message).toContain("checkout.totl");
+    expect(problem?.message).toContain("checkout.total");
+  });
+});
+
+// Spec 010, T036: the closest-names helper, which the plan's refusals use (closest.ts).
+describe("closestNames offers only the close names (T036)", () => {
+  it("offers the names within a third of the longer name, and at least two edits", () => {
+    expect(closestNames("prodct", ["product", "cart", "checkout"])).toEqual(["product"]);
+    expect(closestNames("ab", ["ac"])).toEqual(["ac"]);
+  });
+
+  it("offers nothing when no name is close", () => {
+    expect(closestNames("zzzzzz", ["checkout", "cart"])).toEqual([]);
+    expect(closestNames("wishlist", ["checkout"])).toEqual([]);
+  });
+
+  it("offers at most three names, the closest first", () => {
+    const known = ["cart1", "cart2", "cart3", "cart4", "cart"];
+    expect(closestNames("cart", known)).toEqual(["cart", "cart1", "cart2"]);
+  });
+
+  it("counts edits as Levenshtein distance", () => {
+    expect(editDistance("kitten", "sitting")).toBe(3);
+    expect(editDistance("", "abc")).toBe(3);
+    expect(editDistance("same", "same")).toBe(0);
   });
 });

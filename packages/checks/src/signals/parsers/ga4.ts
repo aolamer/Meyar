@@ -35,6 +35,25 @@ const ITEM_FIELDS: ReadonlyMap<string, string> = new Map([
 
 const NUMERIC_ITEM_CODES: ReadonlySet<string> = new Set(["pr", "qt"]);
 
+/**
+ * GA4's short parameter names, as the request sends them, and the documented name each one is given
+ * (FR-048). A plan writes either form, and propose.ts writes the documented one.
+ */
+export const GA4_DOCUMENTED_NAMES: ReadonlyMap<string, string> = new Map([
+  ["dl", "page_location"],
+  ["dt", "page_title"],
+  ["dr", "page_referrer"],
+  ["ul", "language"],
+  ["sr", "screen_resolution"],
+  ["sid", "ga_session_id"],
+  ["sct", "ga_session_number"],
+  ["_et", "engagement_time_msec"],
+  ["cu", "currency"],
+]);
+
+/** A short event code whose value is a number (`_et`); the others keep their text. */
+const NUMERIC_EVENT_CODES: ReadonlySet<string> = new Set(["_et"]);
+
 /** Custom item fields (`k0`, `v0`) are unverified, so the parser ignores them (research 2). */
 const CUSTOM_ITEM_CODE = /^[kv][0-9]$/;
 
@@ -83,15 +102,28 @@ function eventOf(fields: ReadonlyMap<string, string>): RawEvent | undefined {
   if (!name) return undefined;
   const params: Record<string, RawParamValue> = {};
   const items = new Map<number, Record<string, ParamValue>>();
+  // A short name gives its documented name only where the event sets that name itself (ep. or epn.).
+  const shortNames = new Map<string, ParamValue>();
+  const explicit = new Set<string>();
   for (const [key, value] of fields) {
     if (key === "en") continue;
-    if (key.startsWith("ep.")) params[key.slice(3)] = value;
-    else if (key.startsWith("epn.")) params[key.slice(4)] = numberOr(value);
-    else if (key.startsWith("up.")) params[`user.${key.slice(3)}`] = value;
+    if (key.startsWith("ep.")) {
+      params[key.slice(3)] = value;
+      explicit.add(key.slice(3));
+    } else if (key.startsWith("epn.")) {
+      params[key.slice(4)] = numberOr(value);
+      explicit.add(key.slice(4));
+    } else if (key.startsWith("up.")) params[`user.${key.slice(3)}`] = value;
     else if (key.startsWith("upn.")) params[`user.${key.slice(4)}`] = numberOr(value);
     else if (key === "cu") params.currency = value;
     else if (/^pr[0-9]+$/.test(key)) items.set(Number(key.slice(2)), readItem(value));
-    else params[key] = value;
+    else if (GA4_DOCUMENTED_NAMES.has(key)) {
+      const documented = GA4_DOCUMENTED_NAMES.get(key) ?? key;
+      shortNames.set(documented, NUMERIC_EVENT_CODES.has(key) ? numberOr(value) : value);
+    } else params[key] = value;
+  }
+  for (const [name, value] of shortNames) {
+    if (!explicit.has(name)) params[name] = value;
   }
   if (items.size > 0) {
     params.items = [...items.entries()].sort((a, b) => a[0] - b[0]).map(([, item]) => item);

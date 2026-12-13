@@ -124,6 +124,8 @@ interface Occurrence {
   readonly scenario: string;
   readonly step: number;
   readonly outcome: Outcome;
+  /** The accounts the event was sent to in this occurrence; 0 when none was sent (T036). */
+  readonly accounts: number;
 }
 
 /** What one parameter expectation decided on one sent event. */
@@ -540,10 +542,12 @@ export function judgeTracking(input: JudgeInput): JudgeOutput {
       // A step's occurrence holds what the step's press sent, from whichever page sent it.
       const judgedVisit =
         "page" in event.on ? visit : { ...visit, tracking: eventsDuringStep(input.visits, visit) };
+      const sentHere = judgedVisit.tracking.filter((item) => sameEvent(event, item));
       occurrences.push({
         scenario: visit.scenario,
         step: visit.step,
         outcome: judgeOccurrence(event, judgedVisit, env, consentCheck),
+        accounts: sendsPerAccount(sentHere).length,
       });
     }
 
@@ -569,15 +573,20 @@ export function judgeTracking(input: JudgeInput): JudgeOutput {
     if (deciding !== undefined && deciding.outcome.state === "judged") {
       const outcome = deciding.outcome;
       const decidedBy = { scenario: deciding.scenario, step: deciding.step };
+      // The number of accounts is given only when there is more than one; which accounts is never kept (FR-041).
+      const accounts = deciding.accounts > 1 ? { accounts: deciding.accounts } : {};
       finish(
         outcome.verdict === "pass" ? "pass" : "fail",
         null,
-        detail(
-          outcome.verdict,
-          outcome.verdict === "fail_param" ? outcome.param : null,
-          counts,
-          decidedBy,
-        ),
+        {
+          ...detail(
+            outcome.verdict,
+            outcome.verdict === "fail_param" ? outcome.param : null,
+            counts,
+            decidedBy,
+          ),
+          ...accounts,
+        },
         {
           measured: {
             element: ruleId,

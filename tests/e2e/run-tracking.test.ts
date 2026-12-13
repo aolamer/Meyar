@@ -53,7 +53,7 @@ async function trackedRun(
       sandbox: false,
       projectDir: DEMO,
       tracking: {
-        plan: loadTrackingPlan(planFile),
+        plan: loadTrackingPlan(planFile, pack.tracking?.endpoints ?? []),
         planFile: "meyar.tracking.yaml",
         send: false,
         waitSeconds: 2,

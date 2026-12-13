@@ -282,6 +282,8 @@ export function describeResult(result: RuleResult, currency: string, lang: Lang)
     const element = result.elements.length > 0 ? ` (${result.elements.join(", ")})` : "";
     lines.push(`${REASON_TEXT[result.reason][lang]}${element}`);
   }
+  const accounts = result.tracking?.accounts;
+  if (accounts !== undefined) lines.push(TRACKING_TEXT.accounts(accounts)[lang]);
   const stoppedAt = result.tracking?.stoppedAt;
   if (stoppedAt !== undefined) lines.push(stoppedStepText(stoppedAt)[lang]);
   return lines;
@@ -516,6 +518,12 @@ export const SIGNALS_TEXT = {
   }),
 } as const;
 
+/** The Arabic count of accounts: the dual for 2, the plural for 3 to 10, the singular accusative from 11. */
+function arabicAccounts(count: number): string {
+  if (count === 2) return "حسابين";
+  return count <= 10 ? `${count} حسابات` : `${count} حسابًا`;
+}
+
 /**
  * The app's tracking sentences (spec 008, T044), written after the backend statement of an app run with a plan. Meyar
  * cannot hold the app's events back, so the sentence says the app sent them, to the account the build is set up for,
@@ -605,6 +613,14 @@ export const TRACKING_TEXT = {
   sent: { ar: "المُرسل", en: "sent" },
   expected: { ar: "المتوقع", en: "expected" },
   decidedBy: { ar: "حكم عليه", en: "Decided by" },
+  /**
+   * How many accounts received the deciding occurrence's event (FR-041): the number only, never which. The Arabic
+   * plural is the dual for 2, the plural for 3 to 10, and the accusative singular from 11 on.
+   */
+  accounts: (count: number): Bilingual => ({
+    en: `Sent to ${count} accounts; each is counted on its own`,
+    ar: `أُرسل إلى ${arabicAccounts(count)}؛ يُحسب كل حساب وحده`,
+  }),
   paramOf: { ar: "المعامل", en: "Parameter" },
   /** The sentence that says where the requests went, per the report's `tracking.delivery`. */
   delivery: {

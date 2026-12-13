@@ -1,6 +1,7 @@
 import { stringify } from "yaml";
 import { z } from "zod";
 import { BUILT_IN_IDENTIFYING, isIdentifying } from "./identifying.js";
+import { GA4_DOCUMENTED_NAMES } from "./parsers/ga4.js";
 import { STEP_KINDS, type StepKind, type TrackingPlanSchema } from "./plan.js";
 
 /**
@@ -174,8 +175,11 @@ export function proposePlan(seen: TrackingSeenFile): ProposedPlan {
       const identifying = [...event.identifying, ...BUILT_IN_IDENTIFYING];
       for (const name of event.paramNames) {
         if (name.length === 0 || name.length > MAX_NAME_LENGTH) continue;
-        if (isIdentifying(name, identifying)) continue;
-        group.names.add(name);
+        // A GA4 signals file written before the parser's documented names still holds short names (FR-048).
+        const documented =
+          event.platform === "ga4" ? (GA4_DOCUMENTED_NAMES.get(name) ?? name) : name;
+        if (isIdentifying(name, identifying) || isIdentifying(documented, identifying)) continue;
+        group.names.add(documented);
       }
       groups.set(key, group);
     }

@@ -207,3 +207,70 @@ describe("proposePlan: the output", () => {
     expect(text).toContain("a proposal for you to edit and approve");
   });
 });
+
+// Spec 010, T036 (FR-048): a proposal writes a GA4 parameter under its documented name, even when a signals file
+// written before the parser changed still holds the short one.
+describe("proposePlan writes the documented names of GA4 parameters (T036)", () => {
+  function seenWith(platform: string, paramNames: string[]): TrackingSeenFile {
+    return {
+      steps: [
+        {
+          scenario: "browse",
+          step: 0,
+          page: "product",
+          kind: "open",
+          events: [
+            { platform, endpoint: platform, name: "page_view", paramNames, identifying: [] },
+          ],
+        },
+      ],
+    };
+  }
+
+  it("writes a short name of a ga4 event under its documented name", () => {
+    const plan = proposePlan(seenWith("ga4", ["dl", "dt", "sid", "_et", "ul", "sct", "sr", "dr"]));
+    expect(plan.events[0]?.params).toEqual({
+      engagement_time_msec: "present",
+      ga_session_id: "present",
+      ga_session_number: "present",
+      language: "present",
+      page_location: "present",
+      page_referrer: "present",
+      page_title: "present",
+      screen_resolution: "present",
+    });
+  });
+
+  it("writes one entry when the same parameter is seen under both its forms", () => {
+    const plan = proposePlan(seenWith("ga4", ["dl", "page_location"]));
+    expect(plan.events[0]?.params).toEqual({ page_location: "present" });
+  });
+
+  it("keeps dl as it is on a platform other than ga4", () => {
+    const plan = proposePlan(seenWith("meta", ["dl"]));
+    expect(plan.events[0]?.params).toEqual({ dl: "present" });
+  });
+
+  it("still leaves out a name that is identifying, under either form", () => {
+    const plan = proposePlan({
+      steps: [
+        {
+          scenario: "browse",
+          step: 0,
+          page: "product",
+          kind: "open",
+          events: [
+            {
+              platform: "ga4",
+              endpoint: "ga4",
+              name: "page_view",
+              paramNames: ["cid", "value"],
+              identifying: ["cid"],
+            },
+          ],
+        },
+      ],
+    });
+    expect(plan.events[0]?.params).toEqual({ value: "present" });
+  });
+});
