@@ -550,7 +550,19 @@ describe("the Android documents say what the code does", () => {
       page: null,
       variant: null,
     }));
-    expect(verbsUnavailableOn("android", steps)).toEqual(["search", "consent"]);
+    expect(verbsUnavailableOn("android", steps)).toEqual([
+      "search",
+      "consent",
+      "open_item",
+      "choose",
+      "open_cart",
+      "set_quantity",
+      "remove_from_cart",
+      "apply_coupon",
+      "press",
+      "switch_language",
+      "back",
+    ]);
   });
 });
 

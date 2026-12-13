@@ -10,13 +10,7 @@ import { LANGUAGES, PERSONAS_FILE, TEXT_SIZES } from "../personas/schema.js";
 import { SCREEN_PRESETS } from "../personas/screens.js";
 import { writeFileAtomic } from "../report/files.js";
 import { readProposalSummaries } from "../report/proposals-read.js";
-import {
-  AVAILABLE_VERBS,
-  CONTACT_PARTS,
-  parseScenarios,
-  SORT_ORDERS,
-  stepToFile,
-} from "../run/scenario.js";
+import { CONTACT_PARTS, parseScenarios, SORT_ORDERS, stepToFile } from "../run/scenario.js";
 import { isStorePath } from "../store-path.js";
 import { cleanNote } from "./clean.js";
 import type { ProjectView } from "./project-view.js";
@@ -94,7 +88,21 @@ export type AcceptResult =
       readonly names?: readonly string[];
     };
 
-type Verb = (typeof AVAILABLE_VERBS)[number];
+/**
+ * The verbs a model may propose: the seven of the first journeys. The steps built since (spec 010, T072) are the
+ * developer's to write, so a model proposing one is refused as an unknown verb is.
+ */
+const PROPOSABLE_VERBS = [
+  "open",
+  "search",
+  "sort",
+  "add_to_cart",
+  "checkout",
+  "fill_contact",
+  "consent",
+] as const;
+
+type Verb = (typeof PROPOSABLE_VERBS)[number];
 type RawStep = Parameters<typeof stepToFile>[0];
 type ScenarioOf = ReturnType<typeof parseScenarios>[number];
 
@@ -193,7 +201,7 @@ function isOpenable(value: string, view: ProjectView): boolean {
 }
 
 function verbOf(verb: string, allowed: readonly string[]): Verb | null {
-  const known = AVAILABLE_VERBS.find((candidate) => candidate === verb);
+  const known = PROPOSABLE_VERBS.find((candidate) => candidate === verb);
   return known !== undefined && allowed.includes(verb) ? known : null;
 }
 

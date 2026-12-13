@@ -4,7 +4,13 @@ import { isAbsent, type MapElement } from "../map/schema.js";
 import { type Measure, orderOf } from "../measure.js";
 import type { ElementDefinition } from "../pack/schema.js";
 import type { ElementFacts } from "../safety/gate.js";
-import { type Handle, isAppPlatform, type Surface } from "../surface/surface.js";
+import {
+  type Candidate,
+  type FoundMapElement,
+  type Handle,
+  isAppPlatform,
+  type Surface,
+} from "../surface/surface.js";
 import { containsAny } from "../text/fold.js";
 import type { StaleWhy } from "./types.js";
 
@@ -33,6 +39,89 @@ export type Resolved =
 /** More nodes than this under one selector is an ambiguous map, whatever they say. */
 export const MAX_CANDIDATES = 100;
 
+/** The result of reading the handles of a count element: the counted nodes in document order, or what stopped the read. */
+export type CountedHandles =
+  | { readonly state: "ok"; readonly handles: readonly Handle[] }
+  | Exclude<Resolved, { readonly state: "ok" }>;
+
+/** One candidate the selector matched that is visible and passes `after`, with its place among the candidates. */
+interface MatchedNode {
+  readonly info: Candidate;
+  readonly index: number;
+}
+
+/**
+ * The visible nodes of a mapped element that pass its `after` text, or the result that says why there are none to read.
+ * The one reading shared by `resolveElement` and `countedHandles`, so both see the same nodes.
+ */
+async function matchedNodes(
+  surface: Surface,
+  mapped: FoundMapElement,
+  definition: ElementDefinition,
+): Promise<
+  | {
+      readonly state: "ok";
+      readonly matching: readonly MatchedNode[];
+      readonly handleOf: (i: number) => Handle;
+    }
+  | Exclude<Resolved, { readonly state: "ok" }>
+> {
+  const candidates = await surface.candidates(mapped, {
+    layout: definition.type === "layout",
+    label:
+      mapped.find.after !== undefined ||
+      definition.label_any !== undefined ||
+      definition.label_none !== undefined,
+    all:
+      definition.type === "count" ||
+      (definition.many === true && (definition.type === "money" || definition.type === "text")),
+  });
+  if (candidates.state === "too_many") return { state: "stale", why: "element_ambiguous" };
+  if (candidates.state === "not_settled") return { state: "blocked", why: "not_settled" };
+  if (candidates.state !== "ok") return { state: "stale", why: "element_not_found" };
+  const { items: infos, handleOf } = candidates;
+  const after = mapped.find.after;
+  const matching = infos.flatMap((info, index) =>
+    info.visible && (after === undefined || containsAny(info.label, [after]))
+      ? [{ info, index }]
+      : [],
+  );
+  return { state: "ok", matching, handleOf };
+}
+
+/**
+ * The nodes a count element counts: those the guards let through. Null when some node matches and every one of them
+ * fails the guards, which means the locator points at the wrong thing.
+ */
+function countedNodes(
+  definition: ElementDefinition,
+  matching: readonly MatchedNode[],
+): readonly MatchedNode[] | null {
+  const counted = matching.filter(
+    ({ info }) => guardFailure(definition, `${info.label} ${info.text}`) === null,
+  );
+  return matching.length > 0 && counted.length === 0 ? null : counted;
+}
+
+/**
+ * The handles of the nodes a count element counts, in document order (spec 010, T072): an item of a list is pressed by
+ * its place among them. Only a count element has them; any other is stale. Nothing is clicked or typed.
+ */
+export async function countedHandles(
+  surface: Surface,
+  mapped: MapElement | undefined,
+  definition: ElementDefinition | undefined,
+): Promise<CountedHandles> {
+  if (mapped === undefined || definition === undefined) return { state: "not_mapped" };
+  if (isAbsent(mapped)) return { state: "absent" };
+  if (definition.type !== "count") return { state: "stale", why: "guard_failed" };
+  const read = await matchedNodes(surface, mapped, definition);
+  if (read.state !== "ok") return read;
+  const counted = countedNodes(definition, read.matching);
+  if (counted === null) return { state: "stale", why: "guard_failed" };
+  return { state: "ok", handles: counted.map(({ index }) => read.handleOf(index)) };
+}
+
 /** The label guards of the pack: a node must carry one accepted word and none of the ruled-out ones. */
 function guardFailure(definition: ElementDefinition, labelled: string): "guard_failed" | null {
   if (definition.label_any !== undefined && !containsAny(labelled, definition.label_any)) {
@@ -57,35 +146,15 @@ export async function resolveElement(
   if (mapped === undefined || definition === undefined) return { state: "not_mapped" };
   if (isAbsent(mapped)) return { state: "absent" };
 
-  const candidates = await surface.candidates(mapped, {
-    layout: definition.type === "layout",
-    label:
-      mapped.find.after !== undefined ||
-      definition.label_any !== undefined ||
-      definition.label_none !== undefined,
-    all:
-      definition.type === "count" ||
-      (definition.many === true && (definition.type === "money" || definition.type === "text")),
-  });
-  if (candidates.state === "too_many") return { state: "stale", why: "element_ambiguous" };
-  if (candidates.state === "not_settled") return { state: "blocked", why: "not_settled" };
-  if (candidates.state !== "ok") return { state: "stale", why: "element_not_found" };
-  const { items: infos, handleOf } = candidates;
-
-  const after = mapped.find.after;
-  const matching = infos.flatMap((info, index) =>
-    info.visible && (after === undefined || containsAny(info.label, [after]))
-      ? [{ info, index }]
-      : [],
-  );
+  const read = await matchedNodes(surface, mapped, definition);
+  if (read.state !== "ok") return read;
+  const { matching, handleOf } = read;
 
   if (definition.type === "count") {
     // Nothing found is a reading of zero, not a stale map. Nodes the guards rule out are not counted,
     // and nodes that all fail them mean the locator points at the wrong thing.
-    const counted = matching.filter(
-      ({ info }) => guardFailure(definition, `${info.label} ${info.text}`) === null,
-    );
-    if (matching.length > 0 && counted.length === 0) return { state: "stale", why: "guard_failed" };
+    const counted = countedNodes(definition, matching);
+    if (counted === null) return { state: "stale", why: "guard_failed" };
     const first = counted[0];
     return {
       state: "ok",

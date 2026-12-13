@@ -121,6 +121,12 @@ steps:
 
 Verbs: `open: <path>`, `search: <words>` (with `variant: spelling` to write the same words another way),
 `sort: price_asc|price_desc`, `add_to_cart: true`, `checkout` (a bare word), `fill_contact: phone|address`,
-`consent: accept` (the cookie banner's accept button, web only; with no banner the step goes on).
+`consent: accept` (the cookie banner's accept button, web only; with no banner the step goes on),
+`open_item: { list: <element>, place: 1 }` (web only: the item at that place, 1 to 10, of a list; `page:` is required),
+`choose: { element: <element>, option: <text> }` (web only: one option shown by a select or a list of choices),
+`open_cart` (web only: opens the cart), `set_quantity: 3` (web only: 1 to 10, the cart's line),
+`remove_from_cart` (web only: takes one item out of the cart), `apply_coupon: <code>` (web only: the cart's coupon),
+`press: <element>` (web only: an action the project named, refused where a checkout control is visible),
+`switch_language: en` (web only: the store's language control, `en` or `ar`), `back` (web only: one page back).
 Every step after the first names the `page` where its result is read. A rule reads an element on the page a
 scenario step reaches, so a rule and the scenario that reaches its element are written together.

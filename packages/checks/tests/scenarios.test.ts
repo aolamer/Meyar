@@ -206,11 +206,12 @@ describe("what gets proposed", () => {
 
   it("holds back a template whose verb the engine cannot run yet", () => {
     const [first] = templates;
+    // Every verb the engine has is built now, so the verb that is not built yet is made up for this test.
     const future = {
       ...(first as NonNullable<typeof first>),
       id: "search-journey",
       slots: [],
-      steps: [{ verb: "open_result" as const, target: null, page: null, variant: null }],
+      steps: [{ verb: "teleport" as never, target: "cart.open", page: null, variant: null }],
     };
     const { proposals, skipped } = proposeScenarios({
       templates: [future],
@@ -219,7 +220,7 @@ describe("what gets proposed", () => {
       existing: new Set(),
     });
     expect(proposals).toEqual([]);
-    expect(skipped[0]?.why).toMatch(/verb open_result, which is not available yet/u);
+    expect(skipped[0]?.why).toMatch(/verb teleport, which is not available yet/u);
   });
 });
 

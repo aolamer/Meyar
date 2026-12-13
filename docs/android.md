@@ -266,8 +266,10 @@ meyar scenarios status --platform android
 The journeys of the first release are `product-to-checkout`, `checkout-contact-forms`, `sort-by-price` and
 `arabic-pages`. A journey you edit after approving it is refused, and the run names it, before the app is started.
 
-On Android a journey can open a screen by its deep link, sort a list, add to the cart, go to the checkout and fill
-the contact forms. It cannot search: the first release has no search journey for the app.
+On Android a journey can open a screen by its deep link, sort a list, add to the cart, go to the checkout and fill the
+contact forms. It cannot search: the first release has no search journey for the app. The steps that press a list item,
+a choice, the cart's own controls, a control the project named or the store's language control, and back (open item,
+choose, open cart, set quantity, remove from cart, apply coupon, press, switch language, back) are for the web only.
 
 ## Run it
 

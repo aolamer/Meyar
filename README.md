@@ -135,15 +135,24 @@ you give once under `slots` in `meyar.map.json` (`"slots": { "product": "/produc
 
 A journey is a list of steps. These are the steps there are, and none of them pays, orders or takes a card number:
 
-| Step                               | What Meyar does                                                                                                                                             |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `open: /path`                      | go to a page of your store                                                                                                                                  |
-| `search: words`                    | type in the store's search box and press Enter; `variant: spelling` writes the words another way                                                            |
-| `sort: price_asc` or `price_desc`  | sort the list on the page                                                                                                                                   |
-| `add_to_cart: true`                | press the add-to-cart button                                                                                                                                |
-| `checkout`                         | press the checkout button in the cart                                                                                                                       |
-| `fill_contact: phone` or `address` | type your test phone, or national address, from `contact` in `meyar.config.yaml` into the checkout fields, then empty them again. It never submits the form |
-| `consent: accept`                  | press the cookie banner's accept button, through the same safety gate as every press; with no banner the journey goes on. Web only                          |
+| Step                                             | What Meyar does                                                                                                                                                                                                  |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open: /path`                                    | go to a page of your store                                                                                                                                                                                       |
+| `search: words`                                  | type in the store's search box and press Enter; `variant: spelling` writes the words another way                                                                                                                 |
+| `sort: price_asc` or `price_desc`                | sort the list on the page                                                                                                                                                                                        |
+| `add_to_cart: true`                              | press the add-to-cart button                                                                                                                                                                                     |
+| `checkout`                                       | press the checkout button in the cart                                                                                                                                                                            |
+| `fill_contact: phone` or `address`               | type your test phone, or national address, from `contact` in `meyar.config.yaml` into the checkout fields, then empty them again. It never submits the form                                                      |
+| `consent: accept`                                | press the cookie banner's accept button, through the same safety gate as every press; with no banner the journey goes on. Web only                                                                               |
+| `open_item: { list: <element>, place: 1 }`       | presses an item, 1 to 10, of any list: results, a category, recommendations, a banner row, a wishlist, the cart. A link that leaves the store, or whose words buy, sign in or delete, is not pressed. Web only   |
+| `choose: { element: <element>, option: <text> }` | takes an option shown: a size, a colour, a filter, a city. An option the list does not have, or a control that sends a form with a field to type in, is not chosen. Web only                                     |
+| `open_cart`                                      | opens the cart, from its own link or button. Web only                                                                                                                                                            |
+| `set_quantity: 3`                                | sets the quantity of the cart's line, 1 to 10: by its list or field, or by the plus and minus buttons, then presses update. Web only                                                                             |
+| `remove_from_cart`                               | takes one item out of the cart. Its words must say remove or delete, and not name an account, an address or all items. Web only                                                                                  |
+| `apply_coupon: MEYAR10`                          | types the code you wrote into the cart's coupon field and presses the button beside it. The code is in no report and no log. Web only                                                                            |
+| `press: own.favourite`                           | presses any other control the project named: a tab, "show more", a favourite button, a filter. It is refused on any page where a link or a button to the checkout is visible, and a footer link counts. Web only |
+| `switch_language: en`                            | presses the store's own language control, when its words name the language asked for: `en` or `ar`. Web only                                                                                                     |
+| `back`                                           | goes back one page, to a page the journey reached before. It fails when the journey has no earlier page. Web only                                                                                                |
 
 ### Approving them
 
@@ -376,7 +385,7 @@ read-only map of a public site that is not yours (spec 009; see [`docs/research.
 device-side reader for cut-off Arabic text, for Android and for iOS, which
 would let `arabic.clipped` apply to both. Planned, not built: reading an app's Firebase analytics debug log, in the emulator
 and the Simulator, which waits for the owner's approval of a constitution amendment (9.0.0). Not built yet: that reader; `meyar run --static` (a run with no browser at all); the
-verbs `open_result`, `open_cart`, `set_quantity` and `switch_language`; a remote server for claude.ai connectors and
+a remote server for claude.ai connectors and
 ChatGPT (it needs an access design first, so that nobody can point it at a store they do not own); the monitor mode.
 
 MIT licensed. Arabic wording in rules and reports wants a native reader's review before 1.0.

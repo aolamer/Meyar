@@ -103,7 +103,13 @@ export async function buildProjectView(input: ProjectViewInput): Promise<Project
     page: string | null;
   }): ViewStep => ({
     verb: step.verb,
-    target: step.verb === "open" && step.target !== null ? slotNameOf(step.target) : step.target,
+    // A coupon code is the developer's own text: the view names it as a blank, and never shows it.
+    target:
+      step.verb === "open" && step.target !== null
+        ? slotNameOf(step.target)
+        : step.verb === "apply_coupon"
+          ? "(code)"
+          : step.target,
     page: step.page,
   });
 

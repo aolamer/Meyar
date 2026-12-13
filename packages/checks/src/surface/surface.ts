@@ -101,6 +101,27 @@ export class StaleElementError extends Error {
   }
 }
 
+/**
+ * A choice the surface could not make: the option is not in the list (`element_not_found`), is there twice
+ * (`element_ambiguous`), or the element is not a list of choices at all (`guard_failed`). Nothing was chosen.
+ */
+export class ChoiceError extends Error {
+  readonly why: "element_not_found" | "element_ambiguous" | "guard_failed";
+
+  constructor(why: "element_not_found" | "element_ambiguous" | "guard_failed", message: string) {
+    super(message);
+    this.name = "ChoiceError";
+    this.why = why;
+  }
+}
+
+/** A link inside one item of a list: its full address, its name as the page shows it, and the handle that presses it. */
+export interface ItemLink {
+  readonly address: string;
+  readonly name: string;
+  readonly handle: Handle;
+}
+
 /** Where something is on a picture of the screen: the centre, as fractions from the left and the top (0 to 1). */
 export interface Point {
   readonly x: number;
@@ -140,6 +161,21 @@ export interface Surface {
    * only the web has a list to choose from. Absent on platforms that have none.
    */
   choose?(handle: Handle, option: string): Promise<void>;
+  /**
+   * The visible links inside one item of a list, in document order (spec 010, T072). Web only: an app's item has no
+   * address to read. Reads only; nothing is pressed.
+   */
+  itemLinks?(handle: Handle): Promise<readonly ItemLink[]>;
+  /**
+   * Whether a visible link, button or submit input of the page leads to the checkout, by its words or its address (spec
+   * 010, T072). True when it cannot be read, so the press is refused. Reads only.
+   */
+  checkoutControlVisible?(): Promise<boolean>;
+  /**
+   * Goes back one page, as the browser does (spec 010, T074). "refused" when there is no earlier page to go back to;
+   * "failed" when the browser did not go back. Web only.
+   */
+  back?(): Promise<"moved" | "refused" | "failed">;
   fill(handle: Handle, text: string): Promise<void>;
   /** Presses Enter in a field: the only key a step sends. Added for the search step's submit. */
   enter(handle: Handle): Promise<void>;

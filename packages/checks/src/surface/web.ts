@@ -1,6 +1,7 @@
 import type { Locator, Page } from "playwright";
 import { readDeclaredTypes } from "../browser/declared.js";
 import { locatorFacts } from "../browser/elements.js";
+import { type ControlRead, readCheckoutControls, readItemLinks } from "../browser/journey-read.js";
 import { readLinks } from "../browser/links.js";
 import { OUTLINE_SELECTOR, outlinePage, outlinePicked } from "../browser/outline.js";
 import type { PromptRecord } from "../browser/prompts.js";
@@ -14,19 +15,23 @@ import { fieldRejects } from "../run/forms.js";
 import { MAX_CANDIDATES } from "../run/resolve.js";
 import { detectWall } from "../run/walls.js";
 import type { ElementFacts } from "../safety/gate.js";
+import { targetsOrdering } from "../safety/intent.js";
 import type { PhaseController } from "../safety/phases.js";
-import type {
-  Candidate,
-  CandidatesResult,
-  Environment,
-  FoundMapElement,
-  Handle,
-  LayoutReading,
-  Point,
-  SafetyReading,
-  Scope,
-  Surface,
-  SurfaceSignals,
+import { isProceedToCheckout } from "../safety/wordlists.js";
+import {
+  type Candidate,
+  type CandidatesResult,
+  ChoiceError,
+  type Environment,
+  type FoundMapElement,
+  type Handle,
+  type ItemLink,
+  type LayoutReading,
+  type Point,
+  type SafetyReading,
+  type Scope,
+  type Surface,
+  type SurfaceSignals,
 } from "./surface.js";
 
 const STEP_TIMEOUT_MS = 15_000;
@@ -117,6 +122,40 @@ export interface ExplorePageRead {
    * its `og:type`. Store text: at most 20, each at most 60 characters, used only to classify the page.
    */
   readonly declares: readonly string[];
+}
+
+/** The facts an address alone gives: what `targetsOrdering` reads of a link. */
+function addressFacts(address: string): ElementFacts {
+  return {
+    role: "link",
+    name: "",
+    visibleText: "",
+    value: "",
+    tag: "a",
+    inputType: null,
+    submits: false,
+    formMethod: null,
+    formAction: null,
+    formFields: [],
+    fieldKind: null,
+    linkTarget: address,
+  };
+}
+
+/**
+ * Whether a control's address leads to the checkout: a path whose last part is `checkout`, or an address the safety layer
+ * reads as an order. An address that cannot be read counts as the checkout, so the press is refused.
+ */
+function leadsToCheckout(address: string | null): boolean {
+  if (address === null) return false;
+  let path: string;
+  try {
+    path = new URL(address).pathname;
+  } catch {
+    return true;
+  }
+  const parts = path.split("/").filter((part) => part !== "");
+  return parts.at(-1) === "checkout" || targetsOrdering(addressFacts(address));
 }
 
 /** How long a cover question waits for its element, so one that is gone does not cost the time of a whole step. */
@@ -210,16 +249,57 @@ export class WebSurface implements Surface {
       node instanceof HTMLSelectElement ? Array.from(node.options, (item) => item.label) : null,
     );
     if (labels === null) {
-      throw new Error("A choice needs a select element: the matched element is not one");
+      throw new ChoiceError(
+        "guard_failed",
+        "A choice needs a select element: the matched element is not one",
+      );
     }
     const wanted = option.trim();
     const matches = labels.filter((label) => label.trim() === wanted);
-    if (matches.length !== 1) {
-      throw new Error(
-        `The select has ${matches.length} options named "${wanted}", not exactly one`,
-      );
+    if (matches.length === 0) {
+      throw new ChoiceError("element_not_found", "The select has no option with the wanted text");
+    }
+    if (matches.length > 1) {
+      throw new ChoiceError("element_ambiguous", "The select has the wanted text in two options");
     }
     await locator.selectOption({ label: matches[0] }, { timeout: STEP_TIMEOUT_MS });
+  }
+
+  /**
+   * The links inside one item: each visible `a[href]` with its full address and its name, and a locator that presses it.
+   * The locator is taken by the link's place among all the item's links, so a hidden one before it does not shift it.
+   */
+  async itemLinks(handle: Handle): Promise<readonly ItemLink[]> {
+    const item = handle as Locator;
+    let reads: Awaited<ReturnType<typeof readItemLinks>>;
+    try {
+      reads = await item.evaluate(readItemLinks);
+    } catch {
+      return [];
+    }
+    const links = item.locator("a[href]");
+    return reads.map((read) => ({
+      address: read.address,
+      name: read.name,
+      handle: links.nth(read.index),
+    }));
+  }
+
+  /**
+   * Whether a visible control of the page leads to the checkout (spec 010, T072): by its words, or by its address. The
+   * words are judged here, in Node; the page only reads them. True when the page cannot be read.
+   */
+  async checkoutControlVisible(): Promise<boolean> {
+    let controls: readonly ControlRead[];
+    try {
+      controls = await this.#page.evaluate(readCheckoutControls);
+    } catch {
+      return true;
+    }
+    return controls.some(
+      (control) =>
+        control.texts.some((text) => isProceedToCheckout(text)) || leadsToCheckout(control.address),
+    );
   }
 
   async fill(handle: Handle, text: string): Promise<void> {
@@ -469,6 +549,18 @@ export class WebSurface implements Surface {
 
   address(): string {
     return this.#page.url();
+  }
+
+  /** Goes back one page of the browser. Nothing else is pressed; the journey decides whether it may go back at all. */
+  async back(): Promise<"moved" | "refused" | "failed"> {
+    const before = this.#page.url();
+    try {
+      await this.#page.goBack({ waitUntil: "domcontentloaded" });
+      // Playwright returns null, and the address stays, when there is no earlier page of the browser.
+      return this.#page.url() === before ? "refused" : "moved";
+    } catch {
+      return "failed";
+    }
   }
 
   /** The path of the page the surface is on. Web only: the inspect command prints it. */

@@ -8,7 +8,7 @@ import { RunError } from "../scan/errors.js";
 import type { PlannedEvent, TrackingPlan } from "../signals/plan.js";
 import { ADDRESS_PARTS } from "./forms.js";
 import { VERB_ELEMENT } from "./runner.js";
-import { approvalStatus, landingPageOf, type Scenario } from "./scenario.js";
+import { approvalStatus, landingPageOf, type RawStep, type Scenario } from "./scenario.js";
 
 /** What the developer asked for, as names: an area, a journey or a rule each by its id, or everything. */
 export interface ChoiceRequest {
@@ -404,8 +404,17 @@ export interface UnmappedStep {
 }
 
 /** The elements a step needs on the page (run/runner.ts): none for a verb the map does not name, and none for consent. */
-function elementsOfStep(step: Scenario["steps"][number]): readonly string[] {
+export function elementsOfStep(step: Pick<RawStep, "verb" | "target">): readonly string[] {
   if (step.verb === "search") return ["search.input"];
+  if (step.verb === "open_item" || step.verb === "choose" || step.verb === "press") {
+    return step.target === null ? [] : [step.target];
+  }
+  if (step.verb === "open_cart") return ["cart.open"];
+  if (step.verb === "set_quantity") return ["cart.quantity"];
+  if (step.verb === "remove_from_cart") return ["cart.remove"];
+  if (step.verb === "apply_coupon") return ["cart.coupon_field", "cart.coupon_apply"];
+  if (step.verb === "switch_language") return ["layout.language"];
+  if (step.verb === "back") return [];
   if (step.verb === "sort") return step.target === null ? [] : [`catalogue.sort_${step.target}`];
   if (step.verb === "fill_contact") {
     return step.target === "phone"

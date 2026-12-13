@@ -264,8 +264,10 @@ Journey product-to-checkout was changed after it was approved. Run: meyar scenar
 ```
 
 On iOS a journey can open a screen by its link, sort a list, add to the cart, go to the checkout and fill the contact
-forms. It cannot search: the first release has no search journey for the app. A journey that uses a step iOS does not
-have is refused, and it says which step, before anything starts.
+forms. It cannot search: the first release has no search journey for the app. The steps that press a list item, a
+choice, the cart's own controls, a control the project named or the store's language control, and back (open item,
+choose, open cart, set quantity, remove from cart, apply coupon, press, switch language, back) are for the web only. A
+journey that uses a step iOS does not have is refused, and it says which step, before anything starts.
 
 ## Run it
 

@@ -21,6 +21,7 @@ import {
 } from "../surface/surface.js";
 import type { Blocking } from "./evaluate.js";
 import { ADDRESS_PARTS, saudiMobileForms, spellingVariant } from "./forms.js";
+import { cartStep, chooseStep, JourneyTrail, openItemStep, pageStep } from "./journey-steps.js";
 import type { PathRecorder } from "./path.js";
 import { type Resolved, resolveElement } from "./resolve.js";
 import { CONSENT_VERB, landingPageOf, type Scenario, type Step } from "./scenario.js";
@@ -77,7 +78,7 @@ export interface TrackingWait {
  * What the entry steps of one journey know about the page it is on (spec 010). `page` is the last page reached and
  * `step` the step in flight; `covered` is what the last cover read of this page said.
  */
-interface EntryState {
+export interface EntryState {
   readonly actor: EntryActor;
   page: string | null;
   step: number;
@@ -85,7 +86,7 @@ interface EntryState {
 }
 
 /** The entry steps' records that are done: a press an entry step made counts here. */
-function doneCount(actor: EntryActor): number {
+export function doneCount(actor: EntryActor): number {
   return actor.records.filter((record) => record.outcome === "done").length;
 }
 
@@ -146,7 +147,7 @@ async function withinStep<T>(work: Promise<T>, clock: StepClock): Promise<T | ty
   }
 }
 
-type StepResult =
+export type StepResult =
   | {
       readonly ok: true;
       readonly page: string | null;
@@ -157,7 +158,10 @@ type StepResult =
     }
   | {
       readonly ok: false;
-      readonly record: Pick<StepRecord, "outcome" | "element" | "reason">;
+      /** A note in fixed words, when the step left something undone on purpose (spec 010, T072). */
+      readonly record: Pick<StepRecord, "outcome" | "element" | "reason"> & {
+        readonly note?: string;
+      };
       readonly blocking: Blocking;
       /** Android only: the shopper was found outside the app after this step. */
       readonly departure?: Departure;
@@ -313,7 +317,9 @@ async function waitForTracking(
   const recorder = surface.signals?.recorder;
   if (input.tracking === undefined || recorder === undefined) return;
   const expected = input.tracking.events.filter((event) =>
-    "page" in event.on ? event.on.page === page : event.on.step === step.verb,
+    "page" in event.on
+      ? event.on.page === page && (event.on.step === undefined || event.on.step === step.verb)
+      : event.on.step === step.verb,
   );
   if (expected.length === 0) return;
   const cap =
@@ -331,11 +337,11 @@ async function waitForTracking(
   }
 }
 
-type Failure = Extract<StepResult, { ok: false }>;
+export type Failure = Extract<StepResult, { ok: false }>;
 type Found = Extract<Resolved, { state: "ok" }>;
 
 /** Finds a mapped element the way every verb does, or says why the step cannot go on. */
-async function findMapped(
+export async function findMapped(
   input: RunnerInput,
   surface: Surface,
   id: string,
@@ -402,14 +408,14 @@ async function findMapped(
 }
 
 /** The step ends here: a layer covers the element and no approved entry step closed it. Nothing was pressed (spec 010). */
-const coveredFailure = (id: string): Failure => ({
+export const coveredFailure = (id: string): Failure => ({
   ok: false,
   record: { outcome: "failed", element: id, reason: "covered" },
   blocking: { kind: "covered", element: id },
 });
 
 /** Clears what covers the element before the press, and reports the element to press (spec 010, research 5). */
-async function clearBeforePress(
+export async function clearBeforePress(
   input: RunnerInput,
   surface: Surface,
   entry: EntryState | null,
@@ -429,13 +435,19 @@ async function clearBeforePress(
   return findMapped(input, surface, id, entry);
 }
 
-const refused = (id: string): Failure => ({
+/** A press refused by the safety layers. `note` says why, in fixed words, and is kept in the report. */
+export const refused = (id: string, note?: string): Failure => ({
   ok: false,
-  record: { outcome: "refused", element: id, reason: "blocked_by_safety" },
+  record: {
+    outcome: "refused",
+    element: id,
+    reason: "blocked_by_safety",
+    ...(note === undefined ? {} : { note }),
+  },
   blocking: { kind: "safety" },
 });
 
-const failed = (id: string | null, why?: string, error?: unknown): Failure => {
+export const failed = (id: string | null, why?: string, error?: unknown): Failure => {
   if (why !== undefined) debugLog(`${id ?? "step"} failed, ${why}`, error);
   return {
     ok: false,
@@ -451,7 +463,7 @@ const notSupplied = (id: string | null): Failure => ({
 });
 
 /** Where the element is on the screen, for the path record. Reading never presses; null when it cannot be read. */
-async function pointOf(
+export async function pointOf(
   input: RunnerInput,
   surface: Surface,
   handle: Handle,
@@ -507,7 +519,7 @@ async function clickMapped(
   return { ok: true, page: null };
 }
 
-function stale(id: string): Failure {
+export function stale(id: string): Failure {
   return {
     ok: false,
     record: { outcome: "stale", element: id, reason: "element_not_found" },
@@ -755,6 +767,7 @@ async function runStep(
   step: Step,
   clock: StepClock,
   entry: EntryState | null,
+  trail: JourneyTrail,
 ): Promise<StepResult> {
   if (step.verb === "open") {
     let url: URL;
@@ -779,6 +792,12 @@ async function runStep(
   if (step.verb === "sort") return sortStep(input, surface, gate, step, entry);
   if (step.verb === "fill_contact")
     return fillContactStep(input, surface, gate, step, clock, entry);
+  if (step.verb === "open_item") return openItemStep(input, surface, step, entry);
+  if (step.verb === "choose") return chooseStep(input, surface, step, entry);
+  const cart = await cartStep(input, surface, step, entry);
+  if (cart !== null) return cart;
+  const page = await pageStep(input, surface, step, entry, trail);
+  if (page !== null) return page;
   const id = VERB_ELEMENT[step.verb];
   if (id === undefined) return failed(null);
   const clicked = await clickMapped(
@@ -795,7 +814,7 @@ async function runStep(
 }
 
 /** Entry steps' page clear: the page is read after an entry step's press, and its cover is noted. True when one pressed. */
-async function clearEntryPage(
+export async function clearEntryPage(
   entry: EntryState,
   surface: Surface,
   page: string,
@@ -828,6 +847,7 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
   let blocking: Blocking | null = null;
   // The step clock is read when the actor asks for the deadline of the step in flight (spec 010).
   let activeClock: StepClock = stepClockFor(input);
+  const trail = new JourneyTrail();
   const entry: EntryState | null =
     input.entry === undefined || surface.cover === undefined
       ? null
@@ -868,8 +888,9 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
     if (entry !== null) entry.step = index;
     const beganAt = Date.now();
     const work = (async (): Promise<StepResult> => {
-      const result = await runStep(input, surface, gate, step, clock, entry);
+      const result = await runStep(input, surface, gate, step, clock, entry, trail);
       if (result.ok) {
+        trail.record(surface.address?.());
         // Covers are cleared before the safety checks below, so those judge what the page is now (spec 010).
         if (entry !== null && result.page !== null) {
           const firstPage = entry.page === null;

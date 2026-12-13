@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { z } from "zod";
 import { FileError, type ParsedFile, parseStructured, validateFile } from "../files.js";
+import { ElementIdSchema } from "../map/schema.js";
 import { LANGUAGE_CODE, PLATFORMS, type Platform } from "../profile.js";
 import { RunError } from "../scan/errors.js";
 
@@ -9,11 +10,16 @@ import { RunError } from "../scan/errors.js";
 export const ALL_VERBS = [
   "open",
   "search",
-  "open_result",
+  "open_item",
+  "choose",
+  "press",
   "sort",
   "add_to_cart",
   "open_cart",
   "set_quantity",
+  "remove_from_cart",
+  "apply_coupon",
+  "back",
   "checkout",
   "fill_contact",
   "switch_language",
@@ -35,14 +41,39 @@ export const AVAILABLE_VERBS = [
   "checkout",
   "fill_contact",
   CONSENT_VERB,
+  "open_item",
+  "choose",
+  "open_cart",
+  "set_quantity",
+  "remove_from_cart",
+  "apply_coupon",
+  "press",
+  "switch_language",
+  "back",
 ] as const;
 
 /**
- * The verbs an app journey (Android or iOS) may use: every verb the engine runs except `search`, which needs a search box
- * the app does not have yet, and `consent`, which presses a cookie banner only a web page shows.
+ * The verbs only the web runs: `search` needs a search box the app does not have yet, `consent` presses a cookie banner
+ * only a web page shows, and the steps of spec 010 (T072 to T074) read links, selects, the cart's own controls and the
+ * store's language control, which an app has none of; `back` goes back a page of the browser.
  */
+const WEB_ONLY_VERBS: ReadonlySet<string> = new Set([
+  "search",
+  CONSENT_VERB,
+  "open_item",
+  "choose",
+  "open_cart",
+  "set_quantity",
+  "remove_from_cart",
+  "apply_coupon",
+  "press",
+  "switch_language",
+  "back",
+]);
+
+/** The verbs an app journey (Android or iOS) may use: every verb the engine runs except the web-only ones. */
 export const APP_VERBS: readonly Verb[] = AVAILABLE_VERBS.filter(
-  (verb) => verb !== "search" && verb !== CONSENT_VERB,
+  (verb) => !WEB_ONLY_VERBS.has(verb),
 );
 /** The same list under its Android name, kept for the Android tests and callers. */
 export const ANDROID_VERBS: readonly Verb[] = APP_VERBS;
@@ -78,8 +109,18 @@ const SCENARIO_HASH = /^sha256:[0-9a-f]{64}$/u;
 /** The developer's approval of one scenario: the day, and a fingerprint of the id and steps approved. */
 const ApprovalSchema = z.object({ on: IsoDate, hash: z.string().regex(SCENARIO_HASH) }).strict();
 
+/** The steps that need an object (`press: own.favourite`), so a bare one of them is refused. */
+const OBJECT_VERBS = [
+  CONSENT_VERB,
+  "open_item",
+  "choose",
+  "press",
+  "set_quantity",
+  "apply_coupon",
+  "switch_language",
+] as const;
 /** A bare verb takes no target; the consent step needs its object (`consent: accept`), so it is never bare. */
-const BareStep = VerbName.exclude([CONSENT_VERB]);
+const BareStep = VerbName.exclude([...OBJECT_VERBS]);
 const OpenStep = z.object({ open: z.string().min(1).max(500), page: PageName }).strict();
 const AddToCartStep = z.object({ add_to_cart: z.literal(true), page: PageName }).strict();
 const CheckoutStep = z.object({ checkout: z.literal(true), page: PageName }).strict();
@@ -97,16 +138,76 @@ const FillContactStep = z.object({ fill_contact: z.enum(CONTACT_PARTS), page: Pa
 /** Presses the store's accept button on the cookie banner, if there is one; with no banner the step is done and the journey goes on. */
 const ConsentStep = z.object({ consent: z.literal("accept"), page: PageName.optional() }).strict();
 
-export const StepSchema = z.union([
-  BareStep,
-  OpenStep,
-  AddToCartStep,
-  CheckoutStep,
-  SearchStep,
-  SortStep,
-  FillContactStep,
-  ConsentStep,
-]);
+/** A whole number from 1 to 10: a place in a list, or a quantity. */
+const PlaceNumber = z
+  .number({ message: "a whole number from 1 to 10, such as 1" })
+  .int({ message: "a whole number from 1 to 10, such as 1" })
+  .min(1, { message: "a whole number from 1 to 10, such as 1" })
+  .max(10, { message: "a whole number from 1 to 10, such as 1" });
+/** The words of an option a `choose` step takes: a size, a colour, a city. */
+const OptionText = z
+  .string()
+  .min(1, { message: "the option as the page shows it, 1 to 100 characters" })
+  .max(100, { message: "the option as the page shows it, 1 to 100 characters" });
+/** A coupon code the developer wrote: letters, digits, hyphens and underscores, 1 to 40 characters. */
+const CouponCode = z.string().regex(/^[\p{L}\p{N}_-]{1,40}$/u, {
+  message: "a coupon code: letters, digits, hyphens and underscores, up to 40 characters",
+});
+/** Takes the item at one place of a list (1 to 10). The list is an element of the map; the page is required. */
+const OpenItemStep = z
+  .object({
+    open_item: z.object({ list: ElementIdSchema, place: PlaceNumber }).strict(),
+    page: PageName,
+  })
+  .strict();
+/** Takes one shown option of a select, a radio group or a list of buttons. */
+const ChooseStep = z
+  .object({
+    choose: z.object({ element: ElementIdSchema, option: OptionText }).strict(),
+    page: PageName.optional(),
+  })
+  .strict();
+/** Presses one control the project named (a tab, a favourite button). */
+const PressStep = z.object({ press: ElementIdSchema, page: PageName.optional() }).strict();
+const OpenCartStep = z.object({ open_cart: z.literal(true), page: PageName }).strict();
+/** Sets the quantity of the cart's line: a whole number from 1 to 10. */
+const SetQuantityStep = z.object({ set_quantity: PlaceNumber, page: PageName.optional() }).strict();
+const RemoveFromCartStep = z.object({ remove_from_cart: z.literal(true), page: PageName }).strict();
+const ApplyCouponStep = z.object({ apply_coupon: CouponCode, page: PageName.optional() }).strict();
+const SwitchLanguageStep = z
+  .object({
+    switch_language: z.enum(["ar", "en"], { message: "a language the store has: ar or en" }),
+    page: PageName.optional(),
+  })
+  .strict();
+const BackStep = z.object({ back: z.literal(true), page: PageName }).strict();
+
+/** A step that fits no verb's shape says so in words, instead of zod's own "Invalid input". */
+const NO_SHAPE =
+  "The step is not written in a shape a verb takes: check the verb's spelling, its value and its page.";
+
+export const StepSchema = z.union(
+  [
+    BareStep,
+    OpenStep,
+    AddToCartStep,
+    CheckoutStep,
+    SearchStep,
+    SortStep,
+    FillContactStep,
+    ConsentStep,
+    OpenItemStep,
+    ChooseStep,
+    PressStep,
+    OpenCartStep,
+    SetQuantityStep,
+    RemoveFromCartStep,
+    ApplyCouponStep,
+    SwitchLanguageStep,
+    BackStep,
+  ],
+  { message: NO_SHAPE },
+);
 
 const ScenarioFileSchema = z
   .object({
@@ -145,6 +246,10 @@ export interface RawStep {
   readonly page: string | null;
   /** How a search is worded, when it is not as the project wrote it. */
   readonly variant: string | null;
+  /** The place, from 1 to 10, of the item an `open_item` step presses. */
+  readonly place?: number;
+  /** The option a `choose` step takes, as the page shows it. */
+  readonly option?: string;
 }
 
 export interface Step extends RawStep {
@@ -159,8 +264,10 @@ export interface Step extends RawStep {
  * The page a step lands on when it works: the one it names, or the checkout for a `checkout` press,
  * which always opens it. The runner and the tracking plan's reachability read it the same way.
  */
-export function landingPageOf(step: Pick<Step, "verb" | "page">): string | null {
-  return step.page ?? (step.verb === "checkout" ? "checkout" : null);
+export function landingPageOf(step: Pick<RawStep, "verb" | "page">): string | null {
+  if (step.page !== null) return step.page;
+  if (step.verb === "checkout") return "checkout";
+  return step.verb === "open_cart" ? "cart" : null;
 }
 
 export interface Approval {
@@ -185,6 +292,55 @@ export interface Scenario {
 export function toStep(raw: z.infer<typeof StepSchema>): RawStep {
   if (typeof raw === "string") return { verb: raw, target: null, page: null, variant: null };
   if ("open" in raw) return { verb: "open", target: raw.open, page: raw.page, variant: null };
+  if ("open_item" in raw) {
+    return {
+      verb: "open_item",
+      target: raw.open_item.list,
+      page: raw.page,
+      variant: null,
+      place: raw.open_item.place,
+    };
+  }
+  if ("choose" in raw) {
+    return {
+      verb: "choose",
+      target: raw.choose.element,
+      page: raw.page ?? null,
+      variant: null,
+      option: raw.choose.option,
+    };
+  }
+  if ("press" in raw)
+    return { verb: "press", target: raw.press, page: raw.page ?? null, variant: null };
+  if ("open_cart" in raw) return { verb: "open_cart", target: null, page: raw.page, variant: null };
+  if ("set_quantity" in raw) {
+    return {
+      verb: "set_quantity",
+      target: String(raw.set_quantity),
+      page: raw.page ?? null,
+      variant: null,
+    };
+  }
+  if ("remove_from_cart" in raw) {
+    return { verb: "remove_from_cart", target: null, page: raw.page, variant: null };
+  }
+  if ("apply_coupon" in raw) {
+    return {
+      verb: "apply_coupon",
+      target: raw.apply_coupon,
+      page: raw.page ?? null,
+      variant: null,
+    };
+  }
+  if ("switch_language" in raw) {
+    return {
+      verb: "switch_language",
+      target: raw.switch_language,
+      page: raw.page ?? null,
+      variant: null,
+    };
+  }
+  if ("back" in raw) return { verb: "back", target: null, page: raw.page, variant: null };
   if ("search" in raw) {
     return { verb: "search", target: raw.search, page: raw.page, variant: raw.variant ?? null };
   }
@@ -362,11 +518,16 @@ export function scenarioHash(
 ): string {
   // A step without a variant hashes as it always did, and so does a web journey: the platform is
   // added only for the apps (Android and iOS), so every earlier approval stays valid.
-  const stepsCanonical = steps.map((step) =>
-    step.variant === null
-      ? [step.verb, step.target, step.page]
-      : [step.verb, step.target, step.page, step.variant],
-  );
+  // A place or an option is appended as one object, only when the step has it, so no earlier step changes.
+  const stepsCanonical = steps.map((step) => {
+    const shape: unknown[] =
+      step.variant === null
+        ? [step.verb, step.target, step.page]
+        : [step.verb, step.target, step.page, step.variant];
+    if (step.place !== undefined) shape.push({ place: step.place });
+    if (step.option !== undefined) shape.push({ option: step.option });
+    return shape;
+  });
   const languagePart = language === null ? [] : [{ language }];
   const canonical = JSON.stringify(
     platform === undefined || platform === "web"
@@ -391,7 +552,24 @@ export function approvalStatus(scenario: Scenario): ApprovalStatus {
 
 /** The shape a step has in a scenarios file. */
 export function stepToFile(step: RawStep): string | Record<string, unknown> {
+  const pageOf = (page: string | null): Record<string, unknown> => (page === null ? {} : { page });
   if (step.verb === "open") return { open: step.target, page: step.page };
+  if (step.verb === "open_item") {
+    return { open_item: { list: step.target, place: step.place }, page: step.page };
+  }
+  if (step.verb === "choose") {
+    return { choose: { element: step.target, option: step.option }, ...pageOf(step.page) };
+  }
+  if (step.verb === "press") return { press: step.target, ...pageOf(step.page) };
+  if (step.verb === "set_quantity") {
+    return { set_quantity: Number(step.target), ...pageOf(step.page) };
+  }
+  if (step.verb === "apply_coupon" || step.verb === "switch_language") {
+    return { [step.verb]: step.target, ...pageOf(step.page) };
+  }
+  if (step.verb === "open_cart" || step.verb === "remove_from_cart" || step.verb === "back") {
+    return step.page === null ? step.verb : { [step.verb]: true, page: step.page };
+  }
   if (step.verb === "search") {
     return {
       search: step.target,
@@ -417,6 +595,12 @@ export function journeyText(steps: readonly RawStep[]): string {
     .map((step) => {
       const verb = step.verb.replaceAll("_", " ");
       if (step.verb === "open") return `open ${step.target}`;
+      if (step.verb === "open_item") return `open item ${step.place} of ${step.target}`;
+      if (step.verb === "choose") return `choose "${step.option}" in ${step.target}`;
+      if (step.verb === "press") return `press ${step.target}`;
+      if (step.verb === "set_quantity") return `set quantity ${step.target}`;
+      if (step.verb === "apply_coupon") return `apply coupon ${step.target}`;
+      if (step.verb === "switch_language") return `switch language ${step.target}`;
       if (step.verb === "search") {
         return `search "${step.target}"${step.variant === null ? "" : ` (${step.variant})`}`;
       }

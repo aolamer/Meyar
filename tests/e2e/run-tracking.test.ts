@@ -236,4 +236,61 @@ describe("a run with a tracking plan (T029)", () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  // Spec 010, T072 (third round): a journey whose open_item lands on a product page. The page's planned event is looked
+  // for there, and found: the tracking visit lands on the page the step named.
+  it("finds the page view planned for a product page that an open_item step landed on", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const store = await startDemoStore({ bugs: [], variants: ["lists"] });
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "meyar-open-item-tracking-"));
+    try {
+      const journey = path.join(dir, "meyar.scenarios.yaml");
+      fs.writeFileSync(
+        journey,
+        [
+          "version: 1",
+          "scenarios:",
+          "  - id: open-a-product",
+          "    title: Open the first product of a category",
+          "    steps:",
+          "      - open: /category/dates",
+          "        page: category",
+          "      - open_item: { list: catalogue.items, place: 1 }",
+          "        page: product",
+          "",
+        ].join("\n"),
+      );
+      const config = loadConfig(path.join(DEMO, "meyar.config.yaml"));
+      const pack = withProjectRules(loadPack(path.join(ROOT, "packs", "sa-commerce")), DEMO);
+      const output = await runChecksWithSignals({
+        storeUrl: store.address,
+        pack,
+        map: loadMap(path.join(DEMO, "meyar.map.lists.json")),
+        scenarios: loadScenarios(journey),
+        profile: profileOf(config),
+        contact: config.contact ?? null,
+        version: "test",
+        sandbox: false,
+        projectDir: DEMO,
+        tracking: {
+          plan: loadTrackingPlan(PLAN, pack.tracking?.endpoints ?? []),
+          planFile: "meyar.tracking.yaml",
+          send: false,
+          waitSeconds: 2,
+        },
+      });
+      const item = output.report.steps.find((step) => step.verb === "open_item");
+      expect(item?.outcome).toBe("done");
+      const view = output.report.results.find(
+        (result) => result.ruleId === "tracking.ga4-page-view",
+      );
+      expect([view?.status, view?.reason]).toEqual(["pass", null]);
+      // The visit was judged at the open_item step (index 1), the one that landed on the product page.
+      expect(view?.tracking?.decidedBy).toEqual({ scenario: "open-a-product", step: 1 });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+      await store.close();
+    }
+  });
 });
