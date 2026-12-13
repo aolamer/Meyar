@@ -14,6 +14,7 @@ interface DomFacts {
   formMethod: "get" | "post" | null;
   formAction: string | null;
   formFields: FieldKind[];
+  typedFields: number;
   fieldKind: FieldKind | null;
   linkTarget: string | null;
 }
@@ -34,6 +35,16 @@ function domFacts(element: Element): DomFacts {
   const ALEF_MAQSURA = /\u0649/g;
   const SEPARATORS = /[\p{P}\p{S}\s]+/gu;
   const CONJUNCTION = /(?:^|[^\p{L}\p{N}])[وف]?$/u;
+  // Input types a person cannot type into. Read inside the page, so the list lives in this function.
+  const UNTYPED_INPUT_TYPES = new Set([
+    "hidden",
+    "submit",
+    "button",
+    "reset",
+    "image",
+    "radio",
+    "checkbox",
+  ]);
 
   function fold(text: string): string {
     return text
@@ -405,6 +416,22 @@ function domFacts(element: Element): DomFacts {
     }
   }
 
+  // A field a person can type in. A select, a hidden token, a button or a checkbox is not one; a field
+  // that is hidden by CSS still is. The form's own element list also holds fields tied to it by the form attribute.
+  let typedFields = 0;
+  if (owner !== null) {
+    for (const field of (owner as HTMLFormElement).elements) {
+      if (field.tagName === "TEXTAREA") typedFields += 1;
+      if (field.tagName !== "INPUT") continue;
+      const type = (field.getAttribute("type") ?? "text").trim().toLowerCase();
+      if (!UNTYPED_INPUT_TYPES.has(type)) typedFields += 1;
+    }
+    for (const editable of owner.querySelectorAll("[contenteditable]")) {
+      const value = (editable.getAttribute("contenteditable") ?? "").trim().toLowerCase();
+      if (value !== "false") typedFields += 1;
+    }
+  }
+
   const isField = tag === "input" || tag === "textarea" || tag === "select";
 
   return {
@@ -418,6 +445,7 @@ function domFacts(element: Element): DomFacts {
     formMethod,
     formAction,
     formFields,
+    typedFields,
     fieldKind: isField ? classifyField(element) : null,
     linkTarget,
   };
@@ -513,6 +541,7 @@ export async function locatorFacts(locator: Locator): Promise<ElementFacts | nul
     formMethod: dom.formMethod,
     formAction: dom.formAction,
     formFields: dom.formFields,
+    typedFields: dom.typedFields,
     fieldKind: dom.fieldKind,
     linkTarget: dom.linkTarget,
   };

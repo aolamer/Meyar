@@ -1,6 +1,9 @@
 import { type Browser, chromium, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { elementFacts, rowText } from "../src/browser/elements.js";
+import { type EntryPress, entryPressAllowed } from "../src/entry/safety.js";
+import { decide, type ElementFacts } from "../src/safety/gate.js";
+import type { Scope } from "../src/surface/surface.js";
 import { send, startSite } from "./test-servers.js";
 
 const TIMEOUT = 30_000;
@@ -330,6 +333,109 @@ describe("row text", () => {
     await withPage(`<div>سطر</div>`, async (page) => {
       expect(await rowText(page, "e999")).toBeNull();
       expect(await rowText(page, "e1z")).toBeNull();
+    });
+  });
+});
+
+describe("typed fields of a form", () => {
+  /** A country picker: a hidden token, a select and a submit button named by a word that is allowed. */
+  const COUNTRY = `<form method="post" action="/country">
+    <input type="hidden" name="token" value="t1">
+    <select name="country"><option>السعودية</option><option>الإمارات</option></select>
+    <button type="submit">متابعة</button>
+  </form>`;
+
+  async function entryFor(body: string, origin: string, page: Page, label: string) {
+    const snapshot = await page.ariaSnapshot({ mode: "ai" });
+    const facts = await elementFacts(page, refOf(snapshot, label));
+    const scope: Scope = { allows: (url) => url.origin === origin };
+    return { facts, scope, body };
+  }
+
+  function countryPress(facts: ElementFacts, scope: Scope): EntryPress {
+    return {
+      step: { kind: "country" },
+      action: "press",
+      option: null,
+      facts,
+      insideCover: true,
+      consentWords: [],
+      coverText: "",
+      phase: "browse",
+      scope,
+    };
+  }
+
+  it("counts no typed field in a country form, allows the entry press, and leaves decide as it was", {
+    timeout: TIMEOUT,
+  }, async () => {
+    await withPage(COUNTRY, async (page, origin) => {
+      const { facts, scope } = await entryFor(COUNTRY, origin, page, "متابعة");
+      expect(facts?.typedFields).toBe(0);
+      expect(facts?.formFields).toContain("address");
+      expect(entryPressAllowed(countryPress(facts as ElementFacts, scope))).toEqual({
+        allowed: true,
+        uncertain: false,
+      });
+      expect(decide({ tool: "click", element: facts as ElementFacts }, "browse", scope)).toEqual({
+        allowed: false,
+        reason: "unsafe_to_continue",
+      });
+    });
+  });
+
+  it("counts an email field and refuses the same press as a form", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const body = COUNTRY.replace("<select", '<input type="email" name="mail"><select');
+    await withPage(body, async (page, origin) => {
+      const { facts, scope } = await entryFor(body, origin, page, "متابعة");
+      expect(facts?.typedFields).toBe(1);
+      expect(entryPressAllowed(countryPress(facts as ElementFacts, scope))).toEqual({
+        allowed: false,
+        reason: "form",
+      });
+    });
+  });
+
+  it("counts a text field hidden by CSS and a password field", { timeout: TIMEOUT }, async () => {
+    const hidden = COUNTRY.replace(
+      "<select",
+      '<input type="text" name="x" style="display:none"><select',
+    );
+    await withPage(hidden, async (page) => {
+      const { facts } = await entryFor(hidden, "", page, "متابعة");
+      expect(facts?.typedFields).toBe(1);
+    });
+    const password = COUNTRY.replace("<select", '<input type="password" name="p"><select');
+    await withPage(password, async (page) => {
+      const { facts } = await entryFor(password, "", page, "متابعة");
+      expect(facts?.typedFields).toBe(1);
+    });
+  });
+
+  it("counts textareas, contenteditable, unknown and other typed input types, and fields tied by the form attribute", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const body = `<form id="f" method="post" action="/country">
+      <input type="hidden" name="t" value="1"><input type="radio" name="r"><input type="checkbox" name="c">
+      <input type="reset"><input type="button" value="b"><input type="image" src="data:,">
+      <select name="country"><option>السعودية</option></select>
+      <button type="submit">متابعة</button>
+    </form>`;
+    await withPage(body, async (page) => {
+      const { facts } = await entryFor(body, "", page, "متابعة");
+      expect(facts?.typedFields).toBe(0);
+    });
+    const counted = body.replace(
+      "<select",
+      '<textarea name="t"></textarea><div contenteditable="true"></div><input type="file" name="f">' +
+        '<input type="date" name="d"><input type="range" name="g"><input type="weird" name="w">' +
+        '<input form="f" type="text" name="outside"><select',
+    );
+    await withPage(counted, async (page) => {
+      const { facts } = await entryFor(counted, "", page, "متابعة");
+      expect(facts?.typedFields).toBe(7);
     });
   });
 });

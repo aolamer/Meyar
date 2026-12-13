@@ -27,6 +27,8 @@ export interface ElementFacts {
   readonly formMethod: "get" | "post" | null;
   readonly formAction: string | null;
   readonly formFields: readonly FieldKind[];
+  /** Fields of the owning form a person can type in. Absent on platforms that do not count them. */
+  readonly typedFields?: number;
   readonly fieldKind: FieldKind | null;
   readonly linkTarget: string | null;
 }
@@ -201,18 +203,48 @@ function actionRefused(action: GateAction, kind: Kind, phase: SafetyPhaseName): 
   return selectRefused(action.element, kind, action.option, phase);
 }
 
-/** Refusals are `off_site` for a target outside the site, `unsafe_to_continue` otherwise. */
-export function decide(action: GateAction, phase: SafetyPhaseName, scope: Scope): GateDecision {
+function decideChecked(
+  action: GateAction,
+  phase: SafetyPhaseName,
+  scope: Scope,
+  needsLabel: boolean,
+): GateDecision {
   if (LATCHED.has(phase)) return refuse("unsafe_to_continue");
   const { element } = action;
   const kind = kindOf(element.role);
   if (kind === null || !inputTypeKnown(element)) return refuse("unsafe_to_continue");
   const target = targetReason(element, kind, scope);
   if (target !== null) return refuse(target);
-  if (carriesRefusedWording(action) || labelsOf(element).length === 0) {
+  if (carriesRefusedWording(action) || (needsLabel && labelsOf(element).length === 0)) {
     return refuse("unsafe_to_continue");
   }
   return actionRefused(action, kind, phase) ? refuse("unsafe_to_continue") : allow();
+}
+
+/** Refusals are `off_site` for a target outside the site, `unsafe_to_continue` otherwise. */
+export function decide(action: GateAction, phase: SafetyPhaseName, scope: Scope): GateDecision {
+  return decideChecked(action, phase, scope, true);
+}
+
+/**
+ * The entry steps' path: every check of `decide` except the one that refuses an element with no
+ * readable name. A close button is often an unlabelled icon, and the entry safety lets it through
+ * as uncertain. No other caller uses this function, so `decide` keeps its refusal for everyone else.
+ */
+export function decideEntry(
+  action: GateAction,
+  phase: SafetyPhaseName,
+  scope: Scope,
+): GateDecision {
+  const { element } = action;
+  // A form with no field to type in holds a select, a hidden token or a button. The personal-field rule
+  // reads the kind of those fields (a country select is "address") and would refuse the one submit an
+  // entry step needs, so for such a form it is not applied. A form with a typed field keeps the rule.
+  if (element.submits && element.typedFields === 0) {
+    const bare = { ...action, element: { ...element, formFields: [] } };
+    return decideChecked(bare, phase, scope, false);
+  }
+  return decideChecked(action, phase, scope, false);
 }
 
 /** After the payment latch the navigator may only look, report and finish. */
