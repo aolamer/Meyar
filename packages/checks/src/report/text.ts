@@ -11,7 +11,9 @@ import type {
   AppLogRefusal,
   ApprovalFacts,
   ChainLine,
+  OrderFieldsDiff,
   Reason,
+  ReportOrder,
   ResultStatus,
   RuleResult,
   StoppedStep,
@@ -1131,3 +1133,130 @@ export const ENTRY_REFUSAL_TEXT: Record<EntryRefusal, Bilingual> = {
     ar: "بوابة السلامة رفضت الزر. وجّه الخطوة إلى زر آخر من النافذة.",
   },
 };
+
+/** What Meyar cannot hold back on a live store (contracts/orders.md; FR-083). One copy, read by the report and by the permission. */
+export const CANNOT_HOLD_BACK: Bilingual = {
+  ar: "لا يستطيع معيار منع: الفاتورة التي يصدرها المتجر، والمخزون، ونقاط الولاء، والرسائل إلى العميل، والأحداث التي يرسلها خادم المتجر إلى منصات التحليل أو الإعلان.",
+  en: "Meyar cannot hold back: the invoice the store issues, stock, loyalty points, messages to the customer, and the events the store's server sends to an analytics or advertising platform.",
+};
+
+/*
+ * ORDERS TEXTS. The order test's section and its comparison words (spec 010, contracts/report.md "Order tests"). The
+ * Arabic is a draft for the owner's review; change a word here. Store text (a number, a journey's id) is never in these.
+ */
+/** The words that say why two runs were not compared at all (FR-052, FR-085). Platform keeps its own words. */
+export function notComparedText(why: "platform" | "orders" | "person" | undefined): Bilingual {
+  if (why === "orders") return ORDER_TEXT.notCompared.side;
+  if (why === "person") return ORDER_TEXT.notCompared.person;
+  return { ar: ANDROID_TEXT.notCompared.ar, en: ANDROID_TEXT.notCompared.en };
+}
+
+export const ORDER_TEXT = {
+  heading: { ar: "الطلبات", en: "Orders" },
+  sandbox: { ar: "المتجر التجريبي", en: "sandbox" },
+  live: { ar: "المتجر الحي", en: "live store" },
+  byMeyar: { ar: "عبر معيار", en: "by Meyar" },
+  byPerson: { ar: "أتمّها شخص، بحسب قوله", en: "placed by the person's word" },
+  number: { ar: "رقم الطلب", en: "Order number" },
+  total: { ar: "الإجمالي", en: "Total" },
+  method: { ar: "الطريقة", en: "Method" },
+  totalUnread: { ar: "تعذّرت قراءة الإجمالي", en: "The total could not be read" },
+  state: {
+    placed: { ar: "مُودع", en: "placed" },
+    declined: { ar: "رفضه الدفع", en: "declined by the payment" },
+    unknown: { ar: "غير معروف", en: "unknown" },
+    not_placed: { ar: "لم يُودع", en: "not placed" },
+  } satisfies Record<"placed" | "declined" | "unknown" | "not_placed", Bilingual>,
+  unknownNote: {
+    ar: "قد يكون الطلب موجودًا: ابحث عنه في لوحة إدارة المتجر، ثم شغّل: meyar orders settle",
+    en: "The order may exist: look for it in the store's admin, then run: meyar orders settle",
+  },
+  why: { ar: "السبب", en: "Why" },
+  fieldsNote: {
+    ar: "هذه معلومة وليست فشلًا. الأسماء فقط، لا القيم.",
+    en: "This is information, not a failure. Names only, never values.",
+  },
+  notCompared: {
+    side: {
+      ar: "لم تُقارن: كان التشغيل السابق على المتجر الآخر (تجريبي أو حي)، أو لم تكن فيه طلبات، أو كانت فيه طلبات وليس في هذا التشغيل طلبات.",
+      en: "Not compared: the earlier run was on another store (sandbox or live), or had no orders, or had orders and this one has none.",
+    },
+    person: {
+      ar: "لم تُقارن ولم تُعطَ نتيجة: أتمّ شخص طلبًا، وقوله ليس نتيجة فحص.",
+      en: "Not compared and no score: a person placed an order, and their word is not a check's result.",
+    },
+  },
+} as const;
+
+/** The amount of a total in halalas as the money of the other reports writes it. */
+function orderTotal(order: ReportOrder, currency: string, lang: Lang): string {
+  if (order.total === null) return ORDER_TEXT.totalUnread[lang];
+  return amountText(order.total / 100, currency, lang);
+}
+
+/**
+ * The lines an order makes in the Orders section, in both languages (spec 010, FR-085). `live` adds what Meyar cannot hold
+ * back (FR-083); a person's order is marked as the person's word; `not_placed` and `unknown` say what to do next.
+ */
+export function orderLines(order: ReportOrder, currency: string): Bilingual[] {
+  const where = order.where === "live" ? ORDER_TEXT.live : ORDER_TEXT.sandbox;
+  const by = order.by === "person" ? ORDER_TEXT.byPerson : ORDER_TEXT.byMeyar;
+  const lines: Bilingual[] = [
+    {
+      ar: `${order.journey}: ${where.ar}، ${by.ar}، ${ORDER_TEXT.method.ar} ${order.method}، ${ORDER_TEXT.total.ar} ${orderTotal(order, currency, "ar")}`,
+      en: `${order.journey}: ${where.en}, ${by.en}, ${ORDER_TEXT.method.en} ${order.method}, ${ORDER_TEXT.total.en} ${orderTotal(order, currency, "en")}`,
+    },
+  ];
+  if (order.orderNumber !== null) {
+    lines.push({
+      ar: `${ORDER_TEXT.number.ar}: ${order.orderNumber}`,
+      en: `${ORDER_TEXT.number.en}: ${order.orderNumber}`,
+    });
+  }
+  const state = ORDER_TEXT.state[order.state];
+  lines.push({ ar: state.ar, en: state.en });
+  if (order.state === "not_placed" && order.why !== null) {
+    lines.push({
+      ar: `${ORDER_TEXT.why.ar}: ${order.why}`,
+      en: `${ORDER_TEXT.why.en}: ${order.why}`,
+    });
+  }
+  if (order.message !== null) lines.push({ ar: order.message, en: order.message });
+  if (order.state === "unknown") lines.push(ORDER_TEXT.unknownNote);
+  if (order.where === "live" && order.state !== "not_placed") lines.push(CANNOT_HOLD_BACK);
+  return lines;
+}
+
+/** One sentence per side that has fields the other lacks: "`purchase` with `card` has `coupon`, and with `cash_on_delivery` it has not". */
+export function orderFieldsLines(diff: OrderFieldsDiff): Bilingual[] {
+  const [first, second] = diff.methods;
+  const lines: Bilingual[] = [];
+  const side = (names: readonly string[], has: string, lacks: string): void => {
+    if (names.length === 0) return;
+    lines.push({
+      en: `${diff.event} with ${has} has ${names.join(", ")}, and with ${lacks} it has not`,
+      ar: `الحدث ${diff.event} مع ${has} فيه ${names.join("، ")}، ومع ${lacks} لا يوجد فيه ذلك`,
+    });
+  };
+  side(diff.onlyFirst, first, second);
+  side(diff.onlySecond, second, first);
+  if (lines.length > 0) lines.push(ORDER_TEXT.fieldsNote);
+  return lines;
+}
+
+/**
+ * The Orders section, in both languages: its heading, one block of lines for each order, then the fields that the journeys
+ * differing only in method have apart. Empty for a run with no orders, so such a report is unchanged.
+ */
+export function ordersSection(
+  orders: readonly ReportOrder[] | undefined,
+  currency: string,
+  diffs: readonly OrderFieldsDiff[] = [],
+): Bilingual[] {
+  if (orders === undefined || orders.length === 0) return [];
+  return [
+    ORDER_TEXT.heading,
+    ...orders.flatMap((order) => orderLines(order, currency)),
+    ...diffs.flatMap((diff) => orderFieldsLines(diff)),
+  ];
+}

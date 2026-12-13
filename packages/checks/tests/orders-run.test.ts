@@ -534,3 +534,33 @@ describe("an order test on the demo store's sandbox", () => {
     }
   }, 120_000);
 });
+
+describe("the fields of two journeys that differ only in the payment method (FR-085)", () => {
+  const CARD_BUY = PRODUCT_BUY.map((line) =>
+    line.replace("product-to-order", "product-to-order-card"),
+  ).map((line) => line.replace("place_order: cash_on_delivery", "place_order: card"));
+
+  it("cash on delivery and a card that succeeds: both placed, and each order's event names are read from the store's events", async () => {
+    const store = await sandboxStore({ variants: [] });
+    const project = await projectFor(store);
+    const { report, signals } = await orderRun(store, project, [...PRODUCT_BUY, ...CARD_BUY], {
+      methods: ["cash_on_delivery", "card"],
+    });
+    expect(report.orders?.map((order) => [order.journey, order.method, order.state])).toEqual([
+      ["product-to-order", "cash_on_delivery", "placed"],
+      ["product-to-order-card", "card", "placed"],
+    ]);
+    // Names only: every listed name is a parameter name the store sent at the order step, sorted; never a value.
+    for (const order of report.orders ?? []) {
+      expect(order.fields).toBeDefined();
+      for (const field of order.fields ?? []) {
+        expect([...field.names]).toEqual([...field.names].sort());
+        for (const name of field.names) expect(PLANTED).not.toContain(name);
+      }
+    }
+    // The demo store sends the same names with both methods, so no difference is reported (only where they differ).
+    expect(report.orderFields).toBeUndefined();
+    expect(report.orders?.[0]?.fields?.map((field) => field.event)).toContain("ga4 purchase");
+    expect(JSON.stringify(signals)).not.toContain(TEST_CARDS.succeeds);
+  }, 180_000);
+});

@@ -20,6 +20,8 @@ import {
   NOT_COMPARED_TEXT,
   NOT_LEGAL_ADVICE,
   NOTHING_CHECKED_TEXT,
+  notComparedText,
+  ordersSection,
   PERSONA_LABEL,
   partialText,
   personaText,
@@ -200,6 +202,12 @@ export function formatReport(report: RunReport, diff: ReportDiff | null = null):
   }
   // The facts the profile took by default come before the results: a default may have kept a check out (FR-005).
   lines.push(...unconfirmedTerminal(report));
+  // The orders of an order test come before the results (spec 010, FR-085); nothing for a run with no orders.
+  lines.push(
+    ...ordersSection(report.orders, report.pack.currency, report.orderFields).map(
+      (line) => line.en,
+    ),
+  );
   lines.push("");
   for (const result of report.results) {
     const label = LABEL[result.status];
@@ -341,7 +349,7 @@ const CHANGE_TEXT = {
 
 /** The change since the previous run, as lines of a terminal summary: ids and numbers only. */
 function diffLines(diff: ReportDiff): string[] {
-  if (diff.notCompared === true) return [ANDROID_TEXT.notCompared.en];
+  if (diff.notCompared === true) return [notComparedText(diff.notComparedWhy).en];
   const score = diff.scoreChange === null ? "" : ` · score ${diff.previous.score} → ${diff.score}`;
   const lines = [`Since the run of ${diff.previous.generatedAt.slice(0, 10)}${score}`];
   if (diff.entries.length === 0) lines.push("  nothing changed");

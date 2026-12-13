@@ -326,6 +326,8 @@ export interface RunReport {
   readonly approvals?: ApprovalFacts;
   /** The orders of an order test (spec 010, FR-085): present only when the run was given an order door. */
   readonly orders?: readonly ReportOrder[];
+  /** The fields that two journeys' order events differ in, by payment method (spec 010, FR-085); absent when none differ. */
+  readonly orderFields?: readonly OrderFieldsDiff[];
 }
 
 /**
@@ -344,6 +346,27 @@ export interface ReportOrder {
   readonly why: string | null;
   /** A developer's message on what to do, or null. Never a value from the store. */
   readonly message: string | null;
+  /** The method the journey expects to be declined, when it says so (`place_order` with `expect`). */
+  readonly expected?: "declined";
+  /** The parameter names of each order event judged at the order step, sorted; never a value. Placed orders only. */
+  readonly fields?: readonly OrderEventFields[];
+}
+
+/** The parameter names one event carried at the order step; `event` is its platform and its name, as `ga4 purchase`. */
+export interface OrderEventFields {
+  readonly event: string;
+  readonly names: readonly string[];
+}
+
+/**
+ * Two journeys that differ only in the payment method, and the order event's fields where they differ (spec 010,
+ * FR-085). `onlyFirst` has what the first method's event carries and the second lacks, and the reverse.
+ */
+export interface OrderFieldsDiff {
+  readonly event: string;
+  readonly methods: readonly [string, string];
+  readonly onlyFirst: readonly string[];
+  readonly onlySecond: readonly string[];
 }
 
 /** How the map was approved, read from its stamp as the run sees it now; the run takes it as an option (spec 010). */

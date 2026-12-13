@@ -8,10 +8,20 @@ import { PRODUCT_NAME } from "../product.js";
 import type { Blocking } from "../run/evaluate.js";
 import type { OpenedSurface, OrderDoor } from "../run/run.js";
 import { runScenario, type ScenarioOutcome } from "../run/runner.js";
-import { orderParts } from "../run/scenario.js";
-import type { Observation, Reason, ReportOrder, RuleResult, StepRecord } from "../run/types.js";
+import { orderParts, type Scenario } from "../run/scenario.js";
+import type {
+  Observation,
+  OrderEventFields,
+  OrderFieldsDiff,
+  Reason,
+  ReportOrder,
+  RuleResult,
+  StepRecord,
+} from "../run/types.js";
 import { createSiteScope, type SiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
+import { eventsDuringStep } from "../signals/recorder.js";
+import type { TrackingEvent } from "../signals/types.js";
 import { WebSurface } from "../surface/web.js";
 import { judgeWatched, type OrderOutcome, watchedNames } from "../watch/judge.js";
 import { markPlaced, markUnknown, type OrderChange, settleById, writeWritten } from "./list.js";
@@ -102,6 +112,84 @@ function signInStop(why: string): { readonly outcome: "wall" | "failed"; readonl
   return { outcome: "failed", reason: "step_failed" };
 }
 
+/** The parameter names of each planned event, by its platform and name, sorted; a name and never a value (the recorder keeps names only). */
+function fieldsOfEvents(
+  events: readonly TrackingEvent[],
+  planned: ReadonlySet<string>,
+): OrderEventFields[] {
+  const byName = new Map<string, Set<string>>();
+  for (const event of events) {
+    if (!planned.has(event.name)) continue;
+    // Two platforms may use one name (AddPaymentInfo), and each has fields of its own.
+    const key = `${event.platform} ${event.name}`;
+    const names = byName.get(key) ?? new Set<string>();
+    for (const name of [...Object.keys(event.params), ...event.identifying, ...event.otherNames]) {
+      names.add(name);
+    }
+    byName.set(key, names);
+  }
+  return [...byName].map(([event, names]) => ({ event, names: [...names].sort() }));
+}
+
+/**
+ * The journeys that differ only in the payment method, with the same steps in the same order but for `place_order`, and
+ * neither expects a declined card (FR-085). Only the placed orders count; the fields that differ are named, never valued.
+ */
+export function differingFields(
+  journeys: readonly Scenario[],
+  orders: readonly ReportOrder[],
+  walked: ReadonlyMap<string, { readonly orderStep: number }>,
+): OrderFieldsDiff[] {
+  const placed = orders.filter((order) => order.state === "placed" && order.fields !== undefined);
+  const keyed = placed.flatMap((order) => {
+    const journey = journeys.find((candidate) => candidate.id === order.journey);
+    const step = walked.get(order.journey)?.orderStep;
+    if (journey === undefined || step === undefined) return [];
+    if (journey.steps.some((item) => item.expect === "declined")) return [];
+    const key = JSON.stringify(
+      journey.steps.map((item, index) =>
+        index === step
+          ? [item.verb, item.page, item.variant, item.place ?? null, item.option ?? null]
+          : [
+              item.verb,
+              item.target,
+              item.page,
+              item.variant,
+              item.place ?? null,
+              item.option ?? null,
+            ],
+      ),
+    );
+    return [{ key, method: order.method, fields: order.fields ?? [] }];
+  });
+  const diffs: OrderFieldsDiff[] = [];
+  for (const [i, first] of keyed.entries()) {
+    for (const second of keyed.slice(i + 1)) {
+      if (first.key !== second.key || first.method === second.method) continue;
+      diffs.push(...compareFields(first.method, first.fields, second.method, second.fields));
+    }
+  }
+  return diffs;
+}
+
+/** The names each event has with one method and lacks with the other, one entry per event where they differ. */
+function compareFields(
+  firstMethod: string,
+  first: readonly OrderEventFields[],
+  secondMethod: string,
+  second: readonly OrderEventFields[],
+): OrderFieldsDiff[] {
+  const events = [...new Set([...first, ...second].map((item) => item.event))].sort();
+  return events.flatMap((event) => {
+    const a = new Set(first.find((item) => item.event === event)?.names ?? []);
+    const b = new Set(second.find((item) => item.event === event)?.names ?? []);
+    const onlyFirst = [...a].filter((name) => !b.has(name)).sort();
+    const onlySecond = [...b].filter((name) => !a.has(name)).sort();
+    if (onlyFirst.length === 0 && onlySecond.length === 0) return [];
+    return [{ event, methods: [firstMethod, secondMethod], onlyFirst, onlySecond }];
+  });
+}
+
 /** The order test door for a sandbox store (spec 010, FR-074 to FR-081, FR-085). */
 export function sandboxDoor(options: SandboxDoorOptions): OrderDoor {
   const answerMs = options.answerMs ?? DEFAULT_ANSWER_MS;
@@ -115,6 +203,7 @@ export function sandboxDoor(options: SandboxDoorOptions): OrderDoor {
   const held = new WeakMap<OpenedSurface, Held>();
   const walked = new Map<string, Walked>();
   const listed: ReportOrder[] = [];
+  let fieldDiffs: OrderFieldsDiff[] = [];
 
   return {
     scope(storeUrl) {
@@ -385,6 +474,7 @@ export function sandboxDoor(options: SandboxDoorOptions): OrderDoor {
           state: "declined",
           why: null,
           message: listing(change, null),
+          ...(place.expect === "declined" ? { expected: "declined" as const } : {}),
         });
         walked.set(scenario.id, { orderStep: place.index, outcome: "declined" });
       } else if (placed.state === "unknown") {
@@ -427,6 +517,19 @@ export function sandboxDoor(options: SandboxDoorOptions): OrderDoor {
 
     judge(input) {
       const results: RuleResult[] = [];
+      // The fields of each placed order's event at the order step (FR-085), read as the watched judge reads them.
+      const planned = new Set(input.plan.events.map((event) => event.name));
+      for (const [index, order] of listed.entries()) {
+        if (order.state !== "placed") continue;
+        const outcome = walked.get(order.journey);
+        const handover = input.visits.find(
+          (visit) => visit.scenario === order.journey && visit.step === outcome?.orderStep,
+        );
+        if (handover === undefined) continue;
+        const fields = fieldsOfEvents(eventsDuringStep(input.visits, handover), planned);
+        listed[index] = { ...order, fields };
+      }
+      fieldDiffs = differingFields(input.journeys, listed, walked);
       for (const journey of input.journeys) {
         const outcome = walked.get(journey.id);
         if (outcome === undefined) continue;
@@ -450,6 +553,10 @@ export function sandboxDoor(options: SandboxDoorOptions): OrderDoor {
 
     orders() {
       return listed;
+    },
+
+    orderFields() {
+      return fieldDiffs;
     },
   };
 }

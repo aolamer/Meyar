@@ -1,4 +1,4 @@
-import type { Bilingual } from "../report/text.js";
+import { type Bilingual, CANNOT_HOLD_BACK } from "../report/text.js";
 
 /*
  * The words of the permission for automatic orders (FR-080) and of the question asked before each run. The Arabic is a
@@ -24,12 +24,6 @@ export interface RunFacts {
   readonly orders: number;
   readonly most: number;
 }
-
-/** What Meyar cannot hold back on a live store (the last paragraph of contracts/orders.md). */
-export const CANNOT_HOLD_BACK: Bilingual = {
-  ar: "لا يستطيع معيار منع: الفاتورة التي يصدرها المتجر، والمخزون، ونقاط الولاء، والرسائل إلى العميل، والأحداث التي يرسلها خادم المتجر إلى منصات التحليل أو الإعلان.",
-  en: "Meyar cannot hold back: the invoice the store issues, stock, loyalty points, messages to the customer, and the events the store's server sends to an analytics or advertising platform.",
-};
 
 /** What must also be set in the store, one line each (the third column of the limits table). */
 const STORE_SETTINGS: readonly Bilingual[] = [

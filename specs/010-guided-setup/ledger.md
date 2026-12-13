@@ -236,3 +236,6 @@ records below use the old ones. New, with no old number: T031, T095.
   used by `check` too). The mark is proven after the first step, before anything is typed. With a journey named, the order's event had been dropped from the report. The runner lets a login page end the walk only just before a `sign_in`.
   Not refused: other subdomains of the live store, such as a shared picture host.
 - **The browser change of T101 is closed**: the whole of `tests/e2e`, `explore` included, passes.
+- **T117**: built by Haiku. The report has an "Orders" section (page, terminal, JUnit), compares an order test only with an order test on the same side, and names the fields of the order's event that one payment method sends and another
+  does not. Changed in review: an order that was not placed no longer reads "placed by Meyar"; two platforms with one event name are kept apart; a live order in state unknown says too what Meyar cannot hold back; the words of that
+  sentence are in one place. A person's order gives no score in `run.ts`, but no command makes such a report yet, so that line is proven with the live handover (T125). The Arabic waits for a native reader.

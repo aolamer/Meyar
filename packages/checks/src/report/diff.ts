@@ -28,8 +28,9 @@ export interface ReportDiff {
    * Counted, never named as fixed, new or gone; 0 when both runs checked everything.
    */
   readonly notComparedCount: number;
-  /** Set when the earlier run was another platform: nothing is compared and `entries` is empty. */
+  /** Set when nothing is compared: `entries` is empty. Why: another platform, another order side, or a person's order. */
   readonly notCompared?: true;
+  readonly notComparedWhy?: "platform" | "orders" | "person";
 }
 
 /** The part of an earlier report the comparison reads. A report from another major version is refused. */
@@ -41,6 +42,11 @@ const PreviousSchema = z.object({
   score: z.number().min(0).max(100).nullable(),
   /** Absent on a report that checked everything; a part compares only the rules both runs decided. */
   choice: z.object({ kind: z.enum(["all", "part"]) }).optional(),
+  /** Absent on a report with no order test; read for the side (sandbox, live or none) and for a person's order (FR-085). */
+  orders: z
+    .array(z.object({ where: z.enum(["sandbox", "live"]), by: z.enum(["meyar", "person"]) }))
+    .max(200)
+    .optional(),
   pack: z.object({ version: z.string().max(64) }),
   results: z
     .array(
@@ -55,6 +61,15 @@ const PreviousSchema = z.object({
 });
 
 export type PreviousReport = z.infer<typeof PreviousSchema>;
+
+/**
+ * The side of a report's orders: "none" with no order test, else the stores its orders were placed on. Results on
+ * different sides are never compared (FR-085).
+ */
+export function orderSide(orders: readonly { readonly where: string }[] | undefined): string {
+  if (orders === undefined || orders.length === 0) return "none";
+  return [...new Set(orders.map((order) => order.where))].sort().join("+");
+}
 
 /** Reads a report.json written by an earlier run. */
 export function parsePreviousReport(file: string, text: string): PreviousReport {
@@ -95,10 +110,25 @@ function changeOf(from: ResultStatus, to: ResultStatus): Change {
   return "changed";
 }
 
+/** Why the two runs are not compared at all, or null when they are: another platform, another order side, a person's order. */
+function notComparedWhy(
+  previous: PreviousReport,
+  current: RunReport,
+): ReportDiff["notComparedWhy"] | null {
+  if ((previous.platform ?? "web") !== platformOf(current)) return "platform";
+  const currentOrders = current.orders;
+  if (currentOrders?.some((order) => order.by === "person") === true) return "person";
+  if (previous.orders?.some((order) => order.by === "person") === true) return "person";
+  if (orderSide(previous.orders) !== orderSide(currentOrders)) return "orders";
+  return null;
+}
+
 /** What changed between the previous run and this one, rule by rule. */
 export function diffReports(previous: PreviousReport, current: RunReport): ReportDiff {
-  // A run is compared only with an earlier run of the same platform (FR-052).
-  if ((previous.platform ?? "web") !== platformOf(current)) {
+  const why = notComparedWhy(previous, current);
+  // A run is compared only with an earlier run of the same platform (FR-052), on the same order side (FR-085),
+  // and never with a person's order: its word is not a result (spec 010, FR-085).
+  if (why !== null) {
     return {
       previous: {
         generatedAt: previous.generatedAt,
@@ -110,6 +140,7 @@ export function diffReports(previous: PreviousReport, current: RunReport): Repor
       entries: [],
       notComparedCount: 0,
       notCompared: true,
+      notComparedWhy: why,
     };
   }
   const before = new Map(previous.results.map((result) => [result.ruleId, result]));

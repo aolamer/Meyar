@@ -41,6 +41,8 @@ import {
   NOT_COMPARED_TEXT,
   NOT_LEGAL_ADVICE,
   NOTHING_CHECKED_TEXT,
+  notComparedText,
+  ordersSection,
   PERSONA_LABEL,
   partialText,
   personaText,
@@ -366,7 +368,7 @@ function resultHtml(
 
 function diffHtml(diff: ReportDiff): string {
   if (diff.notCompared === true) {
-    return `<section class="diff"><h2>${bi(UI.since)} <small><bdi>${esc(diff.previous.generatedAt.slice(0, 10))}</bdi></small></h2><p>${bi(ANDROID_TEXT.notCompared)}</p></section>`;
+    return `<section class="diff"><h2>${bi(UI.since)} <small><bdi>${esc(diff.previous.generatedAt.slice(0, 10))}</bdi></small></h2><p>${bi(notComparedText(diff.notComparedWhy))}</p></section>`;
   }
   const score =
     diff.scoreChange === null || diff.previous.score === null || diff.score === null
@@ -402,6 +404,19 @@ function unconfirmedHtml(report: RunReport): string {
     .map((fact) => `<li>${bi(unconfirmedLine(fact, report.profile))}</li>`)
     .join("");
   return `<details class="unconfirmed"${keptOut ? " open" : ""}><summary>${bi(UNCONFIRMED_TEXT.heading)}</summary><ul>${items}</ul><p>${bi(UNCONFIRMED_TEXT.way)}</p></details>\n`;
+}
+
+/**
+ * The Orders section (spec 010, FR-085): each order's journey, where, by whom, method, total, number and state, with the
+ * fields the journeys differing in method have apart. Nothing for a run with no orders, so such a report is unchanged.
+ */
+function ordersHtml(report: RunReport): string {
+  const lines = ordersSection(report.orders, report.pack.currency, report.orderFields);
+  if (lines.length === 0) return "";
+  const [heading, ...body] = lines;
+  if (heading === undefined) return "";
+  const items = body.map((line) => `<p>${bi(line)}</p>`).join("");
+  return `<section class="orders"><h2>${bi(heading)}</h2>${items}</section>\n`;
 }
 
 /**
@@ -846,7 +861,7 @@ ${unconfirmedHtml(report)}${approvalsHtml(report)}${appHeaderHtml(report)}
   }<p class="meta">${bi(UI.scoreHow)}</p></div>
   <ul class="counts">${STATUS_ORDER.map((status) => `<li>${bi(STATUS_LABEL[status])}: <bdi>${counts[status]}</bdi></li>`).join("")}<li>${bi(UI.coverage)}: <bdi>${notTested}</bdi></li></ul>
 </div>
-${options.diff === null ? "" : diffHtml(options.diff)}${entrySectionHtml(
+${ordersHtml(report)}${options.diff === null ? "" : diffHtml(options.diff)}${entrySectionHtml(
   { store: report.store, entry: report.entry, covers: report.covers, prompts: report.prompts },
   (file) => coverPhotoHtml(file, options.evidence),
 )}

@@ -97,6 +97,7 @@ import {
   type LeftAppRecord,
   type MapApproval,
   type Observation,
+  type OrderFieldsDiff,
   REPORT_VERSION,
   type ReportOrder,
   type ReportTracking,
@@ -186,6 +187,8 @@ export interface OrderDoor {
     readonly measured: readonly MeasuredElement[];
   }): readonly RuleResult[];
   orders(): readonly ReportOrder[];
+  /** The fields that journeys differing only in the payment method have apart, judged after the walks (FR-085). */
+  orderFields(): readonly OrderFieldsDiff[];
 }
 
 /** The recorder's followed names: the door's when an order test runs, else the plan's (spec 010, FR-085). */
@@ -935,6 +938,9 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           choice,
         );
   const prompts = sumPrompts(promptRecords);
+  // A person's order follows a watched journey's rules: no score (FR-085, spec 010). Nothing else changes for a run.
+  const orderList = orders?.orders() ?? [];
+  const personOrdered = orderList.some((order) => order.by === "person");
   const report: RunReport = {
     reportVersion: REPORT_VERSION,
     generatedAt,
@@ -954,7 +960,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
     steps: stepsWithSignals,
     blockedNavigations,
     counts: countResults(results),
-    score: scoreOf(results),
+    score: personOrdered ? null : scoreOf(results),
     timedOut,
     evidence: [...evidence.values()],
     ...(options.entrySteps !== undefined && options.entrySteps.length > 0
@@ -989,7 +995,10 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
     ...(nothingChecked.length === 0 ? {} : { nothingChecked }),
     ...unconfirmedIn(options, profile),
     ...approvalsIn(options),
-    ...(orders === undefined ? {} : { orders: orders.orders() }),
+    ...(orders === undefined ? {} : { orders: orderList }),
+    ...(orders === undefined || orders.orderFields().length === 0
+      ? {}
+      : { orderFields: orders.orderFields() }),
   };
   return {
     report,

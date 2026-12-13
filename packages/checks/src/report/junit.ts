@@ -3,6 +3,7 @@ import {
   androidEnvironmentOf,
   isAppReport,
   platformOf,
+  type ReportOrder,
   type RuleResult,
   type RunReport,
 } from "../run/types.js";
@@ -10,6 +11,8 @@ import { iosEnvironmentOf } from "./ios.js";
 import {
   describeResult,
   NOT_LEGAL_ADVICE,
+  ORDER_TEXT,
+  orderLines,
   partialText,
   personaText,
   profileText,
@@ -45,6 +48,23 @@ function testCase(result: RuleResult, currency: string): string {
   return `${head}\n${body}${out}    </testcase>\n`;
 }
 
+/** An order passes when it was placed, or when it was declined as the journey expected. */
+function orderPassed(order: ReportOrder): boolean {
+  return order.state === "placed" || (order.state === "declined" && order.expected === "declined");
+}
+
+function orderCase(order: ReportOrder, report: RunReport): string {
+  const head = `    <testcase classname="meyar.orders" name="${xml(`${order.journey} ${order.where} ${order.method}`)}" time="0">`;
+  const lines = orderLines(order, report.pack.currency);
+  const en = lines.map((line) => line.en).join("; ");
+  const ar = lines.map((line) => line.ar).join("؛ ");
+  const out = `      <system-out>${xml(`${ORDER_TEXT.heading.ar}\n${ar}`)}</system-out>\n`;
+  const body = orderPassed(order)
+    ? ""
+    : `      <failure message="${xml(ORDER_TEXT.state[order.state].en)}" type="fail">${xml(`${ORDER_TEXT.state[order.state].en}: ${en}`)}</failure>\n`;
+  return `${head}\n${body}${out}    </testcase>\n`;
+}
+
 /**
  * JUnit XML for CI dashboards: one suite per rule group, a failure for each failed rule, a skip for
  * each rule that was not applicable, could not be tested or has a stale map. Text is rule wording,
@@ -62,7 +82,12 @@ export function renderJunit(report: RunReport): string {
     skipped: results.filter((result) => result.status !== "fail" && result.status !== "pass")
       .length,
   });
+  // The order cases count in the totals of the run (FR-085); a run with no orders has the same totals as before.
+  const orders = report.orders ?? [];
+  const orderFailures = orders.filter((order) => !orderPassed(order)).length;
   const total = tally(report.results);
+  const allTests = total.tests + orders.length;
+  const allFailures = total.failures + orderFailures;
   const app = isAppReport(report);
   const partial = partialText(report.choice);
   const androidProperties: [string, string][] = app
@@ -105,13 +130,19 @@ export function renderJunit(report: RunReport): string {
     const count = tally(results);
     return `  <testsuite name="${xml(group)}" tests="${count.tests}" failures="${count.failures}" errors="0" skipped="${count.skipped}" time="0" timestamp="${xml(report.generatedAt)}">\n${results.map((result) => testCase(result, report.pack.currency)).join("")}  </testsuite>\n`;
   });
+  // One case for each order of an order test (spec 010, FR-085): passed when placed, or declined as it was expected.
+  const orderCases = orders.map((order) => orderCase(order, report));
+  const ordersSuite =
+    orders.length === 0
+      ? ""
+      : `  <testsuite name="meyar.orders" tests="${orders.length}" failures="${orderFailures}" errors="0" skipped="0" time="0" timestamp="${xml(report.generatedAt)}">\n${orderCases.join("")}  </testsuite>\n`;
   const base = app ? `meyar.${platformOf(report)}.${report.app?.id ?? "unknown"}` : "meyar";
   const suiteName = partial === null ? base : `${base} ${partial.en}`;
   return `<?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="${xml(suiteName)}" tests="${total.tests}" failures="${total.failures}" errors="0" skipped="${total.skipped}" time="0">
+<testsuites name="${xml(suiteName)}" tests="${allTests}" failures="${allFailures}" errors="0" skipped="${total.skipped}" time="0">
   <properties>
 ${properties}
   </properties>
-${suites.join("")}</testsuites>
+${suites.join("")}${ordersSuite}</testsuites>
 `;
 }
