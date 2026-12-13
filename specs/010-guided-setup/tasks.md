@@ -36,11 +36,11 @@ its targeted tests and is committed on the branch. The one possible exception is
 - [x] T010 [P] [US6] Add `tag-retries` to `fixtures/demo-store/src/tags.ts`: a tag that sends again, by another way, when its request fails
 - [x] T011 [US6] Failing tests in `packages/checks/tests/request-filter.test.ts` and `tests/e2e/run-tracking.test.ts`: with `tag-retries` one send is counted and the sink receives none; with `track-twice` two are counted; after the payment latch nothing leaves (quickstart 18, 19) (depends on T010)
 - [x] T012 [US6] Answer a tracking request that may not leave inside `safety/request-filter.ts`, in the page route and in the browser layer, instead of failing it (research 15); recorded as `delivered: false` (depends on T011)
-- [ ] T013 [P] [US6] Failing tests in `packages/checks/tests/browser-start-error.test.ts` for the causes in contracts/cli.md, from recorded error texts
-- [ ] T014 [US6] Write `browser/start-error.ts` and use it in `browser/session.ts` (depends on T013)
+- [x] T013 [P] [US6] Failing tests in `packages/checks/tests/browser-start-error.test.ts` for the causes in contracts/cli.md, from recorded error texts
+- [x] T014 [US6] Write `browser/start-error.ts` and use it in `browser/session.ts` (depends on T013)
 - [x] T015 [P] [US6] Check the Node version before anything else is loaded in `cli/main.ts` or a small entry file beside it, with a test in `packages/checks/tests/cli-node-version.test.ts`; confirm the package's `bin` still works on Windows
-- [ ] T016 [P] [US6] Add `product.price` to `packs/sa-commerce/elements.yaml` and `packs/sa-commerce/explore.yaml`, to `fixtures/demo-store/meyar.map.json`, and to the pack's tests (research 17)
-- [ ] T017 [US6] Test in `packages/checks/tests/docs-examples.test.ts` that every YAML and JSON example in `docs/` and `plugins/meyar/skills/*/references/` loads against the shipped pack; correct those that do not (depends on T016)
+- [x] T016 [P] [US6] Add `product.price` to `packs/sa-commerce/elements.yaml` and `packs/sa-commerce/explore.yaml`, to `fixtures/demo-store/meyar.map.json`, and to the pack's tests (research 17)
+- [x] T017 [US6] Test in `packages/checks/tests/docs-examples.test.ts` that every YAML and JSON example in `docs/` and `plugins/meyar/skills/*/references/` loads against the shipped pack; correct those that do not (depends on T016)
 - [x] T018 Ask the owner whether phase 2 ships now as 0.3.3. Without a yes, go on: it ships with the rest
 
 **Checkpoint**: nothing is saved unasked, nothing is ignored, and no tracking check fails because of Meyar.

@@ -6,6 +6,7 @@ import { ScreenshotSaver } from "../browser/screenshot.js";
 import type { BlockedNavigation } from "../browser/session.js";
 import { createBrowserSession } from "../browser/session.js";
 import type { Contact } from "../config/schema.js";
+import { namesIn } from "../expr/expr.js";
 import { checkPageElements } from "../map/check.js";
 import { isAbsent, type MeyarMap } from "../map/schema.js";
 import type { LoadedPack, LoadedRule } from "../pack/load.js";
@@ -200,21 +201,48 @@ function parseStoreUrl(storeUrl: string): URL {
   return url;
 }
 
-/** Elements the active rules read, by the page they sit on in the map. */
-function needsByPage(pack: LoadedPack, map: MeyarMap): Map<string, string[]> {
+/** Elements the active rules and the tracking plan read, by the page they sit on in the map. */
+function needsByPage(
+  rules: LoadedPack["rules"],
+  planned: readonly string[],
+  map: MeyarMap,
+): Map<string, string[]> {
   const byPage = new Map<string, string[]>();
-  for (const rule of pack.rules) {
-    for (const { element: need, layer } of rule.needs) {
-      // A static element is read from the served page, never from a mapped place in the browser.
-      if (layer === "static") continue;
-      const mapped = map.elements[need];
-      if (mapped === undefined || isAbsent(mapped)) continue;
-      const list = byPage.get(mapped.page) ?? [];
-      if (!list.includes(need)) list.push(need);
-      byPage.set(mapped.page, list);
-    }
+  // A static element is read from the served page, never from a mapped place in the browser.
+  const ruled = rules.flatMap((rule) =>
+    rule.needs.filter((need) => need.layer !== "static").map((need) => need.element),
+  );
+  for (const need of [...ruled, ...planned]) {
+    const mapped = map.elements[need];
+    if (mapped === undefined || isAbsent(mapped)) continue;
+    const list = byPage.get(mapped.page) ?? [];
+    if (!list.includes(need)) list.push(need);
+    byPage.set(mapped.page, list);
   }
   return byPage;
+}
+
+/** The elements among these that no journey can measure, since the map has no place for them. */
+function unplacedElements(
+  names: readonly string[],
+  map: MeyarMap,
+): Map<string, "not_mapped" | "confirmed_absent"> {
+  const unplaced = new Map<string, "not_mapped" | "confirmed_absent">();
+  for (const name of names) {
+    const mapped = map.elements[name];
+    if (mapped === undefined) unplaced.set(name, "not_mapped");
+    else if (isAbsent(mapped)) unplaced.set(name, "confirmed_absent");
+  }
+  return unplaced;
+}
+
+/** The elements a plan's expressions compare with. Up to 0.3.2 one that no rule needed was never read. */
+function elementsOfPlan(plan: TrackingPlan | null, pack: LoadedPack): string[] {
+  if (plan === null) return [];
+  const names = plan.events.flatMap((event) =>
+    Object.values(event.params).flatMap((param) => ("expr" in param ? namesIn(param.expr) : [])),
+  );
+  return [...new Set(names)].filter((name) => pack.elements.has(name));
 }
 
 /** The static elements the active rules need, each once. */
@@ -378,7 +406,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
   const applicable = options.pack.rules.filter(
     (rule) => inScope(rule.id, profile) && appliesTo(rule.appliesTo, profile),
   );
-  const needs = needsByPage({ ...options.pack, rules: applicable }, map);
+  const needs = needsByPage(applicable, elementsOfPlan(plan, options.pack), map);
 
   if (applicable.length > 0) {
     // The static layer first: it needs no browser, so it answers even when no scenario runs.
@@ -561,6 +589,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           ),
           measured: measuredElements(journeyObservations, visits),
           constants: options.pack.constants,
+          unplaced: unplacedElements(elementsOfPlan(plan, options.pack), map),
         });
   const results = [...ruleResults, ...(judged?.results ?? [])];
   const stepsWithSignals =

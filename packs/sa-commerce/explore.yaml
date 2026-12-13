@@ -29,6 +29,7 @@ pages:
 # trust.returns is a link: it is read from the served page, so it has no entry here.
 elements:
   product.add_to_cart: { page: product }
+  product.price: { page: product }
   cart.checkout: { page: cart }
   checkout.vat: { page: checkout }
   checkout.total: { page: checkout }

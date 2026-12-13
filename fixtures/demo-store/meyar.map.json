@@ -17,6 +17,12 @@
         "name": "أضف إلى السلة"
       }
     },
+    "product.price": {
+      "page": "product",
+      "find": {
+        "css": ".product p.price"
+      }
+    },
     "cart.checkout": {
       "page": "cart",
       "find": {

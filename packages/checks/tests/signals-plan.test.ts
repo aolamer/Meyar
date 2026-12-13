@@ -395,11 +395,11 @@ events:
     name: view_item
     on: { page: product }
     params:
-      value: { equals: product.price, within: 0.01 }
+      value: { equals: product.prise, within: 0.01 }
 `);
     const [problem] = problemsOf(text);
     expect(problem).toMatchObject({ eventId: "ga4-view", line: lineOf(text, "value:") });
-    expect(problem?.message).toContain("product.price");
+    expect(problem?.message).toContain("product.prise");
   });
 
   it("refuses a page that is neither on the map nor opened by an approved journey", () => {

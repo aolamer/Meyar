@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { type Browser, type BrowserContext, chromium, type Page } from "playwright";
 import { type DetectionResult, detectPayment } from "../safety/payment-detect.js";
 import { isAtLeast, PhaseController } from "../safety/phases.js";
@@ -18,6 +19,7 @@ import {
   verifyPersona,
   type WebPersona,
 } from "./persona.js";
+import { startErrorMessage } from "./start-error.js";
 
 export interface BrowserSessionOptions {
   readonly scope: SiteScope;
@@ -59,14 +61,11 @@ export interface BlockedNavigation {
   readonly status: number | null;
 }
 
-const SANDBOX_UNAVAILABLE =
-  "The Chromium sandbox could not start. Run the scan inside the container image " +
-  "mcr.microsoft.com/playwright:v1.65.2-noble as the non-root user pwuser, started with " +
-  "--init --ipc=host and --security-opt seccomp=docker/seccomp_profile.json (research.md R8), " +
-  "or pass sandbox:false (--no-sandbox) explicitly. The browser is never restarted without the sandbox.";
-
-const BROWSER_UNAVAILABLE =
-  "The browser failed to start, so no page was visited. If Chromium is not installed yet, run this once in a terminal: npx playwright install chromium";
+/** The version of the Playwright in use, whose browser is the one to install. */
+function playwrightVersion(): string {
+  const require = createRequire(import.meta.url);
+  return (require("playwright/package.json") as { version: string }).version;
+}
 
 const SAFETY_INSTALL_UNAVAILABLE =
   "The browser safety layers could not be installed, so no page was visited.";
@@ -205,10 +204,10 @@ export async function createBrowserSession(
       ...(launchArgs === undefined ? {} : { args: [...launchArgs] }),
     });
   } catch (error) {
-    if (sandbox && /sandbox/i.test(String(error))) {
-      throw new RunError("prerequisite_missing", SANDBOX_UNAVAILABLE);
-    }
-    throw new RunError("prerequisite_missing", BROWSER_UNAVAILABLE);
+    throw new RunError(
+      "prerequisite_missing",
+      startErrorMessage(error, { sandbox, version: playwrightVersion() }),
+    );
   }
 
   let context: BrowserContext | undefined;

@@ -787,3 +787,22 @@ describe("a step that was not done (spec 010, FR-039)", () => {
     expect(result.tracking?.verdict).toBe("fail_not_sent");
   });
 });
+
+describe("an element of the plan that the map has no place for", () => {
+  for (const reason of ["not_mapped", "confirmed_absent"] as const) {
+    it(`is could-not-test ${reason}, with the element named`, () => {
+      const sent = sentEvent("add_to_cart", { currency: "SAR", value: 57.5 });
+      const result = only(
+        judgeTracking(
+          input(CART_PLAN, {
+            visits: [cartVisit({ tracking: [sent] })],
+            measured: [],
+            unplaced: new Map([["product.price", reason]]),
+          }),
+        ).results,
+      );
+      expect([result.status, result.reason]).toEqual(["could_not_test", reason]);
+      expect(result.elements).toEqual(["product.price"]);
+    });
+  }
+});

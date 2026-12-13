@@ -75,6 +75,8 @@ export interface JudgeInput {
   readonly measured: readonly MeasuredElement[];
   /** The pack's constants, which an expression may name. */
   readonly constants: ReadonlyMap<string, number>;
+  /** The elements that no journey could measure, since the map has no place for them, and why. */
+  readonly unplaced?: ReadonlyMap<string, "not_mapped" | "confirmed_absent">;
 }
 
 /** A text value the store sent that made a parameter fail. For signals.json only (contracts/report.md). */
@@ -115,7 +117,7 @@ type Outcome =
       readonly param: string | null;
       readonly text: TextFinding | null;
     }
-  | { readonly state: "blocked"; readonly reason: Reason }
+  | { readonly state: "blocked"; readonly reason: Reason; readonly element?: string }
   | { readonly state: "stale"; readonly element: string; readonly why: StaleWhy };
 
 interface Occurrence {
@@ -129,12 +131,12 @@ type Check =
   | { readonly state: "ok"; readonly reading: Reading }
   | { readonly state: "fail"; readonly reading: Reading; readonly text: TextFinding | null }
   | { readonly state: "stale"; readonly element: string; readonly why: StaleWhy }
-  | { readonly state: "blocked"; readonly reason: Reason };
+  | { readonly state: "blocked"; readonly reason: Reason; readonly element?: string };
 
 type Resolved =
   | { readonly state: "value"; readonly value: number }
   | { readonly state: "stale"; readonly element: string; readonly why: StaleWhy }
-  | { readonly state: "blocked"; readonly reason: Reason };
+  | { readonly state: "blocked"; readonly reason: Reason; readonly element?: string };
 
 /** What the judge needs for one planned event's occurrences, built once per run. */
 interface Environment {
@@ -144,6 +146,7 @@ interface Environment {
   /** Journey name to the elements measured on it. */
   readonly measured: ReadonlyMap<string, readonly MeasuredElement[]>;
   readonly constants: ReadonlyMap<string, number>;
+  readonly unplaced: ReadonlyMap<string, "not_mapped" | "confirmed_absent">;
 }
 
 function equalsTo(value: number, tolerance: number): Expected {
@@ -219,7 +222,10 @@ function resolve(expr: Expr, scenario: string, step: number, env: Environment): 
       continue;
     }
     const constant = env.constants.get(name);
-    if (constant === undefined) return { state: "blocked", reason: "page_not_reached" };
+    if (constant === undefined) {
+      const reason = env.unplaced.get(name) ?? "page_not_reached";
+      return { state: "blocked", reason, element: name };
+    }
     values.set(name, constant);
   }
   try {
@@ -296,7 +302,7 @@ function checkParam(
       const expr = expectation.expr;
       const resolved = resolve(expr, scenario, visitStep, env);
       if (resolved.state === "stale") return resolved;
-      if (resolved.state === "blocked") return { state: "blocked", reason: resolved.reason };
+      if (resolved.state === "blocked") return resolved;
       if (typeof value !== "number") return fail(matchReading(false), textOf(name, value, null));
       if (expectation.kind === "equals") {
         const reading: Reading = {
@@ -400,7 +406,7 @@ function judgeOccurrence(
       if (check.state === "stale") {
         return { state: "stale", element: check.element, why: check.why };
       }
-      if (check.state === "blocked") return blocked(check.reason);
+      if (check.state === "blocked") return check;
       if (check.state === "fail") {
         return judged("fail_param", check.reading, name, check.text);
       }
@@ -442,6 +448,7 @@ export function judgeTracking(input: JudgeInput): JudgeOutput {
     pressed: new Map(input.pressed.map((item) => [item.scenario, item.step])),
     measured,
     constants: input.constants,
+    unplaced: input.unplaced ?? new Map(),
   };
   const profile = input.profile;
   const results: RuleResult[] = [];
@@ -601,8 +608,13 @@ export function judgeTracking(input: JudgeInput): JudgeOutput {
       });
       continue;
     }
-    const reason = first.outcome.state === "blocked" ? first.outcome.reason : "page_not_reached";
-    finish("could_not_test", reason, detail(null, null, counts, null));
+    const blockedBy = first.outcome.state === "blocked" ? first.outcome : null;
+    finish(
+      "could_not_test",
+      blockedBy?.reason ?? "page_not_reached",
+      detail(null, null, counts, null),
+      { elements: blockedBy?.element === undefined ? [] : [blockedBy.element] },
+    );
   }
 
   return { results, storeText };

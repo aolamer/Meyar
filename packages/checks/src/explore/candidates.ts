@@ -142,6 +142,17 @@ function oncePerCss(
   );
 }
 
+/** One amount that the pack gives no words for, such as a product's price: each selector that matches one amount only. */
+function unlabelledMoneyDrafts(
+  outline: readonly OutlineItem[],
+  labelNone: Words,
+): CandidateDraft[] {
+  const single = [...outline.entries()].filter(
+    ([, item]) => item.matches === 1 && parseAmount(item.text) !== null,
+  );
+  return oncePerCss(single, labelNone);
+}
+
 /** Money with many values: the selectors that match two or more items reading as money, each once. */
 function manyMoneyDrafts(outline: readonly OutlineItem[], labelNone: Words): CandidateDraft[] {
   const values = [...outline.entries()].filter(
@@ -232,7 +243,9 @@ function draftsOf(
     case "money":
       return definition.many === true
         ? manyMoneyDrafts(outline, labelNone)
-        : moneyDrafts(outline, words, labelNone);
+        : words.length === 0
+          ? unlabelledMoneyDrafts(outline, labelNone)
+          : moneyDrafts(outline, words, labelNone);
     case "count":
       return countDrafts(outline, labelNone);
     case "text":

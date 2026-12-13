@@ -29,3 +29,11 @@
   had sent no event, which was not what it means: they say now that no approved journey reached the step or page.
 - **T010 to T012**: reproduced first in a browser: with `tag-retries`, 0.3.2 gives `fail_times`. Answered locally, it passes,
   `track-twice` still fails, and the sink receives nothing. A script element takes a 204 as a failure, so it gets an empty script.
+- The golden reports of the demo store changed by this alone: 84 recorded events became 76. The eight were the demo store's own
+  first-party tag, which sends again on a failure. No result of a rule changed.
+- **T013, T014**: the causes are read from texts that Playwright 1.65.2 gave on 2026-12-13. The command names that version, since
+  a plain `npx playwright install` outside a project takes the newest one, whose browser this copy does not find.
+- **T016**: more was wrong than the missing element. An element that only the plan names was never read in a run, so the
+  documented example ended as `page_not_reached`. It is read now, and an element with no place in the map is `not_mapped` (or
+  `confirmed_absent`) and named. The explorer proposes an amount that the pack has no words for.
+- **T017**: every YAML and JSON example of the documents loads. The tracking example was the only wrong one.

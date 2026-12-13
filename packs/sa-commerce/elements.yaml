@@ -7,6 +7,28 @@ elements:
     label_any: [أضف إلى السلة, أضف للسلة, أضف الى السلة, add to cart, add to bag, add to basket]
     # A wishlist button sits beside the cart button and is not it.
     label_none: [المفضلة, wishlist]
+  # The price the product page asks for the product: the one to compare a tracking event's value with.
+  product.price:
+    type: money
+    # The old price, an instalment and a delivery cost stand beside it and are not it. A price "including VAT" is it.
+    label_none:
+      [
+        قبل الخصم,
+        بدلا من,
+        السعر السابق,
+        السعر الأصلي,
+        دفعات,
+        أقساط,
+        الشحن,
+        التوصيل,
+        old price,
+        regular price,
+        list price,
+        instalment,
+        installment,
+        shipping,
+        delivery,
+      ]
   # Where a customer leaves the cart for the checkout.
   cart.checkout:
     type: action

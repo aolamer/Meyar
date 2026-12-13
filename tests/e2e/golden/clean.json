@@ -616,7 +616,7 @@
         },
         "tracking": {
           "delivered": 0,
-          "events": 8,
+          "events": 7,
           "unreadable": 0
         }
       },
@@ -746,7 +746,7 @@
         },
         "tracking": {
           "delivered": 0,
-          "events": 8,
+          "events": 7,
           "unreadable": 0
         }
       },
@@ -824,7 +824,7 @@
         },
         "tracking": {
           "delivered": 0,
-          "events": 6,
+          "events": 5,
           "unreadable": 0
         }
       },
@@ -850,7 +850,7 @@
         },
         "tracking": {
           "delivered": 0,
-          "events": 6,
+          "events": 5,
           "unreadable": 0
         }
       },
@@ -876,7 +876,7 @@
         },
         "tracking": {
           "delivered": 0,
-          "events": 6,
+          "events": 5,
           "unreadable": 0
         }
       },
@@ -902,7 +902,7 @@
         },
         "tracking": {
           "delivered": 0,
-          "events": 6,
+          "events": 5,
           "unreadable": 0
         }
       },
@@ -980,7 +980,7 @@
         },
         "tracking": {
           "delivered": 0,
-          "events": 8,
+          "events": 7,
           "unreadable": 0
         }
       },
@@ -1032,7 +1032,7 @@
         },
         "tracking": {
           "delivered": 0,
-          "events": 8,
+          "events": 7,
           "unreadable": 0
         }
       },
@@ -1098,10 +1098,10 @@
     "version": "<version>"
   },
   "tracking": {
-    "blocked": 84,
+    "blocked": 76,
     "delivery": "blocked",
     "outOfReach": [],
     "plan": null,
-    "recorded": 84
+    "recorded": 76
   }
 }

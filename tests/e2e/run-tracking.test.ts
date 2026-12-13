@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { startDemoStore } from "../../fixtures/demo-store/src/server.js";
@@ -25,9 +27,13 @@ interface Changes {
   readonly variants?: string[];
   /** An element the project's map does not have. */
   readonly unmapped?: string;
+  readonly planFile?: string;
 }
 
-async function trackedRun(bugs: string[], { variants = [], unmapped }: Changes = {}) {
+async function trackedRun(
+  bugs: string[],
+  { variants = [], unmapped, planFile = PLAN }: Changes = {},
+) {
   const store = await startDemoStore({ bugs, variants });
   try {
     const config = loadConfig(path.join(DEMO, "meyar.config.yaml"));
@@ -46,7 +52,7 @@ async function trackedRun(bugs: string[], { variants = [], unmapped }: Changes =
       sandbox: false,
       projectDir: DEMO,
       tracking: {
-        plan: loadTrackingPlan(PLAN),
+        plan: loadTrackingPlan(planFile),
         planFile: "meyar.tracking.yaml",
         send: false,
         waitSeconds: 2,
@@ -140,6 +146,31 @@ describe("a run with a tracking plan (T029)", () => {
       tracking: { stoppedAt: { verb: "search", element: "search.input", reason: "not_mapped" } },
     });
     expect(report.results.filter((result) => result.status === "fail")).toEqual([]);
+  });
+
+  // Spec 010, FR-044: the plan in docs/tracking.md, as a reader copies it. In 0.3.2 the pack had no product.price.
+  it("passes the documented example, whose value is the price the product page shows", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const guide = fs.readFileSync(path.join(ROOT, "docs", "tracking.md"), "utf8");
+    const example = /```yaml\n(version: 1\nevents:[\s\S]*?)```/u.exec(guide)?.[1] ?? "";
+    expect(example).toContain("product.price");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "meyar-tracking-doc-"));
+    try {
+      const planFile = path.join(dir, "meyar.tracking.yaml");
+      // No journey here presses a consent banner: the demo store has none.
+      fs.writeFileSync(planFile, example.replace(/^\s*consent: after\n/mu, ""));
+      const { report } = await trackedRun([], { planFile });
+      const cart = report.results.find((result) => result.ruleId === "tracking.ga4-add-to-cart");
+      expect([cart?.status, cart?.reason]).toEqual(["pass", null]);
+      const wrong = await trackedRun(["track-value-without-vat"], { planFile });
+      expect(
+        wrong.report.results.find((result) => result.ruleId === "tracking.ga4-add-to-cart")
+          ?.tracking?.verdict,
+      ).toBe("fail_param");
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   // Spec 010, quickstart 18: 0.3.2 failed each request, the tag sent it again, and the run counted two.
