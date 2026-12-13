@@ -90,6 +90,7 @@ export const COMMAND_WORDS = [
   "explore",
   "setup",
   "research",
+  "watch",
   "ai",
   "dashboard",
   "proposals",
