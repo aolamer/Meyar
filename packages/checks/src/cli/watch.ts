@@ -181,6 +181,7 @@ function turnLines(options: {
     options.journey === null
       ? "Meyar opened the store at its first page."
       : `Meyar walked the journey ${options.journey}.`,
+    "Once the store confirms the order, stay on that page for a few seconds: its events are sent there.",
     "Closing the window or pressing Ctrl+C ends the watch.",
     `The window closes by itself after ${options.minutes} minutes.`,
   ];
@@ -189,6 +190,7 @@ function turnLines(options: {
     options.journey === null
       ? "فتح معيار المتجر عند صفحته الأولى."
       : `سار معيار في الرحلة ${options.journey}.`,
+    "بعد أن يؤكد المتجر الطلب، ابقَ في تلك الصفحة ثوانيَ قليلة: فمنها تُرسل أحداث الطلب.",
     "إغلاق النافذة أو الضغط على Ctrl+C ينهي المراقبة.",
     `تُغلق النافذة وحدها بعد ${options.minutes} دقيقة.`,
   ];
