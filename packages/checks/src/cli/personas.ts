@@ -66,7 +66,7 @@ export async function runPersonas(args: PersonasArgs, io: Io): Promise<number> {
       continue;
     }
     const reply = await io.ask?.(`Approve ${id}? (yes/no) [no]: `);
-    if (reply !== undefined && YES.includes(reply.trim().toLowerCase())) chosen.push(id);
+    if (reply != null && YES.includes(reply.trim().toLowerCase())) chosen.push(id);
   }
 
   if (chosen.length > 0) await approvePersonas(file, chosen, today);

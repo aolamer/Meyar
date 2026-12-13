@@ -131,7 +131,7 @@ export async function runRules(args: RulesArgs, io: Io): Promise<number> {
       continue;
     }
     const reply = await io.ask?.(`Approve ${item.id}? (yes/no) [no]: `);
-    if (reply !== undefined && YES.includes(reply.trim().toLowerCase())) chosen.push(item);
+    if (reply != null && YES.includes(reply.trim().toLowerCase())) chosen.push(item);
   }
 
   for (const item of chosen) {

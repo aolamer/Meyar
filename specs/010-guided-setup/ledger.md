@@ -1,0 +1,26 @@
+# Ledger: Guided setup
+
+## Decisions
+
+| Date | Decision | By |
+|---|---|---|
+| 2026-12-13 | Option C: elements, pages and entry steps may be approved in the chat, journeys in the developer's terminal | Owner |
+| 2026-12-13 | G1: constitution 10.1.0 | Owner |
+| 2026-12-13 | Every journey stays terminal-approved, search and sort ones too. The owner may relax it | Agent |
+| 2026-12-13 | Phase 2 ships first, as 0.3.3 (T018) | Owner: "ship the corrections first" |
+| 2026-12-13 | FR-014 leaves out the four options that say where the project's files are: scripts and Meyar's own desktop tools give them to every command as one set, and ignoring one misleads nobody | Agent |
+
+## Exceptions to the standing rule (one gate, one landing, at the end)
+
+| What | Reason |
+|---|---|
+| Phase 2 lands, passes the gate and is tagged `v0.3.3` before the rest is built | The owner said so on 2026-12-13: 0.3.2 is public and gives two false tracking fails |
+
+## Record
+
+- **T003, T004**: an interview whose input ends writes nothing and exits 2. Found on the way: lines piped in together were lost,
+  since the old reader kept only the line that came while a question waited. They are kept now, and dropped for a person at a
+  terminal, so that a line typed early never approves anything.
+- **T005, T006**: the option table. `meyar run --scenario` is refused until T027 gives it a meaning. The desktop tool
+  `meyar_inspect` passed `maxMinutes` to an app's inspect, which never read it: it is refused there now.
+- **T015**: checked by the command's first import. Tried on real Node 20.20.2 and 18.20.8: the message, exit 2.

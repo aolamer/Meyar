@@ -256,7 +256,8 @@ tracking check fails because of either.
 - **FR-012**: Everything MUST be checked only when the developer asks for everything, or saved that as the project's choice.
 - **FR-013**: The developer MUST be able to save a choice in the profile. The order is: the choice given with the run, then
   the saved one. With neither, the run MUST NOT open a page and MUST list what can be chosen.
-- **FR-014**: An option a command does not act on MUST be refused by name, never accepted and ignored.
+- **FR-014**: An option that asks for something a command does not do MUST be refused by name, never accepted and ignored.
+  The four options that say where the project's files are go with every command of a project, whether or not it reads them all.
 - **FR-015**: A report of a chosen part MUST say "partial" wherever it shows a score, name what was chosen, and list the checks
   not chosen apart from the results, with no result of their own. Comparison MUST cover only checks decided in both runs.
 - **FR-016**: The choice MUST work the same for web, Android and iOS runs.

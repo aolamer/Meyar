@@ -35,6 +35,12 @@ async function askQuestion<T>(
 ): Promise<T> {
   for (let attempt = 1; ; attempt += 1) {
     const text = await ask(`${prompt} [${fallback}]: `);
+    if (text === null) {
+      throw new RunError(
+        "invalid_options",
+        "The questions were not answered, so nothing was saved and nothing was explored. Answer them in your own terminal, or give --defaults.",
+      );
+    }
     const parsed = parse(text.trim() === "" ? fallback : text);
     if ("value" in parsed) return parsed.value;
     if (attempt >= MAX_TRIES) {

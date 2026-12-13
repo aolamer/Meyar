@@ -487,6 +487,90 @@ const OPTIONS = {
 
 const fail = (message: string): ParsedCommand => ({ command: "error", message });
 
+/** Where the project's files are. They are given to every command of a project as one set, so each of them takes all four. */
+const FILE_OPTIONS = ["config", "pack", "map", "scenarios"] as const;
+const PROFILE_OPTIONS = ["country", "stage", "flag"] as const;
+const APP_OPTIONS = ["serial", "udid", "confirm-production", "production-scope"] as const;
+const BROWSER_OPTIONS = ["no-sandbox", "headed"] as const;
+
+/**
+ * The options each command acts on, for the commands that do not check their own above. An option that is known but not
+ * in its command's list is refused by name: accepted and ignored, it would let a developer believe it worked (spec 010,
+ * FR-014). `meyar run --scenario` was such an option up to 0.3.2.
+ */
+export const COMMAND_OPTIONS = {
+  run: [
+    ...FILE_OPTIONS,
+    ...PROFILE_OPTIONS,
+    ...APP_OPTIONS,
+    ...BROWSER_OPTIONS,
+    ...(["platform", "json", "max-minutes", "persona", "previous"] as const),
+    ...(["report-dir", "no-report", "tracking", "no-tracking"] as const),
+  ],
+  inspect: [
+    ...FILE_OPTIONS,
+    ...BROWSER_OPTIONS,
+    ...(["platform", "scenario", "steps", "max-minutes"] as const),
+  ],
+  "map check": [
+    ...FILE_OPTIONS,
+    ...BROWSER_OPTIONS,
+    ...(["platform", "out", "json", "max-minutes"] as const),
+  ],
+  "inspect --platform": [
+    ...FILE_OPTIONS,
+    ...PROFILE_OPTIONS,
+    ...(["platform", "serial", "udid", "open"] as const),
+  ],
+  "map check --platform": [
+    ...FILE_OPTIONS,
+    ...PROFILE_OPTIONS,
+    ...APP_OPTIONS,
+    ...(["platform", "out", "json", "max-minutes"] as const),
+  ],
+  init: [
+    ...(["dir", "out", "defaults", "force", "confirm-permission", "mode", "url"] as const),
+    ...(["country", "customer", "language", "payment", "stage"] as const),
+    ...(["vat-registered", "apps"] as const),
+  ],
+  "scenarios propose": [...FILE_OPTIONS, "platform", "out"],
+  "scenarios approve": [...FILE_OPTIONS, "platform", "from", "yes"],
+  "scenarios status": [...FILE_OPTIONS, "platform", "json"],
+  "skill install": ["dir", "target", "force", "json"],
+  "skill zip": ["out"],
+  "skill instructions": [],
+  "pack check": ["pack", "json"],
+  mcp: ["dir"],
+  "helper build": [],
+} as const satisfies Readonly<Record<string, readonly (keyof typeof OPTIONS)[]>>;
+
+/** The command's name in COMMAND_OPTIONS, or null when its own parser already refuses what it does not take. */
+function optionsKeyOf(parsed: ParsedCommand): keyof typeof COMMAND_OPTIONS | null {
+  switch (parsed.command) {
+    case "run":
+    case "inspect":
+    case "init":
+    case "mcp":
+      return parsed.command;
+    case "map-check":
+      return "map check";
+    case "android-inspect":
+      return "inspect --platform";
+    case "android-map-check":
+      return "map check --platform";
+    case "scenarios":
+      return `scenarios ${parsed.args.action}`;
+    case "skill":
+      return `skill ${parsed.args.action}`;
+    case "pack-check":
+      return "pack check";
+    case "helper-build":
+      return "helper build";
+    default:
+      return null;
+  }
+}
+
 export function parseCommand(argv: readonly string[]): ParsedCommand {
   let parsed: ReturnType<
     typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true; strict: true }>
@@ -499,7 +583,21 @@ export function parseCommand(argv: readonly string[]): ParsedCommand {
   const { values, positionals } = parsed;
   if (values.help === true || argv.length === 0) return { command: "help" };
   if (values.version === true) return { command: "version" };
+  const command = parseOperands(values, positionals);
+  const key = optionsKeyOf(command);
+  if (key === null) return command;
+  const acted: readonly string[] = COMMAND_OPTIONS[key];
+  const unused = Object.entries(values).find(
+    ([name, value]) => value !== undefined && !acted.includes(name),
+  );
+  return unused === undefined
+    ? command
+    : fail(
+        `--${unused[0]} has no effect on meyar ${key}, so nothing was started. See meyar --help.`,
+      );
+}
 
+function parseOperands(values: ParsedValues, positionals: readonly string[]): ParsedCommand {
   const [first, ...rest] = positionals;
   // --tracking is read by meyar tracking check as well as meyar run, so this branch comes before the guard below.
   if (first === "tracking") return parseTracking(values, rest);

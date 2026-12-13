@@ -42,6 +42,8 @@ type AnswerKey = Exclude<keyof Answers, "permissionConfirmed">;
 
 interface Question {
   readonly id: AnswerKey;
+  /** The option of `meyar init` that answers it, as it is typed. */
+  readonly option: string;
   readonly prompt: string;
   readonly choices?: readonly string[];
   /** The default, written the way the developer would type it. */
@@ -68,6 +70,7 @@ function oneOf<T extends string>(choices: readonly T[], what: string) {
 export const QUESTIONS: readonly Question[] = [
   {
     id: "mode",
+    option: "--mode <builder|audit>",
     prompt: "Which mode? builder tests your own project, audit tests a store you own or may test",
     choices: MODES,
     defaultText: () => "builder",
@@ -75,6 +78,7 @@ export const QUESTIONS: readonly Question[] = [
   },
   {
     id: "url",
+    option: "--url <address>",
     prompt: "Where does the project run? (an address; leave empty to give it to each run)",
     defaultText: (detected) => detected.devUrl ?? "",
     parse: (text) => {
@@ -94,6 +98,7 @@ export const QUESTIONS: readonly Question[] = [
   },
   {
     id: "countries",
+    option: "--country <code>",
     prompt: "Which countries do you sell to? (two-letter codes)",
     defaultText: (detected) =>
       detected.countries.length > 0 ? detected.countries.join(" ") : "SA",
@@ -106,6 +111,7 @@ export const QUESTIONS: readonly Question[] = [
   },
   {
     id: "customerType",
+    option: "--customer <b2c|b2b|both>",
     prompt: "Who buys? b2c is consumers, b2b is businesses",
     choices: CUSTOMER_TYPES,
     defaultText: () => "b2c",
@@ -113,6 +119,7 @@ export const QUESTIONS: readonly Question[] = [
   },
   {
     id: "languages",
+    option: "--language <code>",
     prompt: "Which languages does the store speak? (two-letter codes)",
     defaultText: (detected) =>
       detected.languages.length > 0 ? detected.languages.join(" ") : "ar en",
@@ -125,6 +132,7 @@ export const QUESTIONS: readonly Question[] = [
   },
   {
     id: "paymentMethods",
+    option: "--payment <name>",
     prompt: `Which payment methods does it offer? (${KNOWN_PAYMENT_METHODS.join(", ")})`,
     defaultText: (detected) => detected.paymentMethods.join(" "),
     parse: (text) => {
@@ -136,6 +144,7 @@ export const QUESTIONS: readonly Question[] = [
   },
   {
     id: "stage",
+    option: "--stage <prototype|pre_launch|live>",
     prompt: "Which stage is the project at? prototype, pre_launch or live",
     choices: STAGES,
     defaultText: (_detected, so) => (so.mode === "audit" ? "live" : "pre_launch"),
@@ -143,6 +152,7 @@ export const QUESTIONS: readonly Question[] = [
   },
   {
     id: "vatRegistered",
+    option: "--vat-registered <yes|no>",
     prompt: "Is the business registered for VAT? (yes or no)",
     choices: ["yes", "no"],
     defaultText: (detected) => (detected.vatNumberFound ? "yes" : "no"),
@@ -155,7 +165,8 @@ export const QUESTIONS: readonly Question[] = [
   },
 ];
 
-export type Ask = (prompt: string) => Promise<string>;
+/** Asks one question. Null when nobody can answer: an empty text is a person taking the default shown. */
+export type Ask = (prompt: string) => Promise<string | null>;
 
 const MAX_TRIES = 3;
 
@@ -167,11 +178,25 @@ const MAX_TRIES = 3;
 const APP_CHOICES: readonly AppAnswer[] = ["test", "read_only", "full"];
 const APPS_PROMPT =
   "When Meyar tests your mobile app, which backend may it use? test (a test backend only), read_only (also production, looking only) or full (also production, with the journeys you approve)";
+const APPS_OPTION = "--apps <test|read_only|full>";
 const APPS_ERROR = "choose test, read_only or full.";
 
+/** What an interview nobody could finish says: the open questions, each with the option that answers it. */
+function unanswered(open: readonly Pick<Question, "prompt" | "option">[]): RunError {
+  return new RunError(
+    "invalid_options",
+    [
+      "Nobody answered, so nothing was written. Still open:",
+      ...open.map((question) => `  ${question.option}\n      ${question.prompt}`),
+      "Give the answers as these options, or run meyar init in your own terminal. Add --defaults to take the default of every question left.",
+    ].join("\n"),
+  );
+}
+
 /**
- * The answers for a project: a preset value is never asked about, and with no `ask` every other
- * question takes its default. Nothing here reads or writes a file.
+ * The answers for a project: a preset value is never asked about, and with no `ask` (--defaults) every other
+ * question takes its default. An `ask` that answers null has nobody behind it: the interview stops there, and no
+ * default is taken for a question nobody saw (spec 010, FR-001, FR-002). Nothing here reads or writes a file.
  */
 export async function interview(
   detected: Detected,
@@ -179,6 +204,12 @@ export async function interview(
   ask: Ask | null,
 ): Promise<Answers> {
   const answers: Record<string, unknown> = {};
+  const appsAsked = preset.apps === undefined && detected.hasApp;
+  const stillOpen = (): RunError =>
+    unanswered([
+      ...QUESTIONS.filter(({ id }) => answers[id] === undefined && preset[id] === undefined),
+      ...(appsAsked ? [{ option: APPS_OPTION, prompt: APPS_PROMPT }] : []),
+    ]);
   for (const question of QUESTIONS) {
     const given = preset[question.id];
     if (given !== undefined) {
@@ -195,6 +226,7 @@ export async function interview(
     const choices = question.choices === undefined ? "" : ` (${question.choices.join("/")})`;
     for (let attempt = 1; ; attempt += 1) {
       const text = await ask(`${question.prompt}${choices} [${fallback}]: `);
+      if (text === null) throw stillOpen();
       const parsed = question.parse(text.trim() === "" ? fallback : text);
       if ("value" in parsed) {
         answers[question.id] = parsed.value;
@@ -208,9 +240,11 @@ export async function interview(
   const givenApps = preset.apps;
   if (givenApps !== undefined) {
     answers.apps = givenApps;
-  } else if (detected.hasApp && ask !== null) {
+  } else if (appsAsked && ask !== null) {
     for (let attempt = 1; ; attempt += 1) {
-      const word = (await ask(`${APPS_PROMPT}: `)).trim().toLowerCase();
+      const reply = await ask(`${APPS_PROMPT}: `);
+      if (reply === null) throw stillOpen();
+      const word = reply.trim().toLowerCase();
       if ((APP_CHOICES as readonly string[]).includes(word)) {
         answers.apps = word as AppAnswer;
         break;
@@ -225,7 +259,7 @@ export async function interview(
     const reply = await ask(
       "Meyar visits the store like a shopper but never buys. Do you own this store or have permission to test it? (yes/no) [no]: ",
     );
-    permissionConfirmed = ["yes", "y", "نعم"].includes(reply.trim().toLowerCase());
+    permissionConfirmed = ["yes", "y", "نعم"].includes((reply ?? "").trim().toLowerCase());
   }
   return { ...(answers as unknown as Omit<Answers, "permissionConfirmed">), permissionConfirmed };
 }

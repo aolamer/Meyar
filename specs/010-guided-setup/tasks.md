@@ -21,15 +21,15 @@ its targeted tests and is committed on the branch. The one possible exception is
 
 ## Phase 1: Setup
 
-- [ ] T001 Create `specs/010-guided-setup/ledger.md` with the owner's decisions (option C, G1, 10.1.0), the choice that all journeys stay terminal-approved, and a table for exceptions to the standing rule
+- [x] T001 Create `specs/010-guided-setup/ledger.md` with the owner's decisions (option C, G1, 10.1.0), the choice that all journeys stay terminal-approved, and a table for exceptions to the standing rule
 - [ ] T002 [P] Add the spec 010 switch lists to `fixtures/demo-store/src/switches.ts`, each in its own constant: `ENTRY_VARIANT_IDS` (`language-sheet`, `newsletter-late`, `store-picker`, `category-heavy`), `ENTRY_TRAP_IDS` (the traps of contracts/safety.md), `TAG_VARIANT_IDS` (`tag-retries`, `tag-two-accounts`), with a test in `fixtures/demo-store/tests/entry-switches.test.ts` that none changes the plain store
 
 ## Phase 2: The corrections (US2, US3, US6; releasable alone)
 
-- [ ] T003 [P] [US2] Failing tests in `packages/checks/tests/cli-init-unanswered.test.ts`: no input, input that ends after two answers, piped full answers, an empty line typed by a person (quickstart 1, 2)
-- [ ] T004 [US2] Make the reader in `cli/main.ts` answer `null` once input has ended, and `config/init.ts` and `config/explore-interview.ts` stop on it: write nothing, exit 2, list the open questions with their options (depends on T003)
-- [ ] T005 [P] [US3] Failing test in `packages/checks/tests/cli-option-table.test.ts` over every command and option pair: an option is acted on or refused by name
-- [ ] T006 [US3] Add the option table to `cli/args.ts` and refuse what a command does not act on, `run --scenario` included until T027 gives it a meaning (depends on T005)
+- [x] T003 [P] [US2] Failing tests in `packages/checks/tests/cli-init-unanswered.test.ts`: no input, input that ends after two answers, piped full answers, an empty line typed by a person (quickstart 1, 2)
+- [x] T004 [US2] Make the reader in `cli/main.ts` answer `null` once input has ended, and `config/init.ts` and `config/explore-interview.ts` stop on it: write nothing, exit 2, list the open questions with their options (depends on T003)
+- [x] T005 [P] [US3] Failing test in `packages/checks/tests/cli-option-table.test.ts` over every command and option pair: an option is acted on or refused by name
+- [x] T006 [US3] Add the option table to `cli/args.ts` and refuse what a command does not act on, `run --scenario` included until T027 gives it a meaning (depends on T005)
 - [ ] T007 [P] [US6] Failing tests in `packages/checks/tests/signals-judge.test.ts` for a step that ended stale, refused, failed, at a wall and at the time cap: "could not test", never `fail_not_sent` (research 14)
 - [ ] T008 [US6] Give the judge each step's outcome from `run/run.ts`, add the reason `step_not_reached` to `run/types.ts`, and decide it in `signals/judge.ts`; show it in `report/text.ts`, `report/html.ts` in both languages (depends on T007)
 - [ ] T009 [US6] End to end in `tests/e2e/run-tracking.test.ts`: the search journey with no `search.input` in the map (quickstart 17) (depends on T008)
@@ -38,10 +38,10 @@ its targeted tests and is committed on the branch. The one possible exception is
 - [ ] T012 [US6] Answer a tracking request that may not leave inside `safety/request-filter.ts`, in the page route and in the browser layer, instead of failing it (research 15); recorded as `delivered: false` (depends on T011)
 - [ ] T013 [P] [US6] Failing tests in `packages/checks/tests/browser-start-error.test.ts` for the causes in contracts/cli.md, from recorded error texts
 - [ ] T014 [US6] Write `browser/start-error.ts` and use it in `browser/session.ts` (depends on T013)
-- [ ] T015 [P] [US6] Check the Node version before anything else is loaded in `cli/main.ts` or a small entry file beside it, with a test in `packages/checks/tests/cli-node-version.test.ts`; confirm the package's `bin` still works on Windows
+- [x] T015 [P] [US6] Check the Node version before anything else is loaded in `cli/main.ts` or a small entry file beside it, with a test in `packages/checks/tests/cli-node-version.test.ts`; confirm the package's `bin` still works on Windows
 - [ ] T016 [P] [US6] Add `product.price` to `packs/sa-commerce/elements.yaml` and `packs/sa-commerce/explore.yaml`, to `fixtures/demo-store/meyar.map.json`, and to the pack's tests (research 17)
 - [ ] T017 [US6] Test in `packages/checks/tests/docs-examples.test.ts` that every YAML and JSON example in `docs/` and `plugins/meyar/skills/*/references/` loads against the shipped pack; correct those that do not (depends on T016)
-- [ ] T018 Ask the owner whether phase 2 ships now as 0.3.3. Without a yes, go on: it ships with the rest
+- [x] T018 Ask the owner whether phase 2 ships now as 0.3.3. Without a yes, go on: it ships with the rest
 
 **Checkpoint**: nothing is saved unasked, nothing is ignored, and no tracking check fails because of Meyar.
 

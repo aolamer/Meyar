@@ -123,6 +123,8 @@ const OpenTarget = z
 const NEEDS_ADDRESS =
   'The arguments are not right. url: give the store address, or platform "android" or "ios", which take none.';
 const APP_ONLY_OPEN = "open goes with platform android or ios: it opens a screen of the app first.";
+const WEB_ONLY_MINUTES =
+  "maxMinutes goes with the web: outlining an app's screen takes no time limit. Call again without it.";
 const WEB_ONLY_SCENARIO =
   "scenario and steps are web options. An Android or iOS check uses the journeys approved for that platform.";
 
@@ -735,6 +737,7 @@ export function createMcpHandlers(options: {
         if (platform !== "web") {
           checkNoAddress(url, platform);
           if (scenario !== undefined || steps !== undefined) return problem(WEB_ONLY_SCENARIO);
+          if (maxMinutes !== undefined) return problem(WEB_ONLY_MINUTES);
           const appArgv = [
             "inspect",
             "--platform",
@@ -743,7 +746,6 @@ export function createMcpHandlers(options: {
             "--map",
             file(PROJECT_FILES.map),
           ];
-          if (maxMinutes !== undefined) appArgv.push("--max-minutes", String(maxMinutes));
           if (open !== undefined) appArgv.push("--open", open);
           const outline = await cli(appArgv);
           return outline.ok ? text(outline.out) : problem(outline.err || outline.out);

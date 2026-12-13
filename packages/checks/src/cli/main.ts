@@ -1,7 +1,8 @@
 #!/usr/bin/env node
+import "./require-node.js";
+
 import fs from "node:fs";
 import path from "node:path";
-import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 import type { ModelClient } from "../ai/client/client.js";
 import type { AiSettings } from "../ai/types.js";
@@ -67,6 +68,7 @@ import {
   parseCommand,
   type RunArgs,
 } from "./args.js";
+import { createAsker } from "./ask.js";
 import type { RunBackend } from "./backend.js";
 import { runDashboard } from "./dashboard.js";
 import { exploreCommand } from "./explore.js";
@@ -418,7 +420,8 @@ async function init(args: InitArgs, io: Io): Promise<number> {
     return 2;
   }
   const detected = detectProject(args.dir);
-  const ask = args.defaults ? null : (io.ask ?? null);
+  // Only --defaults takes defaults unasked. With nobody to ask, the interview stops and nothing is written.
+  const ask = args.defaults ? null : (io.ask ?? (async () => null));
   const answers = await interview(detected, presetOf(args), ask);
   const today = new Date().toISOString().slice(0, 10);
   const config = buildConfig(answers, today);
@@ -784,34 +787,20 @@ function isEntryPoint(): boolean {
 }
 
 if (isEntryPoint()) {
-  // The question reader is made only when a command asks something: `meyar mcp` owns standard input.
-  const reader: { lines: readline.Interface | null; closed: boolean } = {
-    lines: null,
-    closed: false,
-  };
+  // Standard input is read from the first question on, never before: `meyar mcp` owns it.
+  const asker = createAsker({
+    input: process.stdin,
+    output: process.stderr,
+    person: process.stdin.isTTY === true,
+  });
   process.exitCode = await main(
     process.argv.slice(2),
     {
       out: (text) => process.stdout.write(text),
       err: (text) => process.stderr.write(text),
-      ask: (prompt) =>
-        new Promise((resolve) => {
-          if (reader.lines === null) {
-            reader.lines = readline.createInterface({
-              input: process.stdin,
-              output: process.stderr,
-            });
-            reader.lines.once("close", () => {
-              reader.closed = true;
-            });
-          }
-          // Once input has ended nobody can answer: an empty answer takes the default.
-          if (reader.closed) return resolve("");
-          reader.lines.question(prompt, resolve);
-          reader.lines.once("close", () => resolve(""));
-        }),
+      ask: asker.ask,
     },
     { interactive: process.stdin.isTTY === true },
   );
-  reader.lines?.close();
+  asker.close();
 }

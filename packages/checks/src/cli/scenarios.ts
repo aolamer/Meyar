@@ -155,7 +155,9 @@ async function approve(args: ScenariosArgs, io: Io, today: string): Promise<numb
       );
     } else {
       const reply = await io.ask(`Approve ${line}? (yes/no) [no]: `);
-      (["yes", "y", "نعم"].includes(reply.trim().toLowerCase()) ? chosen : left).push(candidate);
+      (["yes", "y", "نعم"].includes((reply ?? "").trim().toLowerCase()) ? chosen : left).push(
+        candidate,
+      );
     }
   }
   const written =
