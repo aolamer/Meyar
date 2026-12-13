@@ -14,6 +14,7 @@ import {
   type Verb,
 } from "../src/run/scenario.js";
 import {
+  chainReachability,
   loadTrackingPlan,
   type PlannedEvent,
   parseTrackingPlan,
@@ -835,5 +836,216 @@ describe("the products of an event (T076)", () => {
       expect.stringContaining("write contents"),
     ]);
     expect(problemsOf(meta("contents"))).toEqual([]);
+  });
+});
+
+/** Two events of the plan, the two chains read below name. */
+const CHAIN_EVENTS = `  - id: ga4-add-to-cart
+    platform: ga4
+    name: add_to_cart
+    on: { step: add_to_cart }
+  - id: ga4-purchase
+    platform: ga4
+    name: purchase
+    on: { page: checkout }
+`;
+
+/** A plan with the given chains after its events. */
+function withChains(chains: string, events = CHAIN_EVENTS): string {
+  return `version: 1\nevents:\n${events}chains:\n${chains}`;
+}
+
+const SEARCH_CHAIN = `  - id: bought-from-search
+    platform: ga4
+    follows: { product: item_id }
+    starts: { event: select_item, where: { items.item_list_id: search_results } }
+    then: [add_to_cart, purchase]
+    carries: [items.item_list_id, items.search_term]
+    once: [purchase]
+    severity: blocker
+`;
+
+const BANNER_CHAIN = `  - id: banner-to-cart
+    platform: ga4
+    follows: journey
+    starts: { event: select_promotion }
+    then: [add_to_cart]
+    carries: [{ from: promotion_id, to: items.promotion_id }]
+`;
+
+describe("chains in the tracking plan (T078)", () => {
+  it("reads a chain with its follow, where, details and once", () => {
+    const parsed = parseTrackingPlan("meyar.tracking.yaml", withChains(SEARCH_CHAIN));
+    const [chain] = parsed.chains;
+    expect(parsed.chains).toHaveLength(1);
+    expect(chain?.id).toBe("bought-from-search");
+    expect(chain?.line).toBe(lineOf(withChains(SEARCH_CHAIN), "- id: bought-from-search"));
+    expect(chain?.follows).toEqual({ kind: "product", field: "item_id" });
+    expect(chain?.starts.where).toEqual([
+      {
+        ref: { product: true, name: "item_list_id" },
+        expect: { kind: "text", value: "search_results" },
+      },
+    ]);
+    expect(chain?.carries[0]).toEqual({
+      from: { product: true, name: "item_list_id" },
+      to: { product: true, name: "item_list_id" },
+    });
+    expect(chain?.once).toEqual(["purchase"]);
+    expect(chain?.severity).toBe("blocker");
+  });
+
+  it("reads a journey chain whose product is only its later event's", () => {
+    const [chain] = parseTrackingPlan("meyar.tracking.yaml", withChains(BANNER_CHAIN)).chains;
+    expect(chain?.follows).toEqual({ kind: "journey" });
+    expect(chain?.carries).toEqual([
+      {
+        from: { product: false, name: "promotion_id" },
+        to: { product: true, name: "promotion_id" },
+      },
+    ]);
+  });
+
+  it("keeps an empty list of chains when the file names none", () => {
+    expect(parseTrackingPlan("meyar.tracking.yaml", plan(CHAIN_EVENTS)).chains).toEqual([]);
+  });
+
+  it("refuses an unknown field with its line", () => {
+    const text = withChains(
+      SEARCH_CHAIN.replace("severity: blocker", "severity: blocker\n    colour: red"),
+    );
+    expect(refusal(text).line).toBe(lineOf(text, "colour: red"));
+  });
+
+  it("refuses items. in a chain that follows the journey, except as the later name", () => {
+    const refused = [
+      "    starts: { event: select_promotion, where: { items.promotion_id: present } }\n    then: [add_to_cart]\n    carries: [promotion_id]\n",
+      "    starts: { event: select_promotion }\n    then: [add_to_cart]\n    carries: [items.promotion_id]\n",
+      "    starts: { event: select_promotion }\n    then: [add_to_cart]\n    carries: [{ from: items.promotion_id, to: promotion_id }]\n",
+    ];
+    for (const body of refused) {
+      const text = withChains(`  - id: banner\n    platform: ga4\n    follows: journey\n${body}`);
+      expect(refusal(text).message).toContain("follows the journey");
+    }
+    const allowed = withChains(BANNER_CHAIN);
+    expect(() => parseTrackingPlan("meyar.tracking.yaml", allowed)).not.toThrow();
+  });
+
+  it("names the right product list of the platform: contents for Meta, items for GA4", () => {
+    const meta = withChains(`  - id: meta-chain
+    platform: meta
+    follows: { product: id }
+    starts: { event: ViewContent }
+    then: [Purchase]
+    carries: [items.id]
+`);
+    expect(refusal(meta).message).toContain("write contents.id");
+    const ga4 = withChains(
+      SEARCH_CHAIN.replace(
+        "carries: [items.item_list_id, items.search_term]",
+        "carries: [contents.search_term]",
+      ),
+    );
+    expect(refusal(ga4).message).toContain("write items.search_term");
+  });
+
+  it("refuses an identifying name as a detail or as the followed field", () => {
+    const detail = withChains(
+      SEARCH_CHAIN.replace("carries: [items.item_list_id, items.search_term]", "carries: [email]"),
+    );
+    expect(refusal(detail).message).toContain("identifying");
+    const followed = withChains(
+      SEARCH_CHAIN.replace("follows: { product: item_id }", "follows: { product: fbp }"),
+    );
+    expect(refusal(followed).message).toContain("identifying");
+  });
+
+  it("refuses a detail carried twice and a once that names an event outside then", () => {
+    const twice = withChains(SEARCH_CHAIN.replace("items.search_term]", "items.item_list_id]"));
+    expect(refusal(twice).message).toContain("carried twice");
+    const once = withChains(SEARCH_CHAIN.replace("once: [purchase]", "once: [select_item]"));
+    expect(refusal(once).message).toContain("once names events of then only");
+  });
+
+  it("refuses a product carried to the event's own name in a chain that follows products", () => {
+    const text = withChains(`  - id: basket
+    platform: ga4
+    follows: { products: item_id }
+    starts: { event: begin_checkout }
+    then: [purchase]
+    carries: [{ from: items.item_list_id, to: item_list_id }]
+`);
+    expect(refusal(text).message).toContain("carries a product to a product");
+  });
+
+  it("refuses an event that is listed twice in then", () => {
+    const text = withChains(
+      SEARCH_CHAIN.replace("then: [add_to_cart, purchase]", "then: [purchase, purchase]"),
+    );
+    expect(refusal(text).message).toContain("listed twice");
+  });
+
+  it("refuses more than 20 chains and a chain whose id is an event's", () => {
+    const many = Array.from({ length: 21 }, (_, index) =>
+      BANNER_CHAIN.replace("banner-to-cart", `banner-${index}`),
+    ).join("");
+    expect(refusal(withChains(many)).message).toContain("at most 20");
+    const clash = withChains(BANNER_CHAIN.replace("banner-to-cart", "ga4-purchase"));
+    expect(refusal(clash).message).toContain("need different ids");
+  });
+
+  it("accepts an on step that names the page it lands on", () => {
+    const text = plan(`  - id: ga4-open-item
+    platform: ga4
+    name: select_item
+    on: { step: open_item, page: product }
+`);
+    const [event] = parseTrackingPlan("meyar.tracking.yaml", text).events;
+    expect(event?.on).toEqual({ page: "product", step: "open_item" });
+  });
+
+  it("gives a server-side link out of reach for that reason, and a first event out of reach to every link", () => {
+    const events = `${CHAIN_EVENTS}  - id: ga4-newsletter\n    platform: ga4\n    name: newsletter_signup\n    on: { page: checkout }\n    server_side: true\n`;
+    const text = withChains(
+      `  - id: signup-after-cart\n    platform: ga4\n    follows: journey\n    starts: { event: add_to_cart }\n    then: [newsletter_signup, purchase]\n    carries: [currency]\n`,
+      events,
+    );
+    const links = chainReachability(
+      parseTrackingPlan("meyar.tracking.yaml", text),
+      realPack(),
+      "web",
+    );
+    expect(links).toEqual([
+      {
+        id: "tracking.signup-after-cart.newsletter_signup",
+        state: "out_of_reach",
+        reason: "server_side",
+      },
+      {
+        id: "tracking.signup-after-cart.purchase",
+        state: "out_of_reach",
+        reason: "not_reachable_order",
+      },
+    ]);
+    const first = withChains(
+      `  - id: signup-first\n    platform: ga4\n    follows: journey\n    starts: { event: newsletter_signup }\n    then: [add_to_cart]\n    carries: [currency]\n`,
+      events,
+    );
+    expect(
+      chainReachability(parseTrackingPlan("meyar.tracking.yaml", first), realPack(), "web"),
+    ).toEqual([
+      { id: "tracking.signup-first.add_to_cart", state: "out_of_reach", reason: "server_side" },
+    ]);
+  });
+
+  it("names a journey that is not approved, as the chain's journeys", () => {
+    const text = withChains(
+      SEARCH_CHAIN.replace("    severity: blocker", "    journeys: [buyy]\n    severity: blocker"),
+    );
+    const parsed = parseTrackingPlan("meyar.tracking.yaml", text);
+    const problems = validatePlan(parsed, realPack(), MAP_PAGES, [journey("buy", [step("open")])]);
+    expect(problems.map((problem) => problem.message).join("\n")).toContain(
+      "journey buyy is not an approved journey",
+    );
   });
 });

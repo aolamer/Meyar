@@ -313,7 +313,7 @@ function compareValue(name: string, expectation: ValueExpectation, value: RawPar
  * One field of one product. A product holds a field only when it has a value: an empty one is
  * absent, so `present` fails on it (T076).
  */
-function checkField(
+export function checkField(
   name: string,
   expectation: FieldExpectation,
   product: Readonly<Record<string, ParamValue>>,
@@ -456,11 +456,8 @@ function judgeOccurrence(
     visit.step <= pressedAt;
 
   if (sent.length === 0) {
-    if (!visit.recordable) return blocked("network_latched");
-    const unreadable = endpointIdsOf(event, env).some((id) => (visit.unreadable[id] ?? 0) > 0);
-    if (unreadable) return blocked("endpoint_unreadable");
-    // Requests past the per-visit cap were counted, not kept: a missing event cannot be told from a dropped one.
-    if (visit.dropped.tracking > 0) return blocked("signals_capped");
+    const block = absenceBlock([visit], endpointIdsOf(event, env));
+    if (block !== null) return blocked(block);
     if (beforeConsent) {
       return judged(
         "pass",
@@ -522,6 +519,23 @@ function judgeOccurrence(
     }
   }
   return judged("pass", decisive ?? presence, null, null);
+}
+
+/**
+ * Why an absence cannot be read as a failure, or null when it can: a visit that could not be recorded, an endpoint the
+ * visits could not read, or requests past the per-visit cap (counted, not kept: a missing event then cannot be told from
+ * a dropped one). Shared by the events (judgeOccurrence) and the chains (chain.ts), so both give the same reasons.
+ */
+export function absenceBlock(
+  visits: readonly VisitRecord[],
+  endpointIds: readonly string[],
+): Reason | null {
+  if (visits.some((visit) => !visit.recordable)) return "network_latched";
+  if (visits.some((visit) => endpointIds.some((id) => (visit.unreadable[id] ?? 0) > 0))) {
+    return "endpoint_unreadable";
+  }
+  if (visits.some((visit) => visit.dropped.tracking > 0)) return "signals_capped";
+  return null;
 }
 
 /** The result id of a planned event: `tracking.<id>`. */
@@ -626,8 +640,12 @@ export function judgeTracking(input: JudgeInput): JudgeOutput {
     const occurrences: Occurrence[] = [];
     for (const visit of input.visits) {
       const step = stepOf.get(`${visit.scenario}\u0000${visit.step}`);
+      // A page with a step (`open_item` on `product`) matches the step of that kind that lands on the page.
       const matches =
-        "page" in event.on ? visit.page === event.on.page : step?.kind === event.on.step;
+        "page" in event.on
+          ? visit.page === event.on.page &&
+            (event.on.step === undefined || step?.kind === event.on.step)
+          : step?.kind === event.on.step;
       // The visit opens before its step runs, so a step that never landed has one too. It is no occurrence.
       if (!matches || step?.stoppedAt !== undefined) continue;
       // A step's occurrence holds what the step's press sent, from whichever page sent it.

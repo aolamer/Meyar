@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildSignalsFile } from "../src/report/signals-file.js";
 import { PER_RUN_CAP, PER_VISIT_CAP, patternOf, SignalRecorder } from "../src/signals/recorder.js";
 import type { TrackingEndpoint } from "../src/signals/types.js";
 
@@ -360,5 +361,54 @@ describe("visits that land after they open (research 10)", () => {
       ["page_leave"],
       ["page_view"],
     ]);
+  });
+});
+
+describe("the names a chain follows (T079)", () => {
+  const GA4_PLANNED: TrackingEndpoint = {
+    id: "ga4",
+    platform: "ga4",
+    hosts: ["*.google-analytics.com"],
+    paths: ["/g/collect"],
+    format: "ga4",
+  };
+
+  it("keeps a chain's value in memory only, and writes its name, with no planned event at all", () => {
+    const followed = (platform: string, name: string): string[] =>
+      platform === "ga4" && name === "add_to_cart" ? ["items", "search_term_note"] : [];
+    const recorder = new SignalRecorder({
+      identifying: [],
+      plannedParams: () => [],
+      followedParams: followed,
+      send: false,
+    });
+    recorder.openVisit({ scenario: "buy", step: 1, page: null, atMs: 0, documentId: null });
+    recorder.trackingRequest({
+      documentId: null,
+      atMs: 5,
+      endpoint: GA4_PLANNED,
+      events: [
+        {
+          name: "add_to_cart",
+          params: {
+            items: [{ item_id: "SKU-1", item_list_id: "search_results" }],
+            search_term_note: "espresso-secret",
+          },
+        },
+      ],
+      delivered: true,
+    });
+    const [visit] = recorder.visits();
+    const [event] = visit?.tracking ?? [];
+    expect(event?.followed).toEqual({
+      items: [{ item_id: "SKU-1", item_list_id: "search_results" }],
+      search_term_note: "espresso-secret",
+    });
+    expect(event?.params).toEqual({});
+    expect(event?.otherNames).toEqual(["items", "search_term_note"]);
+    const written = JSON.stringify(buildSignalsFile(recorder.visits(), []));
+    expect(written).toContain("search_term_note");
+    expect(written).not.toContain("espresso-secret");
+    expect(written).not.toContain("search_results");
   });
 });

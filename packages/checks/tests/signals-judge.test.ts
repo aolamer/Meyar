@@ -1005,3 +1005,38 @@ describe("a product block (T076)", () => {
     expect(result.tracking?.param).toBe("items.1.user_id");
   });
 });
+
+describe("an event on a page and a step (T078)", () => {
+  it("matches only the step of that kind that lands on the page", () => {
+    const plan = parseTrackingPlan(
+      "meyar.tracking.yaml",
+      `version: 1\nevents:\n  - id: ga4-select-item\n    platform: ga4\n    name: select_item\n    on: { page: product, step: open_item }\n`,
+    );
+    const visits = [
+      visitOf({
+        scenario: SCENARIO,
+        step: 1,
+        page: "product",
+        tracking: [sentEvent("select_item")],
+      }),
+      visitOf({ scenario: SCENARIO, step: 2, page: "product", tracking: [] }),
+    ];
+    const judged = judgeTracking({
+      plan,
+      profile: normalizeProfile({ countries: ["SA"] }),
+      endpoints: [GA4, STORE_LOG],
+      reachability: plan.events.map((event): Reachability => ({ id: event.id, state: "ok" })),
+      visits,
+      steps: [
+        { scenario: SCENARIO, index: 1, kind: "open_item", page: "product" },
+        { scenario: SCENARIO, index: 2, kind: "add_to_cart", page: "product" },
+      ],
+      pressed: [],
+      measured: [],
+      constants: new Map(),
+    });
+    const [result] = judged.results;
+    expect(result?.status).toBe("pass");
+    expect(result?.tracking?.occurrences).toEqual({ judged: 1, passed: 1 });
+  });
+});

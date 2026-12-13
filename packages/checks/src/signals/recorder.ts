@@ -57,6 +57,11 @@ export interface RecorderOptions {
   readonly plannedParams: (platform: string, name: string) => readonly string[];
   /** True when Meyar lets tracking requests through (`send: true`), false when it refuses them. */
   readonly send: boolean;
+  /**
+   * The names a chain of the plan needs of an event (T078). Their values are kept in memory as `followed`, and never
+   * written; a name that no planned parameter names still counts among `otherNames`. Empty by default.
+   */
+  readonly followedParams?: (platform: string, name: string) => readonly string[];
 }
 
 export interface OpenVisitInput {
@@ -155,6 +160,7 @@ export class SignalRecorder {
   private readonly identifying: readonly string[];
   private readonly plannedParams: (platform: string, name: string) => readonly string[];
   private readonly send: boolean;
+  private readonly followedParams: (platform: string, name: string) => readonly string[];
   private readonly metas: VisitMeta[] = [];
   private readonly inputs: Input[] = [];
   private readonly openByScenario = new Map<string, VisitMeta>();
@@ -168,6 +174,7 @@ export class SignalRecorder {
     this.identifying = identifyingNames(options.identifying);
     this.plannedParams = options.plannedParams;
     this.send = options.send;
+    this.followedParams = options.followedParams ?? (() => []);
   }
 
   /** Inputs that arrived before any visit opened, and so could not be assigned. */
@@ -337,6 +344,11 @@ export class SignalRecorder {
       this.plannedParams(event.platform, event.name),
       this.identifying,
     );
+    const followedNames = this.followedParams(event.platform, event.name);
+    const followed =
+      followedNames.length === 0
+        ? undefined
+        : splitParams(event.params, followedNames, this.identifying).params;
     this.inputs.push({
       kind: "event",
       documentId,
@@ -352,6 +364,7 @@ export class SignalRecorder {
         params: split.params,
         identifying: split.identifying,
         otherNames: split.otherNames,
+        ...(followed === undefined ? {} : { followed }),
       },
     });
   }

@@ -27,8 +27,9 @@ import { createSiteScope, type SiteScope } from "../safety/scope.js";
 import { RunError } from "../scan/errors.js";
 import { APP_LOG_PLATFORM } from "../signals/app-log.js";
 import { callObservations, SIGNALS_PAGE, signalObservations } from "../signals/calls.js";
+import { followedNames, judgeChains } from "../signals/chain.js";
 import { type JourneyStepKind, judgeTracking, type MeasuredElement } from "../signals/judge.js";
-import { reachability, type TrackingPlan } from "../signals/plan.js";
+import { chainReachability, reachability, type TrackingPlan } from "../signals/plan.js";
 import { SignalRecorder, type VisitRecord } from "../signals/recorder.js";
 import { loadShape } from "../signals/shape.js";
 import { type NamedShape, WebSignals } from "../signals/web.js";
@@ -435,6 +436,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
       : new SignalRecorder({
           identifying: options.pack.tracking?.identifying ?? [],
           plannedParams: plannedParamsOf(plan),
+          followedParams: followedParamsOf(plan),
           send: tracking?.send ?? false,
         });
 
@@ -444,7 +446,8 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
     appRun && signalRecorder !== null
       ? {
           recorder: signalRecorder,
-          plannedParams: plannedParamsOf(plan),
+          // The app's log keeps a chain's names as well: the recorder then holds their values in memory (T079).
+          plannedParams: appLogParamsOf(plan),
           identifying: options.pack.tracking?.identifying ?? [],
           startMs: runStartedAt,
           deadline,
@@ -735,7 +738,19 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           constants: options.pack.constants,
           unplaced: unplacedElements(elementsOfPlan(plan, options.pack), map),
         });
-  const results = [...ruleResults, ...(judged?.results ?? [])];
+  // A chain is judged only when the run judges the whole plan: a run that chose a part does not judge chains (T079).
+  const chainResults: RuleResult[] =
+    plan === null || signalRecorder === null || choice?.choice.kind === "part"
+      ? []
+      : judgeChains({
+          plan,
+          profile,
+          endpoints: [...(options.pack.tracking?.endpoints ?? []), ...plan.endpoints],
+          reachability: chainReachability(plan, options.pack, platform),
+          visits,
+          steps: journeys.flatMap((scenario) => journeySteps(scenario, steps, timedOut)),
+        });
+  const results = [...ruleResults, ...(judged?.results ?? []), ...chainResults];
   const stepsWithSignals =
     signalRecorder === null
       ? steps
@@ -818,6 +833,28 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
 
 /** The wait for planned events when the profile names none (contracts/cli.md). */
 const DEFAULT_WAIT_SECONDS = 5;
+
+/** The names a chain needs of each event, held in memory only: the recorder keeps their values, never a file (T079). */
+function followedParamsOf(
+  plan: TrackingPlan | null,
+): (platform: string, name: string) => readonly string[] {
+  if (plan === null) return () => [];
+  return (platform, name) => followedNames(plan, platform, name);
+}
+
+/**
+ * The names the app log keeps: the planned ones and the chains' (T078). The reader splits by these, and the recorder then
+ * keeps the planned values as `params` and the chains' as `followed`, so a chain's name reaches the recorder.
+ */
+function appLogParamsOf(
+  plan: TrackingPlan | null,
+): (platform: string, name: string) => readonly string[] {
+  const planned = plannedParamsOf(plan);
+  const followed = followedParamsOf(plan);
+  return (platform, name) => [
+    ...new Set([...planned(platform, name), ...followed(platform, name)]),
+  ];
+}
 
 /** The parameter names the plan names for an event, so the recorder keeps only those values. */
 function plannedParamsOf(

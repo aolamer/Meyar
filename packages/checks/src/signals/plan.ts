@@ -3,7 +3,7 @@ import { z } from "zod";
 import { closestNames } from "../closest.js";
 import { PAGE_KINDS } from "../explore/hints.js";
 import { type Expr, ExpressionError, namesIn, parseExpression } from "../expr/expr.js";
-import { FileError, parseStructured, validateFile } from "../files.js";
+import { FileError, type ParsedFile, parseStructured } from "../files.js";
 import type { MeyarMap } from "../map/schema.js";
 import type { LoadedPack } from "../pack/load.js";
 import { AppliesToSchema, toAppliesTo } from "../pack/schema.js";
@@ -13,6 +13,26 @@ import { TrackingPackFileSchema } from "./endpoints.js";
 import { identifyingNames, isIdentifying, MAX_VALUE_LENGTH } from "./identifying.js";
 import { GA4_DOCUMENTED_NAMES } from "./parsers/ga4.js";
 import type { TrackingEndpoint } from "./types.js";
+
+/**
+ * validateFile, except that an unknown key of a chain is reported on its own line: the schema names the object that
+ * holds it, and a chain is long enough that the line of the object alone would not show the misspelt key (T078).
+ */
+function validatePlanFile(file: string, parsed: ParsedFile): z.infer<typeof TrackingPlanSchema> {
+  const result = TrackingPlanSchema.safeParse(parsed.data);
+  if (result.success) return result.data;
+  const issue = result.error.issues[0];
+  const path = issue?.path ?? [];
+  // Only a chain's key gets its own line; an event's unknown key keeps the line of the event, as it did in 0.3.3.
+  const unknown =
+    issue?.code === "unrecognized_keys" && path[0] === "chains" ? issue.keys[0] : undefined;
+  const at = path.length === 0 ? "" : `${path.join(".")}: `;
+  throw new FileError({
+    file,
+    line: parsed.lineOf(unknown === undefined ? path : [...path, unknown]),
+    message: `${at}${issue?.message ?? "Invalid"}`,
+  });
+}
 
 /**
  * The tracking plan, `meyar.tracking.yaml` (spec 008, contracts/tracking-plan.md). The martech
@@ -30,6 +50,15 @@ export const STEP_KINDS = [
   "checkout",
   "consent",
   "fill_contact",
+  "open_item",
+  "choose",
+  "press",
+  "open_cart",
+  "set_quantity",
+  "remove_from_cart",
+  "apply_coupon",
+  "switch_language",
+  "back",
 ] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
 
@@ -176,7 +205,10 @@ function toExpectation(value: z.infer<typeof ExpectationInput>): Expectation {
 
 const OnSchema = z.union([
   z
-    .object({ page: z.string().regex(PAGE, { message: "one lower-case word, such as checkout" }) })
+    .object({
+      page: z.string().regex(PAGE, { message: "one lower-case word, such as checkout" }),
+      step: z.enum(STEP_KINDS).optional(),
+    })
     .strict(),
   z.object({ step: z.enum(STEP_KINDS) }).strict(),
 ]);
@@ -232,12 +264,69 @@ const EventSchema = z
     }
   });
 
+/** The most chains a plan may name (contracts/tracking-plan.md). */
+const MAX_CHAINS = 20;
+const MAX_CHAIN_EVENTS = 6;
+const MAX_CHAIN_CARRIES = 10;
+const MAX_CHAIN_WHERE = 10;
+const NAME_TEXT = z.string().min(1).max(100);
+
+/** A detail as written: a name alone, or `{ from, to }` when the later events call it something else. */
+const ChainDetailInput = z.union([
+  NAME_TEXT,
+  z.object({ from: NAME_TEXT, to: NAME_TEXT }).strict(),
+]);
+
+const ChainSchema = z
+  .object({
+    id: z.string().regex(PLAN_ID, {
+      message: "lower-case words joined by hyphens, such as bought-from-search",
+    }),
+    platform: z.string().regex(NAME, { message: "a platform name such as ga4" }).optional(),
+    endpoint: z.string().regex(NAME, { message: "an endpoint id of this plan" }).optional(),
+    journeys: z.array(NAME_TEXT).min(1).max(20).optional(),
+    follows: z.union([
+      z.literal("journey"),
+      z.object({ product: NAME_TEXT }).strict(),
+      z.object({ products: NAME_TEXT }).strict(),
+    ]),
+    starts: z
+      .object({
+        event: NAME_TEXT,
+        where: z
+          .record(NAME_TEXT, FieldExpectationInput)
+          .refine((where) => Object.keys(where).length <= MAX_CHAIN_WHERE, {
+            message: `at most ${MAX_CHAIN_WHERE} expectations`,
+          })
+          .optional(),
+      })
+      .strict(),
+    // `then` is the contract's name for the later events; biome's thenable rule does not apply to a schema key.
+    // biome-ignore lint/suspicious/noThenProperty: the contract names the later events `then`
+    then: z.array(NAME_TEXT).min(1).max(MAX_CHAIN_EVENTS),
+    carries: z.array(ChainDetailInput).min(1).max(MAX_CHAIN_CARRIES),
+    once: z.array(NAME_TEXT).optional(),
+    severity: z.enum(["advice", "blocker"]).optional(),
+    applies_to: AppliesToSchema.optional(),
+    title: TitleSchema.optional(),
+  })
+  .strict()
+  .superRefine((chain, ctx) => {
+    if ((chain.platform === undefined) === (chain.endpoint === undefined)) {
+      ctx.addIssue({ code: "custom", message: "give exactly one of platform or endpoint" });
+    }
+  });
+
 /** The plan file's shape. Strict: a misspelt key is an error, never silently ignored. */
 export const TrackingPlanSchema = z
   .object({
     version: z.literal(1),
     endpoints: z.array(PlanEndpointSchema).max(MAX_PLAN_ENDPOINTS).optional(),
     events: z.array(EventSchema).min(1).max(MAX_EVENTS),
+    chains: z
+      .array(ChainSchema)
+      .max(MAX_CHAINS, { message: `at most ${MAX_CHAINS} chains` })
+      .optional(),
   })
   .strict()
   .superRefine((plan, ctx) => {
@@ -263,6 +352,17 @@ export const TrackingPlanSchema = z
       }
       eventIds.add(event.id);
     }
+    // A chain's id is a result's name too, so it may not repeat an event's id (T078).
+    for (const [index, chain] of (plan.chains ?? []).entries()) {
+      if (eventIds.has(chain.id)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["chains", index, "id"],
+          message: `${chain.id} is already defined; an event and a chain need different ids`,
+        });
+      }
+      eventIds.add(chain.id);
+    }
   });
 
 export interface PlannedEvent {
@@ -274,7 +374,8 @@ export interface PlannedEvent {
   /** The plan endpoint id, or null when the event names a platform. */
   readonly endpoint: string | null;
   readonly name: string;
-  readonly on: { readonly page: string } | { readonly step: StepKind };
+  /** `page`, optionally with the `step` of that kind that lands on the page (`open_item` on `product`). */
+  readonly on: { readonly page: string; readonly step?: StepKind } | { readonly step: StepKind };
   readonly params: Readonly<Record<string, Expectation>>;
   /** 1-based line of each parameter, so a problem names the line of the parameter. */
   readonly paramLines: Readonly<Record<string, number>>;
@@ -287,6 +388,55 @@ export interface PlannedEvent {
   readonly title: { readonly ar: string; readonly en: string } | null;
 }
 
+/** A product field (`items.x`, or `contents.x` for Meta) or a top-level name of the event (T078). */
+export interface ChainRef {
+  readonly product: boolean;
+  /** The field of the product, or the event's own parameter name. */
+  readonly name: string;
+}
+
+/** What a chain follows: one product, every product, or the journey alone (contracts/tracking-plan.md). */
+export type ChainFollow =
+  | { readonly kind: "product"; readonly field: string }
+  | { readonly kind: "products"; readonly field: string }
+  | { readonly kind: "journey" };
+
+/** One detail a chain carries: its name in the first event (`from`) and in the later ones (`to`). */
+export interface ChainCarry {
+  readonly from: ChainRef;
+  readonly to: ChainRef;
+}
+
+/** One expectation of the first event (`starts.where`): a product's field, or the event's own name. */
+export interface ChainWhere {
+  readonly ref: ChainRef;
+  readonly expect: FieldExpectation;
+}
+
+/** A chain as the plan states it, checked by parseTrackingPlan. `line` is 1-based, as for an event. */
+export interface PlannedChain {
+  readonly id: string;
+  readonly line: number;
+  /** The platform the chain's events are sent through, or null when the plan's endpoint is unknown. */
+  readonly platform: string | null;
+  /** The plan or pack endpoint id, or null when the chain names a platform. */
+  readonly endpoint: string | null;
+  /** The product list of the platform: `contents` for Meta, `items` for the others. */
+  readonly list: "items" | "contents";
+  /** The journeys the chain is judged in, or null for every journey it could be judged in. */
+  readonly journeys: readonly string[] | null;
+  readonly follows: ChainFollow;
+  readonly starts: { readonly event: string; readonly where: readonly ChainWhere[] };
+  /** The later events, in order. Names of events, as a plan event's `name`. */
+  readonly then: readonly string[];
+  readonly carries: readonly ChainCarry[];
+  /** Events of `then` that may be sent once for each account (and, for `purchase`, each order number). */
+  readonly once: readonly string[];
+  readonly severity: "advice" | "blocker";
+  readonly appliesTo: AppliesTo;
+  readonly title: { readonly ar: string; readonly en: string } | null;
+}
+
 export interface TrackingPlan {
   readonly file: string;
   /** The plan's own endpoints, in the order the file gives them. */
@@ -294,6 +444,8 @@ export interface TrackingPlan {
   /** 1-based line of each plan endpoint's id, in the same order as `endpoints`. */
   readonly endpointLines: readonly number[];
   readonly events: readonly PlannedEvent[];
+  /** The chains the plan names, in the file's order; empty when the file names none (T078). */
+  readonly chains: readonly PlannedChain[];
 }
 
 /** A problem in the plan against the pack and the journeys. `eventId` is null for a plan-wide problem. */
@@ -333,7 +485,7 @@ export function parseTrackingPlan(
   packEndpoints: readonly TrackingEndpoint[] = [],
 ): TrackingPlan {
   const parsed = parseStructured(file, text);
-  const data = validateFile(file, parsed, TrackingPlanSchema);
+  const data = validatePlanFile(file, parsed);
   const platformOfEndpoint = new Map<string, string>(
     [...(data.endpoints ?? []), ...packEndpoints].map((endpoint) => [
       endpoint.id,
@@ -385,7 +537,10 @@ export function parseTrackingPlan(
       platform: event.platform ?? null,
       endpoint: event.endpoint ?? null,
       name: event.name,
-      on: "page" in event.on ? { page: event.on.page } : { step: event.on.step },
+      on:
+        "page" in event.on
+          ? { page: event.on.page, ...(event.on.step === undefined ? {} : { step: event.on.step }) }
+          : { step: event.on.step },
       params: values,
       paramLines,
       times: event.times ?? null,
@@ -401,7 +556,137 @@ export function parseTrackingPlan(
       title: event.title ?? null,
     };
   });
-  return { file, endpoints, endpointLines, events };
+  const chains = (data.chains ?? []).map((chain, index) =>
+    readChain(file, parsed, index, chain, platformOfEndpoint),
+  );
+  return { file, endpoints, endpointLines, events, chains };
+}
+
+/** A GA4 event's own name goes through the documented names, as an event's parameter does (FR-048). */
+function documentedTop(platform: string | null, name: string): string {
+  return platform === "ga4" ? (GA4_DOCUMENTED_NAMES.get(name) ?? name) : name;
+}
+
+/**
+ * Reads one chain and refuses what the contract refuses, with the file and the line of the part that is wrong. The
+ * checks that need the pack (its identifying names, its endpoints, the approved journeys) are in validatePlan.
+ */
+function readChain(
+  file: string,
+  parsed: ParsedFile,
+  index: number,
+  chain: z.infer<typeof ChainSchema>,
+  platformOfEndpoint: ReadonlyMap<string, string>,
+): PlannedChain {
+  const lineAt = (path: (string | number)[]): number => parsed.lineOf(["chains", index, ...path]);
+  const refuse = (line: number, message: string): never => {
+    throw new FileError({ file, line, message });
+  };
+  const platform = chain.platform ?? platformOfEndpoint.get(chain.endpoint ?? "") ?? null;
+  const list = platform === "meta" ? "contents" : "items";
+  const other = list === "items" ? "contents" : "items";
+  const built = identifyingNames();
+  const refOf = (text: string, line: number): ChainRef => {
+    if (text.startsWith(`${other}.`)) {
+      refuse(
+        line,
+        `${text} is not a product field of ${platform ?? "this chain's platform"}; write ${list}.${text.slice(other.length + 1)}`,
+      );
+    }
+    if (text.startsWith(`${list}.`)) {
+      const field = text.slice(list.length + 1);
+      if (field === "" || field.includes(".")) refuse(line, `${text} must name one product field`);
+      if (isIdentifying(field, built))
+        refuse(line, `${field} is an identifying name; a chain cannot carry it`);
+      return { product: true, name: field };
+    }
+    const name = documentedTop(platform, text);
+    if (isIdentifying(name, built))
+      refuse(line, `${name} is an identifying name; a chain cannot carry it`);
+    return { product: false, name };
+  };
+
+  const follows: ChainFollow =
+    chain.follows === "journey"
+      ? { kind: "journey" }
+      : "product" in chain.follows
+        ? { kind: "product", field: chain.follows.product }
+        : { kind: "products", field: chain.follows.products };
+  if (follows.kind !== "journey" && isIdentifying(follows.field, built)) {
+    refuse(
+      lineAt(["follows"]),
+      `${follows.field} is an identifying name; a chain cannot follow it`,
+    );
+  }
+
+  const where: ChainWhere[] = Object.entries(chain.starts.where ?? {}).map(([text, expect]) => {
+    const line = lineAt(["starts", "where", text]);
+    const ref = refOf(text, line);
+    if (ref.product && follows.kind === "journey") {
+      refuse(line, `${text}: a chain that follows the journey has no product in its first event`);
+    }
+    return { ref, expect: toFieldExpectation(expect) };
+  });
+
+  const carries: ChainCarry[] = [];
+  const carried = new Set<string>();
+  for (const [position, entry] of chain.carries.entries()) {
+    const line = lineAt(["carries", position]);
+    const [fromText, toText] = typeof entry === "string" ? [entry, entry] : [entry.from, entry.to];
+    const from = refOf(fromText, line);
+    const to = refOf(toText, line);
+    if (follows.kind === "journey" && from.product) {
+      refuse(
+        line,
+        `${fromText}: a chain that follows the journey reads its first event's own names; a product is allowed only as to`,
+      );
+    }
+    if (follows.kind === "products" && from.product && !to.product) {
+      refuse(
+        line,
+        `${fromText} to ${toText}: a chain that follows products carries a product to a product, so write ${list}.<field> as to`,
+      );
+    }
+    const key = to.product ? `${list}.${to.name}` : to.name;
+    if (carried.has(key)) refuse(line, `${key} is carried twice; carry each detail once`);
+    carried.add(key);
+    carries.push({ from, to });
+  }
+
+  const thenSeen = new Set<string>();
+  for (const [position, name] of chain.then.entries()) {
+    if (thenSeen.has(name)) refuse(lineAt(["then", position]), `${name} is listed twice in then`);
+    thenSeen.add(name);
+  }
+  for (const [position, name] of (chain.once ?? []).entries()) {
+    if (!thenSeen.has(name)) {
+      refuse(
+        lineAt(["once", position]),
+        `${name} is not one of the later events in then; once names events of then only`,
+      );
+    }
+  }
+
+  return {
+    id: chain.id,
+    line: lineAt([]),
+    platform,
+    endpoint: chain.endpoint ?? null,
+    list,
+    journeys: chain.journeys ?? null,
+    follows,
+    starts: { event: chain.starts.event, where },
+    // biome-ignore lint/suspicious/noThenProperty: the contract names the later events `then`
+    then: chain.then,
+    carries,
+    once: chain.once ?? [],
+    severity: chain.severity ?? "advice",
+    appliesTo: toAppliesTo({
+      ...chain.applies_to,
+      platforms: chain.applies_to?.platforms ?? ["web", "android", "ios"],
+    }),
+    title: chain.title ?? null,
+  };
 }
 
 /** Reads `meyar.tracking.yaml`. A file that cannot be read stops the command with line 0. */
@@ -549,6 +834,43 @@ export function validatePlan(
       }
     }
   }
+
+  // The chains: their endpoints and platforms as for an event, their journeys and the names the pack treats as identifying.
+  const approvedIds = approved.map((scenario) => scenario.id);
+  for (const chain of plan.chains) {
+    const fail = (message: string): void => {
+      problems.push({ line: chain.line, eventId: chain.id, message });
+    };
+    if (
+      chain.endpoint !== null &&
+      !planEndpointIds.has(chain.endpoint) &&
+      !packEndpointIds.has(chain.endpoint)
+    ) {
+      fail(`endpoint ${chain.endpoint} is not an endpoint of this plan or the pack`);
+    }
+    if (chain.platform !== null && !knownPlatforms.has(chain.platform)) {
+      fail(`platform ${chain.platform} is not one the pack knows; use an endpoint for it`);
+    }
+    for (const journey of chain.journeys ?? []) {
+      if (!approvedIds.includes(journey)) {
+        fail(
+          `journey ${journey} is not an approved journey.${hint(journey, approvedIds, "journeys")}`,
+        );
+      }
+    }
+    const names = [
+      ...chain.carries.flatMap((carry) => [carry.from.name, carry.to.name]),
+      ...chain.starts.where.map((item) => item.ref.name),
+      ...(chain.follows.kind === "journey" ? [] : [chain.follows.field]),
+    ];
+    for (const name of names) {
+      if (isIdentifying(name, identifying)) {
+        fail(
+          `${name} is an identifying name of the pack; its value is never kept, so a chain cannot use it`,
+        );
+      }
+    }
+  }
   return problems;
 }
 
@@ -612,7 +934,11 @@ export function reachability(
     const occurs =
       "page" in on
         ? journeys.some((scenario) =>
-            scenario.steps.some((step) => landingPageOf(step) === on.page),
+            scenario.steps.some(
+              (step) =>
+                landingPageOf(step) === on.page &&
+                (on.step === undefined || (step.verb as string) === on.step),
+            ),
           )
         : journeys.some((scenario) =>
             scenario.steps.some((step) => (step.verb as string) === on.step),
@@ -621,5 +947,49 @@ export function reachability(
     if (event.consent === "after" && !laterConsent)
       return { id: event.id, state: "ok", consentCheck: false };
     return { id: event.id, state: "ok" };
+  });
+}
+
+/**
+ * Each link of each chain on the run's surface, as `reachability` gives an event: the pack's three out-of-reach lists,
+ * then `server_side` (the plan's event of that name and platform is marked so), then the surface. A chain whose first
+ * event is out of reach makes every link out of reach for that reason. The id of a link is `tracking.<chain>.<event>`.
+ * Whether a link's events occur in a journey is judged by the chain judge, not here.
+ */
+export function chainReachability(
+  plan: TrackingPlan,
+  pack: LoadedPack,
+  platform: Platform,
+): Reachability[] {
+  const outOfReach = pack.tracking?.outOfReach ?? {};
+  const endpointPlatform = new Map<string, string>(
+    [...plan.endpoints, ...(pack.tracking?.endpoints ?? [])].map((endpoint) => [
+      endpoint.id,
+      endpoint.platform,
+    ]),
+  );
+  const reasons = ["not_reachable_order", "not_reachable_form", "not_reachable_sign_in"] as const;
+  const reasonFor = (name: string, eventPlatform: string): OutOfReachReason | null => {
+    const listed = reasons.find((reason) => outOfReach[reason]?.[eventPlatform]?.includes(name));
+    if (listed !== undefined) return listed;
+    const serverSide = plan.events.some(
+      (event) =>
+        event.serverSide &&
+        event.name === name &&
+        (event.platform ?? endpointPlatform.get(event.endpoint ?? "")) === eventPlatform,
+    );
+    if (serverSide) return "server_side";
+    const firebaseOnWeb = platform === "web" && eventPlatform === "firebase";
+    const appOnly = platform !== "web" && eventPlatform !== "firebase";
+    return firebaseOnWeb || appOnly ? "platform_not_on_surface" : null;
+  };
+  return plan.chains.flatMap((chain) => {
+    const eventPlatform = chain.platform ?? "";
+    const first = reasonFor(chain.starts.event, eventPlatform);
+    return chain.then.map((name): Reachability => {
+      const id = `tracking.${chain.id}.${name}`;
+      const reason = first ?? reasonFor(name, eventPlatform);
+      return reason === null ? { id, state: "ok" } : { id, state: "out_of_reach", reason };
+    });
   });
 }

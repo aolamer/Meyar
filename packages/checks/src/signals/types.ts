@@ -88,4 +88,9 @@ export interface TrackingEvent extends SplitParams {
   readonly delivered: boolean;
   /** The receiving account, as RawEvent's: in memory only, never written to a file (T035). */
   readonly account?: string;
+  /**
+   * The names a chain of the plan needs (T078): name to value, after the same cut and removal of identifying names as
+   * `params`. Held in memory only, like `account`: a search word a chain carries is the shopper's, never written.
+   */
+  readonly followed?: Readonly<Record<string, RawParamValue>>;
 }

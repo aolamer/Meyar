@@ -54,7 +54,8 @@ export type Reason =
   | "network_latched"
   | "endpoint_unreadable"
   | "platform_not_on_surface"
-  | "signals_capped";
+  | "signals_capped"
+  | "chain_not_started";
 
 /** The verdict on one occurrence of a planned tracking event (spec 008, data-model.md "Occurrence"). */
 export type TrackingVerdict =
@@ -62,7 +63,13 @@ export type TrackingVerdict =
   | "fail_not_sent"
   | "fail_param"
   | "fail_times"
-  | "fail_before_consent";
+  | "fail_before_consent"
+  /** A link of a chain: the event came after the first one without the product it follows (T079). */
+  | "chain_missing_product"
+  /** A link of a chain: a carried detail is absent or empty in the event. The detail is named, its value is not. */
+  | "chain_missing"
+  /** A link of a chain: a carried detail is not equal to the first event's. The detail is named, its value is not. */
+  | "chain_changed";
 
 export type StaleWhy =
   | "element_not_found"
@@ -121,6 +128,8 @@ export interface TrackingDetail {
    * is all that is kept: never which accounts.
    */
   readonly accounts?: number;
+  /** A link of a chain (T079): the chain's id. `param` is then the detail's name as the later event calls it. */
+  readonly chain?: string;
   /** Only with the reason `step_not_reached`: the step that stopped its journey before the event's step was done. */
   readonly stoppedAt?: StoppedStep;
 }

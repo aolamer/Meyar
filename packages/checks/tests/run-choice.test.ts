@@ -132,6 +132,7 @@ const PLAN: TrackingPlan = {
   endpoints: [],
   endpointLines: [],
   events: [plannedEvent("page-view", { page: "category" })],
+  chains: [],
 };
 
 const WEB = normalizeProfile({ countries: ["SA"] });

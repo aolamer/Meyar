@@ -169,6 +169,10 @@ export const REASON_TEXT: Record<Reason, Bilingual> = {
     ar: "بلغ المسجِّل حدّه الأقصى، فسقطت بعض الإشارات وأُحصيت فقط",
     en: "the recorder reached its cap, so some signals were dropped and only counted",
   },
+  chain_not_started: {
+    ar: "لم يظهر الحدث الأول للسلسلة في هذه الرحلة، أو لم يحمل منتجًا أو حمل أكثر من منتج، أو تنقصه معلومة تحملها السلسلة",
+    en: "the chain's first event was not seen in this journey, or it held no product or several, or it lacks a detail the chain carries",
+  },
 };
 
 /** The rule groups the first packs use; any other group shows under its own id. */
