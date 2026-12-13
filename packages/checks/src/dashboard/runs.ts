@@ -9,13 +9,33 @@ import {
   type SignalsFileCall,
   type SignalsFileEvent,
 } from "../report/signals-file.js";
-import { type PersonaFacts, personaText, SIGNALS_TEXT, TRACKING_TEXT } from "../report/text.js";
+import {
+  type Bilingual,
+  NOT_CHOSEN_TEXT,
+  NOT_COMPARED_TEXT,
+  type PersonaFacts,
+  partialText,
+  personaText,
+  SIGNALS_TEXT,
+  TRACKING_TEXT,
+} from "../report/text.js";
 import type { ResultStatus, RunReport } from "../run/types.js";
 import { identifyingNames, isIdentifying } from "../signals/identifying.js";
-import type { Diff, DiffRow, PersonaHeader, RunCounts, RunDetail, RunSummary } from "./api.js";
+import type {
+  Diff,
+  DiffRow,
+  NotChosenWords,
+  PersonaHeader,
+  RunCounts,
+  RunDetail,
+  RunSummary,
+} from "./api.js";
 
 /** The longest persona text the dashboard shows (a real sentence is about 210 at most, its whole fixed-pixel statement included); a longer one is cut, never rejected. */
 const PERSONA_TEXT_LIMIT = 240;
+/** The longest not-chosen list the dashboard takes from a report, and the longest id in it. */
+const NOT_CHOSEN_LIMIT = 500;
+const NOT_CHOSEN_ID_LIMIT = 200;
 const REPORT_FILE = "report.json";
 
 /** A request the dashboard refuses, with a message that is safe to print. */
@@ -136,6 +156,7 @@ export function runSummaries(runs: readonly Run[]): RunSummary[] {
     platform: platformOf(run.folder.report),
     persona: personaOf(run.folder.report),
     counts: countsOf(run.folder.report),
+    partial: partialOf(run.folder.report),
   }));
 }
 
@@ -164,6 +185,7 @@ function productionOf(report: RunReport): "read_only" | "full" | null {
 /** One run in full: its header, its results as written, and the optional files it has or lacks. */
 export function runDetail(run: Run): RunDetailView {
   const report = run.folder.report;
+  const notChosen = notChosenOf(report);
   return {
     id: run.id,
     folder: run.name,
@@ -178,6 +200,7 @@ export function runDetail(run: Run): RunDetailView {
       score: report.score,
       timedOut: report.timedOut,
       production: productionOf(report),
+      partial: partialOf(report),
     },
     results: [...report.results],
     path: run.folder.path,
@@ -189,7 +212,43 @@ export function runDetail(run: Run): RunDetailView {
       : [],
     missing: [...run.folder.missing],
     signals: run.signals,
+    notChosen,
+    notChosenWords: notChosenWordsOf(notChosen),
   };
+}
+
+/**
+ * The words that say a run checked part of the pack, in both languages; null for a run that checked
+ * everything, an older report, or a hand-edited choice that is not a part with three lists of strings
+ * (the same check productionOf makes). Never throws: a report is read from disk.
+ */
+function partialOf(report: RunReport): Bilingual | null {
+  const value: unknown = "choice" in report ? report.choice : undefined;
+  if (!isRecord(value) || value.kind !== "part") return null;
+  for (const list of [value.areas, value.scenarios, value.rules]) {
+    if (!Array.isArray(list) || !list.every((item) => typeof item === "string")) return null;
+  }
+  return partialText(value as unknown as NonNullable<Parameters<typeof partialText>[0]>);
+}
+
+/**
+ * The ids of rules that apply to the profile and were not chosen. A list that is not an array of
+ * strings, holds more than 500 ids, or has an id over 200 characters is left out whole, as empty.
+ */
+function notChosenOf(report: RunReport): string[] {
+  const value: unknown = "notChosen" in report ? report.notChosen : undefined;
+  if (!Array.isArray(value) || value.length > NOT_CHOSEN_LIMIT) return [];
+  return value.every(isShortId) ? [...value] : [];
+}
+
+function isShortId(value: unknown): value is string {
+  return typeof value === "string" && Array.from(value).length <= NOT_CHOSEN_ID_LIMIT;
+}
+
+/** The heading and sentence the page shows over the list, from the report text; null for an empty list. */
+function notChosenWordsOf(ids: readonly string[]): NotChosenWords | null {
+  if (ids.length === 0) return null;
+  return { heading: NOT_CHOSEN_TEXT.heading(ids.length), sentence: NOT_CHOSEN_TEXT.sentence };
 }
 
 /**
@@ -271,15 +330,25 @@ function isTrackingEvent(value: unknown): boolean {
 export function diffRuns(a: Run, b: Run): Diff {
   const statusA = statusesOf(a);
   const statusB = statusesOf(b);
+  // When either run checked part of the pack, a rule only one run has is not compared (FR-015).
+  const partial = partialOf(a.folder.report) !== null || partialOf(b.folder.report) !== null;
   const keys = new Set([...statusA.keys(), ...statusB.keys()]);
   const rows: DiffRow[] = [];
+  let notCompared = 0;
   for (const key of keys) {
     const [ruleId, scenario] = JSON.parse(key) as [string, string | null];
     const inA = statusA.get(key) ?? null;
     const inB = statusB.get(key) ?? null;
-    rows.push({ ruleId, scenario, a: inA, b: inB, differs: inA !== inB });
+    const onlyOne = inA === null || inB === null;
+    if (partial && onlyOne) notCompared += 1;
+    rows.push({ ruleId, scenario, a: inA, b: inB, differs: inA !== inB && !(partial && onlyOne) });
   }
-  return { a: a.id, b: b.id, rows };
+  return {
+    a: a.id,
+    b: b.id,
+    rows,
+    notCompared: notCompared === 0 ? null : NOT_COMPARED_TEXT(notCompared),
+  };
 }
 
 /**

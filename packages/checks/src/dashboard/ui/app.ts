@@ -33,6 +33,8 @@ interface RunSummary {
   platform: "web" | "android" | "ios";
   persona: Persona | null;
   counts: Counts;
+  // "partial: …" when the run checked part of the pack; null when it checked everything.
+  partial: Bi | null;
 }
 interface Result {
   ruleId: string;
@@ -102,6 +104,7 @@ interface RunDetail {
     timedOut: boolean;
     // The level of a run against a production backend; null on a test run.
     production: "read_only" | "full" | null;
+    partial: Bi | null;
   };
   results: Result[];
   path: { screens: Screen[] } | null;
@@ -112,6 +115,9 @@ interface RunDetail {
   missing: string[];
   // The run's signals.json, or null when the folder has none. Store text: shown as text only, labelled.
   signals: StoreSignals | null;
+  // Rules that apply to the profile and were not chosen: ids, shown as text.
+  notChosen: string[];
+  notChosenWords: { heading: Bi; sentence: Bi } | null;
 }
 // signals.json, as runs.ts shapes it for the page. Every string in it is text the store sent (or a count).
 interface StoreLabels {
@@ -192,6 +198,8 @@ interface Layout {
 interface Diff {
   a: number;
   b: number;
+  // "Not compared: N" when either run is a part and a rule only one run has is counted; else null.
+  notCompared: Bi | null;
   rows: {
     ruleId: string;
     scenario: string | null;
@@ -452,6 +460,11 @@ function isolated(text: string): HTMLElement {
   return h("bdi", { dir: "auto" }, text);
 }
 
+/** The words that say a run checked part of the pack, in the page's language; nothing for a run that checked everything. */
+function partialNote(partial: Bi | null): HTMLElement | null {
+  return partial === null ? null : h("span", { class: "partial" }, isolated(bi(partial)));
+}
+
 function statusBadge(status: Status): HTMLElement {
   return h(
     "span",
@@ -589,6 +602,7 @@ function runsSection(): HTMLElement {
       run.persona === null
         ? null
         : h("span", { class: "run-meta" }, word("personaLabel"), ": ", isolated(run.persona.text)),
+      partialNote(run.partial),
       countsLine(run.counts),
     );
     button.addEventListener("click", () => {
@@ -1266,6 +1280,8 @@ function runResults(detail: RunDetail, order: number): HTMLElement {
       word("score"),
       ": ",
       detail.header.score === null ? "–" : String(detail.header.score),
+      detail.header.partial === null ? null : " · ",
+      partialNote(detail.header.partial),
       detail.header.timedOut ? ` · ${word("timedOut")}` : null,
     ),
     filters,
@@ -1273,7 +1289,22 @@ function runResults(detail: RunDetail, order: number): HTMLElement {
       ? h("p", { class: "quiet" }, word("noStatusMatch"))
       : resultsTable(shown, true),
   );
+  const notChosen = notChosenSection(detail);
+  if (notChosen !== null) column.append(notChosen);
   return column;
+}
+
+/** The rules a run did not choose: closed, with the heading and sentence the server sent. Not a result, in no count. */
+function notChosenSection(detail: RunDetail): HTMLElement | null {
+  const words = detail.notChosenWords;
+  if (words === null) return null;
+  return h(
+    "details",
+    { class: "not-chosen" },
+    h("summary", {}, bi(words.heading)),
+    h("p", { class: "quiet" }, bi(words.sentence)),
+    h("ul", {}, ...detail.notChosen.map((id) => h("li", {}, h("code", { dir: "ltr" }, id)))),
+  );
 }
 
 function resultsTable(results: readonly Result[], withScenario: boolean): HTMLElement {
@@ -1335,10 +1366,10 @@ function valuesLine(result: Result): HTMLElement | null {
 function diffBlock(diff: Diff): HTMLElement {
   const block = h("div", { class: "diff" }, h("h3", {}, word("differs")));
   const different = diff.rows.filter((row) => row.differs);
-  if (different.length === 0) {
-    block.append(h("p", { class: "quiet" }, word("noDiff")));
-    return block;
-  }
+  if (different.length === 0) block.append(h("p", { class: "quiet" }, word("noDiff")));
+  if (diff.notCompared !== null)
+    block.append(h("p", { class: "quiet" }, isolated(bi(diff.notCompared))));
+  if (different.length === 0) return block;
   const list = h("ul", {});
   for (const row of different) {
     list.append(

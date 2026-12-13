@@ -13,6 +13,7 @@ import {
   runDetail,
   runSummaries,
 } from "../src/dashboard/runs.js";
+import { NOT_CHOSEN_TEXT } from "../src/report/text.js";
 
 const GOLDEN_DIR = path.resolve(import.meta.dirname, "..", "..", "..", "tests", "e2e", "golden");
 const CLEAN = path.join(GOLDEN_DIR, "clean.json");
@@ -378,6 +379,120 @@ describe("the dashboard's run content: the persona header", () => {
     const text = runSummaries([run])[0]?.persona?.text ?? "";
     expect(text).toContain("text with a fixed pixel size does not follow it");
     expect(text.endsWith(", dark mode")).toBe(true);
+  });
+});
+
+describe("the dashboard's run content: a run that checked a part", () => {
+  const PART: Json = {
+    kind: "part",
+    areas: ["checkout"],
+    scenarios: [],
+    rules: ["trust.returns"],
+    source: "option",
+  };
+  const PART_WORDS = {
+    en: "partial: checkout, trust.returns",
+    ar: "جزئي: checkout، trust.returns",
+  };
+
+  it("says partial, with the choice, on the summary and on the header, in both languages", async () => {
+    const report = { ...readJson(CLEAN), choice: PART };
+    const [run] = await loadRuns([makeFolder(root, "part", { report })]);
+    if (run === undefined) throw new Error("no run loaded");
+    expect(runSummaries([run])[0]?.partial).toEqual(PART_WORDS);
+    expect(runDetail(run).header.partial).toEqual(PART_WORDS);
+  });
+
+  it("gives null for a run that checked everything, and for an older report with no choice", async () => {
+    const all = { ...readJson(CLEAN), choice: { ...PART, kind: "all" } };
+    const runs = await loadRuns([
+      makeFolder(root, "all", { report: all }),
+      makeFolder(root, "older", { golden: CLEAN }),
+    ]);
+    expect(runSummaries(runs).map((summary) => summary.partial)).toEqual([null, null]);
+    expect(runs.map((run) => runDetail(run).header.partial)).toEqual([null, null]);
+    expect(runs.map((run) => runDetail(run).notChosen)).toEqual([[], []]);
+  });
+
+  it("gives null, and never throws, for a hand-edited choice of the wrong shape", async () => {
+    const shapes: unknown[] = [
+      "part",
+      null,
+      { ...PART, areas: "checkout" },
+      { ...PART, rules: [1] },
+      { ...PART, scenarios: undefined },
+    ];
+    const runs = await loadRuns(
+      shapes.map((choice, index) =>
+        makeFolder(root, `shape-${index}`, { report: { ...readJson(CLEAN), choice } }),
+      ),
+    );
+    expect(runSummaries(runs).map((summary) => summary.partial)).toEqual(shapes.map(() => null));
+    expect(runs.map((run) => runDetail(run).header.partial)).toEqual(shapes.map(() => null));
+  });
+
+  it("keeps a hostile area name as the text it is, with no markup taken from it", async () => {
+    const hostile = "<img src=x onerror=alert(1)>";
+    const report = { ...readJson(CLEAN), choice: { ...PART, areas: [hostile] } };
+    const [run] = await loadRuns([makeFolder(root, "hostile", { report })]);
+    if (run === undefined) throw new Error("no run loaded");
+    expect(runDetail(run).header.partial).toEqual({
+      en: `partial: ${hostile}, trust.returns`,
+      ar: `جزئي: ${hostile}، trust.returns`,
+    });
+  });
+
+  it("lists the ids not chosen, with the heading and the sentence the page shows", async () => {
+    const report = {
+      ...readJson(CLEAN),
+      choice: PART,
+      notChosen: ["checkout.vat", "trust.returns"],
+    };
+    const [run] = await loadRuns([makeFolder(root, "not-chosen", { report })]);
+    if (run === undefined) throw new Error("no run loaded");
+    const detail = runDetail(run);
+    expect(detail.notChosen).toEqual(["checkout.vat", "trust.returns"]);
+    expect(detail.notChosenWords).toEqual({
+      heading: NOT_CHOSEN_TEXT.heading(2),
+      sentence: NOT_CHOSEN_TEXT.sentence,
+    });
+  });
+
+  it("leaves the list out when it is not strings, holds more than 500, or has an id over 200 characters", async () => {
+    const tooMany = Array.from({ length: 501 }, (_, index) => `rule.${index}`);
+    const cases: unknown[] = ["checkout.vat", [1], tooMany, ["x".repeat(201)]];
+    const runs = await loadRuns(
+      cases.map((notChosen, index) =>
+        makeFolder(root, `left-${index}`, {
+          report: { ...readJson(CLEAN), choice: PART, notChosen },
+        }),
+      ),
+    );
+    for (const run of runs) {
+      expect(runDetail(run).notChosen).toEqual([]);
+      expect(runDetail(run).notChosenWords).toBeNull();
+    }
+  });
+
+  it("shows a rule only the part run has as not compared, in both languages, not as new or gone", async () => {
+    const report = readJson(CLEAN);
+    const part = {
+      ...report,
+      choice: PART,
+      results: resultsOf(report).filter((result) => result.ruleId !== "trust.returns"),
+    };
+    const runs = await loadRuns([
+      makeFolder(root, "all", { golden: CLEAN }),
+      makeFolder(root, "part", { report: part }),
+    ]);
+    const [a, b] = runs;
+    if (a === undefined || b === undefined) throw new Error("two runs expected");
+    const diff = diffRuns(a, b);
+    expect(diff.rows.filter((row) => row.differs)).toEqual([]);
+    expect(diff.notCompared).toEqual({
+      en: "Not compared: 1. A check decided in one of the two runs only is not compared.",
+      ar: "لم تُقارن: 1. لا يُقارن فحص حُسم في أحد التشغيلين فقط.",
+    });
   });
 });
 

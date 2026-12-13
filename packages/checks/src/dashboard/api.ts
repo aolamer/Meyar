@@ -1,6 +1,7 @@
 import type { Platform } from "../profile.js";
 import type { DisclosureFile, FindingsFile } from "../report/ai-files.js";
 import type { ReportFolder } from "../report/read.js";
+import type { Bilingual } from "../report/text.js";
 import type { EvidenceRecord, ResultStatus, RuleResult } from "../run/types.js";
 
 /** The `path.json` record, taken from the reader so this file imports nothing from run/ but types. */
@@ -30,6 +31,14 @@ export interface RunSummary {
   platform: Platform;
   persona: PersonaHeader | null;
   counts: RunCounts;
+  /** "partial: …" when the run checked part of the pack, else null (partialText, in both languages). */
+  partial: Bilingual | null;
+}
+
+/** The fixed words above a run's not-chosen list, from report/text.ts so the page never types them. */
+export interface NotChosenWords {
+  heading: Bilingual;
+  sentence: Bilingual;
 }
 
 /** A row of a run's results: the same fields and values as the report's own entry. */
@@ -47,6 +56,8 @@ export interface RunHeader {
   timedOut: boolean;
   /** The level of a run against a production backend, from report.json; null on a test run. */
   production: "read_only" | "full" | null;
+  /** The same words as RunSummary.partial; null when the run checked everything. */
+  partial: Bilingual | null;
 }
 
 /** One run in full. Optional files are null when absent, and `missing` names them. */
@@ -64,6 +75,10 @@ export interface RunDetail {
   evidenceRecords: EvidenceRecord[];
   /** The optional files the folder lacks, from the reader's fixed list. */
   missing: string[];
+  /** Rules that apply to the profile and were not chosen, at most 500 ids of at most 200 characters; else empty. */
+  notChosen: string[];
+  /** The heading and sentence over notChosen; null when the list is empty. */
+  notChosenWords: NotChosenWords | null;
 }
 
 export interface DiffRow {
@@ -71,6 +86,7 @@ export interface DiffRow {
   scenario: string | null;
   a: ResultStatus | null;
   b: ResultStatus | null;
+  /** False for a rule only one run has when either run checked part of the pack: it is not compared. */
   differs: boolean;
 }
 
@@ -79,4 +95,6 @@ export interface Diff {
   a: number;
   b: number;
   rows: DiffRow[];
+  /** The "Not compared: N" words when either run is a part and a rule only one run has is counted; else null. */
+  notCompared: Bilingual | null;
 }

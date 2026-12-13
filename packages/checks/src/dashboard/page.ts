@@ -91,6 +91,8 @@ section > h2 { padding-block-end: 0.3rem; border-block-end: 2px solid var(--ink)
 
 .quiet { color: var(--muted); font-size: 0.92rem; }
 .problem { color: var(--fail); font-weight: 600; }
+.partial { font-weight: 600; color: #7a4f00; }
+
 .notice {
   margin: 0.5rem 0; padding: 0.5rem 0.75rem; background: #fff7e0; border-inline-start: 4px solid #b58100; font-size: 0.92rem;
 }
