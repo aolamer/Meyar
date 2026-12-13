@@ -266,3 +266,5 @@ records below use the old ones. New, with no old number: T031, T095.
 - **T127**: built by Haiku. Put right in review: the docs said that the count and the yes are asked for each order (each is asked once a run), and that the cart's rule holds for a handover too (it holds for automatic orders).
 - **T129**: the changelog stands under "Unreleased (0.4.0)"; the version itself is raised with the release (T140), so that no README on `main` names a version npm does not have. The pack `sa-commerce` stays 0.2.0: it gained areas, elements, journeys and gateways, and no rule or result changed. The README named twenty-one desktop tools and a
   sandbox only: corrected.
+- **T126** (`tests/e2e/orders-live.test.ts`, 35 tests; with the sandbox file 59): built by Haiku; no product defect found. Made stronger in review: the tracking sink's test now proves that events were recorded (in the sandbox file too), the handover's report has no score and says `by: person`, and the search for planted values proves that the
+  window was handed over. The district of the planted address is a two-letter Arabic word, so it is searched as a whole word.

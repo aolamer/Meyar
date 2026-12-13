@@ -295,3 +295,90 @@ export function plantedIn(text: string, values: readonly string[] = PLANTED_VALU
   }
   return hits;
 }
+
+// ---- the live store (T126): the same demo store, with no mark, read through `orders run --on live` --------------------
+
+/** The live profile's address: a reserved example name, which the run replaces with the demo store's address (liveOrdersAddress). */
+export const LIVE_PROFILE_ADDRESS = "https://live.example.test/";
+/** The names of the environment variables the live account is read from, and the account's values (invented). */
+export const LIVE_USER_NAME = "MEYAR_LIVE_USER";
+export const LIVE_PASSWORD_NAME = "MEYAR_LIVE_PASSWORD";
+export const LIVE_ACCOUNT = {
+  email: "live-tester@example.test",
+  password: "invented-for-this-store",
+};
+
+/** The live store's switches: a demo store with no mark by default, the live test account, and the switches given. */
+export async function liveStore(
+  closers: (() => Promise<void>)[],
+  options: StoreOptions = {},
+): Promise<RunningDemoStore> {
+  const store = await startDemoStore({
+    variants: ["lists", "sandbox", ...(options.variants ?? [])],
+    traps: [...(options.traps ?? [])],
+    sandbox: {
+      mark: options.mark ?? "none",
+      account: { email: LIVE_ACCOUNT.email, password: LIVE_ACCOUNT.password },
+    },
+  });
+  closers.push(() => store.close());
+  return store;
+}
+
+/** The live block as the profile writes it; the limits are riyals. `automatic` and `handover` are method ids. */
+export interface LiveProfile {
+  readonly automatic: readonly string[];
+  readonly handover: readonly string[];
+  readonly products: readonly string[];
+  readonly limits: {
+    readonly per_order: number;
+    readonly per_day: number;
+    readonly orders_per_day: number;
+  };
+  /** Lines appended after the live block, such as a tracking block. */
+  readonly tail?: string;
+}
+
+/**
+ * A project for the live store: the watch helper's folder, the live block in place of the sandbox block, the pack, and the
+ * journeys approved. The contact block is left out for the same reason as projectFor: the account's saved address is used.
+ */
+export async function liveProjectFor(
+  storeAddress: string,
+  scratch: string[],
+  journeys: readonly Journey[],
+  profile: LiveProfile,
+): Promise<Project> {
+  const watched = await watchProject(storeAddress, scratch);
+  const dir = path.dirname(watched.config);
+  const base = fs.readFileSync(watched.config, "utf8").replace(/^contact:[\s\S]*?(?=^\S)/mu, "");
+  const block = [
+    "orders:",
+    "  live:",
+    `    address: ${LIVE_PROFILE_ADDRESS}`,
+    `    handover: [${profile.handover.join(", ")}]`,
+    `    automatic: [${profile.automatic.join(", ")}]`,
+    `    account: { user: ${LIVE_USER_NAME}, password: ${LIVE_PASSWORD_NAME} }`,
+    `    products: [${profile.products.join(", ")}]`,
+    `    limits: { per_order: ${profile.limits.per_order}, per_day: ${profile.limits.per_day}, orders_per_day: ${profile.limits.orders_per_day} }`,
+    "",
+  ].join("\n");
+  fs.writeFileSync(watched.config, [base, block, profile.tail ?? ""].join("\n"));
+  const scenarios = path.join(dir, "orders.scenarios.yaml");
+  const orderLines = approvedJourneysText(journeys).split("\n").slice(2);
+  fs.writeFileSync(
+    scenarios,
+    `${fs.readFileSync(watched.scenarios, "utf8")}${orderLines.join("\n")}\n`,
+  );
+  const pack = path.join(dir, "pack");
+  fs.cpSync(PACK, pack, { recursive: true });
+  fs.writeFileSync(path.join(pack, "gateways.yaml"), JSON.stringify(DEMO_GATEWAY, null, 2));
+  return {
+    dir,
+    config: watched.config,
+    map: watched.map,
+    scenarios,
+    pack,
+    report: path.join(dir, "report"),
+  };
+}

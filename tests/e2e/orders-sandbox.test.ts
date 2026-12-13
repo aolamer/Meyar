@@ -596,6 +596,9 @@ describe("O-S11: send is on in the profile, and the sink still gets nothing", {
     );
     expect(run.code, run.io.stderr()).toBe(0);
     expect(store.state.orders).toHaveLength(1);
+    // The store did send events, and the run recorded them: without this the empty sink would prove nothing.
+    const { tracking } = JSON.parse(run.io.stdout()) as { tracking?: { recorded: number } };
+    expect(tracking?.recorded ?? 0).toBeGreaterThan(0);
     expect(store.trackingSink.requests()).toEqual([]);
   }, 300_000);
 });
