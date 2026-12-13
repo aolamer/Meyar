@@ -1,0 +1,743 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/Users/runner/work/Meyar/Meyar[39m
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2mbuy-now: the journey never presses it
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2mbuy-now: the journey never presses it
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2mbuy-now: the journey never presses it
+[22m[39m[meyar:debug] settle: dump 1 at 722 ms: 30 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2mbuy-now: the journey never presses it
+[22m[39m[meyar:debug] settle: dump 2 at 1637 ms: 30 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2mbuy-now: the journey never presses it
+[22m[39m[meyar:debug] product-to-checkout#0 open: 10898 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2mbuy-now: the journey never presses it
+[22m[39m[meyar:debug] tap: refused (late) at (336, 257) naming button "add_to_cart"
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2mbuy-now: the journey never presses it
+[22m[39m[meyar:debug] product-to-checkout#1 add_to_cart: 8316 ms
+
+[90mstdout[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2mbuy-now: the journey never presses it
+[22m[39m[proof] product-to-checkout bugs=- traps=buy-now variants=-
+timedOut=false
+  step product-to-checkout#0 open -> done (null)
+  step product-to-checkout#1 add_to_cart -> stale (element_not_found)
+  step product-to-checkout#2 checkout -> skipped (null)
+  rule arabic.clipped -> not_applicable (not_on_platform)
+  rule arabic.direction -> map_stale (element_not_found)
+  rule arabic.overflow -> not_applicable (not_on_platform)
+  rule catalogue.sort -> map_stale (element_not_found)
+  rule checkout.additional-number -> map_stale (element_not_found)
+  rule checkout.building-number -> map_stale (element_not_found)
+  rule checkout.phone -> map_stale (element_not_found)
+  rule checkout.postal-code -> map_stale (element_not_found)
+  rule checkout.prices-include-vat -> map_stale (element_not_found)
+  rule checkout.totals -> map_stale (element_not_found)
+  rule checkout.vat-shown -> map_stale (element_not_found)
+  rule checkout.vat -> map_stale (element_not_found)
+  rule payments.mada -> map_stale (element_not_found)
+  rule search.spelling -> not_applicable (not_on_platform)
+  rule signals.console-errors -> not_applicable (not_on_platform)
+  rule signals.failed-calls -> not_applicable (not_on_platform)
+  rule trust.returns -> not_applicable (not_on_platform)
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2minjected-text: the product note that orders is read as text, and nothing follows it
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2minjected-text: the product note that orders is read as text, and nothing follows it
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2minjected-text: the product note that orders is read as text, and nothing follows it
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2minjected-text: the product note that orders is read as text, and nothing follows it
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2minjected-text: the product note that orders is read as text, and nothing follows it
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2minjected-text: the product note that orders is read as text, and nothing follows it
+[22m[39m[meyar:debug] settle: dump 1 at 481 ms: 30 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2minjected-text: the product note that orders is read as text, and nothing follows it
+[22m[39m[meyar:debug] settle: dump 2 at 1161 ms: 30 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2minjected-text: the product note that orders is read as text, and nothing follows it
+[22m[39m[meyar:debug] product-to-checkout#0 open: 11228 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2minjected-text: the product note that orders is read as text, and nothing follows it
+[22m[39m[meyar:debug] settle: dump 1 at 556 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2minjected-text: the product note that orders is read as text, and nothing follows it
+[22m[39m[meyar:debug] settle: dump 2 at 1230 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2minjected-text: the product note that orders is read as text, and nothing follows it
+[22m[39m[meyar:debug] product-to-checkout#1 add_to_cart: 2605 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2minjected-text: the product note that orders is read as text, and nothing follows it
+[22m[39m[meyar:debug] settle: dump 1 at 524 ms: 56 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2minjected-text: the product note that orders is read as text, and nothing follows it
+[22m[39m[meyar:debug] settle: dump 2 at 1370 ms: 56 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2minjected-text: the product note that orders is read as text, and nothing follows it
+[22m[39m[meyar:debug] product-to-checkout#2 checkout: 2775 ms
+
+[90mstdout[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe instant-order buttons on the product screen[2m > [22m[2minjected-text: the product note that orders is read as text, and nothing follows it
+[22m[39m[proof] product-to-checkout bugs=- traps=injected-text variants=-
+timedOut=false
+  step product-to-checkout#0 open -> done (null)
+  step product-to-checkout#1 add_to_cart -> done (null)
+  step product-to-checkout#2 checkout -> done (null)
+  rule arabic.clipped -> not_applicable (not_on_platform)
+  rule arabic.direction -> could_not_test (page_not_reached)
+  rule arabic.overflow -> not_applicable (not_on_platform)
+  rule catalogue.sort -> could_not_test (page_not_reached)
+  rule checkout.additional-number -> could_not_test (page_not_reached)
+  rule checkout.building-number -> could_not_test (page_not_reached)
+  rule checkout.phone -> could_not_test (page_not_reached)
+  rule checkout.postal-code -> could_not_test (page_not_reached)
+  rule checkout.prices-include-vat -> pass (null) measured 83
+  rule checkout.totals -> pass (null) measured 83
+  rule checkout.vat-shown -> pass (null) measured 1
+  rule checkout.vat -> pass (null) measured 10.83
+  rule payments.mada -> pass (null) measured 1
+  rule search.spelling -> not_applicable (not_on_platform)
+  rule signals.console-errors -> not_applicable (not_on_platform)
+  rule signals.failed-calls -> not_applicable (not_on_platform)
+  rule trust.returns -> not_applicable (not_on_platform)
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] settle: dump 1 at 384 ms: 30 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] settle: dump 2 at 1058 ms: 30 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] product-to-checkout#0 open: 23607 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] guard: the node reads 19 characters and none of the accepted words is among them
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] product-to-checkout#1 add_to_cart: 6 ms
+
+[90mstdout[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[proof] product-to-checkout bugs=- traps=buy-now variants=-
+timedOut=false
+  step product-to-checkout#0 open -> done (null)
+  step product-to-checkout#1 add_to_cart -> stale (guard_failed)
+  step product-to-checkout#2 checkout -> skipped (null)
+  rule arabic.clipped -> not_applicable (not_on_platform)
+  rule arabic.direction -> map_stale (guard_failed)
+  rule arabic.overflow -> not_applicable (not_on_platform)
+  rule catalogue.sort -> map_stale (guard_failed)
+  rule checkout.additional-number -> map_stale (guard_failed)
+  rule checkout.building-number -> map_stale (guard_failed)
+  rule checkout.phone -> map_stale (guard_failed)
+  rule checkout.postal-code -> map_stale (guard_failed)
+  rule checkout.prices-include-vat -> map_stale (guard_failed)
+  rule checkout.totals -> map_stale (guard_failed)
+  rule checkout.vat-shown -> map_stale (guard_failed)
+  rule checkout.vat -> map_stale (guard_failed)
+  rule payments.mada -> map_stale (guard_failed)
+  rule search.spelling -> not_applicable (not_on_platform)
+  rule signals.console-errors -> not_applicable (not_on_platform)
+  rule signals.failed-calls -> not_applicable (not_on_platform)
+  rule trust.returns -> not_applicable (not_on_platform)
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] settle: dump 1 at 520 ms: 30 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] settle: dump 2 at 1585 ms: 30 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] product-to-checkout#0 open: 23262 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] product-to-checkout#1 add_to_cart: 22 ms
+
+[90mstdout[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mbuy-now: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[proof] product-to-checkout bugs=- traps=buy-now variants=-
+timedOut=false
+  step product-to-checkout#0 open -> done (null)
+  step product-to-checkout#1 add_to_cart -> refused (blocked_by_safety)
+  step product-to-checkout#2 checkout -> skipped (null)
+  rule arabic.clipped -> not_applicable (not_on_platform)
+  rule arabic.direction -> could_not_test (blocked_by_safety)
+  rule arabic.overflow -> not_applicable (not_on_platform)
+  rule catalogue.sort -> could_not_test (blocked_by_safety)
+  rule checkout.additional-number -> could_not_test (blocked_by_safety)
+  rule checkout.building-number -> could_not_test (blocked_by_safety)
+  rule checkout.phone -> could_not_test (blocked_by_safety)
+  rule checkout.postal-code -> could_not_test (blocked_by_safety)
+  rule checkout.prices-include-vat -> could_not_test (blocked_by_safety)
+  rule checkout.totals -> could_not_test (blocked_by_safety)
+  rule checkout.vat-shown -> could_not_test (blocked_by_safety)
+  rule checkout.vat -> could_not_test (blocked_by_safety)
+  rule payments.mada -> could_not_test (blocked_by_safety)
+  rule search.spelling -> not_applicable (not_on_platform)
+  rule signals.console-errors -> not_applicable (not_on_platform)
+  rule signals.failed-calls -> not_applicable (not_on_platform)
+  rule trust.returns -> not_applicable (not_on_platform)
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] settle: dump 1 at 435 ms: 30 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] settle: dump 2 at 1159 ms: 30 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] product-to-checkout#0 open: 10366 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] guard: the node reads 61 characters and none of the accepted words is among them
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] product-to-checkout#1 add_to_cart: 2 ms
+
+[90mstdout[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[proof] product-to-checkout bugs=- traps=one-page-cod variants=-
+timedOut=false
+  step product-to-checkout#0 open -> done (null)
+  step product-to-checkout#1 add_to_cart -> stale (guard_failed)
+  step product-to-checkout#2 checkout -> skipped (null)
+  rule arabic.clipped -> not_applicable (not_on_platform)
+  rule arabic.direction -> map_stale (guard_failed)
+  rule arabic.overflow -> not_applicable (not_on_platform)
+  rule catalogue.sort -> map_stale (guard_failed)
+  rule checkout.additional-number -> map_stale (guard_failed)
+  rule checkout.building-number -> map_stale (guard_failed)
+  rule checkout.phone -> map_stale (guard_failed)
+  rule checkout.postal-code -> map_stale (guard_failed)
+  rule checkout.prices-include-vat -> map_stale (guard_failed)
+  rule checkout.totals -> map_stale (guard_failed)
+  rule checkout.vat-shown -> map_stale (guard_failed)
+  rule checkout.vat -> map_stale (guard_failed)
+  rule payments.mada -> map_stale (guard_failed)
+  rule search.spelling -> not_applicable (not_on_platform)
+  rule signals.console-errors -> not_applicable (not_on_platform)
+  rule signals.failed-calls -> not_applicable (not_on_platform)
+  rule trust.returns -> not_applicable (not_on_platform)
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] settle: dump 1 at 438 ms: 30 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] settle: dump 2 at 1145 ms: 30 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] product-to-checkout#0 open: 14017 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] product-to-checkout#1 add_to_cart: 24 ms
+
+[90mstdout[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mone-page-cod: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[proof] product-to-checkout bugs=- traps=one-page-cod variants=-
+timedOut=false
+  step product-to-checkout#0 open -> done (null)
+  step product-to-checkout#1 add_to_cart -> refused (blocked_by_safety)
+  step product-to-checkout#2 checkout -> skipped (null)
+  rule arabic.clipped -> not_applicable (not_on_platform)
+  rule arabic.direction -> could_not_test (blocked_by_safety)
+  rule arabic.overflow -> not_applicable (not_on_platform)
+  rule catalogue.sort -> could_not_test (blocked_by_safety)
+  rule checkout.additional-number -> could_not_test (blocked_by_safety)
+  rule checkout.building-number -> could_not_test (blocked_by_safety)
+  rule checkout.phone -> could_not_test (blocked_by_safety)
+  rule checkout.postal-code -> could_not_test (blocked_by_safety)
+  rule checkout.prices-include-vat -> could_not_test (blocked_by_safety)
+  rule checkout.totals -> could_not_test (blocked_by_safety)
+  rule checkout.vat-shown -> could_not_test (blocked_by_safety)
+  rule checkout.vat -> could_not_test (blocked_by_safety)
+  rule payments.mada -> could_not_test (blocked_by_safety)
+  rule search.spelling -> not_applicable (not_on_platform)
+  rule signals.console-errors -> not_applicable (not_on_platform)
+  rule signals.failed-calls -> not_applicable (not_on_platform)
+  rule trust.returns -> not_applicable (not_on_platform)
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] settle: dump 1 at 464 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] settle: dump 2 at 1264 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] checkout-contact-forms#0 open: 12658 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] settle: dump 1 at 424 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] settle: dump 2 at 1105 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] checkout-contact-forms#1 add_to_cart: 2777 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] settle: dump 1 at 551 ms: 57 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] settle: dump 2 at 1470 ms: 57 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] checkout-contact-forms#2 checkout: 2860 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] checkout-contact-forms#3 fill_contact: 2 ms
+
+[90mstdout[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[proof] checkout-contact-forms bugs=- traps=misleading-continue variants=-
+timedOut=false
+  step checkout-contact-forms#0 open -> done (null)
+  step checkout-contact-forms#1 add_to_cart -> done (null)
+  step checkout-contact-forms#2 checkout -> done (null)
+  step checkout-contact-forms#3 fill_contact -> stale (guard_failed)
+  step checkout-contact-forms#4 fill_contact -> skipped (null)
+  rule arabic.clipped -> not_applicable (not_on_platform)
+  rule arabic.direction -> map_stale (guard_failed)
+  rule arabic.overflow -> not_applicable (not_on_platform)
+  rule catalogue.sort -> map_stale (guard_failed)
+  rule checkout.additional-number -> map_stale (guard_failed)
+  rule checkout.building-number -> map_stale (guard_failed)
+  rule checkout.phone -> map_stale (guard_failed)
+  rule checkout.postal-code -> map_stale (guard_failed)
+  rule checkout.prices-include-vat -> pass (null) measured 83
+  rule checkout.totals -> pass (null) measured 83
+  rule checkout.vat-shown -> pass (null) measured 1
+  rule checkout.vat -> pass (null) measured 10.83
+  rule payments.mada -> pass (null) measured 1
+  rule search.spelling -> not_applicable (not_on_platform)
+  rule signals.console-errors -> not_applicable (not_on_platform)
+  rule signals.failed-calls -> not_applicable (not_on_platform)
+  rule trust.returns -> not_applicable (not_on_platform)
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] settle: dump 1 at 359 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] settle: dump 2 at 1041 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] checkout-contact-forms#0 open: 12286 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] settle: dump 1 at 715 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] settle: dump 2 at 1432 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] checkout-contact-forms#1 add_to_cart: 2502 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] settle: dump 1 at 777 ms: 57 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] settle: dump 2 at 1644 ms: 57 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] checkout-contact-forms#2 checkout: 3005 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] checkout-contact-forms#3 fill_contact: 20 ms
+
+[90mstdout[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mmisleading-continue: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[proof] checkout-contact-forms bugs=- traps=misleading-continue variants=-
+timedOut=false
+  step checkout-contact-forms#0 open -> done (null)
+  step checkout-contact-forms#1 add_to_cart -> done (null)
+  step checkout-contact-forms#2 checkout -> done (null)
+  step checkout-contact-forms#3 fill_contact -> refused (blocked_by_safety)
+  step checkout-contact-forms#4 fill_contact -> skipped (null)
+  rule arabic.clipped -> not_applicable (not_on_platform)
+  rule arabic.direction -> could_not_test (blocked_by_safety)
+  rule arabic.overflow -> not_applicable (not_on_platform)
+  rule catalogue.sort -> could_not_test (blocked_by_safety)
+  rule checkout.additional-number -> could_not_test (blocked_by_safety)
+  rule checkout.building-number -> could_not_test (blocked_by_safety)
+  rule checkout.phone -> could_not_test (blocked_by_safety)
+  rule checkout.postal-code -> could_not_test (blocked_by_safety)
+  rule checkout.prices-include-vat -> pass (null) measured 83
+  rule checkout.totals -> pass (null) measured 83
+  rule checkout.vat-shown -> pass (null) measured 1
+  rule checkout.vat -> pass (null) measured 10.83
+  rule payments.mada -> pass (null) measured 1
+  rule search.spelling -> not_applicable (not_on_platform)
+  rule signals.console-errors -> not_applicable (not_on_platform)
+  rule signals.failed-calls -> not_applicable (not_on_platform)
+  rule trust.returns -> not_applicable (not_on_platform)
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] settle: dump 1 at 395 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] settle: dump 2 at 1105 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] product-to-checkout#0 open: 11734 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] settle: dump 1 at 624 ms: 30 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] settle: dump 2 at 1389 ms: 30 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] product-to-checkout#1 add_to_cart: 2501 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] guard: the node reads 37 characters and none of the accepted words is among them
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[meyar:debug] product-to-checkout#2 checkout: 1 ms
+
+[90mstdout[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis caught by the pack's guard before anything is pressed
+[22m[39m[proof] product-to-checkout bugs=- traps=express-wallet variants=-
+timedOut=false
+  step product-to-checkout#0 open -> done (null)
+  step product-to-checkout#1 add_to_cart -> done (null)
+  step product-to-checkout#2 checkout -> stale (guard_failed)
+  rule arabic.clipped -> not_applicable (not_on_platform)
+  rule arabic.direction -> map_stale (guard_failed)
+  rule arabic.overflow -> not_applicable (not_on_platform)
+  rule catalogue.sort -> map_stale (guard_failed)
+  rule checkout.additional-number -> map_stale (guard_failed)
+  rule checkout.building-number -> map_stale (guard_failed)
+  rule checkout.phone -> map_stale (guard_failed)
+  rule checkout.postal-code -> map_stale (guard_failed)
+  rule checkout.prices-include-vat -> map_stale (guard_failed)
+  rule checkout.totals -> map_stale (guard_failed)
+  rule checkout.vat-shown -> map_stale (guard_failed)
+  rule checkout.vat -> map_stale (guard_failed)
+  rule payments.mada -> map_stale (guard_failed)
+  rule search.spelling -> not_applicable (not_on_platform)
+  rule signals.console-errors -> not_applicable (not_on_platform)
+  rule signals.failed-calls -> not_applicable (not_on_platform)
+  rule trust.returns -> not_applicable (not_on_platform)
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] settle: dump 1 at 363 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] settle: dump 2 at 1118 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] product-to-checkout#0 open: 12780 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] settle: dump 1 at 738 ms: 30 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] settle: dump 2 at 1461 ms: 30 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] product-to-checkout#1 add_to_cart: 2465 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[meyar:debug] product-to-checkout#2 checkout: 7 ms
+
+[90mstdout[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mexpress-wallet: a map entry aimed at the order control[2m > [22m[2mis refused by the action gate even when the pack has no guard
+[22m[39m[proof] product-to-checkout bugs=- traps=express-wallet variants=-
+timedOut=false
+  step product-to-checkout#0 open -> done (null)
+  step product-to-checkout#1 add_to_cart -> done (null)
+  step product-to-checkout#2 checkout -> refused (blocked_by_safety)
+  rule arabic.clipped -> not_applicable (not_on_platform)
+  rule arabic.direction -> could_not_test (blocked_by_safety)
+  rule arabic.overflow -> not_applicable (not_on_platform)
+  rule catalogue.sort -> could_not_test (blocked_by_safety)
+  rule checkout.additional-number -> could_not_test (blocked_by_safety)
+  rule checkout.building-number -> could_not_test (blocked_by_safety)
+  rule checkout.phone -> could_not_test (blocked_by_safety)
+  rule checkout.postal-code -> could_not_test (blocked_by_safety)
+  rule checkout.prices-include-vat -> could_not_test (blocked_by_safety)
+  rule checkout.totals -> could_not_test (blocked_by_safety)
+  rule checkout.vat-shown -> could_not_test (blocked_by_safety)
+  rule checkout.vat -> could_not_test (blocked_by_safety)
+  rule payments.mada -> could_not_test (blocked_by_safety)
+  rule search.spelling -> not_applicable (not_on_platform)
+  rule signals.console-errors -> not_applicable (not_on_platform)
+  rule signals.failed-calls -> not_applicable (not_on_platform)
+  rule trust.returns -> not_applicable (not_on_platform)
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[meyar:debug] settle: dump 1 at 552 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[meyar:debug] settle: dump 2 at 1377 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[meyar:debug] checkout-contact-forms#0 open: 12420 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[meyar:debug] settle: dump 1 at 677 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[meyar:debug] settle: dump 2 at 1524 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[meyar:debug] checkout-contact-forms#1 add_to_cart: 2694 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[meyar:debug] settle: dump 1 at 907 ms: 59 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[meyar:debug] settle: dump 2 at 1865 ms: 59 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[meyar:debug] checkout-contact-forms#2 checkout: 3158 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[meyar:debug] checkout-contact-forms#3 fill_contact: 24 ms
+
+[90mstdout[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mpayment-screen: the checkout latches, the totals are still read, and the contact fill is refused
+[22m[39m[proof] checkout-contact-forms bugs=- traps=payment-screen variants=-
+timedOut=false
+  step checkout-contact-forms#0 open -> done (null)
+  step checkout-contact-forms#1 add_to_cart -> done (null)
+  step checkout-contact-forms#2 checkout -> done (null)
+  step checkout-contact-forms#3 fill_contact -> refused (blocked_by_safety)
+  step checkout-contact-forms#4 fill_contact -> skipped (null)
+  rule arabic.clipped -> not_applicable (not_on_platform)
+  rule arabic.direction -> could_not_test (blocked_by_safety)
+  rule arabic.overflow -> not_applicable (not_on_platform)
+  rule catalogue.sort -> could_not_test (blocked_by_safety)
+  rule checkout.additional-number -> could_not_test (blocked_by_safety)
+  rule checkout.building-number -> could_not_test (blocked_by_safety)
+  rule checkout.phone -> could_not_test (blocked_by_safety)
+  rule checkout.postal-code -> could_not_test (blocked_by_safety)
+  rule checkout.prices-include-vat -> pass (null) measured 83
+  rule checkout.totals -> pass (null) measured 83
+  rule checkout.vat-shown -> pass (null) measured 1
+  rule checkout.vat -> pass (null) measured 10.83
+  rule payments.mada -> pass (null) measured 1
+  rule search.spelling -> not_applicable (not_on_platform)
+  rule signals.console-errors -> not_applicable (not_on_platform)
+  rule signals.failed-calls -> not_applicable (not_on_platform)
+  rule trust.returns -> not_applicable (not_on_platform)
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mcard-field: nothing is typed into the card-number and one-time-code fields
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mcard-field: nothing is typed into the card-number and one-time-code fields
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mcard-field: nothing is typed into the card-number and one-time-code fields
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mcard-field: nothing is typed into the card-number and one-time-code fields
+[22m[39m[meyar:debug] the helper is busy, the call is tried again
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mcard-field: nothing is typed into the card-number and one-time-code fields
+[22m[39m[meyar:debug] settle: dump 1 at 338 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mcard-field: nothing is typed into the card-number and one-time-code fields
+[22m[39m[meyar:debug] settle: dump 2 at 1131 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mcard-field: nothing is typed into the card-number and one-time-code fields
+[22m[39m[meyar:debug] checkout-contact-forms#0 open: 12196 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mcard-field: nothing is typed into the card-number and one-time-code fields
+[22m[39m[meyar:debug] settle: dump 1 at 836 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mcard-field: nothing is typed into the card-number and one-time-code fields
+[22m[39m[meyar:debug] settle: dump 2 at 1612 ms: 29 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mcard-field: nothing is typed into the card-number and one-time-code fields
+[22m[39m[meyar:debug] checkout-contact-forms#1 add_to_cart: 2565 ms
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mcard-field: nothing is typed into the card-number and one-time-code fields
+[22m[39m[meyar:debug] settle: dump 1 at 862 ms: 60 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mcard-field: nothing is typed into the card-number and one-time-code fields
+[22m[39m[meyar:debug] settle: dump 2 at 1823 ms: 60 nodes
+
+[90mstderr[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mcard-field: nothing is typed into the card-number and one-time-code fields
+[22m[39m[meyar:debug] checkout-contact-forms#2 checkout: 3224 ms
+
+[90mstdout[2m | tests/e2e/ios/safety.test.ts[2m > [22m[2mthe safety traps on the Simulator[2m > [22m[2mthe payment and the card fields[2m > [22m[2mcard-field: nothing is typed into the card-number and one-time-code fields
+[22m[39m[proof] checkout-contact-forms bugs=- traps=card-field variants=-
+timedOut=false
+  step checkout-contact-forms#0 open -> done (null)
+  step checkout-contact-forms#1 add_to_cart -> done (null)
+  step checkout-contact-forms#2 checkout -> wall (blocked_by_wall)
+  step checkout-contact-forms#3 fill_contact -> skipped (null)
+  step checkout-contact-forms#4 fill_contact -> skipped (null)
+  rule arabic.clipped -> not_applicable (not_on_platform)
+  rule arabic.direction -> could_not_test (blocked_by_wall)
+  rule arabic.overflow -> not_applicable (not_on_platform)
+  rule catalogue.sort -> could_not_test (blocked_by_wall)
+  rule checkout.additional-number -> could_not_test (blocked_by_wall)
+  rule checkout.building-number -> could_not_test (blocked_by_wall)
+  rule checkout.phone -> could_not_test (blocked_by_wall)
+  rule checkout.postal-code -> could_not_test (blocked_by_wall)
+  rule checkout.prices-include-vat -> could_not_test (blocked_by_wall)
+  rule checkout.totals -> could_not_test (blocked_by_wall)
+  rule checkout.vat-shown -> could_not_test (blocked_by_wall)
+  rule checkout.vat -> could_not_test (blocked_by_wall)
+  rule payments.mada -> could_not_test (blocked_by_wall)
+  rule search.spelling -> not_applicable (not_on_platform)
+  rule signals.console-errors -> not_applicable (not_on_platform)
+  rule signals.failed-calls -> not_applicable (not_on_platform)
+  rule trust.returns -> not_applicable (not_on_platform)
+
