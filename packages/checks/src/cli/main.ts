@@ -35,7 +35,7 @@ import { formatAndroidOutline } from "../map/inspect.js";
 import { loadMap } from "../map/load.js";
 import type { MeyarMap } from "../map/schema.js";
 import { areasOf } from "../pack/areas.js";
-import { bundledPackIds, bundledPacksDir, resolvePackReference } from "../pack/bundled.js";
+import { bundledPackIds, bundledPacksDir } from "../pack/bundled.js";
 import { type LoadedPack, loadPack } from "../pack/load.js";
 import { loadPersonas, requireApprovedPersona } from "../personas/load.js";
 import { PERSONAS_FILE } from "../personas/schema.js";
@@ -174,6 +174,24 @@ function entryPlanOf(args: { readonly map: string; readonly config: string | nul
   };
 }
 
+/**
+ * The rule pack of a command that only looks, with the project's own elements and rules added (spec 010, FR-068): the
+ * pack --pack names, else the one the project's config names or its countries need.
+ */
+function packOf(args: {
+  readonly pack: string | null;
+  readonly config: string | null;
+}): LoadedPack {
+  return resolveProject({
+    config: args.config,
+    pack: args.pack,
+    countries: null,
+    stage: null,
+    flags: [],
+    noTracking: true,
+  }).pack;
+}
+
 async function inspect(args: InspectArgs, io: Io): Promise<number> {
   const common = {
     storeUrl: args.url,
@@ -186,7 +204,7 @@ async function inspect(args: InspectArgs, io: Io): Promise<number> {
     io.out(await inspectCover(common));
     return 0;
   }
-  if (args.scenario === null || args.pack === null) {
+  if (args.scenario === null) {
     const entry = entryPlanOf(args);
     const reading = await inspectStore({ ...common, entry });
     io.out(reading.text);
@@ -197,7 +215,7 @@ async function inspect(args: InspectArgs, io: Io): Promise<number> {
     }
     return 0;
   }
-  const pack = loadPack(resolvePackReference(args.pack));
+  const pack = packOf(args);
   const map = loadMap(path.resolve(args.map));
   const scenario = loadApprovedScenarios(path.resolve(args.scenarios)).find(
     (candidate) => candidate.id === args.scenario,
@@ -440,7 +458,7 @@ async function checkIosMap(options: {
 }
 
 async function mapCheck(args: MapCheckArgs, io: Io): Promise<number> {
-  const pack = loadPack(resolvePackReference(args.pack));
+  const pack = packOf(args);
   const map = loadMap(path.resolve(args.map));
   const scenarios = loadApprovedScenarios(path.resolve(args.scenarios));
   const entry = entryPlanOf(args);

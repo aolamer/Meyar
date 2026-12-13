@@ -15,6 +15,7 @@ import type { AppliesTo, Severity, Stage } from "../profile.js";
 import { loadTemplates, type ScenarioTemplate } from "../scenarios/template.js";
 import { type LoadedTracking, TrackingPackFileSchema, trackingFrom } from "../signals/endpoints.js";
 import { type Area, prefixOf } from "./areas.js";
+import { isOwnElement, OWN_PREFIX } from "./own-elements.js";
 import {
   type ElementDefinition,
   ElementsFileSchema,
@@ -344,6 +345,13 @@ export function loadPack(dir: string): LoadedPack {
   const elementsData = validateFile(elementsFile, elementsParsed, ElementsFileSchema);
   const elements = new Map(Object.entries(elementsData.elements));
   for (const name of elements.keys()) {
+    if (isOwnElement(name)) {
+      throw new FileError({
+        file: elementsFile,
+        line: elementsParsed.lineOf(["elements", name]),
+        message: `${name} starts with ${OWN_PREFIX}, which belongs to a project: a pack cannot define it`,
+      });
+    }
     if (isCallId(name)) {
       throw new FileError({
         file: elementsFile,

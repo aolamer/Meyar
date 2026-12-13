@@ -127,7 +127,6 @@ export interface InspectArgs extends CommonArgs {
 }
 
 export interface MapCheckArgs extends CommonArgs {
-  readonly pack: string;
   readonly out: string;
 }
 
@@ -980,8 +979,6 @@ function parseOperands(values: ParsedValues, positionals: readonly string[]): Pa
       return fail("--steps goes with --scenario.");
     if (values.scenario !== undefined && values.scenario.length > 1)
       return fail("meyar inspect takes one --scenario. Give one journey id.");
-    if (values.scenario !== undefined && common.pack === null)
-      return fail("--scenario needs --pack as well.");
     return {
       command,
       args: {
@@ -1033,7 +1030,6 @@ function parseOperands(values: ParsedValues, positionals: readonly string[]): Pa
       },
     };
   }
-  if (common.pack === null) return fail("Give the rule pack folder with --pack <folder>.");
   return { command, args: { ...common, pack: common.pack, out: values.out ?? "meyar-map-check" } };
 }
 

@@ -5,6 +5,7 @@ import { FileError, parseStructured, validateFile } from "../files.js";
 import { type LoadedTracking, TrackingPackFileSchema, trackingFrom } from "../signals/endpoints.js";
 import { identifyingNames } from "../signals/identifying.js";
 import { type LoadedPack, type LoadedRule, loadRule } from "./load.js";
+import { isOwnElement, MAX_OWN_ELEMENTS } from "./own-elements.js";
 import { type ElementDefinition, ElementsFileSchema } from "./schema.js";
 
 /** The project's own folder of rules, beside its config file. */
@@ -106,8 +107,19 @@ export function withProjectRules(pack: LoadedPack, projectDir: string): LoadedPa
   if (fs.existsSync(elementsFile)) {
     const parsed = parseStructured(elementsFile, readText(elementsFile));
     const data = validateFile(elementsFile, parsed, ElementsFileSchema);
+    let owned = 0;
     for (const [id, definition] of Object.entries(data.elements)) {
       const line = parsed.lineOf(["elements", id]);
+      if (isOwnElement(id)) {
+        owned += 1;
+        if (owned > MAX_OWN_ELEMENTS) {
+          throw new FileError({
+            file: elementsFile,
+            line,
+            message: `${id} is own element ${owned}: a project names at most ${MAX_OWN_ELEMENTS}. Remove one, or move it out of elements.yaml`,
+          });
+        }
+      }
       if (pack.elements.has(id)) {
         throw new FileError({
           file: elementsFile,
