@@ -83,7 +83,7 @@ import type { MapApproval, RunReport } from "../run/types.js";
 import { RunError } from "../scan/errors.js";
 import { mapAcceptance } from "../setup/accept.js";
 import type { proposeSetup } from "../setup/propose.js";
-import { loadTrackingPlan, mapPagesOf, reachability, validatePlan } from "../signals/plan.js";
+import { reachability } from "../signals/plan.js";
 import { runAi } from "./ai.js";
 import {
   type AppToolArgs,
@@ -117,14 +117,15 @@ import {
   resolveAndroidRun,
   resolveIosRun,
   resolveProject,
-  type TrackingSettings,
   unconfirmedForRun,
 } from "./resolve.js";
 import { runRules } from "./rules.js";
+import { planForRun } from "./run-plan.js";
 import { runScenarios } from "./scenarios.js";
 import { setupCommand } from "./setup.js";
 import { runSkill } from "./skill.js";
 import { trackingCheck, trackingPropose } from "./tracking.js";
+import { runWatch } from "./watch.js";
 
 export type { Io } from "./io.js";
 
@@ -615,6 +616,12 @@ export interface MainDeps {
   readonly researchLaunchArgs?: readonly string[];
   /** `meyar setup propose`: the check of the store; tests pass a stand-in that opens no page. */
   readonly setupPropose?: typeof proposeSetup;
+  /** `meyar watch`: whether the window is shown; tests pass false. The command line never sets it. */
+  readonly watchHeaded?: boolean;
+  /** `meyar watch`: extra browser launch arguments, the way a test reaches the window's debugging port. */
+  readonly watchLaunchArgs?: readonly string[];
+  /** `meyar watch`: whether a screen is there; tests pass true or false. */
+  readonly hasScreen?: boolean;
 }
 
 /** Writes the report folder and prints the summary of a run; returns its exit code. Shared by the web and Android runs. */
@@ -638,33 +645,6 @@ async function finishRun(
       : `${formatReport(report, diff)}${written === null ? "" : `Report: ${written.html}\n`}`,
   );
   return report.counts.fail > 0 ? 1 : 0;
-}
-
-/**
- * The run's tracking plan, read and checked against the pack, the map and the approved journeys, before any page is
- * opened. An invalid plan stops the run (exit 2). Which events the run judges is the choice's (see announceOutOfReach).
- */
-function planForRun(
-  settings: TrackingSettings,
-  pack: LoadedPack,
-  map: MeyarMap,
-  journeys: readonly Scenario[],
-): RunTracking {
-  if (settings.plan === null) {
-    return { plan: null, planFile: null, send: settings.send, waitSeconds: settings.waitSeconds };
-  }
-  const plan = loadTrackingPlan(settings.plan, pack.tracking?.endpoints ?? []);
-  const problem = validatePlan(plan, pack, mapPagesOf(map), journeys)[0];
-  if (problem !== undefined) {
-    throw new FileError({ file: settings.plan, line: problem.line, message: problem.message });
-  }
-  const shown = path.relative(process.cwd(), settings.plan);
-  return {
-    plan,
-    planFile: shown.startsWith("..") ? settings.plan : shown,
-    send: settings.send,
-    waitSeconds: settings.waitSeconds,
-  };
 }
 
 /**
@@ -988,6 +968,16 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
         },
       });
     }
+    if (command.command === "watch") {
+      return await runWatch(command.args, io, {
+        version: packageVersion(),
+        ...(deps.today === undefined ? {} : { today: deps.today }),
+        ...(deps.interactive === undefined ? {} : { interactive: deps.interactive }),
+        ...(deps.hasScreen === undefined ? {} : { hasScreen: deps.hasScreen }),
+        ...(deps.watchHeaded === undefined ? {} : { headed: deps.watchHeaded }),
+        ...(deps.watchLaunchArgs === undefined ? {} : { launchArgs: deps.watchLaunchArgs }),
+      });
+    }
     const { args } = command;
     if (args.platform === "android") return await runAndroid(args, io, deps);
     if (args.platform === "ios") return await runIos(args, io, deps);
@@ -1081,6 +1071,8 @@ if (isEntryPoint()) {
       out: (text) => process.stdout.write(rawOut ? text : withCommandName(text, name)),
       err: (text) => process.stderr.write(withCommandName(text, name)),
       ask: (prompt) => asker.ask(withCommandName(prompt, name)),
+      release: () => asker.release(),
+      interrupted: () => asker.interrupted(),
     },
     { interactive: process.stdin.isTTY === true },
   );

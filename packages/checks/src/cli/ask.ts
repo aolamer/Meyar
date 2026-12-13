@@ -11,6 +11,13 @@ export interface AskStreams {
 
 export interface Asker {
   readonly ask: Ask;
+  /**
+   * Closes the line reader, so that Ctrl+C reaches the process while a watched window is open (spec 010, W-S8). The next
+   * question opens it again. Nothing is marked as ended by this.
+   */
+  readonly release: () => void;
+  /** True once Ctrl+C was pressed at a question: every later question then gets no answer. */
+  readonly interrupted: () => boolean;
   readonly close: () => void;
 }
 
@@ -24,6 +31,7 @@ export function createAsker(streams: AskStreams): Asker {
   let lines: readline.Interface | null = null;
   let ended = false;
   let waiting: ((answer: string | null) => void) | null = null;
+  let interrupted = false;
 
   const answer = (text: string | null): void => {
     const resolve = waiting;
@@ -36,7 +44,14 @@ export function createAsker(streams: AskStreams): Asker {
       if (waiting !== null) answer(line);
       else if (!streams.person) ahead.push(line);
     });
+    // Ctrl+C at a question closes the reader, as it always did; it is remembered, so a command can tell it from the end.
+    made.on("SIGINT", () => {
+      interrupted = true;
+      made.close();
+    });
     made.once("close", () => {
+      // A reader closed on purpose (release) is not the end of the input.
+      if (made !== lines) return;
       ended = true;
       // The prompt has no line end of its own, and what is printed next starts on a new line.
       if (waiting !== null) streams.output.write("\n");
@@ -63,6 +78,12 @@ export function createAsker(streams: AskStreams): Asker {
         lines.setPrompt(prompt);
         lines.prompt();
       }),
+    release: () => {
+      const made = lines;
+      lines = null;
+      made?.close();
+    },
+    interrupted: () => interrupted,
     close: () => lines?.close(),
   };
 }

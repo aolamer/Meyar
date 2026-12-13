@@ -62,6 +62,11 @@ export interface BrowserSessionOptions {
    * the window of a watched journey, handed over with `handOver()`. Refused with a guard, or with signals that send.
    */
   readonly atPayment?: AtPayment;
+  /**
+   * The caller handles Ctrl+C itself (spec 010, W-S8). Absent, the browser library closes the browser and ends the program
+   * on it, which would lose the report of a watched window.
+   */
+  readonly ownInterrupt?: boolean;
 }
 
 /**
@@ -292,6 +297,7 @@ export async function createBrowserSession(
     browser = await chromium.launch({
       chromiumSandbox: sandbox,
       headless: !headed,
+      ...(options.ownInterrupt === true ? { handleSIGINT: false } : {}),
       // Playwright's option wants a mutable array; the caller may hand a readonly one.
       ...(launchArgs === undefined ? {} : { args: [...launchArgs] }),
     });

@@ -220,3 +220,6 @@ records below use the old ones. New, with no old number: T031, T095.
 - **T115, part 1** (T115 stays open): built by Haiku. `orders/to-payment.ts` goes from the checkout to the payment options, `orders/read.ts` reads the payment page. Changed in review: an option whose input is hidden and whose label is
   shown counts as an option, as many stores draw it; a "continue" control that is in no form is held to every field of the page.
 - **Decided by the agent, for the owner to confirm with the approval list**: Meyar types no address in an order test. The test account needs a saved address that the store fills in; without one the order test stops and says so.
+- **T101**: built by Haiku. Changed in review: the browser library closes the browser and ends the program on Ctrl+C by itself, so the last question and the report promised by W-S8 would never have come; the watched window turns
+  that off and the command handles Ctrl+C. Before the handover it ends the command (exit 130), after it the first one ends the window. `WatchSession.handOver` is called `giveToPerson`, so the import table can go on refusing every
+  call of the browser session's `handOver` outside `watch/` and `orders/`. The report has a new field, `where`, and says "to the checkout page" when the person also typed the address. T096, T102 and T105 wait for the end-to-end cases.

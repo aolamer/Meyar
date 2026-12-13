@@ -472,6 +472,7 @@ export type ParsedCommand =
   | { readonly command: "explore"; readonly args: ExploreArgs }
   | { readonly command: "setup"; readonly args: SetupArgs }
   | { readonly command: "research"; readonly args: ResearchArgs }
+  | { readonly command: "watch"; readonly args: WatchArgs }
   | { readonly command: "android-inspect"; readonly args: AppToolArgs }
   | { readonly command: "android-map-check"; readonly args: AppToolArgs }
   | { readonly command: "pack-check"; readonly args: PackCheckArgs }
@@ -623,6 +624,10 @@ export const COMMAND_OPTIONS = {
   "setup propose": ["from", "map", "config", "pack", "out", "max-minutes", "no-sandbox", "json"],
   "setup accept": ["map", "except", "chat"],
   "setup status": ["map", "config", "scenarios", "json"],
+  watch: [
+    ...FILE_OPTIONS,
+    ...(["no-sandbox", "scenario", "max-minutes", "tracking", "report-dir", "json"] as const),
+  ],
 } as const satisfies Readonly<Record<string, readonly (keyof typeof OPTIONS)[]>>;
 
 /** The ids given with a repeatable option, split on commas and spaces as --scope is, each id once. */
@@ -653,6 +658,8 @@ function optionsKeyOf(parsed: ParsedCommand): keyof typeof COMMAND_OPTIONS | nul
       return "pack check";
     case "setup":
       return `setup ${parsed.args.action}`;
+    case "watch":
+      return "watch";
     case "helper-build":
       return "helper build";
     default:
@@ -691,7 +698,11 @@ function parseOperands(values: ParsedValues, positionals: readonly string[]): Pa
   // --tracking is read by meyar tracking check as well as meyar run, so this branch comes before the guard below.
   if (first === "tracking") return parseTracking(values, rest);
   // --tracking and --no-tracking belong to meyar run alone; every other command refuses them as unknown options.
-  if (first !== "run" && (values.tracking !== undefined || values["no-tracking"] === true)) {
+  if (
+    first !== "run" &&
+    first !== "watch" &&
+    (values.tracking !== undefined || values["no-tracking"] === true)
+  ) {
     return fail("An option is not known or is missing its value. See meyar --help.");
   }
   if (first === "run" && values.tracking !== undefined && values["no-tracking"] === true) {
@@ -706,6 +717,7 @@ function parseOperands(values: ParsedValues, positionals: readonly string[]): Pa
   }
   if (first === "explore") return parseExplore(values, rest);
   if (first === "research") return parseResearch(values, rest);
+  if (first === "watch") return parseWatch(values, rest);
   // These options belong to research alone; every other command refuses them by name.
   for (const name of RESEARCH_ONLY_OPTIONS) {
     if (values[name] !== undefined) return fail(`--${name} goes with research.`);
@@ -1785,6 +1797,60 @@ function parseResearch(values: ParsedValues, operands: readonly string[]): Parse
   };
 }
 
+/** The longest a watched window stays open, in minutes (spec 010, W-S8). */
+const WATCH_MAX_MINUTES = 30;
+
+/** The options of `meyar watch`: a window one person watches, one journey, and where its report goes. */
+export interface WatchArgs {
+  /** The address, or null to take it from target.url in the config. */
+  readonly url: string | null;
+  /** The journey to walk, or null to hand the window over at the first page. */
+  readonly scenario: string | null;
+  /** The time limit in minutes (more than 0, at most 30), or null for the default of 15. */
+  readonly maxMinutes: number | null;
+  readonly tracking: string | null;
+  readonly config: string | null;
+  readonly pack: string | null;
+  readonly map: string;
+  readonly scenarios: string;
+  /** The folder of watched.json and watched.html, or null for meyar-watched. */
+  readonly reportDir: string | null;
+  readonly json: boolean;
+  readonly sandbox: boolean;
+}
+
+/** `meyar watch [<address>] [--scenario <id>] ...`: at most one address; every option is one it takes. */
+function parseWatch(values: ParsedValues, operands: readonly string[]): ParsedCommand {
+  if (operands.length > 1) return fail("meyar watch takes at most one store address.");
+  if (values.scenario !== undefined && values.scenario.length > 1) {
+    return fail("meyar watch takes one --scenario. Give one journey id.");
+  }
+  let maxMinutes: number | null = null;
+  if (values["max-minutes"] !== undefined) {
+    const value = values["max-minutes"];
+    maxMinutes = /^\d+(?:\.\d+)?$/u.test(value) ? Number(value) : Number.NaN;
+    if (!(maxMinutes > 0 && maxMinutes <= WATCH_MAX_MINUTES)) {
+      return fail(`--max-minutes must be more than 0 and at most ${WATCH_MAX_MINUTES}.`);
+    }
+  }
+  return {
+    command: "watch",
+    args: {
+      url: operands[0] ?? null,
+      scenario: values.scenario?.[0] ?? null,
+      maxMinutes,
+      tracking: values.tracking ?? null,
+      config: values.config ?? null,
+      pack: values.pack ?? null,
+      map: values.map ?? "meyar.map.json",
+      scenarios: values.scenarios ?? "meyar.scenarios.yaml",
+      reportDir: values["report-dir"] ?? null,
+      json: values.json === true,
+      sandbox: values["no-sandbox"] !== true,
+    },
+  };
+}
+
 /** `meyar tracking check` validates the plan and opens nothing; `meyar tracking propose` writes a proposal from recorded events. */
 function parseTracking(values: ParsedValues, operands: readonly string[]): ParsedCommand {
   const TRACKING_CHECK_OPTIONS = ["tracking", "pack", "scenarios", "json"];
@@ -2009,6 +2075,7 @@ Usage:
   meyar setup status [options]                        what is found, missing or not approved, and the next command
   meyar research <address> [options]                  map a public site: pages, kinds, links and walls, with no verdict
   meyar research confirm <address>                    confirm, in your terminal, that you accept a site's terms
+  meyar watch [<address>] [options]                   walk an approved journey to the payment step, then hand the window to you
   meyar inspect --platform android [--open <slot|link>]  outline the emulator's screen, to build the app's map
   meyar map-check --platform android [options]        check every mapped element of the app, with photos
   meyar inspect --platform ios [--udid <id>] [--open <slot|link>]  outline the Simulator's screen, to build the ios map
@@ -2120,6 +2187,14 @@ Setup options (meyar setup; it approves no journey: a journey is approved only i
   --except <key>        accept: a line not to write, repeatable; a line key is shown by meyar setup propose
   --chat <fingerprint>  accept: the yes given in the chat for the list with this fingerprint; no question is asked
   --map, --config, --pack, --scenarios, --json and --no-sandbox as for run, where the action reads them
+
+Watch options (meyar watch; a person completes the purchase in a window Meyar hands over, and Meyar presses nothing
+after that; it needs a terminal, a screen and a store the profile confirms takes test orders only):
+  --scenario <id>       the approved journey to walk to the payment step (default: the window opens at the first page)
+  --max-minutes <n>     how long the window stays open, more than 0 and at most 30 (default 15)
+  --tracking <file>     the tracking plan; its events are judged, and nothing is sent
+  --report-dir <folder> where watched.json and watched.html go (default meyar-watched)
+  --pack, --config, --map, --scenarios, --json and --no-sandbox as for run
 
 Research options (meyar research; it maps a public site's pages and presses nothing, and every
                   sentence of its report says it was observed from public pages):

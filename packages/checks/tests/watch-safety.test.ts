@@ -271,7 +271,7 @@ describe("the watched window after the handover", () => {
       expect(outline).not.toContain("معيار");
       expect(outline).not.toContain("Meyar");
 
-      const watched = await watch.handOver({ minutes: 1 });
+      const watched = await watch.giveToPerson({ minutes: 1 });
       await until(
         async () => (await drawnWords(page)).some((word) => word.includes("دورك الآن")),
         "the person's turn",
@@ -324,7 +324,7 @@ describe("the watched window after the handover", () => {
     const port = await freePort();
     const { watch, stand } = await openWindow(store.address, port);
     try {
-      await watch.handOver({ minutes: 1 });
+      await watch.giveToPerson({ minutes: 1 });
       const before = { ...store.state.requestCounts };
       await expectActingRefused(watch);
       expect(store.state.requestCounts).toEqual(before);
@@ -354,7 +354,7 @@ describe("the watched window after the handover", () => {
       }
       await page.locator('form[action="/payment"] button[type=submit]').click();
       await page.locator(".payment-form button[type=submit]").waitFor();
-      await watch.handOver({ minutes: 1 });
+      await watch.giveToPerson({ minutes: 1 });
       const before = { ...store.state.requestCounts };
       await expectActingRefused(watch);
       expect(store.state.requestCounts).toEqual(before);
@@ -380,7 +380,7 @@ describe("the watched window after the handover", () => {
       }
       await checkout.locator('form[action="/payment"] button[type=submit]').click();
       await checkout.locator(".payment-form button[type=submit]").waitFor();
-      const watched = await watch.handOver({ minutes: 1 });
+      const watched = await watch.giveToPerson({ minutes: 1 });
       await checkout.locator('input[value="cod"]').check();
       await checkout.locator(".payment-form button[type=submit]").click();
       await until(async () => store.state.orders.length === 1, "the order");
@@ -440,7 +440,7 @@ describe("the watched window after the handover", () => {
       }
       await checkout.locator('form[action="/payment"] button[type=submit]').click();
       await checkout.locator("#gateway-frame").waitFor();
-      const watched = await watch.handOver({ minutes: 2 });
+      const watched = await watch.giveToPerson({ minutes: 2 });
 
       // The person pays by card in the frame, and presses a pop-up on the way: the pop-up is refused and counted.
       await checkout.locator('input[value="card"]').check();
@@ -507,7 +507,7 @@ describe("the end of a watched window", () => {
     const port = await freePort();
     const { watch, stand } = await openWindow(site.origin, port);
     try {
-      const watched = await watch.handOver({ minutes: 1 });
+      const watched = await watch.giveToPerson({ minutes: 1 });
       const page = await stand.page(site.origin);
       await page.close();
       const end = await watched.ended;
@@ -527,7 +527,7 @@ describe("the end of a watched window", () => {
     const port = await freePort();
     const { watch, stand } = await openWindow(site.origin, port);
     try {
-      const watched = await watch.handOver({ minutes: 0.02 });
+      const watched = await watch.giveToPerson({ minutes: 0.02 });
       const end = await watched.ended;
       expect(end.how).toBe("time_limit");
       await until(async () => !stand.connected(), "the stand-in's client to disconnect");
@@ -546,7 +546,7 @@ describe("the end of a watched window", () => {
     const { watch, stand } = await openWindow(site.origin, port);
     try {
       const controller = new AbortController();
-      const watched = await watch.handOver({ minutes: 1, signal: controller.signal });
+      const watched = await watch.giveToPerson({ minutes: 1, signal: controller.signal });
       controller.abort();
       const first = await watched.ended;
       expect(first.how).toBe("closed");
@@ -567,7 +567,7 @@ describe("the end of a watched window", () => {
     const port = await freePort();
     const { watch, stand } = await openWindow(site.origin, port);
     try {
-      const watched: WatchedWindow = await watch.handOver({ minutes: 1 });
+      const watched: WatchedWindow = await watch.giveToPerson({ minutes: 1 });
       expect(Object.keys(watched).sort()).toEqual(["close", "ended"]);
       expect(Object.isFrozen(watched)).toBe(true);
       await watch.close();
@@ -586,12 +586,12 @@ describe("the end of a watched window", () => {
     const port = await freePort();
     const { watch, stand } = await openWindow(site.origin, port);
     try {
-      await expect(watch.handOver({ minutes: 0 })).rejects.toBeInstanceOf(RunError);
-      await expect(watch.handOver({ minutes: MAX_WATCH_MINUTES + 1 })).rejects.toBeInstanceOf(
+      await expect(watch.giveToPerson({ minutes: 0 })).rejects.toBeInstanceOf(RunError);
+      await expect(watch.giveToPerson({ minutes: MAX_WATCH_MINUTES + 1 })).rejects.toBeInstanceOf(
         RunError,
       );
-      const watched = await watch.handOver({ minutes: 1 });
-      await expect(watch.handOver({ minutes: 1 })).rejects.toBeInstanceOf(RunError);
+      const watched = await watch.giveToPerson({ minutes: 1 });
+      await expect(watch.giveToPerson({ minutes: 1 })).rejects.toBeInstanceOf(RunError);
       await watched.close();
     } finally {
       await stand.close();

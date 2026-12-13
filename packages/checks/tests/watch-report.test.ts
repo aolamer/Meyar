@@ -57,6 +57,7 @@ function facts(overrides: Partial<WatchedFacts> = {}): WatchedFacts {
     pack: { id: "saudi-store", version: "1.0.0", currency: "SAR" },
     journey: { id: "checkout", title: "Checkout" },
     handedOverAt: { step: 4, verb: "open_payment" },
+    where: "payment",
     steps: [
       { index: 1, verb: "add_to_cart", outcome: "done" },
       { index: 4, verb: "open_payment", outcome: "done" },

@@ -27,6 +27,8 @@ const IGNORE_BODY = "*\n";
 
 export type WatchedEnding = "completed" | "closed" | "time_limit" | "left_site";
 export type WatchedWord = "yes" | "no" | "not_answered";
+/** Where the walk handed the window over: at the payment step, at the checkout page, or at the first page (no journey). */
+export type WatchedWhere = "payment" | "checkout" | "first_page";
 
 export interface WatchedFacts {
   readonly generatedAt: string;
@@ -39,6 +41,7 @@ export interface WatchedFacts {
   readonly journey: { readonly id: string; readonly title: string } | null;
   /** null with no journey. */
   readonly handedOverAt: { readonly step: number; readonly verb: string } | null;
+  readonly where: WatchedWhere;
   /** The steps Meyar walked. */
   readonly steps: readonly {
     readonly index: number;
@@ -71,6 +74,7 @@ export interface WatchedReport {
   readonly pack: { readonly id: string; readonly version: string; readonly currency: string };
   readonly journey: { readonly id: string; readonly title: string } | null;
   readonly handedOverAt: { readonly step: number; readonly verb: string } | null;
+  readonly where: WatchedWhere;
   readonly steps: readonly {
     readonly index: number;
     readonly verb: string;
@@ -173,6 +177,7 @@ export const WatchedSchema = z
       .object({ step: z.number().int().min(0), verb: z.string().regex(WORD_CODE) })
       .strict()
       .nullable(),
+    where: z.enum(["payment", "checkout", "first_page"]),
     steps: z
       .array(
         z
@@ -226,6 +231,7 @@ export function watchedReport(facts: WatchedFacts): WatchedReport {
     pack: { ...facts.pack },
     journey: facts.journey === null ? null : { ...facts.journey },
     handedOverAt: facts.handedOverAt === null ? null : { ...facts.handedOverAt },
+    where: facts.where,
     steps: facts.steps.map((step) => ({ ...step })),
     end: { ...facts.end },
     order_completed_by_word: facts.word,
@@ -250,6 +256,14 @@ export const WATCHED_TEXT = {
   handedOver: {
     ar: "وصل معيار إلى خطوة الدفع، ثم سلّم النافذة إلى شخص.",
     en: "Meyar walked to the payment step, then handed the window to a person.",
+  },
+  placedCheckout: {
+    ar: "وصل معيار إلى صفحة إتمام الطلب، ثم أتمّ شخص الطلب.",
+    en: "Meyar walked to the checkout page. A person placed the order.",
+  },
+  handedOverCheckout: {
+    ar: "وصل معيار إلى صفحة إتمام الطلب، ثم سلّم النافذة إلى شخص.",
+    en: "Meyar walked to the checkout page, then handed the window to a person.",
   },
   noJourney: {
     ar: "فتح معيار المتجر وسلّم النافذة إلى شخص عند صفحته الأولى.",
@@ -303,7 +317,11 @@ export const WATCHED_TEXT = {
 /** The sentence about the handover, whatever the ending, in both languages. */
 function walkedSentence(report: WatchedReport): Bilingual {
   if (report.journey === null) return WATCHED_TEXT.noJourney;
-  return report.order_completed_by_word === "yes" ? WATCHED_TEXT.placed : WATCHED_TEXT.handedOver;
+  const checkout = report.where === "checkout";
+  if (report.order_completed_by_word === "yes") {
+    return checkout ? WATCHED_TEXT.placedCheckout : WATCHED_TEXT.placed;
+  }
+  return checkout ? WATCHED_TEXT.handedOverCheckout : WATCHED_TEXT.handedOver;
 }
 
 /** The total as the run's reports write money; the words when it could not be read. */

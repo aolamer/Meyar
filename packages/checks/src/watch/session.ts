@@ -104,7 +104,7 @@ export interface WatchedWindow {
 export interface WatchSession {
   /** For the walk, before the handover. */
   readonly surface: WebSurface;
-  handOver(options: {
+  giveToPerson(options: {
     readonly minutes: number;
     readonly signal?: AbortSignal;
   }): Promise<WatchedWindow>;
@@ -123,6 +123,7 @@ export async function openWatchSession(options: WatchSessionOptions): Promise<Wa
     ...(options.launchArgs === undefined ? {} : { launchArgs: options.launchArgs }),
     signals: options.signals,
     atPayment: "keep",
+    ownInterrupt: true,
   });
   try {
     // Meyar's own sign is drawn on every page from the first one, in a world of its own (T097b item 3).
@@ -213,7 +214,7 @@ class WatchWindowSession implements WatchSession {
     });
   }
 
-  async handOver(options: {
+  async giveToPerson(options: {
     readonly minutes: number;
     readonly signal?: AbortSignal;
   }): Promise<WatchedWindow> {

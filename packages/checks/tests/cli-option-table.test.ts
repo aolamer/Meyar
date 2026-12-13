@@ -97,6 +97,7 @@ const COMMANDS: readonly (readonly [keyof typeof COMMAND_OPTIONS, readonly strin
   ["setup propose", ["setup", "propose", URL_ARG]],
   ["setup accept", ["setup", "accept"]],
   ["setup status", ["setup", "status"]],
+  ["watch", ["watch", URL_ARG]],
 ];
 
 describe("an option a command does not act on", () => {
