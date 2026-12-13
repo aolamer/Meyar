@@ -148,3 +148,8 @@ records below use the old ones. New, with no old number: T031, T095.
   pushed `two-products-to-checkout` out of it. Taking a product out of the cart stays an example.
 - **T075, goldens**: the four golden reports were written again. The only change in them is `page` on a done step (46 lines).
 - **T093**: built by Haiku, accepted as written. An expired date still loads, so no other command stops for it; only the order commands will read its age.
+- **T084**: built by Haiku. The README wrote `open_cart`, `remove_from_cart` and `back` as bare words, which the schema refuses; they say `: true` now. The documents
+  say which click counts in a chain in plain words, and do not name `meyar watch` yet (T103).
+- **T121**: built by Haiku, with `research-confirmation.test.ts` unchanged. Two faults found in the review, fixed test first: the same order number on two stores was refused as
+  taken (and settling by number now asks for the store then), and a list that was removed beside its key read as "no orders", which would have started the day's limits again.
+  What cannot be seen: the list and its key removed together, or an older copy of both put back.

@@ -1,8 +1,18 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parse as parsePublicSuffix } from "tldts";
+import {
+  dayAfter,
+  ensureStateDir,
+  loadOrCreateKey,
+  readKey,
+  readStateFile,
+  sameMac,
+  signText,
+  utcDay,
+  utcMidnight,
+  writeStateFile,
+} from "../approval/signed-state.js";
 import { confirmationPrompt, confirmationStatement, confirmationWritten } from "./text.js";
 
 /*
@@ -31,28 +41,6 @@ export interface ConfirmationState {
   readonly dir: string;
 }
 
-const DAY_SHAPE = /^\d{4}-\d{2}-\d{2}$/u;
-
-/** The UTC calendar day of a timestamp, as YYYY-MM-DD. */
-function utcDay(at: Date): string {
-  return at.toISOString().slice(0, 10);
-}
-
-/** Midnight UTC of a YYYY-MM-DD day, or null when the text is not a real day. */
-function utcMidnight(day: string): Date | null {
-  if (!DAY_SHAPE.test(day)) return null;
-  const at = new Date(`${day}T00:00:00Z`);
-  return Number.isNaN(at.getTime()) ? null : at;
-}
-
-/** The day `days` later, still YYYY-MM-DD in UTC, or null when `day` is not a real day. */
-function dayAfter(day: string, days: number): string | null {
-  const at = utcMidnight(day);
-  if (at === null) return null;
-  at.setUTCDate(at.getUTCDate() + days);
-  return utcDay(at);
-}
-
 export function defaultStateDir(
   env: NodeJS.ProcessEnv,
   platform: NodeJS.Platform,
@@ -79,7 +67,6 @@ export function siteOf(host: string): string | null {
 const KEY_FILE = "research.key";
 const RECORDS_FILE = "research-confirmations.json";
 const RECORDS_VERSION = 1;
-const HEX_64 = /^[0-9a-f]{64}$/u;
 
 interface ConfirmationRecord {
   readonly site: string;
@@ -90,39 +77,15 @@ interface ConfirmationRecord {
   readonly mac: string;
 }
 
-function macOf(key: Buffer, site: string, date: string): string {
-  return createHmac("sha256", key).update(`${site}|${date}`).digest("hex");
-}
-
-/** Constant-time equality of two mac texts; lengths are compared first, as timingSafeEqual demands. */
-function sameMac(left: string, right: string): boolean {
-  const a = Buffer.from(left, "utf8");
-  const b = Buffer.from(right, "utf8");
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
-/** The key file's hex text, or null when the file is missing or holds no 64 hex characters. */
-function readKeyHex(state: ConfirmationState): string | null {
-  try {
-    const text = readFileSync(path.join(state.dir, KEY_FILE), "utf8").trim();
-    return HEX_64.test(text) ? text : null;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * The records of the state file, skipping every entry the tool could not have written. An unreadable
  * or malformed file, an unknown version, or a record with a wrong-typed field yields an empty list,
  * which a check reads as no confirmation — never a throw.
  */
 function readRecords(state: ConfirmationState): ConfirmationRecord[] {
-  let text: string;
-  try {
-    text = readFileSync(path.join(state.dir, RECORDS_FILE), "utf8");
-  } catch {
-    return [];
-  }
+  const read = readStateFile(state.dir, RECORDS_FILE);
+  if (read.kind !== "text") return [];
+  const text = read.text;
   let parsed: unknown;
   try {
     parsed = JSON.parse(text) as unknown;
@@ -164,9 +127,9 @@ export function checkConfirmation(
   if (site === null || Number.isNaN(now.getTime())) return { valid: false, reason: "none" };
   const record = readRecords(state).find((entry) => entry.site === site);
   if (record === undefined) return { valid: false, reason: "none" };
-  const keyHex = readKeyHex(state);
-  if (keyHex === null) return { valid: false, reason: "no_key" };
-  if (!sameMac(record.mac, macOf(Buffer.from(keyHex, "hex"), site, record.date))) {
+  const key = readKey(state.dir, KEY_FILE);
+  if (key === null) return { valid: false, reason: "no_key" };
+  if (!sameMac(record.mac, signText(key, `${site}|${record.date}`))) {
     return { valid: false, reason: "bad_mac" };
   }
   // Records are found by their site, so this cannot differ; it stands so that a lookup that ever
@@ -181,21 +144,11 @@ export function checkConfirmation(
   return { valid: true, site, date: record.date, validUntil };
 }
 
-/** The key's bytes: the stored one when usable, else a fresh one written for the first confirmation. */
-function loadKey(state: ConfirmationState): Buffer {
-  const stored = readKeyHex(state);
-  if (stored !== null) return Buffer.from(stored, "hex");
-  const key = randomBytes(32);
-  // Mode 0600 is asked at creation; on Windows no mode is enforced, and the docs say so (P1).
-  writeFileSync(path.join(state.dir, KEY_FILE), key.toString("hex"), { mode: 0o600 });
-  return key;
-}
-
 /** The only writer of the two state files: it makes the directory and the key when missing, and
  * replaces the site's record while leaving the other sites' records as they are. */
 function writeRecord(site: string, day: string, state: ConfirmationState, version: string): void {
-  mkdirSync(state.dir, { recursive: true, mode: 0o700 });
-  const mac = macOf(loadKey(state), site, day);
+  ensureStateDir(state.dir);
+  const mac = signText(loadOrCreateKey(state.dir, KEY_FILE), `${site}|${day}`);
   const fresh: ConfirmationRecord = { site, date: day, tool_version: version, mac };
   const records: ConfirmationRecord[] = [];
   let replaced = false;
@@ -209,9 +162,7 @@ function writeRecord(site: string, day: string, state: ConfirmationState, versio
   }
   if (!replaced) records.push(fresh);
   const next = { version: RECORDS_VERSION, records };
-  writeFileSync(path.join(state.dir, RECORDS_FILE), `${JSON.stringify(next, null, 2)}\n`, {
-    mode: 0o600,
-  });
+  writeStateFile(state.dir, RECORDS_FILE, `${JSON.stringify(next, null, 2)}\n`);
 }
 
 /** FOR TESTS ONLY (tests/support and the e2e harness): writes a confirmation as the terminal would,
