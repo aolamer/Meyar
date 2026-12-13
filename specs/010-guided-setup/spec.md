@@ -22,7 +22,7 @@ first useful result. Each was checked against the code of 0.3.2:
 | --- | --- |
 | The setup interview could not be found | `meyar init` holds it, but an agent's shell cannot answer it. With no one to answer, it prints its first question and then **saves defaults for all of them**, "not registered for VAT" among them, so rules stop applying without a word. |
 | The command is not on the shell's path | A project install gives `npx meyar` only, and the documents do not say how to get the short form. |
-| Everything is checked, asked for or not | `meyar run` has no way to choose. It also **accepts `--scenario` and ignores it**, and walks every approved journey. |
+| Everything is checked, asked for or not | `meyar run` has no option to choose. It **accepts `--scenario` and ignores it**. The profile's `scope` field, which no document explains, limits the rules that are decided, but every approved journey is still walked, and the setup writes `scope: all` without asking. |
 | The elements had to be named by hand | The explorer finds elements by fixed words. When two match or none does, the skill forbids the agent to choose, and hands the work to the developer. |
 | A popup stopped the visit | The explorer closes nothing (spec 007, FR-007), and a journey can only accept a cookie banner (spec 008, FR-019). |
 
@@ -314,12 +314,14 @@ version line with the command as printed.
   this feature, no key is needed, and the optional AI layer stays off and unchanged.
 - The agent works from the trimmed outline, which the constitution (Principle II) already allows. The photos are for the
   developer's eyes.
-- No constitution amendment is expected: Principle IV already lets an agent map and propose while the developer confirms, and
-  Principle I and II limits stay as they are. The plan checks this again for the approval given in the chat (FR-027).
+- The limits of Principles I and II stay as they are. The plan found that Principle IV names the store map and the scenarios
+  as what an agent may propose and the developer must confirm, and an entry step is a third thing. It asks for one added
+  sentence (gate G1 in the plan), which the owner must approve before entry steps are built.
 - Finding elements and entry steps is for the web first. Apps keep their own handling of system windows. Choosing what to
   check, the interview and the command cover all platforms.
-- FR-012 changes what a plain `meyar run` does, so an automated job that relies on it must name its choice. It therefore ships
-  in a minor version (0.4.0), and the change log says what to add.
+- FR-012 changes what a plain `meyar run` does for a profile with no saved choice, so an automated job there must name one. A
+  profile that already says `scope: all` is taken as the choice of everything, and the run says so, so its jobs go on as
+  before. It ships in a minor version (0.4.0), and the change log says what to add.
 - The two defects found while checking the findings (defaults saved with nobody to answer, FR-001; `--scenario` ignored,
   FR-014) may ship earlier in a patch. This specification stays their reference.
 - The owner's example comes from a screenshot of a phone browser. Whether that store admits an automated visitor is not

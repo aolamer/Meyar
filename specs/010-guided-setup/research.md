@@ -1,0 +1,166 @@
+# Research: Guided setup
+
+The decisions of the plan, each with what was rejected. Facts about 0.3.2 were read in its code or seen by running it on
+2026-12-13.
+
+## 1. An interview that nobody can answer
+
+**Decision**: The question reader answers `null`, not an empty string, once its input has ended. The interview then stops,
+writes nothing, exits 2 and lists the open questions. `--defaults` is the only way to take defaults unasked. Answers may
+still be piped in. `meyar init --questions --json` prints every question, its choices and the detected suggestion, and the
+option that answers it; a stopped interview prints the same list.
+
+**Why**: The reader's own comment says "an empty answer takes the default" once input ended. That turned nine unasked
+questions into nine answers. An empty line typed by a person still takes the default shown, because they saw it.
+
+**Also**: The explorer's first-run interview has the same reader, so it gets the same rule. Approving journeys already reads
+an empty answer as no.
+
+**Rejected**: requiring a terminal (it would break scripted answers); letting the agent run the interview through a fake
+terminal (fragile, and it hides the questions from the developer).
+
+## 2. Facts nobody confirmed
+
+**Decision**: The profile gains an optional `unconfirmed` list of field names. `--defaults` fills it with each field that took
+its default. The report names them, and for each the rules that did not apply because of its value. Confirming a field, by
+the interview or by deleting its name, removes it. A profile without the list is an earlier one: the report says the
+profile does not record which facts were confirmed, once, and nothing else changes.
+
+**Rejected**: refusing to run on an unconfirmed profile (it would punish a quick look); a comment in the file (code cannot
+rely on it).
+
+## 3. Choosing what to check
+
+**Decision**: Three repeatable options, `--area`, `--scenario` and `--rule`, and `--all`. They add up. The saved choice is the
+profile's existing `scope`: `all`, or a list of areas.
+
+- An **area** is a group the pack names in `pack.yaml` (`areas:`), each with a title in both languages and the rule prefixes
+  it holds. A pack with no `areas` has one area per prefix. `tracking` exists when the project has a tracking plan.
+- **Which journeys are walked**: those that reach a page on which a chosen rule reads something. `needsByPage` already
+  computes the pages. Rules read from all traffic (failed calls, console errors) take every approved journey, and the list
+  says so beside that area.
+- **A journey chosen by name** decides the rules it can feed.
+- **Neither an option nor a saved choice**: no page opens. In a terminal the developer is asked; elsewhere the list is
+  printed and the exit code is 2.
+- **`scope: all` in an old profile** was written by the setup without asking. It is still honoured, because automated jobs
+  rely on it, and the run prints "everything, as `scope: all` in the profile says". The new setup asks.
+
+**`--scenario`** was accepted and ignored by `run`. It now works there. Options that a command does not act on are refused by
+name, through one table of which option belongs to which command, with a test over every pair.
+
+**Rejected**: one option `--only <name>` for all three kinds (an area and a journey can share a name); a second saved field
+beside `scope` (two truths); a smallest set of journeys that covers the rules (it would change which evidence is shown when
+a journey is added).
+
+## 4. What "covered" means
+
+**Decision**: Two tests, both by asking the page which element is on top at a point, with no model.
+
+- **A page is covered** when the topmost elements at the points of a fixed grid over the screen belong, at half the points or
+  more, to one layer: an open dialog, an element marked modal, or one fixed above the page, its backdrop included.
+- **An element is covered** when the topmost element at its centre, once scrolled into view, is neither it, nor inside it, nor
+  around it. A thin banner at the bottom therefore covers a button under it without covering the page.
+
+Only a press is stopped by a cover. Text behind a dimmed layer can still be read, and its reading stands, so a popup does not
+by itself turn results into "could not test".
+
+**Limits, to be written in the documents**: a popup inside another site's frame is seen as a cover, and cannot be read or
+pressed. It ends as a cover with no entry step possible.
+
+**Rejected**: lists of popup names and classes (they age, and differ per store); waiting for a press to fail (15 seconds each,
+and it cannot say what was in the way).
+
+## 5. When entry steps act
+
+**Decision**: After each page load, after each step, and before each press whose element is covered. On the first page of a
+clean visit only, Meyar waits up to 3 seconds for an approved step's cover, since such sheets open late. Because the cover is
+tested before the press, the interrupted step was never carried out, and continuing it is safe (FR-031). At most three entry
+steps act per page and ten per journey, inside the run's time cap. A cover that returns after it was closed is reported.
+
+**Rejected**: pressing Escape or beside the sheet (it may choose for the shopper, and nothing is named that the developer
+could approve); removing the layer from the page (the store under test would no longer be the store).
+
+## 6. What an entry step is, and where it lives
+
+**Decision**: A file of its own, `meyar.entry.yaml`. Each step has a kind (`close`, `country`, `language`, `store`), what it
+expects to see, one to four actions (`press`, or `choose` an option of a list), the value chosen, an optional language and
+pages, and an approval with a fingerprint of all of it. Approvals reuse `approval/stamp.ts`.
+
+**A journey's language**: a journey gains an optional `language`. Without it, the first language of the profile counts. The
+fingerprint includes it only when present, so approvals given before stay valid. A language step with no match for the
+journey's language does not act: the page counts as covered.
+
+**Rejected**: in the map (the map says where things are and is accepted, not pressed); as the first steps of each journey
+(every journey would need a new approval for each popup, and the explorer, which walks no journey at first, could not pass).
+
+## 7. Safety of a press on a popup
+
+**Decision**: A new press intent, `entry`, beside the four that exist. All must hold, or the press is refused:
+
+1. The control is inside the observed cover.
+2. Its words hold no action word of the safety lists (buy, order, pay, subscribe, sign in, delete and so on) and no consent
+   word of the pack.
+3. It does not send a form that holds a field to type in.
+4. Its link, if any, stays on the store's site.
+5. The payment phase has not begun.
+
+A close button often has no readable name (an ×). It is allowed for `close` only, shown to the developer as uncertain, and
+never certain by itself. The redirect guard and the request filter stay in force, so a press that leads away is stopped
+there too. Names are checked when the step is proposed and again at each press, because a store may change the words.
+
+**Rejected**: letting an approval widen the list (an approval can be a mistake; Principle I's reasoning is the same for the
+map).
+
+## 8. How the agent's picks enter
+
+**Decision**: `meyar setup propose <address> --from <picks file>`. The agent writes picks (elements, pages, entry steps, each
+with a reason of at most 200 characters) to a file. The tool opens the pages, checks each pick as it checks a map entry,
+photographs it, merges it with the explorer's proposal, and writes `meyar.setup.proposed.yaml` and a page with the photos.
+`meyar setup accept` writes the map and the entry file. `meyar map accept` stays for those who use it.
+
+**Certain** is decided by code: one match, right kind, carries a word the pack expects, no look-alike, and the explorer does
+not disagree. Everything else is uncertain and comes first in the list. An agent cannot call its own pick certain.
+
+**The agent's source** is `meyar inspect`, which prints the trimmed outline. It gains a `--cover` form that outlines only the
+covering layer, so a sheet at the end of a long page is not cut off by the outline's limit.
+
+**Rejected**: the optional AI layer (`meyar ai choose`): it sends pictures to a model the developer must name, and the owner's
+wish is the agent already in the conversation. It stays as it is.
+
+## 9. A yes in the chat
+
+**Decision**: The proposal has a fingerprint, printed with the list. `meyar setup accept --chat <fingerprint>` records the
+approval as given in the chat. It fails when the proposal changed since it was shown. Without `--chat` it asks in the
+terminal. The stamp keeps the date, `how` (chat or terminal) and the fingerprint. Reports list chat approvals with the
+sentence that Meyar cannot check who gave them. `meyar scenarios approve` gets no such option.
+
+**What a false yes could do**: press a control inside a popup that passes section 7, or read a wrong element. It cannot buy,
+order, sign in, subscribe, accept consent, type, or leave the site. That bound is why the owner's option C is acceptable for
+these and not for journeys.
+
+**For a map**, the stamp covers the accepted elements and pages. A map edited by hand afterwards still works, as today; the
+report says it was changed since.
+
+## 10. Reaching the command
+
+**Decision**: The documents lead with `npm install -g @aolamer/meyar` (gives `meyar`) and `npm install --save-dev` (gives
+`npx meyar`). One function decides the form that printed next commands use, from how the process was started: the project's
+own copy prints `npx meyar`, a one-off prints the full scoped name and version, a copy on the path prints `meyar`.
+
+**Rejected**: a `bin` folder in the Claude Code plugin. The official reference (read 2026-12-13,
+https://code.claude.com/docs/en/plugins-reference.md) says its files are put on the path of the agent's shell, and also that
+claude.ai and Cowork do not install a plugin that has that folder. Whether it works on Windows is not documented. Losing two
+surfaces for a shorter word is a bad trade. FR-009 is a SHOULD, and the skill names the exact command. Also rejected:
+anything that edits a shell start-up file.
+
+## 11. Browser prompts
+
+**Decision**: Message boxes are already dismissed, silently; now they are counted and recorded by type, not by text. Location
+and notification permission are never granted to the browser context, which refuses them; a test proves it, and the page's
+request is recorded.
+
+## 12. Versions
+
+**Decision**: One release, 0.4.0, from one landing. The two defects (sections 1 and 3) are the first tasks and touch little, so
+they can be taken to a 0.3.3 patch if the owner asks. New optional fields keep `version: 1` of each file; a file that uses
+them is refused by 0.3.2, which names the unknown field, and the change log says so.

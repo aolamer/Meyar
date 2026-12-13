@@ -1,0 +1,57 @@
+# Contract: command line
+
+Exit codes as everywhere: 0 nothing failed, 1 a rule failed, 2 could not start.
+
+## `meyar init`
+
+| Call | Result |
+|---|---|
+| In a terminal | Asks, then writes. An empty line takes the default shown |
+| `--defaults` | Writes, and lists the defaults taken under `unconfirmed` |
+| Input ends before the last answer | Writes nothing, exit 2, prints the open questions with the option that answers each |
+| `--questions [--json]` | Writes nothing, exit 0, prints all questions, their choices and detected suggestions |
+| `--scope <all or areas>` | Answers the new question "What should a plain run check?" |
+
+The modes offered are those a run supports. `--json` with open questions:
+
+```json
+{ "status": "unanswered", "questions": [ { "id": "vatRegistered", "question": "…", "choices": ["yes","no"],
+  "suggestion": "no", "why": "no VAT number found in the project", "option": "--vat-registered" } ] }
+```
+
+## `meyar run`
+
+`--area <id>`, `--scenario <id>`, `--rule <id>` (each repeatable) and `--all`. `--all` with another is refused. Web, Android and
+iOS alike. First lines of the output: what is checked, why (option, profile or answer), which journeys will be walked.
+
+With no choice: in a terminal it asks; otherwise it prints the list and exits 2, before any browser or device is touched:
+
+```
+Nothing was chosen, so nothing was checked. Choose one or more:
+  --area search       searching in other spellings            1 approved journey
+  --area checkout     VAT, totals, mada, checkout fields      2 approved journeys
+  --all               everything
+Save a choice: scope in meyar.config.yaml.
+```
+
+`--list [--json]` prints the same and exits 0. Any option a command does not act on: exit 2, `--x has no effect on meyar y.`
+
+## `meyar setup`
+
+| Call | Result |
+|---|---|
+| `setup propose <address> [--from <picks>]` | Checks and photographs picks, merges the explorer's proposal, writes the proposal and `meyar-setup/setup.html`. Presses nothing but approved entry steps |
+| `setup accept [<id>…] [--except <id>…]` | Shows the list in the terminal and asks once; writes the map and `meyar.entry.yaml`. A line that differs from the map needs its id |
+| `setup accept --chat <fingerprint> …` | The same with no question, recorded as given in the chat. Exit 2 when the fingerprint is not the proposal's |
+| `setup status [--json]` | What is found, missing, stale, not approved; the next command |
+
+`--yes` does not exist here. No form of `setup` approves a journey.
+
+## `meyar inspect <address> --cover`
+
+Outlines only what covers the page, under the usual header that the text is untrusted. "Nothing covers the page." when so.
+
+## Changed words
+
+- `meyar explore` and `meyar run` without a profile name `meyar init` and, for an agent, `meyar init --questions --json`.
+- Every printed next command uses the form of research 10.

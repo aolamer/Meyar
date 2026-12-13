@@ -1,0 +1,39 @@
+# Contract: agent surfaces
+
+## The `check` skill (Claude Code and the skills for other agents)
+
+Changed steps:
+
+1. **Profile missing**: run `init --questions --json`, ask the developer each open question in the chat in their language with
+   the suggestion, then run `init` with the options. Never answer for them, never use `--defaults` unless they ask for it.
+2. **What to check**: ask, or take it from their words ("check the search"). Never use `--all` unless they said everything.
+3. **Explore.** If the page is covered, run `inspect --cover` and propose an entry step: country and language from the profile;
+   ask when it does not settle the choice, and always for a store or a city.
+4. **Picks**: for each tied or missing element, inspect, pick, give a reason, write the picks file, run `setup propose`.
+5. **Show the list once**: uncertain lines first, with the photos' page. Ask for one yes or corrections.
+6. After a yes to that list in this conversation, run `setup accept --chat <fingerprint>`. A yes to something else, or silence,
+   is not one. A changed list is shown again.
+7. Journeys: as today, the developer approves in their own terminal.
+
+Ground rules changed: "do not pick between candidates" becomes "pick, and say it is your pick"; the files it may write gain
+the picks file. All others stay.
+
+A short second skill, `setup`, is the name a new user finds (FR-004). It holds steps 1 to 7 up to the first run and then hands
+over to `check`. Skills carry no command that approves a journey.
+
+## Claude Desktop tools
+
+| Tool | Does | Writes |
+|---|---|---|
+| `meyar_setup_questions` (new) | The questions with suggestions | nothing |
+| `meyar_setup_save_profile` (new) | Writes the profile from answers given in the chat; refuses with open questions | the profile |
+| `meyar_setup_propose` (new) | `setup propose` with picks as input; returns the list, its photos and the fingerprint | the proposal |
+| `meyar_setup_accept` (new) | `setup accept --chat`; needs the fingerprint | map, entry file |
+| `meyar_run` (changed) | `areas`, `scenarios`, `rules`, or `all: true`; with none, returns the list and runs nothing | the report |
+| `meyar_inspect` (changed) | `cover: true` | nothing |
+
+Twenty tools in all. The description of `meyar_setup_accept` says it may be called only after the developer said yes to this list.
+
+## Paste mode (Claude on the web, ChatGPT)
+
+The same questions, then the `init` line to run; the same picks file to save. The developer runs every command.
