@@ -9,6 +9,7 @@ import {
   packGroups,
   resolvePreferences,
 } from "../explore/preferences.js";
+import { kindsNotReachedLine } from "../explore/text.js";
 import { notMacosError } from "../ios/types.js";
 import type { LoadedPack } from "../pack/load.js";
 import type { Profile } from "../profile.js";
@@ -130,6 +131,8 @@ export function formatExploreSummary(outcome: ExploreOutcome): string {
   ];
   const stopped = STOPPED_WORDS[exploration.stopped_by];
   if (stopped !== null) lines.push(stopped);
+  const notReached = kindsNotReachedLine(exploration.kinds_not_reached);
+  if (notReached !== null) lines.push(notReached);
   if (files.map === null || files.journeys === null) {
     lines.push(`Nothing proposed. Report: ${files.report}`);
     return `${lines.join("\n")}\n`;

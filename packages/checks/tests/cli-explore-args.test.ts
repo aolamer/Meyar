@@ -371,6 +371,18 @@ describe("meyar explore: parsing", () => {
 });
 
 describe("formatExploreSummary", () => {
+  it("names the kinds of page that were not reached, and nothing when all were", () => {
+    const summary = (kinds: ("search" | "checkout")[]) =>
+      formatExploreSummary({
+        code: 0,
+        exploration: { ...makeExploration(), kinds_not_reached: kinds },
+        seconds: 1,
+        files: { map: null, journeys: null, report: "explore.html" },
+      });
+    expect(summary(["search", "checkout"])).toContain("\nKinds not reached: search, checkout. ");
+    expect(summary([])).not.toContain("Kinds not reached");
+  });
+
   it("summarises an exploration with a proposal", () => {
     const outcome: ExploreOutcome = {
       code: 0,
