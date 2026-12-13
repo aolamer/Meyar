@@ -50,7 +50,8 @@ A journey needs something to judge. Any of these, together or alone:
 
 - **A chain or an event** of the tracking plan ([tracking-plan.md](tracking-plan.md)).
 - **A rule of the project**, in `meyar-rules/rules/`, which may compare a page with an earlier one: the total of
-  `cart_after_coupon` is less than the total of `cart`. Rules can do this in 0.3.3. What was missing is the steps and the elements.
+  `cart_after_coupon` is less than the total of `cart`. The two are two elements of the project, one for each page, and both values come
+  from the same journey (research 26).
 - **A rule of the pack** that reads a page it reaches.
 
 A journey with none is walked and reported step by step with "nothing was checked", and takes no part in the score.

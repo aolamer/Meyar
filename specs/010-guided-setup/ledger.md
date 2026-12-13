@@ -17,6 +17,8 @@
 | 2026-12-13 | Meyar places orders itself with sandbox methods on a UAT or development store, and on a live store by handover or within limits for named methods. All in this specification, as US9 and US10 | Owner: "make everything in spec 10" |
 | 2026-12-13 | Automatic on a live store: store credit and gift card only, since the store limits them | Agent; approved with G5 |
 | 2026-12-13 | G5: handover, sandbox orders, and orders on the live store within limits. Constitution 12.0.0, the wording of contracts/safety.md unchanged | Owner: "yes to all 3" |
+| 2026-12-13 | The plan was made again as a whole, after four stories had joined. Found: the network cannot be opened again after the latch, so it is kept (research 24, tried on the demo store); rules mix journeys when they compare pages (26); card payments leave the store (25); GA4's custom product fields measured (19) | Agent |
+| 2026-12-13 | **Open, G6**: after a handover, may the person's payment go on to the gateway's and the bank's pages? | Waits for the owner |
 
 ## Exceptions to the standing rule (one gate, one landing, at the end)
 

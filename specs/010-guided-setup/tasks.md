@@ -115,13 +115,13 @@ its targeted tests and is committed on the branch. The one possible exception is
 
 **Independent test**: quickstart 24 to 26 and 31 to 34. Tasks keep the numbers in which they were added, so those done stay as they are.
 
-- [ ] T072 [P] [US7] Record once how Google's own tag sends a custom field of a product, on a local page with every request held back and a made-up property; write the form and the date in research 19, and a recorded sample for the parser's tests. If it cannot be confirmed, a carried custom field stays out of reach
+- [x] T072 [P] [US7] Measured on 2026-12-13: how Google's own tag sends a custom field of a product, with every request held back and a made-up property; the form and a recorded sample are in research 19
 - [ ] T073 [P] [US7] The demo store for the ten examples of contracts/journeys.md: recommendations, home banners, a filter, sizes, favourites without sign-in, a coupon, quantity, removal, language switch; its events carry their details to the order in `fixtures/demo-store/src/tags.ts`, `cart.ts`, `catalogue.ts` and `pages/`; one broken variant for each example in `switches.ts`, with `chain-drops-list`, `chain-changes-term`, `chain-wrong-product` and `purchase-twice`
 - [ ] T074 [P] [US7] Elements in `packs/sa-commerce/elements.yaml` and `explore.yaml` for the named steps (lists of results and of a category, cart link, quantity, removal, coupon field and button, language control), in the demo store's map, with the pack's tests
 - [ ] T075 [US7] Failing tests, then the steps `open_item` and `choose` in `run/scenario.ts` and `run/runner.ts`, for any list or control, through the gate; `open_result` leaves `ALL_VERBS`; approvals of 0.3.3 keep their fingerprints; refused for apps (depends on T074, T096)
 - [ ] T076 [US7] The ten examples as journey files in `examples/journeys/` with their chains, events and rules; the general ones also as templates in `packs/sa-commerce/scenarios/` (depends on T075, T097, T098)
 - [ ] T077 [P] [US7] `params.items.each` and `any` in `signals/plan.ts` and `signals/judge.ts` (FR-052); tests in `packages/checks/tests/signals-plan.test.ts` and `signals-judge.test.ts`
-- [ ] T078 [US7] Custom product fields in `signals/parsers/ga4.ts`, in the form T072 recorded (depends on T032, T072)
+- [ ] T078 [US7] Custom product fields in `signals/parsers/ga4.ts` in the form of research 19: `k0` to `kQ` with `v0` to `vQ`, a doubled `~` inside a value, and the promotion codes; tests on the recorded sample, a product name with a `~` among them (depends on T032, T072)
 - [ ] T079 [US7] `chains` in `signals/plan.ts`: every rule of contracts/tracking-plan.md, the three kinds of `follows`, `{ from, to }`, every platform, with file and line; `on` takes the new steps and a page (depends on T075, T077)
 - [ ] T080 [US7] `signals/chain.ts`: which first event counts, one result per link, values never in a result; tests in `packages/checks/tests/signals-chain.test.ts` for each row of the results table and each kind of `follows`, on GA4, Meta, TikTok and an app's log (depends on T078, T079)
 - [ ] T081 [US7] Chains in `run/types.ts`, `report/text.ts`, `report/html.ts`, `report/junit.ts` and `report/prompt.ts`; the order's link is out of reach, and names `meyar watch` only where that command exists (depends on T080)
@@ -132,7 +132,7 @@ its targeted tests and is committed on the branch. The one possible exception is
 - [ ] T096 [US7] The intents of the new steps in `safety/intent.ts`, `safety/gate.ts` and `safety/wordlists.ts`: words that must be there for the named steps, words that must not for `press`, `choose` and `open_item`, the coupon field, and closed near the checkout (depends on T094, T095)
 - [ ] T097 [US7] The named steps `open_cart`, `set_quantity`, `remove_from_cart`, `apply_coupon`, `switch_language`, `back`, and `press`, in `run/scenario.ts` and `run/runner.ts`, with tests (depends on T075, T096)
 - [ ] T098 [US7] `pack/own-elements.ts`: `meyar-rules/elements.yaml`, read by the map, the run, `map check`, `inspect`, the rules and the plan; tests that it narrows and never widens (FR-068, J-S8)
-- [ ] T099 [US7] A journey with nothing to judge, the list and place of an item, and a hidden coupon code in `run/types.ts`, `report/text.ts`, `report/html.ts` and `report.json`; a project's rule that compares two pages of one journey, tested (FR-073) (depends on T097)
+- [ ] T099 [US7] A journey with nothing to judge, the list and place of an item, and a hidden coupon code in `run/types.ts`, `report/text.ts`, `report/html.ts` and `report.json`; in `run/evaluate.ts`, a rule on several pages is decided from one journey's own values (research 26, FR-073), with a test of two journeys that would mix, and `search.spelling` unchanged (depends on T097)
 - [ ] T100 [US7] `scenarios/draft.ts` and `scenarios propose --from` in `cli/args.ts` and `cli/main.ts`: checks, missing elements, what no journey can do; the words of each control in `scenarios approve` (FR-069, FR-070) (depends on T097, T098)
 - [ ] T101 [US7] The agent's part: `plugins/meyar/skills/check/SKILL.md`, `agents/*.md` and the tool `meyar_draft_journey` in `mcp/tools.ts` and `mcpb/manifest.json`; a test that none approves (depends on T054, T100)
 
@@ -142,9 +142,10 @@ its targeted tests and is committed on the branch. The one possible exception is
 
 - [x] T083 [US8] Owner (G4): the wording for Principle I in contracts/safety.md approved on 2026-12-13, and applied to `.specify/memory/constitution.md` as 11.0.0
 - [x] T103 [US8] Owner (G5): the wording on order tests in contracts/safety.md approved on 2026-12-13 for US8, US9 and US10, and applied to `.specify/memory/constitution.md` as 12.0.0
+- [ ] T123 [US8] Owner (G6): approve the wording on the gateway's and the bank's pages after a handover in contracts/safety.md; with a yes, apply it as 13.0.0; with a no, a card by handover ends as "could not test"
 - [ ] T084 [P] [US8] `watch.confirmed_test_orders` in `config/schema.ts`: a date, refused on a live stage, in audit and in research mode, with tests (depends on T083)
 - [ ] T085 [P] [US8] Failing tests for W-S1 to W-S10 in `packages/checks/tests/watch-safety.test.ts` and `tests/e2e/watch.test.ts`, with a scripted stand-in who acts only after the handover, and a trap that redirects the payment to a third site in `fixtures/demo-store/src/traps.ts` (depends on T073, T103)
-- [ ] T086 [US8] `watch/session.ts`: the handover (the ability to act ended for good, then the network opened), a window type with no action in it, tracking held back, the store and the one checkout site only, the time limit, whose turn it is; `run/run.ts` walks an approved journey to the payment step and gives the window up (depends on T084, T085)
+- [ ] T086 [US8] What happens at the payment step (`close` or `keep`) as an option of `browser/session.ts` and `safety/request-filter.ts` (research 24), and `watch/session.ts`: the handover, a window type with no action in it, tracking held back, the sites of W-S7, the time limit, whose turn it is; `run/run.ts` walks an approved journey to the payment step and gives the window up (depends on T084, T085)
 - [ ] T087 [US8] `watch/judge.ts`: the plan's events and chains over what was seen, a repeated `purchase` per order number, and the person's word (FR-064) (depends on T080, T086)
 - [ ] T088 [US8] `watch/report.ts`: `watched.json` and `watched.html` in both languages, no score, refused as a side of a comparison in `report/diff.ts` (depends on T087)
 - [ ] T089 [US8] `meyar watch` in `cli/args.ts`, `cli/main.ts` and a new `cli/watch.ts`: the question each time, the refusals of contracts/cli.md (depends on T088)
@@ -155,7 +156,7 @@ its targeted tests and is committed on the branch. The one possible exception is
 
 **Independent test**: quickstart 36 to 38.
 
-- [ ] T104 [P] [US9] Measure, on the gateways' own public demo or test pages or the owner's UAT store with their yes, how Moyasar, Tap and HyperPay show test mode in a page, and whether their card frames can be filled; write it in research 23 with dates. One without evidence stays out
+- [ ] T104 [P] [US9] Measure in test mode, on the owner's UAT store with their yes or on a local page with a gateway's public test key: whether the card fields of Moyasar and Tap are in a frame and can be filled, and how HyperPay shows test mode; write it in research 23 with dates. One without evidence stays for handover
 - [ ] T105 [P] [US9] `packs/sa-commerce/gateways.yaml` and its schema in `pack/schema.ts`: evidence, published test cards and codes, each with source and date; tests that a number not marked as published is refused (depends on T104)
 - [ ] T106 [P] [US9] The demo store as a sandbox in `fixtures/demo-store/src/`: the mark, a fake gateway with a test and a live key in its own frame, a test account, a declined payment, and the traps of O-S2 to O-S6 and O-S8
 - [ ] T107 [P] [US9] `orders` in `config/schema.ts`: names of environment variables only, no shared host, with tests
@@ -173,7 +174,7 @@ its targeted tests and is committed on the branch. The one possible exception is
 
 - [ ] T115 [P] [US10] Failing tests for O-S5 to O-S9 in `packages/checks/tests/orders-limits.test.ts`: each limit broken by one unit, a crash after writing down, two runs at once
 - [ ] T116 [US10] `orders/list.ts`: the list on this machine, written before the press, the day's limits under a lock, open orders, `list` and `settle` (depends on T115)
-- [ ] T117 [US10] `orders/permission.ts` and `meyar orders allow`, over the signing that research mode uses: host typed, 30 days, hash of the limits, this machine (depends on T115)
+- [ ] T117 [US10] `approval/signed-state.ts` from `research/confirmation.ts` with its tests unchanged, then `orders/permission.ts` and `meyar orders allow`: host typed, 30 days, hash of the limits, this machine (depends on T115)
 - [ ] T118 [US10] `run --on live`: automatic methods in code (store credit, gift card), the question of each run with the most it can cost, what cannot be held back, and the handover for the other methods (depends on T086, T116, T117)
 - [ ] T119 [US10] End to end in `tests/e2e/orders-live.test.ts`, the demo store playing a live one: within the limits, every refusal, the handover (SC-018) (depends on T118)
 - [ ] T120 [P] [US9] `docs/orders.md` (new), in plain steps: the mark, the sandbox, what to set in the store before a live order, what cannot be held back; the skills, `agents/*.md` and `mcp/tools.ts` as in contracts/agent-surfaces.md, with a test that no tool reaches a live order (depends on T112, T118)

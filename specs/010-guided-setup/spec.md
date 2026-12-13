@@ -57,6 +57,9 @@ gives the same answer.
 - Q: Must the person walk the whole journey to check the order? → A: No (owner). Meyar walks to the payment step and hands over. The
   approved wording of Principle I says that Meyar presses nothing in that window at all, so it needed one more change, which the owner
   approved (gate G5). Constitution 12.0.0.
+- Q: May a card paid by a person after a handover go on to the bank's own page (gate G6)? → A: **Open.** Planning found that card gateways
+  send the shopper there, and Principle II allows the store and one checkout site. The wording is in
+  [contracts/safety.md](contracts/safety.md). Without it a handover works for methods that stay on the store.
 - Q: May Meyar place orders itself? → A: Yes, with sandbox payment methods on a UAT or development store. On a live store a person
   orders by handover for the methods named, and Meyar also by itself, within limits, for those who still need it (owner). All in
   this specification (owner: "make everything in spec 10"). User Stories 9 and 10. Gate G5: yes to all three (owner).
@@ -359,7 +362,8 @@ broken by one unit, and each trap of [contracts/orders.md](contracts/orders.md),
   declares, in a watched journey too.
 - **The confirmation page is loaded again.** A second event with the same order number counts as a second send.
 - **The payment page is on another site.** The window may go to the one checkout site the developer named. A bank page on a
-  third site ends the watch, and the message suggests cash on delivery or a test method that stays on those two.
+  third site ends the watch, and the message suggests cash on delivery or a test method that stays on those two. Gate G6 would let the
+  person's payment go on there.
 - **No screen.** A watched journey needs a window. On a server without one it stops at once and says so.
 - **"Because of the search."** A chain shows that the product bought was the one clicked in that list, not why it was bought.
 - **Two layers.** A language sheet, then a cookie banner, then a newsletter popup. Each has its own entry step, taken in the
@@ -525,7 +529,7 @@ broken by one unit, and each trap of [contracts/orders.md](contracts/orders.md),
 - **FR-072**: A journey MUST type nothing but search words, a coupon code written in the journey, and the developer's own contact
   details.
 - **FR-073**: What a page shows MUST be checkable across the steps of one journey, by a check of the project, such as a total before
-  and after a coupon. A journey with nothing to judge MUST say so.
+  and after a coupon, from the values of that journey alone. A journey with nothing to judge MUST say so.
 
 #### A watched purchase
 
@@ -544,7 +548,7 @@ broken by one unit, and each trap of [contracts/orders.md](contracts/orders.md),
   person's word. Without a yes, an event of the order that was not seen MUST end as "could not test".
 - **FR-065**: Its results MUST stand apart from a run's: labelled with what Meyar walked and what a person completed, with no score, and never compared
   with or added to a run's results.
-- **FR-066**: The network MUST be opened at the payment step only after Meyar's ability to act in that window has ended for good, and
+- **FR-066**: The network MUST stay open at the payment step only once Meyar's ability to act in that window has ended for good, and
   from no other command. A test MUST prove both. Every limit of Principle I stays as it is for all of them.
 
 #### Order tests

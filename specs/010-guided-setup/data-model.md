@@ -87,7 +87,7 @@ Profile: `watch: { confirmed_test_orders: <date> }`. Report: [contracts/report.m
 ## Order tests (new)
 
 Profile: `orders`, as in [contracts/orders.md](contracts/orders.md). Pack: `gateways.yaml`, for each gateway its test evidence, test cards
-and codes, each with source and date. On the machine, outside the project: the permission (host, hash of `orders.live`, date, signature)
+and codes, each with source and date. `checkout_site` in a sandbox: at most one. On the machine, outside the project: the permission (host, hash of `orders.live`, date, signature)
 and the list of orders (store, day, journey, method, total, number, state).
 
 **State of an order**: checked → written down → pressed → `placed` | `unknown` → settled. A crash after "written down" leaves `unknown`.

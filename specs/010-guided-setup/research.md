@@ -257,9 +257,19 @@ item-scoped dimensions. Contact details typed into a search are removed first.
 **Rejected**: a fixed rule in the pack (the fields and events are the project's choice); judging the whole chain as one check (it
 would not say which event lost the field).
 
-**To measure first**: how GA4 sends a custom field of a product. The parser ignores those fields today because their form was
-never confirmed. It is recorded once from Google's own tag on a local page, with every request held back, before the parser
-reads them. Until then a chain that carries a custom field is out of reach, and says so.
+**Measured on 2026-12-13**, with Google's own `gtag.js` on a local page, a made-up property and every request held back: a custom
+field of a product is a pair, its name under `k` and its value under `v`, counted `0` to `9` and then `A` to `Q`, which makes the 27 that
+Google allows. A `~` inside a value is doubled. Promotion fields have codes of their own.
+
+```text
+pr1=idSKU1~nmOne~pr57.5~qt1~lisearch_results~lnSearch results~lp2~piP1~pnPromo~cnC~csS~k0search_term~v0coffee~~beans~k1origin_kind~v1search
+```
+
+(`pi` promotion_id, `pn` promotion_name, `cn` creative_name, `cs` creative_slot.) Events sent close together share one request, a line
+each in the body. `transaction_id` and `coupon` of an order are `ep.` fields of the event.
+
+**A defect found on the way**: the parser of 0.3.3 splits at every `~`, so a product name that holds one is cut, and its rest is read as
+another field. It also keeps `kA` and later as fields of that name. Both are put right with the custom fields (T078).
 
 ## 20. General steps instead of one for each scenario
 
@@ -283,7 +293,7 @@ enough beside a one-click order button.
 ## 21. The order
 
 **Decision**: Meyar walks the approved journey to the payment step and hands the window over; the person places the order, and Meyar
-only records. The ability to act ends for good first, and only then is the network opened.
+only records. The ability to act ends for good, and the network of that one window stays open (section 24).
 
 **Changed on 2026-12-13**: the first draft had the person walk all of it, because a session in which Meyar can never press is simpler
 to prove. The owner asked what Meyar then adds, and was right: the person would repeat by hand what a run already does. The price is
@@ -331,5 +341,77 @@ code, and cash on delivery has no ceiling and may ship.
 - *Permission in the profile.* An agent can write it.
 - *Live orders from CI.* The permission is a person's, on one machine.
 
-**To measure first**: each gateway's evidence of test mode in a page, recorded with a date, and whether its card fields can be filled
-in its own frame.
+**Evidence of test mode**, read in the gateways' documents on 2026-12-13:
+
+| Gateway | In the page | Test cards |
+|---|---|---|
+| Moyasar | `publishable_api_key` in the page's script: `pk_test_` or `pk_live_` | Published; "any card that is not listed below will result in a failed payment" |
+| Tap | `publicKey: 'pk_test_...'` in the page's script | Published |
+| HyperPay | Not known: its pages answered 503 | Not known |
+
+The key is read from the page's script and from the requests to the gateway, and both must agree. A live key anywhere refuses. The key
+itself is not written down. None of the documents says whether the card fields are in a frame, so T104 measures it, on pages in test
+mode only.
+
+**3-D Secure in a sandbox**: both send the shopper away from the store to it. For an order by Meyar the gateway's host is the one
+checkout site the developer may name, and cards published as needing no 3-D Secure are tried first.
+
+**Apple Pay** is left out of the examples: Apple says that other browsers than Safari finish it on an iPhone, by scanning a code, without
+naming them, and nothing was tried.
+
+## 24. What happens to the network at the payment step
+
+**The problem, found in the code**: when payment options appear, the phase becomes `payment-latched` and the request filter closes the
+network. Neither can be undone, on purpose. Closing it for a moment and opening it again would also break the payment page: its first
+requests were refused, and a page that was reached by sending a form, as the demo store's is, cannot be loaded again safely.
+
+**Decision**: The phase stays exactly as it is and remains the proof that Meyar cannot act: the gate refuses every action in it, and it
+never goes back. What changes is the network half. A session is created with what follows at the payment step: `close`, the default and
+the only value a run, the explorer and `map check` can ask for; or `keep`, which only `watch/` and `orders/` can. With `keep` nothing is
+refused at that moment, so nothing has to be opened again.
+
+**Tried on the demo store on 2026-12-13**, with a patch that was then removed:
+
+| | Phase | The gate, asked for a harmless press | Going back to an earlier phase | A stand-in orders with cash on delivery |
+|---|---|---|---|---|
+| `close` (0.3.3) | `payment-latched` | refused | refused | 0 orders |
+| `keep` | `payment-latched` | refused | refused | 1 order |
+
+**For an order by Meyar** the gate stays shut too. `orders/place.ts` holds the one press and its checks, and nothing else can call it.
+
+**Rejected**: opening the network again and loading the page anew (above); a new window with the old one's cookies (it loses what the
+page keeps in memory and in the session's storage); a phase after `payment-latched` (every check that asks for that phase would need
+to be right about the new one).
+
+## 25. A card payment leaves the store
+
+**Found on 2026-12-13**: Moyasar and Tap redirect the shopper to 3-D Secure, and with a real card that page is the bank's. Principle II
+lets the tool visit the store and one checkout site that the developer names. A bank's host is not known beforehand, so a card paid by
+a person after a handover would be stopped there.
+
+**Decision, for the owner (gate G6)**: after a handover the person's payment may go on to the gateway's and the bank's pages, in that
+window only. Meyar reads, keeps and photographs nothing there. Pop-up windows stay refused, and are named in the report.
+
+**Without it**: cash on delivery, store credit and gift cards work by handover. A card ends as "could not test", with the reason.
+
+**Rejected**: asking the developer to list the banks' hosts (nobody knows them); allowing it in a run (Meyar itself would be on a bank's
+page).
+
+## 26. Comparing a page with an earlier one
+
+**Found in the code**: the values that rules read are gathered over all journeys, and the first journey to read an element supplies it. A
+rule on "the total after the coupon is lower" could so compare the cart of one journey with that of another.
+
+**Decision**: A rule whose elements are on more than one page is decided for each journey that reached all of them, from that journey's
+own values, as the tracking plan already does. The worst result counts, and the report names the journey. A rule on one page stays
+as it is. An element has one page in the map, so the total before and the total after are two elements of the project.
+
+**Check**: the one pack rule that reads two pages (`search.spelling`) gives the same result on the demo store as before.
+
+## 27. The permission and the list of orders
+
+**Decision**: The signed state of research mode moves to `approval/signed-state.ts` with no change in behaviour, and both use it: a record
+in the user's own configuration folder, signed with a key beside it, void when edited or lapsed. The list of orders is kept there too,
+each line signed, with a lock file, so that two runs at once count one after the other. An order is counted before it is pressed.
+
+**Rejected**: a file in the project (an agent or a colleague's copy could edit it); a service (nothing of Meyar's leaves the machine).

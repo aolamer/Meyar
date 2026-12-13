@@ -17,7 +17,7 @@ params:
 
 An expectation inside is one of those a parameter takes today, without `equals`, `at_least` and `at_most`. An identifying name may
 only be `present`, as everywhere. The products are those the platform's request carries: `items` for GA4, TikTok and Firebase,
-`contents` for Meta, each under the names its platform uses.
+`contents` for Meta, each under the names its platform uses. A custom field of a GA4 product is written by its own name, such as `search_term`.
 
 ## Chains
 

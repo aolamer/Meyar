@@ -15,10 +15,11 @@ orders:
   sandbox:
     address: https://uat.example.com
     methods: [card, mada, cash_on_delivery]
+    checkout_site: api.example-gateway.com                            # optional: the one other site, for 3-D Secure in tests
     account: { user: MEYAR_UAT_USER, password: MEYAR_UAT_PASSWORD }   # names of environment variables
   live:
     address: https://example.com
-    handover: [mada, apple_pay]
+    handover: [mada, cash_on_delivery]
     automatic: [store_credit]
     account: { user: MEYAR_LIVE_USER, password: MEYAR_LIVE_PASSWORD }
     products: [/product/meyar-test]
@@ -52,7 +53,8 @@ own test page.
 | Frequency | `orders_per_day`, and one order for each journey | The balance runs out |
 
 **Automatic methods** are those the store itself limits to a balance: `store_credit` and `gift_card`. Cards, wallets and instalments ask a
-person to confirm, and cash on delivery has no ceiling and may ship: they are for handover. The list is in code; no file widens it.
+person to confirm, and cash on delivery has no ceiling and may ship: they are for handover. A card by handover needs gate G6, since it
+goes on to the bank's page. Wallets are untried, and `orders check` says so. The list is in code; no file widens it.
 
 **Permission.** `meyar orders allow` shows the limits in the terminal and asks the developer to type the store's host. It is kept outside
 the project, signed for this machine, holds for 30 days, and is void when any field of `orders.live` changes. Each run then asks once

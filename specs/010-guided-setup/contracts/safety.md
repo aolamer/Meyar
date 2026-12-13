@@ -56,9 +56,9 @@ checkout rather than judged there.
 | W-S4 | No desktop tool, skill or file starts, confirms or answers it | Schemas and tools |
 | W-S5 | Tracking requests never leave, the order's included | The sink receives nothing |
 | W-S6 | No typed word, page text, card detail or contact detail in any file or on the screen, and no picture from after the handover | Planted values searched for in every file |
-| W-S7 | The window stays on the store and the one checkout site named | A trap that redirects to a third site ends the watch |
+| W-S7 | The window stays on the store and the one checkout site named. With gate G6 the person's payment may go on to the gateway's and the bank's pages, where nothing is read, kept or photographed; pop-up windows stay refused | A trap that redirects to a third site ends the watch; with G6, a fake bank page whose planted words are in no file |
 | W-S8 | Ends when the window is closed, on Ctrl+C, and after the time limit (15 minutes, at most 30) | Each case, no browser left running |
-| W-S9 | The network is opened at the payment step only after the ability to act has ended, and from this command only | The order of the two proved by a test that fails the first; a test on imports; the payment traps of every other command stay green |
+| W-S9 | The network stays open at the payment step only in a session created for it, from this command and the order tests only, and only once the one-way phase has ended Meyar's ability to act | A test on imports and on the session's options; each kind of action refused in that phase; the payment traps of every other command stay green |
 | W-S10 | Never a score, never compared with a run | The report's schema |
 
 What Meyar cannot know: whether the store's payment method really is a test one. The question says so, and the person answers.
@@ -117,3 +117,14 @@ file.*"
 developer supplied, through the environment, and type a code that a gateway publishes for tests. It stops at any other.*"
 
 **Quality gates**: "no order recorded" becomes "*no order recorded outside an order test*".
+
+## Constitution wording, gate G6 (proposed on 2026-12-13, NOT applied)
+
+Principle II, first bullet, after "at most one checkout site the developer names, except in research mode", gains:
+
+> *After a handover in an order test, the person's payment MAY go on to the payment gateway's and the bank's own pages in that window. The
+> tool MUST NOT read, keep, photograph or act on anything there, and MUST record only that the store was left and whether it was
+> returned to.*
+
+It widens where a window of the tool may go, so it is a MAJOR version, 13.0.0. It changes nothing for a run, nor for an order that the
+tool places itself.
