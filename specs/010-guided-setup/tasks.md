@@ -136,7 +136,7 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 - [x] T057 [US4] `setup/page.ts`: `meyar-setup/setup.html` with the photos, store text escaped, in both languages; a hostile text in `packages/checks/tests/setup-page.test.ts` (FR-019) (depends on T056)
 - [x] T058 [US4] `setup/accept.ts`: the map and the entry file with their stamps; the terminal question; `--chat <fingerprint>`; a line that differs needs its name; tests in `packages/checks/tests/setup-accept.test.ts` (FR-019, FR-020, FR-027) (depends on T056)
 - [x] T059 [US4] `setup propose`, `accept` and `status` in `cli/args.ts` and a new `cli/setup.ts`; tests in `packages/checks/tests/cli-setup.test.ts` (FR-022) (depends on T057, T058)
-- [ ] T060 [US4] `approvals` in `report/write.ts`, `report/html.ts` and `report/text.ts`, with the sentence on chat approvals and the changed map; tests in `packages/checks/tests/report-approvals.test.ts` (FR-027) (depends on T058)
+- [x] T060 [US4] `approvals` in `report/write.ts`, `report/html.ts` and `report/text.ts`, with the sentence on chat approvals and the changed map; tests in `packages/checks/tests/report-approvals.test.ts` (FR-027) (depends on T058)
 - [ ] T061 [US4] End to end in `tests/e2e/setup.test.ts`: the redesigned store with a recorded picks file, at least 90% right and no wrong line certain (SC-005); `packages/checks/tests/setup-boundary.test.ts` proves by imports that `run/` never loads `setup/` (FR-036) (depends on T059, T060)
 
 **Checkpoint**: from an empty project to a first report with one list to confirm.

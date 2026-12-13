@@ -1,13 +1,20 @@
 import type { PersonaRecord } from "../browser/persona.js";
 import type { ProductionScope } from "../cli/backend.js";
 import type { UnconfirmedField } from "../config/schema.js";
-import type { EntryOutcome, EntryRecord } from "../entry/act.js";
+import type { EntryOutcome } from "../entry/act.js";
 import type { EntryRefusal } from "../entry/safety.js";
 import type { EntryKind } from "../entry/schema.js";
 import { MEASURE_LABEL } from "../measure.js";
 import type { Profile } from "../profile.js";
 import type { Choice } from "../run/choice.js";
-import type { AppLogRefusal, Reason, ResultStatus, RuleResult, StoppedStep } from "../run/types.js";
+import type {
+  AppLogRefusal,
+  ApprovalFacts,
+  Reason,
+  ResultStatus,
+  RuleResult,
+  StoppedStep,
+} from "../run/types.js";
 import type { UnconfirmedFact } from "../run/unconfirmed.js";
 import type { CallOutcome } from "../signals/recorder.js";
 
@@ -806,6 +813,67 @@ export function unconfirmedLine(fact: UnconfirmedFact, profile: Profile): Biling
           ar: `${UNCONFIRMED_TEXT.keptOut.ar} ${ids}`,
         };
   return { en: `${head.en}. ${tail.en}`, ar: `${head.ar}. ${tail.ar}` };
+}
+
+/**
+ * Words for approvals (spec 010, FR-027). A chat approval is always stated with the sentence that Meyar cannot check
+ * who gave it. The Arabic is plain; the owner reviews it.
+ */
+export const APPROVAL_TEXT = {
+  chatMap: {
+    en: "The map was approved in an agent's chat.",
+    ar: "تمت الموافقة على الخريطة في محادثة مع وكيل.",
+  },
+  chatMapAndSteps: (steps: number): Bilingual => ({
+    en: `The map and ${entrySteps(steps).en} were approved in an agent's chat.`,
+    ar: `تمت الموافقة على الخريطة و${entrySteps(steps).ar} في محادثة مع وكيل.`,
+  }),
+  chatSteps: (steps: number): Bilingual => ({
+    en: `${entrySteps(steps).en} ${steps === 1 ? "was" : "were"} approved in an agent's chat.`,
+    ar: `تمت الموافقة على ${entrySteps(steps).ar} في محادثة مع وكيل.`,
+  }),
+  cannotCheck: {
+    en: "Meyar cannot check who gave that approval.",
+    ar: "ولا يستطيع معيار التحقق من الشخص الذي أعطى هذه الموافقة.",
+  },
+  changed: {
+    en: "The map was changed by hand since it was accepted, so the run used the map as it is now.",
+    ar: "عُدِّلت الخريطة يدويًا بعد الموافقة عليها، لذلك استخدم التشغيل الخريطة كما هي الآن.",
+  },
+} as const;
+
+/** "1 entry step" and so on, in both languages, with the case Arabic needs after "on". */
+function entrySteps(count: number): Bilingual {
+  const en = count === 1 ? "1 entry step" : `${count} entry steps`;
+  if (count === 1) return { en, ar: "خطوة دخول واحدة" };
+  if (count === 2) return { en, ar: "خطوتين من خطوات الدخول" };
+  if (count <= 10) return { en, ar: `${count} خطوات دخول` };
+  return { en, ar: `${count} خطوة دخول` };
+}
+
+/**
+ * The sentences a report states about its approvals, each as one line: the chat approvals (the map, the steps, or both,
+ * with the sentence that Meyar cannot check them) and a map changed since it was accepted. Nothing for an absent field.
+ */
+export function approvalSentences(approvals: ApprovalFacts | undefined): Bilingual[] {
+  if (approvals === undefined) return [];
+  // A later edit by hand does not take back where the approval came from, so a changed map still names the chat.
+  const map = approvals.map !== null && approvals.mapHow === "chat";
+  const steps = approvals.entry.chat;
+  const sentences: Bilingual[] = [];
+  if (map || steps > 0) {
+    const head = map
+      ? steps > 0
+        ? APPROVAL_TEXT.chatMapAndSteps(steps)
+        : APPROVAL_TEXT.chatMap
+      : APPROVAL_TEXT.chatSteps(steps);
+    sentences.push({
+      en: `${head.en} ${APPROVAL_TEXT.cannotCheck.en}`,
+      ar: `${head.ar} ${APPROVAL_TEXT.cannotCheck.ar}`,
+    });
+  }
+  if (approvals.map === "changed") sentences.push(APPROVAL_TEXT.changed);
+  return sentences;
 }
 
 /** Words for the entry steps and covers (spec 010, FR-033, FR-035). Each record kind has both languages, checked by its type. */

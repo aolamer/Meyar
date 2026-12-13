@@ -10,6 +10,7 @@ import { type DiffEntry, groupDiffEntries, type ReportDiff } from "../report/dif
 import { iosHelperLine, iosWalls, iosWarnings } from "../report/ios.js";
 import {
   ANDROID_TEXT,
+  approvalSentences,
   describeResult,
   ENTRY_KIND_TEXT,
   ENTRY_TEXT,
@@ -218,6 +219,8 @@ export function formatReport(report: RunReport, diff: ReportDiff | null = null):
   const notChosen = report.notChosen?.length ?? 0;
   if (notChosen > 0) lines.push(NOT_CHOSEN_TEXT.line(notChosen).en);
   lines.push(...entryTerminal(report));
+  // The chat approvals and a changed map, one line each (FR-027); nothing for an approval given in the terminal.
+  lines.push(...approvalSentences(report.approvals).map((sentence) => sentence.en));
   // Counts only: the store's own text is in signals.json and report.html (contracts/report.md).
   const recorded = report.steps.flatMap((step) =>
     step.signals === undefined ? [] : [step.signals],

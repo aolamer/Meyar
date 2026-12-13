@@ -283,6 +283,27 @@ export interface RunReport {
    * when there was no profile file or the report is older.
    */
   readonly unconfirmed?: readonly UnconfirmedFact[] | null;
+  /**
+   * The approvals the run was given (spec 010, FR-027): the map's stamp as it is now, and how many approved entry
+   * steps it could use, by how each was given. Absent when the map was never accepted and no entry step is approved.
+   */
+  readonly approvals?: ApprovalFacts;
+}
+
+/** How the map was approved, read from its stamp as the run sees it now; the run takes it as an option (spec 010). */
+export interface MapApproval {
+  /** "accepted" when the stamp matches the map; "changed" when the map was edited since; null with no stamp. */
+  readonly state: "accepted" | "changed" | null;
+  readonly how: "chat" | "terminal" | null;
+  readonly on: string | null;
+}
+
+/** The approvals a report states (FR-027): the map's, and the approved entry steps the run could use. */
+export interface ApprovalFacts {
+  readonly map: "accepted" | "changed" | null;
+  readonly mapHow: "chat" | "terminal" | null;
+  readonly mapOn: string | null;
+  readonly entry: { readonly chat: number; readonly terminal: number };
 }
 
 export interface AndroidApp {

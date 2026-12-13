@@ -8,7 +8,7 @@ import type { BlockedNavigation } from "../browser/session.js";
 import { createBrowserSession } from "../browser/session.js";
 import type { Contact, UnconfirmedField } from "../config/schema.js";
 import type { CoverRecord, EntryRecord } from "../entry/act.js";
-import type { EntryStep } from "../entry/load.js";
+import { approvedEntrySteps, type EntryStep } from "../entry/load.js";
 import { namesIn } from "../expr/expr.js";
 import { checkPageElements } from "../map/check.js";
 import { isAbsent, type MeyarMap } from "../map/schema.js";
@@ -79,6 +79,7 @@ import {
   type IosEnvironmentReport,
   type IosLeftAppRecord,
   type LeftAppRecord,
+  type MapApproval,
   type Observation,
   REPORT_VERSION,
   type ReportTracking,
@@ -134,6 +135,25 @@ export interface RunChecksOptions {
   readonly unconfirmed?: readonly UnconfirmedField[] | null;
   /** The steps of the project's meyar.entry.yaml (web only); an empty list still records what covered the page. */
   readonly entrySteps?: readonly EntryStep[];
+  /** How the map was approved, read by the caller from its stamp (spec 010, FR-027); nothing is reported when absent. */
+  readonly mapApproval?: MapApproval;
+}
+
+/**
+ * The approvals a report states (FR-027). Absent when the map was never accepted and no approved entry step
+ * could be used, so a project that never used approvals keeps its report as it was.
+ */
+function approvalsIn(options: RunChecksOptions): Pick<RunReport, "approvals"> {
+  const map = options.mapApproval ?? { state: null, how: null, on: null };
+  const approved = approvedEntrySteps(options.entrySteps ?? []);
+  const entry = {
+    chat: approved.filter((step) => step.approval?.how === "chat").length,
+    terminal: approved.filter((step) => step.approval?.how === "terminal").length,
+  };
+  if (map.state === null && entry.chat + entry.terminal === 0) return {};
+  return {
+    approvals: { map: map.state, mapHow: map.how, mapOn: map.on, entry },
+  };
 }
 
 /** The run's unconfirmed facts for the report. A part names only the rules kept out of the areas it chose. */
@@ -788,6 +808,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
     ...(trackingBlock === null ? {} : { tracking: trackingBlock }),
     ...(choice === undefined ? {} : { choice: choice.choice, notChosen: choice.notChosen }),
     ...unconfirmedIn(options, profile),
+    ...approvalsIn(options),
   };
   return {
     report,

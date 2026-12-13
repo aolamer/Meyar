@@ -25,6 +25,7 @@ import type {
 } from "./signals-file.js";
 import {
   ANDROID_TEXT,
+  approvalSentences,
   type Bilingual,
   describeResult,
   ENTRY_KIND_TEXT,
@@ -380,6 +381,17 @@ function unconfirmedHtml(report: RunReport): string {
     .map((fact) => `<li>${bi(unconfirmedLine(fact, report.profile))}</li>`)
     .join("");
   return `<details class="unconfirmed"${keptOut ? " open" : ""}><summary>${bi(UNCONFIRMED_TEXT.heading)}</summary><ul>${items}</ul><p>${bi(UNCONFIRMED_TEXT.way)}</p></details>\n`;
+}
+
+/**
+ * The approvals a run was given (FR-027): a chat approval is named with the sentence that Meyar cannot check it,
+ * and a map changed since it was accepted is said. Terminal approvals are not said here; report.json holds them.
+ */
+function approvalsHtml(report: RunReport): string {
+  const sentences = approvalSentences(report.approvals);
+  if (sentences.length === 0) return "";
+  const items = sentences.map((sentence) => `<p>${bi(sentence)}</p>`).join("");
+  return `<section class="approvals">${items}</section>\n`;
 }
 
 /** The checks a run did not choose: a closed part, apart from every result (FR-015). */
@@ -789,7 +801,7 @@ export function renderHtml(report: RunReport, options: HtmlOptions): string {
   </div>
   <div class="lang"><button type="button" data-set-lang="ar" lang="ar">العربية</button><button type="button" data-set-lang="en" lang="en">English</button></div>
 </div>
-${unconfirmedHtml(report)}${appHeaderHtml(report)}
+${unconfirmedHtml(report)}${approvalsHtml(report)}${appHeaderHtml(report)}
 <div class="summary">
   <div>${partial === null ? "" : `<p class="warn">${bi(partial)}</p>`}${
     report.score === null

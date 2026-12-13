@@ -145,6 +145,15 @@ const EntryFieldsSchema = z
       })
       .strict()
       .optional(),
+    approvals: z
+      .object({
+        map: z.enum(["accepted", "changed"]).nullable(),
+        mapHow: z.enum(["chat", "terminal"]).nullable(),
+        mapOn: z.string().max(40).nullable(),
+        entry: z.object({ chat: Count, terminal: Count }).strict(),
+      })
+      .strict()
+      .optional(),
   })
   .passthrough();
 
@@ -164,7 +173,8 @@ async function readReport(dir: string): Promise<RunReport> {
   if (!isReportShape(value)) throw new ReportReadError("report.json does not look like a report");
   if (!EntryFieldsSchema.safeParse(value).success) {
     throw new ReportReadError(
-      "report.json holds an entry, cover or prompt record this Meyar version does not read",
+      "report.json holds an entry, cover, prompt or approval record " +
+        "this Meyar version does not read",
     );
   }
   return value;

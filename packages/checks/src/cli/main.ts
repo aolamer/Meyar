@@ -77,8 +77,9 @@ import {
   inspectStore,
   movingNote,
 } from "../run/tools.js";
-import type { RunReport } from "../run/types.js";
+import type { MapApproval, RunReport } from "../run/types.js";
 import { RunError } from "../scan/errors.js";
+import { mapAcceptance } from "../setup/accept.js";
 import type { proposeSetup } from "../setup/propose.js";
 import { loadTrackingPlan, mapPagesOf, reachability, validatePlan } from "../signals/plan.js";
 import { runAi } from "./ai.js";
@@ -150,6 +151,16 @@ function researchModeNotice(configOption: string | null): string | null {
   const config = readableConfig(configOption);
   if (config?.mode !== "research") return null;
   return RUN_RESEARCH_INSTEAD[config.languages?.[0] === "ar" ? "ar" : "en"];
+}
+
+/**
+ * How the map was approved, as the report states it (FR-027). The state is read from the stamp as the map is now.
+ * It is handed to the run as an option: the run does not import the setup code.
+ */
+function mapApprovalOf(map: MeyarMap): MapApproval {
+  const state = mapAcceptance(map);
+  if (state === "none" || map.accepted === undefined) return { state: null, how: null, on: null };
+  return { state, how: map.accepted.how, on: map.accepted.on };
 }
 
 /**
@@ -783,6 +794,7 @@ async function runAndroid(args: RunArgs, io: Io, deps: MainDeps): Promise<number
   const report = await runChecks({
     platform: "android",
     storeUrl: "",
+    mapApproval: mapApprovalOf(map),
     android: { ...android, connect: deps.connect },
     tracking: chosen.tracking,
     choice: chosen.resolved,
@@ -817,6 +829,7 @@ async function runIos(args: RunArgs, io: Io, deps: MainDeps): Promise<number> {
   const report = await runChecks({
     platform: "ios",
     storeUrl: "",
+    mapApproval: mapApprovalOf(map),
     tracking: chosen.tracking,
     choice: chosen.resolved,
     ...unconfirmedForRun(args, config),
@@ -975,6 +988,7 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
       projectDir: path.dirname(path.resolve(args.map)),
       tracking: chosen.tracking,
       entrySteps,
+      mapApproval: mapApprovalOf(map),
       ...(persona === null ? {} : { persona }),
     });
     return finishRun(args, io, report, reportDir, previous, signals);
