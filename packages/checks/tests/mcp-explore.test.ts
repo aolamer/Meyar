@@ -186,10 +186,10 @@ function sampleExploration(): Exploration {
 }
 
 describe("meyar_explore and meyar_map_accept registration", () => {
-  it("lists seventeen tools including both new tools, neither read-only", async () => {
+  it("lists twenty-one tools including both new tools, neither read-only", async () => {
     const client = await connect(project(), recorder().run);
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(17);
+    expect(tools).toHaveLength(21);
     for (const name of ["meyar_explore", "meyar_map_accept"]) {
       const tool = tools.find((candidate) => candidate.name === name);
       expect(tool, name).toBeDefined();

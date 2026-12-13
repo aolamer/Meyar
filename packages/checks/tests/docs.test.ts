@@ -871,6 +871,7 @@ const NUMBER_WORDS: Readonly<Record<number, string>> = {
   14: "fourteen",
   16: "sixteen",
   17: "seventeen",
+  21: "twenty-one",
 };
 
 describe("docs/ai.md says what the code does", () => {

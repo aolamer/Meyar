@@ -42,18 +42,18 @@ events:
       value: { equals: product.price, within: 0.01 }
 ```
 
-| Field                    | Meaning                                                                                                                |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `id`                     | lower-case words joined by hyphens; the result is `tracking.<id>`                                                      |
-| `platform` or `endpoint` | exactly one: a platform of the pack (`ga4`, `meta`, `tiktok`, `snap`, `google_ads`), or an `endpoint` the plan defines |
-| `name`                   | the event name, matched exactly                                                                                        |
-| `on`                     | `{ page: <name> }`, `{ step: <step> }`, or both, `{ step: <step>, page: <name> }`, when a step is done more than once and only one of its pages counts. The steps are `open`, `search`, `sort`, `add_to_cart`, `checkout`, `consent`, `fill_contact`, `open_item`, `choose`, `press`, `open_cart`, `set_quantity`, `remove_from_cart`, `apply_coupon`, `switch_language` and `back` (see [journeys](journeys.md))        |
-| `params`                 | up to 30 parameters, each with an expectation (below)                                                                  |
-| `times`                  | `once`, or a whole number from 1 to 10                                                                                 |
-| `consent`                | `after` (sent only once consent has been given) or `any` (the default)                                                 |
-| `server_side`            | `true` marks the event as sent from a server: out of reach                                                             |
-| `severity`               | `advice` (the default) or `blocker`                                                                                    |
-| `applies_to`, `title`    | as in a rule: which profiles it applies to, and its title in Arabic and English                                        |
+| Field                    | Meaning                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                     | lower-case words joined by hyphens; the result is `tracking.<id>`                                                                                                                                                                                                                                                                                                                                                 |
+| `platform` or `endpoint` | exactly one: a platform of the pack (`ga4`, `meta`, `tiktok`, `snap`, `google_ads`), or an `endpoint` the plan defines                                                                                                                                                                                                                                                                                            |
+| `name`                   | the event name, matched exactly                                                                                                                                                                                                                                                                                                                                                                                   |
+| `on`                     | `{ page: <name> }`, `{ step: <step> }`, or both, `{ step: <step>, page: <name> }`, when a step is done more than once and only one of its pages counts. The steps are `open`, `search`, `sort`, `add_to_cart`, `checkout`, `consent`, `fill_contact`, `open_item`, `choose`, `press`, `open_cart`, `set_quantity`, `remove_from_cart`, `apply_coupon`, `switch_language` and `back` (see [journeys](journeys.md)) |
+| `params`                 | up to 30 parameters, each with an expectation (below)                                                                                                                                                                                                                                                                                                                                                             |
+| `times`                  | `once`, or a whole number from 1 to 10                                                                                                                                                                                                                                                                                                                                                                            |
+| `consent`                | `after` (sent only once consent has been given) or `any` (the default)                                                                                                                                                                                                                                                                                                                                            |
+| `server_side`            | `true` marks the event as sent from a server: out of reach                                                                                                                                                                                                                                                                                                                                                        |
+| `severity`               | `advice` (the default) or `blocker`                                                                                                                                                                                                                                                                                                                                                                               |
+| `applies_to`, `title`    | as in a rule: which profiles it applies to, and its title in Arabic and English                                                                                                                                                                                                                                                                                                                                   |
 
 A parameter expectation is one of: `present` (sent, any value); a string or number (sent, equal to it); `{ type: number |
 string | list }`; `{ pattern: <regex> }`; `{ equals: <expression>, within: <n> }`, `{ at_least: <expression> }` or `{ at_most:
@@ -249,15 +249,15 @@ details that must be the same in each later event as in the first.
 
 Each link of a chain gets its own result, `tracking.bought-from-search.<event>`:
 
-| Result | When |
-| --- | --- |
-| pass | The later event holds the followed product, and every carried detail is the same |
-| fail, `chain_missing_product` | The later event was sent without the followed product |
-| fail, `chain_missing` or `chain_changed` | A carried detail is absent, or not the same. The report names the detail and never its values |
-| fail, `fail_not_sent` or `fail_times` | As for an event above |
-| could not test, `chain_not_started` | The first event was not seen, it held several products where one is followed, or it lacked a carried detail |
-| could not test, `step_not_reached` | The journey stopped before the step of the first event |
-| out of reach, `not_reachable_order` | A `purchase` in a run. See below |
+| Result                                   | When                                                                                                        |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| pass                                     | The later event holds the followed product, and every carried detail is the same                            |
+| fail, `chain_missing_product`            | The later event was sent without the followed product                                                       |
+| fail, `chain_missing` or `chain_changed` | A carried detail is absent, or not the same. The report names the detail and never its values               |
+| fail, `fail_not_sent` or `fail_times`    | As for an event above                                                                                       |
+| could not test, `chain_not_started`      | The first event was not seen, it held several products where one is followed, or it lacked a carried detail |
+| could not test, `step_not_reached`       | The journey stopped before the step of the first event                                                      |
+| out of reach, `not_reachable_order`      | A `purchase` in a run. See below                                                                            |
 
 **Which first event counts.** A shopper may click several products before the checkout. For a chain that follows a
 product, it is the last click whose product is in the chain's next event, such as `add_to_cart`. If that event holds

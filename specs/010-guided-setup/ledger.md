@@ -158,3 +158,12 @@ records below use the old ones. New, with no old number: T031, T095.
   fail, with every session kept 7 fail.
 - **T110**: built by Haiku. Two rules were too strict and are put right: a live block for handover alone needs no account, product or limit (the contract asks for them with `automatic`), and a
   product path may hold a 13-digit barcode. In such a path only a number with a card's check digit is refused; everywhere else any 12 to 19 digits are.
+- **T080**: built by Haiku. A link chosen alone (`--rule tracking.<chain>.<event>`) could not be tested: the store was opened only when a pack rule was chosen, so nothing was walked. The same
+  held for one tracking event alone, and for a named journey that no rule reads. All three open the store now. The run also waits for every event of a chosen chain; before, a link was read
+  as soon as the step ended, and a store that sends a moment later would have failed. Test first, with both choices run end to end on the examples.
+- **T086**: built by Haiku; two older boundary tests failed on it and its report did not say so. One was real: the save tool took an app's production backend (`read_only`, `full`) from the
+  chat. It takes `test` only now; a production backend is the developer's answer, with `meyar init` in their terminal. A public store's address is refused by the save tool for the same
+  reason as by every other tool, and the refusal names what the developer does.
+- **T108, T109**: built by Haiku, with 35 tests that read the pages as text. In a browser the card path did nothing: the store's own security policy blocked the gateway's frame and the payment
+  page's script. The policy opens for a sandbox store only, and `sandbox-browser.test.ts` pays by card, passes the code page, is declined, and springs the traps in a real browser. The
+  `another-product` trap added the product every test buys, so it could not be noticed; it adds another one now. The names are those registered in `switches.ts`.

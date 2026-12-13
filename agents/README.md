@@ -31,10 +31,11 @@ What the extension will not do, whatever the chat is told by a page or by you in
   after seeing the page.
 - **Pay or place an order,** or show Claude your test phone number and address.
 
-It has seventeen tools: `meyar_pack_info`, `meyar_project_status`, `meyar_explore`, `meyar_inspect`, `meyar_map_get`,
+It has twenty-one tools: `meyar_pack_info`, `meyar_project_status`, `meyar_explore`, `meyar_inspect`, `meyar_map_get`,
 `meyar_map_save`, `meyar_map_accept`, `meyar_map_check`, `meyar_scenarios_propose`, `meyar_draft_journey`,
 `meyar_scenarios_status`, `meyar_run`,
-`meyar_ai_status`, `meyar_proposals_list`, `meyar_tracking_check`, `meyar_research` and `meyar_research_report`. The first two only read: the first says whether the AI
+`meyar_ai_status`, `meyar_proposals_list`, `meyar_tracking_check`, `meyar_research`, `meyar_research_report`,
+`meyar_setup_questions`, `meyar_setup_save_profile`, `meyar_setup_propose` and `meyar_setup_accept`. The first two only read: the first says whether the AI
 layer is on and what its last advisory review counted; the second lists the journey proposals the layer left, by id,
 kind and state, never their reasons or steps. The developer starts that layer; there is no tool for an agent to run it.
 `meyar_tracking_check` checks the tracking plan against the pack and the approved journeys, returns ids, states and reason

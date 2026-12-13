@@ -52,17 +52,17 @@ The first steps (`open`, `search`, `sort`, `add_to_cart`, `checkout`, `fill_cont
 README says. The steps below came with 0.4.0. Each is for the web only: a journey for an app that uses one is refused before
 the app starts.
 
-| Step | What Meyar does | Refused when |
-| --- | --- | --- |
-| `open_item: { list: <element>, place: 1 }`, with a `page:` | Presses item 1 to 10 of any list: results, a category, recommendations, a banner row, favourites, the cart | The link leaves the store, or its words buy, order, pay, sign in, subscribe, delete or accept consent. A button is also refused where a control that leads to the checkout is visible |
-| `choose: { element: <element>, option: <text> }` | Takes an option shown: a size, a colour, a filter, a city | The option is not on the list, or the control sends a form with a field to type in. The words are read as for `open_item` |
-| `press: <element>` | Presses any other control the project named: a tab, "show more", a favourite button, a filter | Its words buy, order, pay, sign in, subscribe, delete or accept consent, or it has no words. It sends a form with a field to type in, or leads off the store. A control that leads to the checkout is visible on the page |
-| `open_cart` | Opens the cart from its own link or button | Its words are not those of a cart, or they say remove or empty |
-| `set_quantity: 3` | Sets the quantity of the cart's line to 1 to 10, by its field, its list, or its plus and minus buttons | The control is not a quantity control. In a plain field only a whole number from 1 to 10 is typed |
-| `remove_from_cart: true`, with a `page:` | Takes one item out of the cart | Its words do not say remove or delete, or name an account, an address, a card or all items |
-| `apply_coupon: MEYAR10` | Types the code you wrote, and presses the button beside it | The field is not a coupon field. A one-time code, a gift card and a bank card are not coupon fields. The form holds any other field |
-| `switch_language: en` | Presses the store's own language control, whose words name `en` or `ar` | Its words name no language, or it leaves the store |
-| `back: true`, with a `page:` | Goes back one page, to a page this journey reached before | The journey has no earlier page, or the payment page has been reached |
+| Step                                                       | What Meyar does                                                                                            | Refused when                                                                                                                                                                                                              |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open_item: { list: <element>, place: 1 }`, with a `page:` | Presses item 1 to 10 of any list: results, a category, recommendations, a banner row, favourites, the cart | The link leaves the store, or its words buy, order, pay, sign in, subscribe, delete or accept consent. A button is also refused where a control that leads to the checkout is visible                                     |
+| `choose: { element: <element>, option: <text> }`           | Takes an option shown: a size, a colour, a filter, a city                                                  | The option is not on the list, or the control sends a form with a field to type in. The words are read as for `open_item`                                                                                                 |
+| `press: <element>`                                         | Presses any other control the project named: a tab, "show more", a favourite button, a filter              | Its words buy, order, pay, sign in, subscribe, delete or accept consent, or it has no words. It sends a form with a field to type in, or leads off the store. A control that leads to the checkout is visible on the page |
+| `open_cart`                                                | Opens the cart from its own link or button                                                                 | Its words are not those of a cart, or they say remove or empty                                                                                                                                                            |
+| `set_quantity: 3`                                          | Sets the quantity of the cart's line to 1 to 10, by its field, its list, or its plus and minus buttons     | The control is not a quantity control. In a plain field only a whole number from 1 to 10 is typed                                                                                                                         |
+| `remove_from_cart: true`, with a `page:`                   | Takes one item out of the cart                                                                             | Its words do not say remove or delete, or name an account, an address, a card or all items                                                                                                                                |
+| `apply_coupon: MEYAR10`                                    | Types the code you wrote, and presses the button beside it                                                 | The field is not a coupon field. A one-time code, a gift card and a bank card are not coupon fields. The form holds any other field                                                                                       |
+| `switch_language: en`                                      | Presses the store's own language control, whose words name `en` or `ar`                                    | Its words name no language, or it leaves the store                                                                                                                                                                        |
+| `back: true`, with a `page:`                               | Goes back one page, to a page this journey reached before                                                  | The journey has no earlier page, or the payment page has been reached                                                                                                                                                     |
 
 Some points the table does not show:
 
@@ -126,18 +126,18 @@ score.
 developer's words in a comment. Nothing in it is approved. The examples folder explains how to run them on the demo
 store: [`examples/README.md`](../examples/README.md).
 
-| Journey | What it walks | What judges it |
-| --- | --- | --- |
-| `clicked-from-search` | a search, the first product, add, checkout | chain `bought-from-search` in [`meyar.tracking.yaml`](../examples/journeys/meyar.tracking.yaml) |
-| `added-from-recommendations` | a category, a product, a recommended product, add | chain `recommendation-list` |
-| `came-from-banner` | a banner on the home page, a product, add | chain `banner-to-cart` |
-| `filtered-then-sized` | a filter, a product, a size, add | event `ga4-add-to-cart-sized`, and chain `variant-chosen` |
-| `coupon-lowers-total` | add, the cart, a coupon, checkout | rule [`project.coupon-lowers-total`](../examples/journeys/meyar-rules/rules/project.coupon-lowers-total.yaml), and event `ga4-begin-checkout-coupon` |
-| `three-of-one` | add, the quantity set to three | rule [`project.three-line-total`](../examples/journeys/meyar-rules/rules/project.three-line-total.yaml), and event `ga4-view-cart-three` |
-| `changed-their-mind` | add, the cart, remove | chain `changed-mind-same-product` |
-| `switched-language` | add, English, the cart | chain `language-keeps-cart` |
-| `came-from-campaign` | a campaign link, a product, add | event `ga4-add-to-cart-campaign` |
-| `saved-then-added` | save a product, the favourites, add | chain `favourite-list` |
+| Journey                      | What it walks                                     | What judges it                                                                                                                                       |
+| ---------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clicked-from-search`        | a search, the first product, add, checkout        | chain `bought-from-search` in [`meyar.tracking.yaml`](../examples/journeys/meyar.tracking.yaml)                                                      |
+| `added-from-recommendations` | a category, a product, a recommended product, add | chain `recommendation-list`                                                                                                                          |
+| `came-from-banner`           | a banner on the home page, a product, add         | chain `banner-to-cart`                                                                                                                               |
+| `filtered-then-sized`        | a filter, a product, a size, add                  | event `ga4-add-to-cart-sized`, and chain `variant-chosen`                                                                                            |
+| `coupon-lowers-total`        | add, the cart, a coupon, checkout                 | rule [`project.coupon-lowers-total`](../examples/journeys/meyar-rules/rules/project.coupon-lowers-total.yaml), and event `ga4-begin-checkout-coupon` |
+| `three-of-one`               | add, the quantity set to three                    | rule [`project.three-line-total`](../examples/journeys/meyar-rules/rules/project.three-line-total.yaml), and event `ga4-view-cart-three`             |
+| `changed-their-mind`         | add, the cart, remove                             | chain `changed-mind-same-product`                                                                                                                    |
+| `switched-language`          | add, English, the cart                            | chain `language-keeps-cart`                                                                                                                          |
+| `came-from-campaign`         | a campaign link, a product, add                   | event `ga4-add-to-cart-campaign`                                                                                                                     |
+| `saved-then-added`           | save a product, the favourites, add               | chain `favourite-list`                                                                                                                               |
 
 The events are in [`meyar.tracking.yaml`](../examples/journeys/meyar.tracking.yaml), and the rules in
 [`meyar-rules/`](../examples/journeys/meyar-rules). The own elements the journeys use are in

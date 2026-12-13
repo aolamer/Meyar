@@ -55,7 +55,23 @@
     },
     {
       "name": "meyar_map_check",
-      "description": "Resolve every mapped element on the approved journeys and return a photo of each, outlined."
+      "description": "Resolve every mapped element on the approved journeys and return a photo of each, outlined. Its photos go to the model you talk to; the terminal command sends none."
+    },
+    {
+      "name": "meyar_setup_questions",
+      "description": "The questions a project profile needs, with the suggestion for each; writes nothing."
+    },
+    {
+      "name": "meyar_setup_save_profile",
+      "description": "Writes meyar.config.yaml from the answers you gave in the chat; refuses while a question is open. No defaults, and no permission for an audit."
+    },
+    {
+      "name": "meyar_setup_propose",
+      "description": "Checks the picks you made on the store and returns the one setup list with its fingerprint. Its photos go to the model you talk to; the terminal command sends none."
+    },
+    {
+      "name": "meyar_setup_accept",
+      "description": "Writes the setup list the developer said yes to into the map and the entry file; needs its fingerprint. Approves no journey."
     },
     {
       "name": "meyar_scenarios_propose",
