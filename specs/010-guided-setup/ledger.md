@@ -313,6 +313,10 @@ the Arabic words of the map (twice, and the third agent said so beforehand), one
 - **After `switch_language: en`, the rules for Arabic pages were judged on the English page: a false fail.** They read nothing there now. An order test's second part keeps the language of its first.
 - **A journey that stopped half way was not said beside the score: a run could show 100 with two journeys unfinished.** Now it is named there, with the step and the reason, in the terminal and on the page. It changes no score and no exit code, as "could not test" does not.
 
+**The gate and the landing (T130, T135)**: `npm run release:check` on `9abaaee` in a clean checkout, exit 0: 425 test files passed and 1 skipped, 8745 tests passed and 19 skipped, the desktop file built and tried, the npm dry run ok.
+A first try on `630b031` had failed on one test, `config-run`, as told above. CI run 49177210666 on `9abaaee`, job by job: typecheck, lint and test on ubuntu-latest and on windows-latest, and the Claude Desktop extension on both: success. The
+commit that lands adds only this record and the ticks in `tasks.md`. `main` had not moved from `ead3a20`, so it is a fast-forward. Not run: the Android emulator and iOS Simulator workflows (they start by hand or on a pull request).
+
 ## The constitution, clause by clause (T134), 2026-12-13
 
 Constitution 13.0.0 against the behaviour of `3d8b693`, and read again after the fixes of T135 (none of them adds a press, a visit, a file or an approval), for every clause that changed since 10.0.1 and every clause the new commands touch. All tests named here ran in the gate.

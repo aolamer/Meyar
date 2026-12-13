@@ -258,12 +258,12 @@ Answers FR-001, FR-014, FR-039, FR-040, FR-042, FR-043 and FR-045, and SC-002 an
 
 - [x] T128 Dropped: the owner said on 2026-12-13 that no independent review of `orders/` and `watch/` is needed. The traps of W-S and O-S are the proof
 - [X] T129 `CHANGELOG.md` for 0.4.0: what a plain `meyar run` now needs, `scope: all` kept, new optional fields that 0.3.3 refuses, the product name with a `~`
-- [ ] T130 Merge `main` into `010-guided-setup`, run `npm run release:check` and the full gate once, land on `main`, and record the gate job by job in `specs/010-guided-setup/ledger.md` (depends on T129)
+- [X] T130 Merge `main` into `010-guided-setup`, run `npm run release:check` and the full gate once, land on `main`, and record the gate job by job in `specs/010-guided-setup/ledger.md` (depends on T129)
 - [X] T131 Walk `specs/010-guided-setup/quickstart.md` rows 1 to 34 and 36 to 42 on the demo store, each row in `ledger.md` (depends on T130)
 - [X] T132 Walk the setup headless with a real agent on the demo store with `language-sheet`, and record in `specs/010-guided-setup/ledger.md` the decisions it asked for (SC-001) (depends on T130)
 - [X] T133 Walk quickstart 35 headless with a real agent: five scenarios in plain words that are not among the examples, recorded in `specs/010-guided-setup/ledger.md` (SC-015) (depends on T130)
 - [X] T134 Compare the shipped behaviour with `.specify/memory/constitution.md` clause by clause, in `specs/010-guided-setup/ledger.md` (depends on T130)
-- [ ] T135 One follow-up round for what the walks found, its gate and landing in `specs/010-guided-setup/ledger.md` (depends on T131, T132, T133, T134)
+- [X] T135 One follow-up round for what the walks found, its gate and landing in `specs/010-guided-setup/ledger.md` (depends on T131, T132, T133, T134)
 
 ## Phase 15: The owner's list
 
