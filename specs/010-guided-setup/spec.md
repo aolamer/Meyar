@@ -526,8 +526,8 @@ broken by one unit, and each trap of [contracts/orders.md](contracts/orders.md),
 - **FR-071**: The general press MUST be refused when the control's words mean buying, ordering, paying, subscribing, signing in,
   deleting or accepting consent, when it has no words, when it sends a form with a field to type in, when it leaves the store, while
   a control that leads to the checkout is visible, and from the checkout on. Neither an approval nor a file of the project can override this.
-- **FR-072**: A journey MUST type nothing but search words, a coupon code written in the journey, and the developer's own contact
-  details.
+- **FR-072**: A journey MUST type nothing but search words, a coupon code written in the journey, the developer's own contact
+  details, and a number from 1 to 10 in the cart's quantity field.
 - **FR-073**: What a page shows MUST be checkable across the steps of one journey, by a check of the project, such as a total before
   and after a coupon, from the values of that journey alone. A journey with nothing to judge MUST say so.
 

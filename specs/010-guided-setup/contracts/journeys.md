@@ -13,9 +13,9 @@ Those of 0.3.3 (`open`, `search`, `sort`, `add_to_cart`, `checkout`, `fill_conta
 | `choose: { element: <element>, option: <text> }` | Takes an option shown: a size, a colour, a filter, a city | The option is not in the list, or the control sends a form with a field to type in |
 | `press: <element>` | Presses any other control the project named: a tab, "show more", a favourite button, a filter | Any row of J-S3 to J-S6 in [safety.md](safety.md) |
 | `open_cart` | Opens the cart | Its words are not those of a cart |
-| `set_quantity: 3` | 1 to 10, by the field, the list or the plus and minus buttons | The control is not a quantity |
+| `set_quantity: 3` | 1 to 10, by the field, the list or the plus and minus buttons | The control is not a quantity. In a field, only a whole number from 1 to 10 is typed |
 | `remove_from_cart` | Takes one item out of the cart | Its words are not those of removing, or name an account or an address |
-| `apply_coupon: <code>` | Types the code the developer wrote in the journey, and presses the button beside it | The field is not a coupon field, or the form holds any other field |
+| `apply_coupon: <code>` | Types the code the developer wrote in the journey, and presses the button beside it | The field is not a coupon field (a one-time code, a gift card and a bank card are not), the form holds any other field, or the checkout has begun: a store that takes coupons only there cannot be checked this way |
 | `switch_language: en` | Presses the store's own language control | It leaves the store |
 | `back` | Goes back one page, as the browser does | There is no earlier page of the journey |
 

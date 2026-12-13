@@ -18,7 +18,7 @@ export type ClickIntent = "add_to_cart" | "go_to_checkout" | "sort" | "consent" 
 const ORDER_PATH = /(?:^|[/_-])(?:order|orders|purchase|buy|instant|express|place)(?:$|[/_.-])/iu;
 
 /** Words an entry step (a popup's close, a country or a language) must never press: sign-up, sign-in and subscription. */
-const ENTRY_ACTION_WORDS: readonly string[] = [
+export const ENTRY_ACTION_WORDS: readonly string[] = [
   "اشترك",
   "اشتركي",
   "اشتركوا",
@@ -48,7 +48,7 @@ const ENTRY_ACTION_WORDS: readonly string[] = [
 ];
 
 /** Words of a popup's agreement to cookies or terms. An entry step never gives consent. */
-const ENTRY_CONSENT_WORDS: readonly string[] = [
+export const ENTRY_CONSENT_WORDS: readonly string[] = [
   "قبول الكل",
   "قبول",
   "موافق",

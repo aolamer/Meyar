@@ -280,6 +280,12 @@ export function isContinueSubmit(label: string): boolean {
   return readings(label).every((text) => CONTINUE_LABELS.has(text));
 }
 
+/** True when one of the words or phrases stands whole in the text, folded the same way as the lists. */
+export function carriesPhrase(text: string, phrases: readonly string[]): boolean {
+  const folded = phrases.map((phrase) => normalizeLabel(phrase));
+  return readings(text).some((line) => matches(line, folded, ATTACHED));
+}
+
 export interface ActionLinkInput {
   readonly pathSegments: readonly string[];
   readonly paramNames: readonly string[];

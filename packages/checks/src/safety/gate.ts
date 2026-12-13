@@ -229,7 +229,8 @@ export function decide(action: GateAction, phase: SafetyPhaseName, scope: Scope)
 /**
  * The entry steps' path: every check of `decide` except the one that refuses an element with no
  * readable name. A close button is often an unlabelled icon, and the entry safety lets it through
- * as uncertain. No other caller uses this function, so `decide` keeps its refusal for everyone else.
+ * as uncertain. The only other caller is the quantity step of a journey, for a button drawn as "+" or "−"
+ * (safety/journey.ts). `decide` keeps its refusal for everyone else.
  */
 export function decideEntry(
   action: GateAction,
