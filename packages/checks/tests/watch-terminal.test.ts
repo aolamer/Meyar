@@ -220,8 +220,14 @@ describe.skipIf(!HAS_SCRIPT)("meyar watch in a real terminal", () => {
         );
         await waitFor(terminal, "Does this store take test orders only?");
         terminal.type("yes\r");
+        // Ctrl+C in the same instant as Enter can still be taken by the question's reader: wait for the walk itself.
+        await poll(
+          async () => (Object.keys(store.state.requestCounts).length > 0 ? true : undefined),
+          "the walk to open the store",
+        );
         terminal.type("\x03");
-        expect(await terminal.exit()).toBe(130);
+        const code = await terminal.exit();
+        expect(code, terminal.output()).toBe(130);
         expect(terminal.output()).not.toContain("It is your turn");
         expect(fs.existsSync(path.join(project.dir, "watched"))).toBe(false);
         await poll(
