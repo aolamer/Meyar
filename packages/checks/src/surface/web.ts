@@ -199,6 +199,28 @@ export class WebSurface implements Surface {
     await (handle as Locator).click({ timeout: STEP_TIMEOUT_MS });
   }
 
+  /**
+   * Chooses one option of a select by its label. The option must be the only one whose text is `option` after
+   * trimming; the choice is made by that label, never by value or index.
+   */
+  async choose(handle: Handle, option: string): Promise<void> {
+    const locator = handle as Locator;
+    const labels = await locator.evaluate((node) =>
+      node instanceof HTMLSelectElement ? Array.from(node.options, (item) => item.label) : null,
+    );
+    if (labels === null) {
+      throw new Error("A choice needs a select element: the matched element is not one");
+    }
+    const wanted = option.trim();
+    const matches = labels.filter((label) => label.trim() === wanted);
+    if (matches.length !== 1) {
+      throw new Error(
+        `The select has ${matches.length} options named "${wanted}", not exactly one`,
+      );
+    }
+    await locator.selectOption({ label: matches[0] }, { timeout: STEP_TIMEOUT_MS });
+  }
+
   async fill(handle: Handle, text: string): Promise<void> {
     await (handle as Locator).fill(text, { timeout: STEP_TIMEOUT_MS });
   }
@@ -306,7 +328,7 @@ export class WebSurface implements Surface {
   /** Reads the cover question in the page; null when the page could not be asked. Never throws. */
   async #readCover(anchor: Locator, ask: CoverAsk): Promise<CoverReading | null> {
     try {
-      return await anchor.evaluate(readCover, ask, { timeout: COVER_READ_MS });
+      return await anchor.evaluate(readCover, { ask }, { timeout: COVER_READ_MS });
     } catch {
       return null;
     }
@@ -322,9 +344,26 @@ export class WebSurface implements Surface {
     return reading?.cover ?? null;
   }
 
-  async insideCover(handle: Handle): Promise<boolean> {
-    const reading = await this.#readCover(handle as Locator, "inside");
-    return reading?.inside === true;
+  async insideCover(handle: Handle, over?: Handle): Promise<boolean> {
+    if (over === undefined) {
+      const reading = await this.#readCover(handle as Locator, "inside");
+      return reading?.inside === true;
+    }
+    try {
+      const within = await (handle as Locator).elementHandle({ timeout: COVER_READ_MS });
+      try {
+        const reading = await (over as Locator).evaluate(
+          readCover,
+          { ask: "element" as const, within },
+          { timeout: COVER_READ_MS },
+        );
+        return reading.inside;
+      } finally {
+        await within?.dispose();
+      }
+    } catch {
+      return false;
+    }
   }
 
   /**

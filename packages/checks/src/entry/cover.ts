@@ -20,7 +20,13 @@ export interface Cover {
 /** What the page is asked: its own cover, the cover of an element, or whether an element is inside the page's cover. */
 export type CoverAsk = "page" | "element" | "inside";
 
-/** The page's answer: a cover for "page" and "element" (null when there is none), a flag for "inside". */
+/** The question with its second element: for "element", whether `within` is inside what covers the anchor. */
+export interface CoverQuestion {
+  readonly ask: CoverAsk;
+  readonly within?: Element | null;
+}
+
+/** The page's answer: a cover for "page" and "element" (null when there is none), a flag for "inside" and for `within`. */
 export interface CoverReading {
   readonly cover: Cover | null;
   readonly inside: boolean;
@@ -31,7 +37,8 @@ export interface CoverReading {
  * calls it on the `html` element for "page" and on the element itself for "element" and "inside". It changes nothing
  * on the page: the scroll positions it moves are put back, and it adds no attribute and no listener.
  */
-export function readCover(anchor: Element, ask: CoverAsk): CoverReading {
+export function readCover(anchor: Element, question: CoverQuestion): CoverReading {
+  const { ask, within } = question;
   const none: CoverReading = { cover: null, inside: false };
   // The grid of points over the viewport: a page is covered when one layer holds half of them or more.
   const COLUMNS = 5;
@@ -250,7 +257,9 @@ export function readCover(anchor: Element, ask: CoverAsk): CoverReading {
 
   if (ask === "element") {
     if (targetLayer === null) return none;
-    return { cover: coverOfGroup(groupAt(groupKey(targetLayer))), inside: false };
+    const group = groupAt(groupKey(targetLayer));
+    const holds = within != null && ancestry(within).some((node) => group.members.has(node));
+    return { cover: coverOfGroup(group), inside: holds };
   }
   const page = pageGroup();
   if (ask === "page") return { cover: page === null ? null : coverOfGroup(page), inside: false };

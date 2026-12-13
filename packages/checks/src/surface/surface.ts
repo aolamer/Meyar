@@ -133,6 +133,11 @@ export interface Surface {
   facts(handle: Handle): Promise<ElementFacts | null>;
   readLayout(handle: Handle): Promise<LayoutReading | null>;
   press(handle: Handle): Promise<void>;
+  /**
+   * Chooses the option whose text is `option` (exact after trimming) in a list. Added for the entry steps' `choose`:
+   * only the web has a list to choose from. Absent on platforms that have none.
+   */
+  choose?(handle: Handle, option: string): Promise<void>;
   fill(handle: Handle, text: string): Promise<void>;
   /** Presses Enter in a field: the only key a step sends. Added for the search step's submit. */
   enter(handle: Handle): Promise<void>;
@@ -170,8 +175,11 @@ export interface Surface {
    * around it. Null when it is not covered, has no box, or cannot be read. The scroll positions are put back.
    */
   coverOf?(handle: Handle): Promise<Cover | null>;
-  /** Whether the element is inside the layer that covers the page now. False when the page is not covered, and on any failure. */
-  insideCover?(handle: Handle): Promise<boolean>;
+  /**
+   * Whether the element is inside the layer that covers the page now, or, with `over`, the layer that covers that
+   * element now. False when there is no such cover, and on any failure.
+   */
+  insideCover?(handle: Handle, over?: Handle): Promise<boolean>;
   outline(): Promise<OutlineItem[]>;
   environment(): Promise<Environment | null>;
   close(): Promise<void>;

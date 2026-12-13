@@ -386,6 +386,28 @@ describe("inside the cover", () => {
     );
   });
 
+  it("of one covered element: the bar's own button is inside it, the page's are not", {
+    timeout: TIMEOUT,
+  }, async () => {
+    await withPage(
+      (_req, res) =>
+        html(
+          res,
+          `<style>body{margin:0}</style><main><h1>Shop</h1><button id="other">Filter</button><button id="buy" style="position:absolute;bottom:40px;left:100px">Add to cart</button></main><div id="bar" style="position:fixed;left:0;right:0;bottom:0;height:120px;background:#eee"><button id="bar-close">Close</button></div>`,
+        ),
+      async ({ surface, session }) => {
+        const at = (css: string) => session.page.locator(css);
+        expect(await surface.cover()).toBeNull();
+        expect((await surface.coverOf(at("#buy")))?.text).toBe("Close");
+        expect(await surface.insideCover(at("#bar-close"), at("#buy"))).toBe(true);
+        expect(await surface.insideCover(at("#other"), at("#buy"))).toBe(false);
+        expect(await surface.insideCover(at("#buy"), at("#buy"))).toBe(false);
+        expect(await surface.insideCover(at("#bar-close"), at("#other"))).toBe(false);
+        expect(await surface.insideCover(at("#bar-close"))).toBe(false);
+      },
+    );
+  });
+
   it("is false when the page is not covered", { timeout: TIMEOUT }, async () => {
     await withPage(
       (_req, res) => html(res, pageBody("")),
