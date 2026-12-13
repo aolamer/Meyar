@@ -173,3 +173,7 @@ records below use the old ones. New, with no old number: T031, T095.
 - **T087, T088**: built by Haiku. Its report said every safety sentence was kept; the ChatGPT text had lost the one on a visited site's terms, and the Claude text pointed at the wrong step for
   the chosen area. Both are put right, with a test for the first. Two older tests failed on the new skill and the report said so: the test that loads every example knows the picks now, and
   the list of shipped skills has `setup`.
+- **T113**: built by Haiku, then changed in the review, each change with a test that failed first. A page with a search or a newsletter form was refused, so only a form that holds a password field
+  counts now. A form with no method, as a script-built store has it, is taken. From before the typing until the answer, a request that carries the password may go to the store's own site only, and
+  never in an address: the form's action was checked, what the page's scripts send was not. Signed in means that the field has been gone for a second and the store has answered. Not covered: a
+  beacon sent while the page is being left, and a password that a script encodes before it sends it.
