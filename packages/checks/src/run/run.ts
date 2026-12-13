@@ -45,7 +45,7 @@ import {
   preflightAndroid,
   verifyAndroidPersona,
 } from "./android.js";
-import type { ResolvedChoice } from "./choice.js";
+import { journeysNothingJudges, type ResolvedChoice } from "./choice.js";
 import { type Blocking, evaluateRule, evaluateRuleByJourney, pagesOf } from "./evaluate.js";
 import {
   DEFAULT_IOS_MAX_MINUTES,
@@ -770,6 +770,21 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           appLog === null ? null : appLogFacts,
         );
 
+  // The walked journeys nothing judges (spec 010, US7): read from the whole plan, since a part's events are judged only in its choice.
+  const nothingChecked =
+    choice === undefined
+      ? []
+      : journeysNothingJudges(
+          {
+            pack: options.pack,
+            profile,
+            map,
+            scenarios: options.scenarios,
+            plan: tracking?.plan ?? null,
+          },
+          choice.walk,
+          choice,
+        );
   const prompts = sumPrompts(promptRecords);
   const report: RunReport = {
     reportVersion: REPORT_VERSION,
@@ -822,6 +837,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
       : {}),
     ...(trackingBlock === null ? {} : { tracking: trackingBlock }),
     ...(choice === undefined ? {} : { choice: choice.choice, notChosen: choice.notChosen }),
+    ...(nothingChecked.length === 0 ? {} : { nothingChecked }),
     ...unconfirmedIn(options, profile),
     ...approvalsIn(options),
   };

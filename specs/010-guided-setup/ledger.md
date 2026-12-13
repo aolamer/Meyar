@@ -134,3 +134,8 @@ records below use the old ones. New, with no old number: T031, T095.
   called every page new; a control mapped by its role alone was "not in the map yet"; an app's hint named the web command.
 - **Robots text (spec 009)**: the sentence now says what was seen: no robots file that can be read. The Arabic is new, so row
   408 of the Arabic sheet waits for a native reader again.
+- **T075**: built by Haiku. `nothingChecked` names the journeys that no chosen rule, event or chain judges; a run of a chosen part
+  judges no chain yet (T080). The choice reads `on: { page, step }` as one step now. Arabic rows 511 to 513 wait for a reader.
+- **T083**: built by Haiku. The command and the tool `meyar_draft_journey` share one check (`scenarios/propose-draft.ts`). A coupon
+  code is `(code)` in every answer for a machine. The ChatGPT text has 100 characters left of its 8000: T087 must make room
+  before it adds to it.

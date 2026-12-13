@@ -869,12 +869,18 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
 
   for (const [index, step] of scenario.steps.entries()) {
     if (input.maxSteps !== undefined && index >= input.maxSteps) break;
+    // The list and place of an open_item are ids and a number, never a value (spec 010, US7).
+    const place =
+      step.verb === "open_item" && step.target !== null && step.place !== undefined
+        ? { list: step.target, place: step.place }
+        : {};
     const record = (
       fields: Pick<StepRecord, "outcome" | "element" | "reason"> & { readonly note?: string },
     ): StepRecord => ({
       scenario: scenario.id,
       index,
       verb: step.verb,
+      ...place,
       ...fields,
     });
     if (blocking !== null) {
@@ -973,6 +979,7 @@ export async function runScenario(input: RunnerInput): Promise<ScenarioOutcome> 
           element: null,
           reason: null,
           ...(result.note === undefined ? {} : { note: result.note }),
+          ...(result.page === null ? {} : { page: result.page }),
         }),
       );
     } else {

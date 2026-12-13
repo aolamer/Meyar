@@ -190,6 +190,12 @@ export interface StepRecord {
   readonly note?: string;
   /** Web, spec 008: what the step's visits recorded, in counts only (contracts/report.md). */
   readonly signals?: StepSignals;
+  /** An `open_item` step: the id of the list it pressed in (spec 010, US7). Never a value. */
+  readonly list?: string;
+  /** An `open_item` step: the place, from 1 to 10, of the item it pressed in its list. */
+  readonly place?: number;
+  /** A done step: the name of the page it landed on (spec 010, US7). */
+  readonly page?: string;
 }
 
 /**
@@ -286,6 +292,11 @@ export interface RunReport {
   readonly prompts?: PromptRecord;
   /** Rules and events that apply to the profile and were not chosen; present with `choice`. */
   readonly notChosen?: readonly string[];
+  /**
+   * The journeys walked that nothing in this run is set to judge (spec 010, US7): none of the chosen rules, events or
+   * chains reads a page or a step of them. Present only when not empty; it never changes a result or the score.
+   */
+  readonly nothingChecked?: readonly string[];
   /**
    * The facts the profile took by default and the rules each kept out (FR-005). A list (possibly empty:
    * everything was confirmed); null when the profile does not record it (written before 0.4.0); absent

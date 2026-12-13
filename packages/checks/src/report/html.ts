@@ -38,6 +38,7 @@ import {
   NOT_CHOSEN_TEXT,
   NOT_COMPARED_TEXT,
   NOT_LEGAL_ADVICE,
+  NOTHING_CHECKED_TEXT,
   PERSONA_LABEL,
   partialText,
   personaText,
@@ -411,18 +412,33 @@ function diffTableHtml(entries: readonly DiffEntry[]): string {
   return `<table><thead><tr><th></th><th>${bi(UI.rule)}</th><th>${bi(UI.was)}</th><th>${bi(UI.now)}</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
+/** A step's place in its list, its landed page and its note, when it has them: ids, numbers and fixed words only. */
+function stepDetailHtml(step: StepRecord): string {
+  const parts = [
+    step.list === undefined || step.place === undefined
+      ? ""
+      : `${bi(NOTHING_CHECKED_TEXT.place(step.place, step.list))}`,
+    step.page === undefined ? "" : `${bi(NOTHING_CHECKED_TEXT.page)}: <bdi>${esc(step.page)}</bdi>`,
+    step.note === undefined ? "" : `<span class="meta">${esc(step.note)}</span>`,
+  ].filter((part) => part !== "");
+  return parts.map((part) => ` · ${part}`).join("");
+}
+
 function stepsHtml(report: RunReport): string {
   const byScenario = new Map<string, StepRecord[]>();
   for (const step of report.steps) {
     byScenario.set(step.scenario, [...(byScenario.get(step.scenario) ?? []), step]);
   }
   if (byScenario.size === 0) return "";
+  const unchecked = new Set(report.nothingChecked ?? []);
   const blocks = [...byScenario].map(
     ([scenario, steps]) =>
-      `<div class="scenario"><h3><bdi>${esc(scenario)}</bdi></h3><ol>${steps
+      `<div class="scenario"><h3><bdi>${esc(scenario)}</bdi></h3>${
+        unchecked.has(scenario) ? `<p class="meta">${bi(NOTHING_CHECKED_TEXT.sentence)}</p>` : ""
+      }<ol>${steps
         .map(
           (step) =>
-            `<li><code dir="ltr">${esc(step.verb)}</code> — ${bi(OUTCOME_LABEL[step.outcome])}${step.element === null ? "" : ` <bdi>${esc(step.element)}</bdi>`}</li>`,
+            `<li><code dir="ltr">${esc(step.verb)}</code> — ${bi(OUTCOME_LABEL[step.outcome])}${step.element === null ? "" : ` <bdi>${esc(step.element)}</bdi>`}${stepDetailHtml(step)}</li>`,
         )
         .join("")}</ol></div>`,
   );

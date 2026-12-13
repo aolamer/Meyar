@@ -5,7 +5,7 @@ import { type Area, areasOf, prefixOf } from "../pack/areas.js";
 import type { LoadedPack, LoadedRule } from "../pack/load.js";
 import { appliesTo, type Platform, type Profile } from "../profile.js";
 import { RunError } from "../scan/errors.js";
-import type { PlannedEvent, TrackingPlan } from "../signals/plan.js";
+import type { PlannedChain, PlannedEvent, TrackingPlan } from "../signals/plan.js";
 import { ADDRESS_PARTS } from "./forms.js";
 import { VERB_ELEMENT } from "./runner.js";
 import { approvalStatus, landingPageOf, type RawStep, type Scenario } from "./scenario.js";
@@ -68,6 +68,8 @@ const TRACKING_PREFIX = "tracking.";
 interface Reads {
   readonly pages: ReadonlySet<string>;
   readonly steps: ReadonlySet<string>;
+  /** A page and a step that must be one step: an event `on` both. Each is `[page, verb]`. */
+  readonly pairs: readonly (readonly [string, string])[];
   readonly everyJourney: boolean;
 }
 
@@ -269,6 +271,56 @@ function finish(
   };
 }
 
+/**
+ * The walked journeys that nothing in the run is set to judge (spec 010, US7). A journey is judged when a chosen rule
+ * that applies to the profile reads one of its pages or steps (or every journey), a chosen event that applies is on one
+ * of its pages or steps, or a chain that applies judges it: the chain names the journey, or the chain's first event is
+ * on one of its pages or steps. Chains are judged only when the whole plan is (run.ts), so a part judges none. Pure.
+ */
+export function journeysNothingJudges(
+  input: ChoiceInput,
+  walk: readonly Scenario[],
+  chosen: ResolvedChoice,
+): readonly string[] {
+  const events = input.plan?.events ?? [];
+  const ruleReads = input.pack.rules
+    .filter((rule) => chosen.rules.has(rule.id) && appliesTo(rule.appliesTo, input.profile))
+    .map((rule) => readsOfRule(rule, input.map));
+  const eventReads = events
+    .filter((event) => chosen.events.has(event.id) && appliesTo(event.appliesTo, input.profile))
+    .map((event) => readsOfEventOn(event));
+  const chains =
+    chosen.choice.kind === "all"
+      ? (input.plan?.chains ?? []).filter((chain) => appliesTo(chain.appliesTo, input.profile))
+      : [];
+  return walk
+    .filter((scenario) => {
+      const judged =
+        ruleReads.some((reads) => reaches(reads, scenario)) ||
+        eventReads.some((reads) => touches(reads, scenario)) ||
+        chains.some((chain) => chainJudges(chain, events, scenario));
+      return !judged;
+    })
+    .map((scenario) => scenario.id);
+}
+
+/** Whether a chain judges a journey: it names the journey, or its first event is on a page or step of it. */
+function chainJudges(
+  chain: PlannedChain,
+  events: readonly PlannedEvent[],
+  scenario: Scenario,
+): boolean {
+  if (chain.journeys?.includes(scenario.id) === true) return true;
+  // The plan's event of the chain's first event: the same name, on the chain's platform or endpoint.
+  const first = events.find(
+    (event) =>
+      event.name === chain.starts.event &&
+      ((chain.endpoint !== null && event.endpoint === chain.endpoint) ||
+        (chain.platform !== null && event.platform === chain.platform)),
+  );
+  return first !== undefined && touches(readsOfEventOn(first), scenario);
+}
+
 /** The choosable areas and journeys for the profile's platform, for a list the developer picks from. */
 export function choosable(input: ChoiceInput): {
   readonly areas: readonly ChoiceItem[];
@@ -315,15 +367,27 @@ function readsOfRule(rule: LoadedRule, map: MeyarMap): Reads {
     const page = pageOf(need.element, need.layer === "call", map);
     if (page !== null) pages.add(page);
   }
-  return { pages, steps: new Set(), everyJourney };
+  return { pages, steps: new Set(), pairs: [], everyJourney };
+}
+
+/**
+ * The page and step an event is judged on. `{ page, step }` is one step that lands on the page and has the verb, so
+ * it is read as a pair; a `{ page }` alone or a `{ step }` alone is read as a page or a step.
+ */
+function readsOfEventOn(event: PlannedEvent): Reads {
+  const on = event.on;
+  if (!("page" in on))
+    return { pages: new Set(), steps: new Set([on.step]), pairs: [], everyJourney: false };
+  if (on.step !== undefined) {
+    return { pages: new Set(), steps: new Set(), pairs: [[on.page, on.step]], everyJourney: false };
+  }
+  return { pages: new Set([on.page]), steps: new Set(), pairs: [], everyJourney: false };
 }
 
 /** The pages an event is judged on: its `on` page or the step it fires on, and the pages of the elements its parameters compare. */
 function readsOfEvent(event: PlannedEvent, input: ChoiceInput): Reads {
-  const pages = new Set<string>();
-  const steps = new Set<string>();
-  if ("page" in event.on) pages.add(event.on.page);
-  else steps.add(event.on.step);
+  const on = readsOfEventOn(event);
+  const pages = new Set<string>(on.pages);
   const names = Object.values(event.params).flatMap((param) =>
     "expr" in param ? namesIn(param.expr) : [],
   );
@@ -332,7 +396,7 @@ function readsOfEvent(event: PlannedEvent, input: ChoiceInput): Reads {
     const page = pageOf(name, false, input.map);
     if (page !== null) pages.add(page);
   }
-  return { pages, steps, everyJourney: false };
+  return { pages, steps: on.steps, pairs: on.pairs, everyJourney: false };
 }
 
 /** The page a mapped element or a named call sits on; null when the map places it nowhere. */
@@ -349,10 +413,16 @@ function reaches(reads: Reads, scenario: Scenario): boolean {
 }
 
 function touches(reads: Reads, scenario: Scenario): boolean {
-  return scenario.steps.some((step) => {
+  const reached = scenario.steps.some((step) => {
     const page = landingPageOf(step);
     return (page !== null && reads.pages.has(page)) || reads.steps.has(step.verb as string);
   });
+  return reached || reads.pairs.some(([page, verb]) => hasPair(scenario.steps, page, verb));
+}
+
+/** Whether one step of a journey lands on the page and has the verb: the same step, for both. */
+function hasPair(steps: readonly Scenario["steps"][number][], page: string, verb: string): boolean {
+  return steps.some((step) => landingPageOf(step) === page && (step.verb as string) === verb);
 }
 
 /**
@@ -363,19 +433,20 @@ function decidedBy(reads: Reads, journeys: readonly Scenario[]): boolean {
   if (journeys.length === 0) return false;
   const pages = new Set<string>();
   const verbs = new Set<string>();
-  for (const scenario of journeys) {
-    for (const step of scenario.steps) {
-      const page = landingPageOf(step);
-      if (page !== null) pages.add(page);
-      verbs.add(step.verb as string);
-    }
+  const steps = journeys.flatMap((scenario) => scenario.steps);
+  for (const step of steps) {
+    const page = landingPageOf(step);
+    if (page !== null) pages.add(page);
+    verbs.add(step.verb as string);
   }
   const covered =
     [...reads.pages].every((page) => pages.has(page)) &&
-    [...reads.steps].every((verb) => verbs.has(verb));
+    [...reads.steps].every((verb) => verbs.has(verb)) &&
+    reads.pairs.every(([page, verb]) => hasPair(steps, page, verb));
   const touched =
     [...reads.pages].some((page) => pages.has(page)) ||
-    [...reads.steps].some((verb) => verbs.has(verb));
+    [...reads.steps].some((verb) => verbs.has(verb)) ||
+    reads.pairs.some(([page, verb]) => hasPair(steps, page, verb));
   return covered && (touched || reads.everyJourney);
 }
 

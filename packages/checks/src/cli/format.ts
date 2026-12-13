@@ -18,6 +18,7 @@ import {
   NOT_CHOSEN_TEXT,
   NOT_COMPARED_TEXT,
   NOT_LEGAL_ADVICE,
+  NOTHING_CHECKED_TEXT,
   PERSONA_LABEL,
   partialText,
   personaText,
@@ -218,6 +219,10 @@ export function formatReport(report: RunReport, diff: ReportDiff | null = null):
   );
   const notChosen = report.notChosen?.length ?? 0;
   if (notChosen > 0) lines.push(NOT_CHOSEN_TEXT.line(notChosen).en);
+  // One line per journey that nothing judges (spec 010, US7); a journey with nothing to judge is outside the score.
+  for (const journey of report.nothingChecked ?? []) {
+    lines.push(NOTHING_CHECKED_TEXT.terminal(journey));
+  }
   lines.push(...entryTerminal(report));
   // The chat approvals and a changed map, one line each (FR-027); nothing for an approval given in the terminal.
   lines.push(...approvalSentences(report.approvals).map((sentence) => sentence.en));

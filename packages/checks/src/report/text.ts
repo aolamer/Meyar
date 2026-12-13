@@ -722,6 +722,24 @@ export const NOT_CHOSEN_TEXT = {
   }),
 };
 
+/**
+ * A journey walked with nothing to judge it (spec 010, US7): the sentence beside the journey, its step's place and page,
+ * and the terminal line. The terminal line is English only, as the other terminal lines are. The ids are the developer's.
+ */
+export const NOTHING_CHECKED_TEXT = {
+  sentence: {
+    en: "Nothing was checked in this journey.",
+    ar: "لم يُفحص شيء في هذه الرحلة.",
+  },
+  place: (place: number, list: string): Bilingual => ({
+    en: `place ${place} of ${list}`,
+    ar: `المكان ${place} من ${list}`,
+  }),
+  page: { en: "page", ar: "الصفحة" },
+  terminal: (journey: string): string =>
+    `journey ${journey}: nothing was checked. Add a rule, an event or a chain that judges it.`,
+};
+
 /** The comparison's count of checks decided in one run only: said once, never as fixed or new. */
 export const NOT_COMPARED_TEXT = (count: number): Bilingual => ({
   en: `Not compared: ${count}. A check decided in one of the two runs only is not compared.`,
