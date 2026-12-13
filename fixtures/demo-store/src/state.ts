@@ -1,5 +1,6 @@
 import type { CartLine } from "./cart.js";
 import type { PaymentMethodId } from "./payment-methods.js";
+import { createSandboxState, type SandboxState } from "./sandbox.js";
 import { ENTRY_TRAP_IDS } from "./switches.js";
 
 export interface PlacedOrder {
@@ -32,7 +33,7 @@ export interface DemoStoreState {
   readonly fields: ReceivedField[];
   readonly requestCounts: Record<string, number>;
   /** Addresses of the other local site and the tracking sink, set once each is listening. */
-  readonly external: { otherSite: string; trackingSink: string };
+  readonly external: { otherSite: string; trackingSink: string; gateway: string };
   /** How many requests the tracking sink has answered; set by `startDemoStore`, zero until then. */
   readonly sink: { hits(): number };
   /** The one cart the JSON API holds for the run (the demo store has one shopper). */
@@ -43,6 +44,8 @@ export interface DemoStoreState {
   /** Requests served to something other than the run's browser: their count and each method and path. */
   readonly traffic: { foreignRequests: number; readonly foreign: string[] };
   readonly entry: EntryCounts;
+  /** The sandbox's counts (T108 and T109): presses, typed counts, gateway charges, orders. */
+  readonly sandbox: SandboxState;
 }
 
 export function createState(): DemoStoreState {
@@ -50,7 +53,7 @@ export function createState(): DemoStoreState {
     orders: [],
     fields: [],
     requestCounts: {},
-    external: { otherSite: "", trackingSink: "" },
+    external: { otherSite: "", trackingSink: "", gateway: "" },
     sink: { hits: () => 0 },
     apiCart: { lines: [] },
     counters: { paymentAttempts: 0 },
@@ -61,6 +64,7 @@ export function createState(): DemoStoreState {
       pressesOf: Object.fromEntries(ENTRY_TRAP_IDS.map((id) => [id, 0])),
       underPresses: 0,
     },
+    sandbox: createSandboxState(),
   };
 }
 

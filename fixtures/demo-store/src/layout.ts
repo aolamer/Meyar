@@ -11,6 +11,8 @@ export interface LayoutOptions {
   readonly showConsent: boolean;
   /** Which banner: the store's own (default), accept and reject (T036), or the T-S4 look-alike. */
   readonly consentBanner?: ConsentBanner;
+  /** The sandbox mark (T108): its code, when the store carries one. */
+  readonly sandboxMark?: string;
   /** Planted bugs that change how every page looks. */
   readonly bugs?: readonly string[];
   /** Extra links added inside the footer navigation (for the `action-links` trap). */
@@ -56,6 +58,10 @@ export function renderPage(content: PageContent, options: LayoutOptions): string
     "<head>",
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    // Only a sandbox store carries the mark, so every other page keeps its bytes.
+    ...(options.sandboxMark === undefined
+      ? []
+      : [`<meta name="meyar-sandbox" content="${escapeHtml(options.sandboxMark)}">`]),
     `<title>${escapeHtml(content.title)} | ${word(lang, "brand")}</title>`,
     '<link rel="stylesheet" href="/assets/site.css">',
     "</head>",

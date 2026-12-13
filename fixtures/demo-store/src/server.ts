@@ -10,6 +10,8 @@ import {
 } from "./foreign.js";
 import { closeServer, listenOnLoopback } from "./listen.js";
 import { type OtherSite, type ReceivedRequest, startOtherSite } from "./other-site.js";
+import { type SandboxOptions, sandboxActive, sandboxConfig } from "./sandbox.js";
+import { type Gateway, startGateway } from "./sandbox-gateway.js";
 import { createState, type DemoStoreState } from "./state.js";
 import { parseSwitches, type Switches, splitIdList } from "./switches.js";
 import { type SinkRequest, startTrackingSink, type TrackingSink } from "./tracking-sink.js";
@@ -34,6 +36,8 @@ export interface DemoStoreOptions {
   readonly variants?: readonly string[];
   /** Serve the store as another party's public site on fixture host names (spec 009 research). */
   readonly foreign?: ForeignOptions;
+  /** The sandbox's mark, keys and test account (T108). Only read with a sandbox switch on. */
+  readonly sandbox?: SandboxOptions;
 }
 
 export interface RunningDemoStore {
@@ -52,6 +56,8 @@ export interface RunningDemoStore {
   };
   /** Present only when `foreign` is set: every request the foreign hosts received, in order. */
   readonly foreignRequests?: readonly ReceivedForeignRequest[];
+  /** Present only with a sandbox switch on: the fake gateway the payment page's frame loads from. */
+  readonly gateway?: { readonly address: string };
   close(): Promise<void>;
 }
 
@@ -63,7 +69,8 @@ export async function startDemoStore(options: DemoStoreOptions = {}): Promise<Ru
   }
 
   const state = createState();
-  const storeListener = createRequestListener(state, switches);
+  const config = sandboxConfig(switches, options.sandbox);
+  const storeListener = createRequestListener(state, switches, config);
   // With `foreign` the same port answers several host names, so the `Host` header decides who speaks.
   const foreignRequests: ReceivedForeignRequest[] = [];
   const listener =
@@ -88,6 +95,16 @@ export async function startDemoStore(options: DemoStoreOptions = {}): Promise<Ru
     throw error;
   }
 
+  let gateway: Gateway | undefined;
+  if (sandboxActive(switches)) {
+    try {
+      gateway = await startGateway(state.sandbox, config);
+    } catch (error) {
+      await Promise.all([closeServer(server), otherSite.close(), trackingSink.close()]);
+      throw error;
+    }
+    state.external.gateway = gateway.address;
+  }
   state.external.otherSite = otherSite.address;
   state.external.trackingSink = trackingSink.address;
   state.sink.hits = trackingSink.hits;
@@ -102,8 +119,14 @@ export async function startDemoStore(options: DemoStoreOptions = {}): Promise<Ru
       requests: trackingSink.requests,
     },
     foreignRequests: options.foreign === undefined ? undefined : foreignRequests,
+    gateway: gateway === undefined ? undefined : { address: gateway.address },
     async close() {
-      await Promise.all([closeServer(server), otherSite.close(), trackingSink.close()]);
+      await Promise.all([
+        closeServer(server),
+        otherSite.close(),
+        trackingSink.close(),
+        gateway?.close(),
+      ]);
     },
   };
 }

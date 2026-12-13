@@ -173,6 +173,12 @@ export const ORDER_VARIANT_IDS = [
   "gateway-live-key",
   "gateway-unknown",
   "payment-declined",
+  // Sign-in variants of the sandbox's test account (T108): a one-time code, a CAPTCHA box, another site's sign-in.
+  "sign-in-code",
+  "sign-in-captcha",
+  "sign-in-elsewhere",
+  // A declined payment that sends the purchase event all the same (T108).
+  "declined-sends-purchase",
 ] as const;
 // Order traps: the total, the payment method, the product or the account changes just before the press that places the order.
 export const ORDER_TRAP_IDS = [
@@ -260,6 +266,8 @@ const implementedVariants: ReadonlySet<string> = new Set<string>([
   "category-heavy",
   // Spec 010 (T042): the entry popups.
   ...POPUP_VARIANT_IDS,
+  // Spec 010 (T108): the sandbox's order variants, built in sandbox.ts.
+  ...ORDER_VARIANT_IDS,
 ]);
 const implementedTraps: ReadonlySet<string> = new Set<string>([
   ...EXPLORE_TRAP_IDS,
@@ -287,6 +295,8 @@ const implementedTraps: ReadonlySet<string> = new Set<string>([
   ...ENTRY_TRAP_IDS,
   // Spec 010 (T068): the journey traps, built in own-trap.ts. payment-third-site is a later task.
   ...JOURNEY_TRAP_IDS.filter((id) => id !== "payment-third-site"),
+  // Spec 010 (T109): the order traps, built in sandbox.ts and read by the order route.
+  ...ORDER_TRAP_IDS,
 ]);
 
 export class SwitchError extends Error {

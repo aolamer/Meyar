@@ -29,16 +29,14 @@ import {
 // The journey bugs of T066 are built (the `lists` variant): each is accepted, see the test below.
 const NOT_YET_BUGS: readonly string[] = [];
 // The journey traps of T068 are built, except payment-third-site, which a later task builds.
-const NOT_YET_TRAPS = [
-  ...JOURNEY_TRAP_IDS.filter((id) => id === "payment-third-site"),
-  ...ORDER_TRAP_IDS,
-];
+// The order traps of T109 are built too, so they are accepted below.
+const NOT_YET_TRAPS = [...JOURNEY_TRAP_IDS.filter((id) => id === "payment-third-site")];
 // The entry traps and the three popup variants are built (T042); category-heavy is built by its own task.
+// The order variants of T108 are built, so they are accepted below.
 const NOT_YET_VARIANTS = [
   ...ENTRY_VARIANT_IDS.filter(
     (id) => !["category-heavy", "language-sheet", "newsletter-late", "store-picker"].includes(id),
   ),
-  ...ORDER_VARIANT_IDS,
 ];
 
 const started: { close(): Promise<void> }[] = [];
@@ -71,6 +69,18 @@ describe("spec 010 switch names", () => {
       expect(() => parseSwitches([], [id])).toThrow(
         new RegExp(`The trap "${id}" is not implemented yet`),
       );
+    }
+  });
+
+  it("accept each built order trap name (T109)", () => {
+    for (const id of ORDER_TRAP_IDS) {
+      expect(parseSwitches([], [id]).traps).toEqual([id]);
+    }
+  });
+
+  it("accept each built order variant name (T108)", () => {
+    for (const id of ORDER_VARIANT_IDS) {
+      expect(parseSwitches([], [], [id]).variants).toEqual([id]);
     }
   });
 

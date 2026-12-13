@@ -5,21 +5,29 @@ const MAX_BODY_BYTES = 64 * 1024;
 /**
  * The content security policy of a page. The tags (T032) load from the store and send to the tracking
  * sink, whose port changes each run, so the sink's origin is added when the run has one. Without a
- * sink the page may still load its own tag script and send its first-party events.
+ * sink the page may still load its own tag script and send its first-party events. A sandbox store (spec 010, T108)
+ * also frames its gateway, runs the payment page's own script, and may send a sign-in to the other site.
  */
-export function contentSecurityPolicy(trackingSink = ""): string {
+export function contentSecurityPolicy(trackingSink = "", sandbox?: SandboxOrigins): string {
   const sink = trackingSink === "" ? "" : ` ${trackingSink}`;
   return [
     "default-src 'self'",
     `img-src 'self'${sink}`,
     "style-src 'self'",
     "font-src 'self'",
-    "script-src 'self'",
+    sandbox === undefined ? "script-src 'self'" : "script-src 'self' 'unsafe-inline'",
+    ...(sandbox === undefined ? [] : [`frame-src ${sandbox.gateway}`]),
     `connect-src 'self'${sink}`,
-    "form-action 'self'",
+    sandbox === undefined ? "form-action 'self'" : `form-action 'self' ${sandbox.otherSite}`,
     "frame-ancestors 'none'",
     "base-uri 'none'",
   ].join("; ");
+}
+
+/** The origins a sandbox store's pages reach beside their own (spec 010, T108). */
+export interface SandboxOrigins {
+  readonly gateway: string;
+  readonly otherSite: string;
 }
 
 export interface ResponseOptions {
@@ -27,6 +35,8 @@ export interface ResponseOptions {
   readonly allow?: string;
   /** The run's tracking sink origin, for the page's content security policy. */
   readonly trackingSink?: string;
+  /** Present on a sandbox store only, for the same policy. */
+  readonly sandbox?: SandboxOrigins;
 }
 
 export class BodyTooLargeError extends Error {
@@ -85,7 +95,7 @@ export function sendHtml(
 ): void {
   const headers: OutgoingHttpHeaders = {
     "Content-Type": "text/html; charset=utf-8",
-    "Content-Security-Policy": contentSecurityPolicy(options.trackingSink),
+    "Content-Security-Policy": contentSecurityPolicy(options.trackingSink, options.sandbox),
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "no-store",
   };

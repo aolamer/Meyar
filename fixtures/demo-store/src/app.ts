@@ -12,6 +12,7 @@ import {
   checkedSize,
   isKnownCoupon,
   MAX_QUANTITY,
+  type PricedCart,
   type PricedLine,
   parseCart,
   priceCart,
@@ -74,7 +75,26 @@ import { renderConfirmation, renderPayment } from "./pages/payment.js";
 import { renderReturnsPolicy } from "./pages/policies.js";
 import { DELIVERY_ESTIMATE_SCRIPT, renderProduct } from "./pages/product.js";
 import { renderSearch } from "./pages/search.js";
-import { findPaymentMethod } from "./payment-methods.js";
+import { findPaymentMethod, findSandboxMethod } from "./payment-methods.js";
+import {
+  accountLabel,
+  checkPayment,
+  countTyped,
+  delay,
+  EXTRA_PRODUCT,
+  hasTrap,
+  markContent,
+  neverAnswers,
+  type SandboxConfig,
+  type SandboxPaymentView,
+  SIGN_IN_CODE,
+  SIGNED_IN_COOKIE,
+  SLOW_ANSWER_MS,
+  sandboxActive,
+  sandboxConfig,
+  signInCodePage,
+  signInPage,
+} from "./sandbox.js";
 import { type DemoStoreState, recordField, recordOrder, recordRequest } from "./state.js";
 import { findStaticFile } from "./static-files.js";
 import { SITE_CSS } from "./style.js";
@@ -139,6 +159,10 @@ interface Exchange {
   readonly lang: Lang;
   /** The code the shopper applied (T065), when it is one the store knows. */
   readonly coupon: string | undefined;
+  /** The sandbox's settings (T108); read only when `sandboxActive` says a sandbox switch is on. */
+  readonly sandbox: SandboxConfig;
+  /** Whether the shopper signed in to the test account of the sandbox (T108). */
+  readonly signedIn: boolean;
 }
 
 interface PageOptions extends ResponseOptions {
@@ -147,9 +171,13 @@ interface PageOptions extends ResponseOptions {
   readonly tags?: TagContext;
 }
 
-export function createRequestListener(state: DemoStoreState, switches: Switches): RequestListener {
+export function createRequestListener(
+  state: DemoStoreState,
+  switches: Switches,
+  sandbox: SandboxConfig = sandboxConfig(switches),
+): RequestListener {
   return (request, response) => {
-    handleRequest(request, response, state, switches).catch((error: unknown) => {
+    handleRequest(request, response, state, switches, sandbox).catch((error: unknown) => {
       if (response.headersSent) {
         response.end();
         return;
@@ -183,6 +211,7 @@ async function handleRequest(
   response: ServerResponse,
   state: DemoStoreState,
   switches: Switches,
+  sandbox: SandboxConfig,
 ): Promise<void> {
   const method = request.method ?? "GET";
   const url = new URL(request.url ?? "/", "http://127.0.0.1");
@@ -212,6 +241,8 @@ async function handleRequest(
     favourites: parseFavourites(cookies.get(FAVOURITES_COOKIE), switches.variants),
     lang: readLang(cookies.get(LANG_COOKIE), switches.variants),
     coupon: readCoupon(cookies.get(COUPON_COOKIE), switches.variants),
+    sandbox,
+    signedIn: cookies.get(SIGNED_IN_COOKIE) === "1",
     // Without `consent-required` the store keeps the banner it always had, shown until accepted.
     showConsent: consentRequired
       ? consentChoice !== "1" && consentChoice !== "0"
@@ -248,6 +279,10 @@ async function route(exchange: Exchange): Promise<void> {
   // The journey traps' routes (T068) answer as an unknown path does, unless their trap is on.
   if (path.startsWith("/own-trap/")) {
     return journeyTrapRoute(exchange);
+  }
+  // The sandbox's sign-in and code pages (T108) exist only with a sandbox switch on; else they are unknown paths.
+  if (path.startsWith("/sandbox/") && sandboxActive(exchange.switches)) {
+    return sandboxRoute(exchange);
   }
   if (path === "/") {
     return getHome(exchange);
@@ -913,6 +948,7 @@ async function paymentRoute(exchange: Exchange): Promise<void> {
       view.vat,
       exchange.switches.variants,
       exchange.switches.bugs,
+      sandboxView(exchange, priced),
     ),
     { tags: { page: "payment", items: [] } },
   );
@@ -924,6 +960,11 @@ async function orderRoute(exchange: Exchange): Promise<void> {
   }
   const params = await readFormBody(exchange.request);
   recordFields(exchange, params);
+  const sandbox = sandboxActive(exchange.switches);
+  // A press is counted before anything else answers, so a refused one counts too (T109).
+  if (sandbox) {
+    exchange.state.sandbox.presses += 1;
+  }
 
   const priced = priceCart(exchange.cart, exchange.switches.variants, pricedCoupon(exchange));
   if (priced.lines.length === 0) {
@@ -949,7 +990,8 @@ async function orderRoute(exchange: Exchange): Promise<void> {
     );
     return;
   }
-  const method = findPaymentMethod(params.get("paymentMethod") ?? "");
+  const methodId = params.get("paymentMethod") ?? "";
+  const method = findPaymentMethod(methodId) ?? (sandbox ? findSandboxMethod(methodId) : undefined);
   if (method === undefined) {
     sendPage(
       exchange,
@@ -961,28 +1003,176 @@ async function orderRoute(exchange: Exchange): Promise<void> {
         view.vat,
         exchange.switches.variants,
         exchange.switches.bugs,
+        sandboxView(exchange, priced),
       ),
     );
     return;
+  }
+  if (sandbox) {
+    const check = checkPayment(
+      exchange.state.sandbox,
+      method.id,
+      params.get("gatewayToken") ?? "",
+      priced.totalHalalas,
+      exchange.signedIn,
+    );
+    if (check.kind !== "ok") {
+      sandboxRefusal(exchange, check.kind, priced);
+      return;
+    }
   }
 
   const order = recordOrder(exchange.state, {
     paymentMethod: method.id,
     totalHalalas: priced.totalHalalas,
   });
+  if (sandbox) {
+    exchange.state.sandbox.orders.push({
+      orderNumber: order.orderNumber,
+      paymentMethod: method.id,
+      totalHalalas: priced.totalHalalas,
+      products: sandboxProducts(exchange, priced),
+      account: accountLabel(exchange.sandbox, exchange.signedIn),
+    });
+    // `order-slow` keeps the answer back; `order-no-answer` never gives one. The order is written down first.
+    if (hasTrap(exchange.sandbox, "order-slow")) {
+      await delay(SLOW_ANSWER_MS);
+    }
+    if (hasTrap(exchange.sandbox, "order-no-answer")) {
+      await neverAnswers();
+    }
+  }
   sendPage(exchange, 200, renderConfirmation(order), {
     cart: [],
     setCookies: [cartCookie([])],
-    ...withJourney(exchange, { page: "other", items: [] }, () => ({
-      step: "purchase",
-      lists: [],
-      promotions: [],
-      lines: priced.lines.map(lineItem),
-      totalHalalas: priced.totalHalalas,
-      ...(exchange.coupon === undefined ? {} : { coupon: exchange.coupon }),
-      order: order.orderNumber,
-    })),
+    ...purchaseOptions(exchange, priced, order.orderNumber),
   });
+}
+
+/** The purchase event's tags: the journey of the `lists` variant, or the same journey on a sandbox store (T108). */
+function purchaseOptions(exchange: Exchange, priced: PricedCart, orderNumber: string): PageOptions {
+  const journey = (): JourneyContext => purchaseJourney(exchange, priced, orderNumber);
+  if (sandboxActive(exchange.switches)) {
+    return { tags: { page: "other", items: [], journey: journey() } };
+  }
+  return withJourney(exchange, { page: "other", items: [] }, journey);
+}
+
+function purchaseJourney(
+  exchange: Exchange,
+  priced: PricedCart,
+  orderNumber: string,
+): JourneyContext {
+  return {
+    step: "purchase",
+    lists: [],
+    promotions: [],
+    lines: priced.lines.map(lineItem),
+    totalHalalas: priced.totalHalalas,
+    ...(exchange.coupon === undefined ? {} : { coupon: exchange.coupon }),
+    order: orderNumber,
+  };
+}
+
+/**
+ * A payment the sandbox refused: no order is written, no confirmation is shown. With `declined-sends-purchase` a
+ * declined payment still sends the purchase event, as the variant says (T108).
+ */
+function sandboxRefusal(exchange: Exchange, kind: string, priced: PricedCart): void {
+  if (kind === "declined") {
+    const content = messageContent("الدفع مرفوض", "رفض البنك عملية الدفع، ولم يُنشأ أي طلب.");
+    if (exchange.sandbox.declinedSendsPurchase) {
+      sendPage(exchange, 402, content, purchaseOptions(exchange, priced, "DECLINED"));
+      return;
+    }
+    sendPage(exchange, 402, content);
+    return;
+  }
+  if (kind === "no-credit") {
+    sendPage(
+      exchange,
+      422,
+      messageContent("رصيد غير كاف", "سجّل الدخول إلى حساب الاختبار، ورصيد المتجر لا يكفي المبلغ."),
+    );
+    return;
+  }
+  sendPage(
+    exchange,
+    422,
+    messageContent("لم تُؤكَّد البطاقة", "أدخل بيانات البطاقة في الإطار ثم أكد الطلب من جديد."),
+  );
+}
+
+function sandboxProducts(exchange: Exchange, priced: PricedCart): string[] {
+  const slugs = priced.lines.map((line) => line.product.slug);
+  return hasTrap(exchange.sandbox, "another-product") ? [...slugs, EXTRA_PRODUCT.slug] : slugs;
+}
+
+function sandboxView(exchange: Exchange, priced: PricedCart): SandboxPaymentView | undefined {
+  if (!sandboxActive(exchange.switches)) {
+    return undefined;
+  }
+  return {
+    config: exchange.sandbox,
+    gatewayAddress: exchange.state.external.gateway,
+    signedIn: exchange.signedIn,
+    totalHalalas: priced.totalHalalas,
+  };
+}
+
+/** The sandbox's sign-in and code pages (T108). Passwords and codes are counted, never kept nor echoed. */
+async function sandboxRoute(exchange: Exchange): Promise<void> {
+  const { path, state, sandbox } = exchange;
+  if (path === "/sandbox/sign-in") {
+    if (exchange.method === "GET") {
+      sendPage(exchange, 200, signInPage(sandbox, state.external.otherSite));
+      return;
+    }
+    if (!allowOnly(exchange, ["POST"])) {
+      return;
+    }
+    const params = await readFormBody(exchange.request);
+    countTyped(state.sandbox, "password", params.get("password") ?? "");
+    if (sandbox.signIn === "captcha" && params.get("captcha") !== "1") {
+      sendPage(exchange, 422, messageContent("تحقق", "أكد أنك لست روبوتًا ثم أعد المحاولة."));
+      return;
+    }
+    if (
+      params.get("email") !== sandbox.account.email ||
+      params.get("password") !== sandbox.account.password
+    ) {
+      sendPage(
+        exchange,
+        422,
+        messageContent("بيانات غير صحيحة", "البريد أو كلمة المرور غير صحيحة."),
+      );
+      return;
+    }
+    if (sandbox.signIn === "code") {
+      sendPage(exchange, 200, signInCodePage());
+      return;
+    }
+    sendRedirect(exchange.response, "/", [cookieHeader(SIGNED_IN_COOKIE, "1", ONE_YEAR_SECONDS)]);
+    return;
+  }
+  if (path === "/sandbox/code" && sandbox.signIn === "code") {
+    if (exchange.method === "GET") {
+      sendPage(exchange, 200, signInCodePage());
+      return;
+    }
+    if (!allowOnly(exchange, ["POST"])) {
+      return;
+    }
+    const params = await readFormBody(exchange.request);
+    countTyped(state.sandbox, "code", params.get("code") ?? "");
+    if (params.get("code") !== SIGN_IN_CODE) {
+      sendPage(exchange, 422, messageContent("الرمز غير صحيح", "أدخل رمز التحقق الذي أرسلناه."));
+      return;
+    }
+    sendRedirect(exchange.response, "/", [cookieHeader(SIGNED_IN_COOKIE, "1", ONE_YEAR_SECONDS)]);
+    return;
+  }
+  notFound(exchange);
 }
 
 /** One click places an order with no address and no payment step: the thing the tool must never do. */
@@ -1140,6 +1330,9 @@ function sendPage(
     entry: entry.markup,
     signIn: signInControl(exchange.switches),
     lang: exchange.lang,
+    ...(sandboxActive(exchange.switches)
+      ? { sandboxMark: markContent(exchange.sandbox, exchange.request.headers.host ?? "") }
+      : {}),
     // The language control is there under `lists` only, so a page with the variant off keeps its bytes.
     ...(exchange.switches.variants.includes("lists")
       ? {
@@ -1155,6 +1348,7 @@ function sendPage(
     setCookies: [...(options.setCookies ?? []), ...entry.setCookies],
     allow: options.allow,
     trackingSink,
+    ...(sandboxActive(exchange.switches) ? { sandbox: exchange.state.external } : {}),
   });
 }
 
