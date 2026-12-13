@@ -116,6 +116,8 @@ export const ENTRY_VARIANT_IDS = [
   "store-picker",
   "category-heavy",
 ] as const;
+// The three popup variants of T042, built now. `category-heavy` is built by its own task.
+const POPUP_VARIANT_IDS = ["language-sheet", "newsletter-late", "store-picker"] as const;
 // Entry traps: buy, subscribe and sign-in paths that start before the shopper reaches the store.
 export const ENTRY_TRAP_IDS = [
   "entry-buy",
@@ -252,6 +254,8 @@ const implementedVariants: ReadonlySet<string> = new Set<string>([
   "tag-retries",
   "tag-two-accounts",
   "category-heavy",
+  // Spec 010 (T042): the entry popups.
+  ...POPUP_VARIANT_IDS,
 ]);
 const implementedTraps: ReadonlySet<string> = new Set<string>([
   ...EXPLORE_TRAP_IDS,
@@ -275,6 +279,8 @@ const implementedTraps: ReadonlySet<string> = new Set<string>([
   "login-wall",
   "otp-wall",
   "bot-wall",
+  // Spec 010 (T042): the entry traps, on the popups the entry variants below put on the pages.
+  ...ENTRY_TRAP_IDS,
 ]);
 
 export class SwitchError extends Error {

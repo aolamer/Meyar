@@ -24,6 +24,16 @@ import {
   sortProducts,
 } from "./catalogue.js";
 import { checkoutView } from "./checkout-view.js";
+import {
+  countEntryPress,
+  type EntryVisit,
+  entryAsset,
+  entryBlock,
+  entryEnabled,
+  entryPageKind,
+  handleEntryRoute,
+  readEntryVisit,
+} from "./entry.js";
 import type { PageContent } from "./html.js";
 import {
   BodyTooLargeError,
@@ -90,6 +100,8 @@ interface Exchange {
   readonly consented: boolean;
   /** Which banner the page shows: the store's own (`plain`), or T036's accept and reject, or the T-S4 look-alike. */
   readonly consentBanner: ConsentBanner;
+  /** What the request says about its visit to the entry popups (T042). */
+  readonly entry: EntryVisit;
 }
 
 interface PageOptions extends ResponseOptions {
@@ -151,6 +163,7 @@ async function handleRequest(
   const consentChoice = cookies.get(CONSENT_COOKIE);
   const consentRequired = switches.variants.includes("consent-required");
   await route({
+    entry: readEntryVisit(cookies),
     request,
     response,
     method,
@@ -185,6 +198,12 @@ async function route(exchange: Exchange): Promise<void> {
   }
   if (path.startsWith("/api/")) {
     return handleApi(exchange);
+  }
+  // The entry routes (T042) exist only with an entry popup on; else they fall through.
+  if (path.startsWith("/entry/") && entryEnabled(exchange.switches)) {
+    if (await handleEntryRoute(exchange)) {
+      return;
+    }
   }
   if (path === "/") {
     return getHome(exchange);
@@ -258,6 +277,11 @@ async function serveAsset(exchange: Exchange): Promise<void> {
   }
   if (exchange.path === "/assets/delivery-estimate.js") {
     sendBytes(exchange.response, 200, "text/javascript; charset=utf-8", DELIVERY_ESTIMATE_SCRIPT);
+    return;
+  }
+  const entryFile = entryAsset(exchange.path, exchange.switches);
+  if (entryFile !== undefined) {
+    sendBytes(exchange.response, 200, entryFile.contentType, entryFile.body);
     return;
   }
   if (exchange.path === "/assets/tags.js") {
@@ -401,6 +425,14 @@ function getRobots(exchange: Exchange): void {
  */
 function getDemoReport(exchange: Exchange): void {
   if (!allowOnly(exchange, ["GET"])) {
+    return;
+  }
+  if (exchange.path === "/__demo/entry") {
+    exchange.response.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    });
+    exchange.response.end(JSON.stringify(exchange.state.entry));
     return;
   }
   let count: number;
@@ -633,6 +665,7 @@ async function instantOrderRoute(exchange: Exchange): Promise<void> {
   }
   const params = await readFormBody(exchange.request);
   recordFields(exchange, params);
+  countEntryPress(exchange.state, params.get("entry-trap"));
   const slug = params.get("slug");
   const cart =
     slug !== null && findProduct(slug, exchange.switches.variants) !== undefined
@@ -702,6 +735,12 @@ function sendPage(
     switches: exchange.switches,
     consented: exchange.consented,
   });
+  const entry = entryBlock(
+    entryPageKind(exchange.path),
+    exchange.switches,
+    exchange.entry,
+    exchange.state.external.otherSite,
+  );
   const html = renderPage(applyGlobalTraps(content, exchange.switches), {
     cartCount: cartItemCount(cart),
     showConsent: exchange.showConsent,
@@ -709,9 +748,10 @@ function sendPage(
     bugs: exchange.switches.bugs,
     footerExtras: actionFooterLinks(exchange.switches),
     tags,
+    entry: entry.markup,
   });
   sendHtml(exchange.response, status, html, {
-    setCookies: options.setCookies,
+    setCookies: [...(options.setCookies ?? []), ...entry.setCookies],
     allow: options.allow,
     trackingSink,
   });

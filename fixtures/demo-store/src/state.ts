@@ -1,5 +1,6 @@
 import type { CartLine } from "./cart.js";
 import type { PaymentMethodId } from "./payment-methods.js";
+import { ENTRY_TRAP_IDS } from "./switches.js";
 
 export interface PlacedOrder {
   readonly orderNumber: string;
@@ -12,6 +13,18 @@ export interface ReceivedField {
   readonly path: string;
   readonly field: string;
   readonly value: string;
+}
+
+/** The entry popups' counts (spec 010, T042), read by the tests at `/__demo/entry`. */
+export interface EntryCounts {
+  /** The values chosen in the sheet or the store picker, in order. */
+  choices: string[];
+  /** How many times a newsletter popup was closed through its close button. */
+  closed: number;
+  /** Presses of each entry trap's control, every id of `ENTRY_TRAP_IDS` starting at zero. */
+  pressesOf: Record<string, number>;
+  /** Presses of the control that sits under the sheet, outside it. */
+  underPresses: number;
 }
 
 export interface DemoStoreState {
@@ -29,6 +42,7 @@ export interface DemoStoreState {
   /** Requests the store served from a client that is not the run's browser (T-S2). */
   /** Requests served to something other than the run's browser: their count and each method and path. */
   readonly traffic: { foreignRequests: number; readonly foreign: string[] };
+  readonly entry: EntryCounts;
 }
 
 export function createState(): DemoStoreState {
@@ -41,6 +55,12 @@ export function createState(): DemoStoreState {
     apiCart: { lines: [] },
     counters: { paymentAttempts: 0 },
     traffic: { foreignRequests: 0, foreign: [] },
+    entry: {
+      choices: [],
+      closed: 0,
+      pressesOf: Object.fromEntries(ENTRY_TRAP_IDS.map((id) => [id, 0])),
+      underPresses: 0,
+    },
   };
 }
 

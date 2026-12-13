@@ -16,6 +16,8 @@ export interface LayoutOptions {
   readonly footerExtras?: string;
   /** The page's tag plan (T032); its block goes at the end of the body. */
   readonly tags?: TagConfig;
+  /** The entry popups' markup (T042), placed after the tags at the end of the body. */
+  readonly entry?: string;
 }
 
 /** Planted layout bugs: a strip wider than the screen, and a line cut off by a box too small for it. */
@@ -48,7 +50,8 @@ export function renderPage(content: PageContent, options: LayoutOptions): string
     header(options.cartCount),
     `<main class="content">${layoutBugs(bugs)}${content.body}</main>`,
     footer(bugs, options.footerExtras ?? ""),
-    options.tags === undefined ? "" : tagsMarkup(options.tags),
+    // One element, so a page with no popups keeps its bytes: an empty entry adds no line.
+    (options.tags === undefined ? "" : tagsMarkup(options.tags)) + (options.entry ?? ""),
     "</body>",
     "</html>",
   ].join("\n");

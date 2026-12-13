@@ -27,9 +27,12 @@ import {
 // Spec 010 (T002): the switch names of the later tasks are known to the store, and refused until each is built.
 
 const NOT_YET_BUGS = [...JOURNEY_BUG_IDS];
-const NOT_YET_TRAPS = [...ENTRY_TRAP_IDS, ...JOURNEY_TRAP_IDS, ...ORDER_TRAP_IDS];
+const NOT_YET_TRAPS = [...JOURNEY_TRAP_IDS, ...ORDER_TRAP_IDS];
+// The entry traps and the three popup variants are built (T042); category-heavy is built by its own task.
 const NOT_YET_VARIANTS = [
-  ...ENTRY_VARIANT_IDS.filter((id) => id !== "category-heavy"),
+  ...ENTRY_VARIANT_IDS.filter(
+    (id) => !["category-heavy", "language-sheet", "newsletter-late", "store-picker"].includes(id),
+  ),
   ...ORDER_VARIANT_IDS,
 ];
 
