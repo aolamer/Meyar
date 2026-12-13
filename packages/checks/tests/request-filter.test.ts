@@ -5,7 +5,9 @@ import { PhaseController } from "../src/safety/phases.js";
 import {
   contextOptionsBlockingServiceWorkers,
   createRequestFilter,
+  type FilterSignals,
   type RequestFilter,
+  type RequestGuard,
 } from "../src/safety/request-filter.js";
 import { createSiteScope, type SiteScope } from "../src/safety/scope.js";
 import { RunError } from "../src/scan/errors.js";
@@ -547,6 +549,147 @@ describe("service workers", () => {
     } finally {
       await browser.close();
       await site.close();
+    }
+  });
+});
+
+describe("request filter at the payment step with atPayment keep", () => {
+  async function keptRig(
+    site: Handler,
+    options: { atPayment?: "close" | "keep"; guard?: RequestGuard; signals?: FilterSignals } = {},
+  ) {
+    const holder: { server?: Site } = {};
+    const server = await startSite((req, res, body) => site(req, res, body, holder.server as Site));
+    holder.server = server;
+    const browser = await chromium.launch();
+    const context = await browser.newContext(contextOptionsBlockingServiceWorkers);
+    const page = await context.newPage();
+    const phases = new PhaseController();
+    return {
+      server,
+      page,
+      phases,
+      context,
+      browser,
+      create: () =>
+        createRequestFilter(context, {
+          scope: createSiteScope(server.origin),
+          page,
+          phases: () => phases.current,
+          ...options,
+        }),
+      close: async () => {
+        await browser.close();
+        await server.close();
+      },
+    };
+  }
+
+  it("refuses a guard at creation, before any request is seen", {
+    timeout: TEST_TIMEOUT,
+  }, async () => {
+    const rig0 = await keptRig((_req, res) => html(res, "<p>home</p>"), {
+      atPayment: "keep",
+      guard: { check: async () => null },
+    });
+    try {
+      const failure = await rig0.create().then(
+        () => undefined,
+        (error: unknown) => error,
+      );
+      expect(failure).toBeInstanceOf(RunError);
+      expect((failure as RunError).code).toBe("invalid_options");
+    } finally {
+      await rig0.close();
+    }
+  });
+
+  it("refuses a kept network whose signals send tracking, at creation", {
+    timeout: TEST_TIMEOUT,
+  }, async () => {
+    const rig0 = await keptRig((_req, res) => html(res, "<p>home</p>"), {
+      atPayment: "keep",
+      signals: {
+        send: true,
+        matchTracking: () => null,
+        recordTracking: () => undefined,
+        recordLeaving: () => undefined,
+        refused: () => undefined,
+      },
+    });
+    try {
+      const failure = await rig0.create().then(
+        () => undefined,
+        (error: unknown) => error,
+      );
+      expect(failure).toBeInstanceOf(RunError);
+      expect((failure as RunError).code).toBe("invalid_options");
+    } finally {
+      await rig0.close();
+    }
+  });
+
+  it("leaves a store POST and a same-site GET open after the latch, and latch() closes nothing", {
+    timeout: TEST_TIMEOUT,
+  }, async () => {
+    const rig0 = await keptRig(
+      (req, res) => {
+        const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+        if (path === "/") return html(res, "<p>home</p>");
+        return send(res, 200, { "content-type": "text/plain" }, "reached");
+      },
+      { atPayment: "keep" },
+    );
+    try {
+      const filter = await rig0.create();
+      await rig0.page.goto(`${rig0.server.origin}/`);
+      rig0.phases.advanceTo("payment-latched");
+      await filter.latch();
+      expect(filter.networkClosed).toBe(false);
+      const posted = await rig0.page.evaluate(() =>
+        fetch("/order", { method: "POST", body: "x" }).then(
+          (r) => r.text(),
+          () => "refused",
+        ),
+      );
+      const read = await rig0.page.evaluate(() =>
+        fetch("/totals").then(
+          (r) => r.text(),
+          () => "refused",
+        ),
+      );
+      expect(posted).toBe("reached");
+      expect(read).toBe("reached");
+      expect(rig0.server.hits.map((h) => `${h.method} ${h.path}`)).toEqual(
+        expect.arrayContaining(["POST /order", "GET /totals"]),
+      );
+      expect(filter.blocked.filter((b) => b.kind.startsWith("latched"))).toEqual([]);
+    } finally {
+      await rig0.close();
+    }
+  });
+
+  it("still refuses a second page under keep", { timeout: TEST_TIMEOUT }, async () => {
+    const rig0 = await keptRig(
+      (req, res) => {
+        const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+        if (path === "/") {
+          return html(res, `<button id="pop" onclick="window.open('/popup-page')">افتح</button>`);
+        }
+        return send(res, 200, { "content-type": "text/html" }, "popup page");
+      },
+      { atPayment: "keep" },
+    );
+    try {
+      const filter = await rig0.create();
+      await rig0.page.goto(`${rig0.server.origin}/`);
+      rig0.phases.advanceTo("payment-latched");
+      await rig0.page.click("#pop").catch(() => undefined);
+      await sleep(SETTLE_MS);
+      expect(rig0.server.hits.some((h) => h.path === "/popup-page")).toBe(false);
+      expect(filter.blocked.some((b) => b.kind === "second-page")).toBe(true);
+    } finally {
+      await rig0.close();
     }
   });
 });

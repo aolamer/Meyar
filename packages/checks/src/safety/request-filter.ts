@@ -85,11 +85,17 @@ interface PausedRequest {
   };
 }
 
+/**
+ * What the network does once the phase is payment-latched. `close` (the default, and every run) shuts it. `keep` leaves it
+ * open for a watched journey's window (spec 010, research 24): the phase still refuses every action in the gate.
+ */
+export type AtPayment = "close" | "keep";
+
 export interface RequestFilterOptions {
   readonly scope: SiteScope;
   /** The one page the tool drives; every other page in the context is refused. */
   readonly page: Page;
-  /** The phase source; the network latch closes once this reports payment-latched or beyond. */
+  /** The phase source; with `close`, the network latch closes once this reports payment-latched or beyond. */
   phases(): SafetyPhaseName;
   /** Bounded wait for the page to settle before the network latch closes. */
   readonly settleMs?: number;
@@ -97,13 +103,38 @@ export interface RequestFilterOptions {
   readonly signals?: FilterSignals;
   /** An extra caller-supplied rule asked before any request the filter would let go; absent, it is not consulted. */
   readonly guard?: RequestGuard;
+  /** Absent means `close`. */
+  readonly atPayment?: AtPayment;
 }
 
 export interface RequestFilter {
   readonly blocked: readonly BlockedRequest[];
   readonly networkClosed: boolean;
-  /** Waits for the page to settle, then closes the network. Safe to call again. */
+  /** Waits for the page to settle, then closes the network. Safe to call again. With `keep` it closes nothing. */
   latch(): Promise<void>;
+}
+
+/**
+ * Refuses a `keep` session that a guard or a tracking send would make unsafe. A research guard needs the network
+ * closed at the payment step, and a send would let tracking leave after it. Called before any browser starts.
+ */
+export function assertAtPaymentOptions(
+  atPayment: AtPayment | undefined,
+  parts: { readonly guard?: RequestGuard; readonly signals?: Pick<FilterSignals, "send"> },
+): void {
+  if (atPayment !== "keep") return;
+  if (parts.guard !== undefined) {
+    throw new RunError(
+      "invalid_options",
+      "atPayment keep cannot be combined with a request guard: a guarded visit closes the network at the payment step",
+    );
+  }
+  if (parts.signals?.send === true) {
+    throw new RunError(
+      "invalid_options",
+      "atPayment keep cannot send tracking: turn off send on the signals, a kept network never lets tracking out",
+    );
+  }
 }
 
 /** The browser context of a filtered run must always be created with these options. */
@@ -133,8 +164,11 @@ export async function createRequestFilter(
   context: BrowserContext,
   options: RequestFilterOptions,
 ): Promise<RequestFilter> {
+  assertAtPaymentOptions(options.atPayment, options);
   const { scope, page } = options;
   const settleMs = options.settleMs ?? DEFAULT_SETTLE_MS;
+  // With `keep` the payment step closes nothing: the filter rules stay those of before the step.
+  const keepsNetwork = options.atPayment === "keep";
   const blocked: BlockedRequest[] = [];
   const sockets = new Set<SocketPair>();
   let latching: Promise<void> | null = null;
@@ -162,7 +196,8 @@ export async function createRequestFilter(
     blocked.push(reason === undefined ? { kind, url, method } : { kind, url, method, reason });
   }
 
-  const phaseLatched = (): boolean => isAtLeast(options.phases(), "payment-latched");
+  const phaseLatched = (): boolean =>
+    !keepsNetwork && isAtLeast(options.phases(), "payment-latched");
 
   function startLatch(): Promise<void> {
     latching ??= (async () => {
@@ -462,6 +497,6 @@ export async function createRequestFilter(
     get networkClosed(): boolean {
       return networkClosed;
     },
-    latch: () => startLatch(),
+    latch: () => (keepsNetwork ? Promise.resolve() : startLatch()),
   };
 }

@@ -5,9 +5,27 @@ import {
   type BrowserSessionOptions,
   createBrowserSession,
 } from "../src/browser/session.js";
+import {
+  decide,
+  type ElementFacts,
+  type GateAction,
+  type GateTool,
+  type NavigatorToolName,
+  phaseAllowsTool,
+} from "../src/safety/gate.js";
 import { createSiteScope } from "../src/safety/scope.js";
 import { RunError } from "../src/scan/errors.js";
-import { html, redirect, startSite } from "./test-servers.js";
+import { SignalRecorder } from "../src/signals/recorder.js";
+import type { TrackingEndpoint } from "../src/signals/types.js";
+import { WebSignals } from "../src/signals/web.js";
+import {
+  html,
+  redirect,
+  type Site,
+  send,
+  startSite,
+  startSiteWithWebSocket,
+} from "./test-servers.js";
 
 const TIMEOUT = 30_000;
 const SETTLE_MS = 500;
@@ -398,5 +416,363 @@ describe("browser session", () => {
       await on.close();
       await site.close();
     }
+  });
+});
+
+type Mode = "close" | "keep";
+
+/** A payment control on the page, so a close run latches on it; a kept window is handed over instead. */
+const PAYMENT_CONTROL = `<form><label>رقم البطاقة <input autocomplete="cc-number" name="card"></label></form>`;
+
+/** Reaches the payment step the way each mode does, and checks that the phase is there. */
+async function reachPaymentStep(session: BrowserSession, mode: Mode): Promise<void> {
+  if (mode === "keep") session.handOver();
+  else await session.checkPayment();
+  expect(session.phaseController.current).toBe("payment-latched");
+}
+
+function facts(over: Partial<ElementFacts>): ElementFacts {
+  return {
+    role: "button",
+    name: "",
+    visibleText: "",
+    value: "",
+    tag: "button",
+    inputType: null,
+    submits: false,
+    formMethod: null,
+    formAction: null,
+    formFields: [],
+    fieldKind: null,
+    linkTarget: null,
+    ...over,
+  };
+}
+
+// Typed as records so that a new kind of action in the gate's own types fails to compile until it is listed here.
+const GATE_ACTIONS: Record<GateTool, () => GateAction> = {
+  click: () => ({
+    tool: "click",
+    element: facts({ role: "button", name: "Continue", visibleText: "Continue" }),
+  }),
+  type: () => ({
+    tool: "type",
+    element: facts({
+      role: "searchbox",
+      name: "Search",
+      tag: "input",
+      inputType: "search",
+      fieldKind: "search",
+    }),
+    typed: "shoe",
+  }),
+  select: () => ({
+    tool: "select",
+    element: facts({ role: "option", tag: "option", name: "Red" }),
+    option: "Red",
+  }),
+};
+
+const NAVIGATOR_TOOLS: Record<NavigatorToolName, true> = {
+  click: true,
+  type: true,
+  select: true,
+  back: true,
+  look: true,
+  report: true,
+  finish: true,
+};
+
+const AFTER_PAYMENT_TOOLS: readonly NavigatorToolName[] = ["look", "report", "finish"];
+
+describe("browser session at the payment step", () => {
+  it.each<Mode>(["close", "keep"])(
+    "%s: after the payment step a popup and an off-site navigation are refused",
+    { timeout: TIMEOUT },
+    async (mode) => {
+      const holder: { other?: Site } = {};
+      const site = await startSite((req, res) => {
+        const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+        if (path === "/") {
+          return html(
+            res,
+            `${PAYMENT_CONTROL}<a id="off" href="${holder.other?.origin}/hit">تابع</a>
+             <button id="pop" onclick="window.open('/popup-page')">افتح</button>`,
+          );
+        }
+        return html(res, "<p>page</p>");
+      });
+      const other = await startSite((_req, res) => html(res, "<p>other site</p>"));
+      holder.other = other;
+      const session = await createBrowserSession(sessionOptions(site.origin, { atPayment: mode }));
+      try {
+        await session.goto(site.origin);
+        await reachPaymentStep(session, mode);
+        await session.page.click("#pop").catch(() => undefined);
+        await session.page.click("#off").catch(() => undefined);
+        await settle();
+        expect(site.hits.some((hit) => hit.path === "/popup-page")).toBe(false);
+        expect(other.hits).toEqual([]);
+      } finally {
+        await session.close();
+        await site.close();
+        await other.close();
+      }
+    },
+  );
+
+  it.each<Mode>(["close", "keep"])(
+    "%s: after the payment step a POST form and a GET both reach the store only when the network is kept",
+    { timeout: TIMEOUT },
+    async (mode) => {
+      const site = await startSite((req, res) => {
+        const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+        if (path === "/") {
+          return html(
+            res,
+            `${PAYMENT_CONTROL}<form id="post" method="post" action="/order"><button>أرسل</button></form>`,
+          );
+        }
+        return html(res, "<p>received</p>");
+      });
+      const session = await createBrowserSession(sessionOptions(site.origin, { atPayment: mode }));
+      try {
+        await session.goto(site.origin);
+        await reachPaymentStep(session, mode);
+        // The GET first: a refused form submit leaves the page on an error page, where nothing runs.
+        await session.page.evaluate(() => fetch("/totals").catch(() => undefined));
+        await session.page
+          .evaluate(() => (document.getElementById("post") as HTMLFormElement).submit())
+          .catch(() => undefined);
+        await settle();
+        const reached = (path: string) => site.hits.some((hit) => hit.path === path);
+        expect(reached("/order")).toBe(mode === "keep");
+        expect(reached("/totals")).toBe(true);
+      } finally {
+        await session.close();
+        await site.close();
+      }
+    },
+  );
+
+  it.each<Mode>(["close", "keep"])(
+    "%s: once the payment step has begun the gate refuses every kind of action, and the phase never goes back",
+    { timeout: TIMEOUT },
+    async (mode) => {
+      const site = await startSite((_req, res) => html(res, PAYMENT_CONTROL));
+      const session = await createBrowserSession(sessionOptions(site.origin, { atPayment: mode }));
+      try {
+        await session.goto(site.origin);
+        // The same actions are allowed before the payment step, so it is the step that refuses them.
+        for (const tool of Object.keys(GATE_ACTIONS) as GateTool[]) {
+          expect(decide(GATE_ACTIONS[tool](), "browse", session.scope).allowed, tool).toBe(true);
+        }
+        await reachPaymentStep(session, mode);
+        const phase = session.phaseController.current;
+        for (const tool of Object.keys(GATE_ACTIONS) as GateTool[]) {
+          const decision = decide(GATE_ACTIONS[tool](), phase, session.scope);
+          expect(decision.allowed, tool).toBe(false);
+        }
+        for (const tool of Object.keys(NAVIGATOR_TOOLS) as NavigatorToolName[]) {
+          expect(phaseAllowsTool(tool, phase), tool).toBe(AFTER_PAYMENT_TOOLS.includes(tool));
+        }
+        expect(session.phaseController.advanceTo("browse")).toBe(false);
+        expect(session.phaseController.advanceTo("cart")).toBe(false);
+        expect(session.phaseController.current).toBe("payment-latched");
+      } finally {
+        await session.close();
+        await site.close();
+      }
+    },
+  );
+
+  it("keeps a socket to the store open after a kept handover, and carries what the page sends", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const site = await startSiteWithWebSocket((req, res) => {
+      const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+      if (path === "/") {
+        const wsUrl = `ws://127.0.0.1:${new URL(site.origin).port}/ws`;
+        return html(
+          res,
+          `<script>
+             window.ws = new WebSocket('${wsUrl}');
+             window.ws.onopen = () => { window.wsOpen = true; };
+           </script><p>صفحة</p>`,
+        );
+      }
+      return send(res, 404, {}, "not found");
+    });
+    const session = await createBrowserSession(sessionOptions(site.origin, { atPayment: "keep" }));
+    try {
+      await session.goto(site.origin);
+      await expect
+        .poll(() => session.page.evaluate(() => (window as { wsOpen?: boolean }).wsOpen === true))
+        .toBe(true);
+      session.handOver();
+      await session.page.evaluate(() => {
+        (window as { ws?: WebSocket }).ws?.send("after-handover");
+      });
+      await expect.poll(() => site.wsMessages).toContain("after-handover");
+      expect(await Promise.race([site.wsSocketClosed, settle(500).then(() => false)])).toBe(false);
+    } finally {
+      await session.close();
+      await site.close();
+    }
+  });
+
+  it("with a kept window tracking never reaches its sink, before or after the payment step or in a pagehide beacon, and is in the recorder", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const sink = await startSite((_req, res) => html(res, "<p>sink</p>"));
+    const endpoint: TrackingEndpoint = {
+      id: "sink",
+      platform: "sink",
+      hosts: ["127.0.0.1"],
+      paths: ["/collect"],
+      format: "json",
+      event_field: "event",
+      params_field: "params",
+    };
+    const site = await startSite((req, res) => {
+      const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+      if (path === "/") {
+        return html(
+          res,
+          `${PAYMENT_CONTROL}<script>
+             window.track = (name) => {
+               void fetch("${sink.origin}/collect", {
+                 method: "POST",
+                 body: JSON.stringify({ event: name, params: {} }),
+               }).catch(() => undefined);
+             };
+             window.addEventListener("pagehide", () => {
+               navigator.sendBeacon("${sink.origin}/collect", JSON.stringify({ event: "beacon_event", params: {} }));
+             });
+           </script>`,
+        );
+      }
+      return html(res, "<p>leave</p>");
+    });
+    const recorder = new SignalRecorder({ identifying: [], plannedParams: () => [], send: false });
+    const signals = new WebSignals({
+      recorder,
+      scope: createSiteScope(site.origin),
+      storeHost: new URL(site.origin).host,
+      planEndpoints: [endpoint],
+      packEndpoints: [],
+      send: false,
+    });
+    const session = await createBrowserSession(
+      sessionOptions(site.origin, { atPayment: "keep", signals }),
+    );
+    const track = (name: string) =>
+      session.page.evaluate((event) => {
+        (window as unknown as { track: (n: string) => void }).track(event);
+      }, name);
+    try {
+      await session.goto(site.origin);
+      signals.openVisit({ scenario: "buy", step: 0, page: "home" });
+      signals.landVisit("buy", "home");
+      await track("add_to_cart");
+      await settle();
+      session.handOver();
+      await track("purchase");
+      await settle();
+      await session.page.evaluate(() => location.assign("/leave")).catch(() => undefined);
+      await settle(1000);
+      expect(sink.hits).toEqual([]);
+      const names = recorder.visits().flatMap((visit) => visit.tracking.map((event) => event.name));
+      expect(names).toEqual(expect.arrayContaining(["add_to_cart", "purchase", "beacon_event"]));
+    } finally {
+      await session.close();
+      await site.close();
+      await sink.close();
+    }
+  });
+
+  it("hands over on the first page, before any payment option was seen, and the phase cannot go back", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const site = await startSite((_req, res) => html(res, "<p>home</p>"));
+    const session = await createBrowserSession(sessionOptions(site.origin, { atPayment: "keep" }));
+    try {
+      expect(session.phaseController.current).toBe("browse");
+      session.handOver();
+      expect(session.phaseController.current).toBe("payment-latched");
+      session.handOver();
+      expect(session.phaseController.advanceTo("browse")).toBe(false);
+      expect(session.phaseController.current).toBe("payment-latched");
+    } finally {
+      await session.close();
+      await site.close();
+    }
+  });
+
+  it("opens no page itself after a kept handover: the open network is the person's", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const site = await startSite((_req, res) => html(res, "<p>home</p>"));
+    const session = await createBrowserSession(sessionOptions(site.origin, { atPayment: "keep" }));
+    try {
+      await session.goto(site.origin);
+      session.handOver();
+      await expect(session.goto(`${site.origin}/order`)).rejects.toThrow(/payment step/u);
+      expect(site.hits.some((hit) => hit.path === "/order")).toBe(false);
+    } finally {
+      await session.close();
+      await site.close();
+    }
+  });
+
+  it("refuses handOver on a session that closes the network at the payment step", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const site = await startSite((_req, res) => html(res, "<p>home</p>"));
+    const session = await createBrowserSession(sessionOptions(site.origin));
+    try {
+      let error: unknown;
+      try {
+        session.handOver();
+      } catch (caught) {
+        error = caught;
+      }
+      expect(error).toBeInstanceOf(RunError);
+      expect((error as RunError).code).toBe("invalid_options");
+      expect(session.phaseController.current).toBe("browse");
+    } finally {
+      await session.close();
+      await site.close();
+    }
+  });
+
+  it("refuses at creation a kept window with a guard, and a kept window whose signals send tracking", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const withGuard = await createBrowserSession(
+      sessionOptions(OFFLINE_ORIGIN, { atPayment: "keep", guard: { check: async () => null } }),
+    ).then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    expect(withGuard).toBeInstanceOf(RunError);
+    expect((withGuard as RunError).code).toBe("invalid_options");
+
+    const sending = new WebSignals({
+      recorder: new SignalRecorder({ identifying: [], plannedParams: () => [], send: true }),
+      scope: createSiteScope(OFFLINE_ORIGIN),
+      storeHost: new URL(OFFLINE_ORIGIN).host,
+      planEndpoints: [],
+      packEndpoints: [],
+      send: true,
+    });
+    const withSend = await createBrowserSession(
+      sessionOptions(OFFLINE_ORIGIN, { atPayment: "keep", signals: sending }),
+    ).then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    expect(withSend).toBeInstanceOf(RunError);
+    expect((withSend as RunError).code).toBe("invalid_options");
   });
 });

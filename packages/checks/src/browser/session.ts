@@ -4,6 +4,8 @@ import { type DetectionResult, detectPayment } from "../safety/payment-detect.js
 import { isAtLeast, PhaseController } from "../safety/phases.js";
 import { installRedirectGuard, type RedirectGuard } from "../safety/redirect-guard.js";
 import {
+  type AtPayment,
+  assertAtPaymentOptions,
   contextOptionsBlockingServiceWorkers,
   createRequestFilter,
   type RequestFilter,
@@ -55,6 +57,11 @@ export interface BrowserSessionOptions {
    * default; a research visit passes false, because a page could see the wrapping.
    */
   readonly recordPrompts?: boolean;
+  /**
+   * What the network does at the payment step (spec 010, research 24). `close`, the default, is every run; `keep` is
+   * the window of a watched journey, handed over with `handOver()`. Refused with a guard, or with signals that send.
+   */
+  readonly atPayment?: AtPayment;
 }
 
 export type BlockedNavigationVia = "request-filter" | "redirect-guard";
@@ -106,6 +113,7 @@ export class BrowserSession {
   readonly #context: BrowserContext;
   readonly #filter: RequestFilter;
   readonly #guard: RedirectGuard;
+  readonly #atPayment: AtPayment;
   #closed = false;
 
   constructor(parts: {
@@ -120,8 +128,10 @@ export class BrowserSession {
     persona: PersonaRecord | null;
     signals?: WebSignals | null;
     prompts?: PromptRecorder;
+    atPayment: AtPayment;
   }) {
     this.#browser = parts.browser;
+    this.#atPayment = parts.atPayment;
     this.#prompts = parts.prompts ?? new PromptRecorder();
     this.#context = parts.context;
     this.page = parts.page;
@@ -168,6 +178,10 @@ export class BrowserSession {
 
   /** Navigates the driven page. Only the code that runs the scan calls this. */
   async goto(url: string): Promise<void> {
+    // With `close` the shut network refuses this. With `keep` it is open for the person, so it is refused here.
+    if (this.#atPayment === "keep" && isAtLeast(this.phaseController.current, "payment-latched")) {
+      throw new RunError("invalid_options", "no page is opened by Meyar after the payment step");
+    }
     await this.page.goto(url);
   }
 
@@ -178,11 +192,27 @@ export class BrowserSession {
    */
   async checkPayment(): Promise<DetectionResult> {
     const detection = await detectPayment(this.page, this.phaseController);
-    if (isAtLeast(this.phaseController.current, "payment-latched")) {
+    // With `keep` the payment step closes nothing, so there is no settle wait and no latch to record.
+    if (isAtLeast(this.phaseController.current, "payment-latched") && this.#atPayment === "close") {
       await this.#filter.latch();
       this.signals?.latch();
     }
     return detection;
+  }
+
+  /**
+   * Hands the window to a person (spec 010, W-S1): the phase goes to payment-latched at once, even on the first page, so
+   * every action is refused from then on. Only a session created with `atPayment: "keep"` can be handed over. Nothing here
+   * can undo it, and the phase controller never goes back.
+   */
+  handOver(): void {
+    if (this.#atPayment !== "keep") {
+      throw new RunError(
+        "invalid_options",
+        'handOver needs a session created with atPayment: "keep"; a run closes the network at the payment step instead',
+      );
+    }
+    this.phaseController.advanceTo("payment-latched");
   }
 
   /** Closes the safety layers, the context and the browser. Safe to call again. */
@@ -205,6 +235,9 @@ export class BrowserSession {
 export async function createBrowserSession(
   options: BrowserSessionOptions,
 ): Promise<BrowserSession> {
+  // Refused before any browser starts, so the refusal is not mistaken for a safety layer that failed to install.
+  assertAtPaymentOptions(options.atPayment, options);
+  const atPayment = options.atPayment ?? "close";
   const sandbox = options.sandbox ?? true;
   const headed = options.headed ?? false;
   // The caller's arguments win when both are given; a research visit passes no persona, so its
@@ -258,6 +291,7 @@ export async function createBrowserSession(
         page,
         phases: () => phases.current,
         settleMs: options.settleMs,
+        atPayment,
         ...(options.signals === undefined ? {} : { signals: options.signals }),
         ...(options.guard === undefined ? {} : { guard: options.guard }),
       });
@@ -284,6 +318,7 @@ export async function createBrowserSession(
       persona,
       signals: options.signals ?? null,
       prompts,
+      atPayment,
     });
   } catch (error) {
     if (context !== undefined) await context.close().catch(() => undefined);
