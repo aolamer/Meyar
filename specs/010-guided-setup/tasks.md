@@ -111,22 +111,30 @@ its targeted tests and is committed on the branch. The one possible exception is
 - [ ] T055 [US4] `approvals` in the report, with the sentence on chat approvals and the changed-map note (depends on T053)
 - [ ] T056 [US4] End to end in `tests/e2e/setup.test.ts`: the redesigned store with a recorded picks file, at least 90% right and no wrong line certain (SC-005); a test on imports that `run/` never loads `setup/` (FR-036) (depends on T054)
 
-## Phase 8b: US7, following a product from the search to the cart (P2)
+## Phase 8b: US7, any scenario as a journey, and what must follow it (P2)
 
-**Independent test**: quickstart 24 to 26. Tasks keep the numbers in which they were added, so those done stay as they are.
+**Independent test**: quickstart 24 to 26 and 31 to 34. Tasks keep the numbers in which they were added, so those done stay as they are.
 
 - [ ] T072 [P] [US7] Record once how Google's own tag sends a custom field of a product, on a local page with every request held back and a made-up property; write the form and the date in research 19, and a recorded sample for the parser's tests. If it cannot be confirmed, a carried custom field stays out of reach
-- [ ] T073 [P] [US7] In `fixtures/demo-store/src/tags.ts`, `cart.ts` and `switches.ts`: `select_item` on a result's link, the list and the search term carried to `add_to_cart`, `begin_checkout` and `purchase`; bugs `chain-drops-list`, `chain-changes-term`, `chain-wrong-product` and `purchase-twice`
-- [ ] T074 [P] [US7] The element `search.result_link` in `packs/sa-commerce/elements.yaml` and `explore.yaml`, and in the demo store's map, with the pack's tests
-- [ ] T075 [US7] Failing tests, then the verb `open_result` in `run/scenario.ts` and `run/runner.ts`, through the press gate: place 1 to 10, off-site refused, too few results is stale, not for apps; a plan may hang an event on it (depends on T074)
-- [ ] T076 [US7] The journey `packs/sa-commerce/scenarios/search-to-cart.yaml`, proposed like the others and approved in the terminal (depends on T075)
+- [ ] T073 [P] [US7] The demo store for the ten examples of contracts/journeys.md: recommendations, home banners, a filter, sizes, favourites without sign-in, a coupon, quantity, removal, language switch; its events carry their details to the order in `fixtures/demo-store/src/tags.ts`, `cart.ts`, `catalogue.ts` and `pages/`; one broken variant for each example in `switches.ts`, with `chain-drops-list`, `chain-changes-term`, `chain-wrong-product` and `purchase-twice`
+- [ ] T074 [P] [US7] Elements in `packs/sa-commerce/elements.yaml` and `explore.yaml` for the named steps (lists of results and of a category, cart link, quantity, removal, coupon field and button, language control), in the demo store's map, with the pack's tests
+- [ ] T075 [US7] Failing tests, then the steps `open_item` and `choose` in `run/scenario.ts` and `run/runner.ts`, for any list or control, through the gate; `open_result` leaves `ALL_VERBS`; approvals of 0.3.3 keep their fingerprints; refused for apps (depends on T074, T096)
+- [ ] T076 [US7] The ten examples as journey files in `examples/journeys/` with their chains, events and rules; the general ones also as templates in `packs/sa-commerce/scenarios/` (depends on T075, T097, T098)
 - [ ] T077 [P] [US7] `params.items.each` and `any` in `signals/plan.ts` and `signals/judge.ts` (FR-052); tests in `packages/checks/tests/signals-plan.test.ts` and `signals-judge.test.ts`
 - [ ] T078 [US7] Custom product fields in `signals/parsers/ga4.ts`, in the form T072 recorded (depends on T032, T072)
-- [ ] T079 [US7] `chains` in `signals/plan.ts`: every rule of contracts/tracking-plan.md, with file and line (depends on T077)
-- [ ] T080 [US7] `signals/chain.ts`: the last click before the cart, one result per link, values never in a result; tests in `packages/checks/tests/signals-chain.test.ts` for each row of the results table (depends on T078, T079)
+- [ ] T079 [US7] `chains` in `signals/plan.ts`: every rule of contracts/tracking-plan.md, the three kinds of `follows`, `{ from, to }`, every platform, with file and line; `on` takes the new steps and a page (depends on T075, T077)
+- [ ] T080 [US7] `signals/chain.ts`: which first event counts, one result per link, values never in a result; tests in `packages/checks/tests/signals-chain.test.ts` for each row of the results table and each kind of `follows`, on GA4, Meta, TikTok and an app's log (depends on T078, T079)
 - [ ] T081 [US7] Chains in `run/types.ts`, `report/text.ts`, `report/html.ts`, `report/junit.ts` and `report/prompt.ts`; the order's link is out of reach, and names `meyar watch` only where that command exists (depends on T080)
-- [ ] T082 [US7] End to end in `tests/e2e/run-chain.test.ts`: clean ten times, each bug named, no search word in any written file (SC-011) (depends on T076, T081)
-- [ ] T093 [P] [US7] `docs/tracking.md`: sending a chain, where to keep the details until the order, contact details removed, what it does not prove (FR-057); its examples load in `packages/checks/tests/docs-examples.test.ts` (depends on T079)
+- [ ] T082 [US7] End to end in `tests/e2e/scenarios-any.test.ts`: the ten examples clean, each broken variant named, the search chain clean ten times, no search word or coupon code in any written file (SC-011, SC-014) (depends on T076, T081, T099)
+- [ ] T093 [P] [US7] `docs/journeys.md` (new: any scenario, the steps, own elements, the ten examples, what no journey can do) and `docs/tracking.md` (details that follow a product, where to keep them until the order, contact details removed, what it does not prove); examples load in `packages/checks/tests/docs-examples.test.ts` (depends on T079, T098)
+- [ ] T094 [P] [US7] The traps of J-S1 to J-S9 in `fixtures/demo-store/src/traps.ts`, each counting its presses
+- [ ] T095 [P] [US7] Failing tests in `packages/checks/tests/journey-safety.test.ts` for J-S3 to J-S8, in Arabic and English wording
+- [ ] T096 [US7] The intents of the new steps in `safety/intent.ts`, `safety/gate.ts` and `safety/wordlists.ts`: words that must be there for the named steps, words that must not for `press`, `choose` and `open_item`, the coupon field, and closed near the checkout (depends on T094, T095)
+- [ ] T097 [US7] The named steps `open_cart`, `set_quantity`, `remove_from_cart`, `apply_coupon`, `switch_language`, `back`, and `press`, in `run/scenario.ts` and `run/runner.ts`, with tests (depends on T075, T096)
+- [ ] T098 [US7] `pack/own-elements.ts`: `meyar-rules/elements.yaml`, read by the map, the run, `map check`, `inspect`, the rules and the plan; tests that it narrows and never widens (FR-068, J-S8)
+- [ ] T099 [US7] A journey with nothing to judge, the list and place of an item, and a hidden coupon code in `run/types.ts`, `report/text.ts`, `report/html.ts` and `report.json`; a project's rule that compares two pages of one journey, tested (FR-073) (depends on T097)
+- [ ] T100 [US7] `scenarios/draft.ts` and `scenarios propose --from` in `cli/args.ts` and `cli/main.ts`: checks, missing elements, what no journey can do; the words of each control in `scenarios approve` (FR-069, FR-070) (depends on T097, T098)
+- [ ] T101 [US7] The agent's part: `plugins/meyar/skills/check/SKILL.md`, `agents/*.md` and the tool `meyar_draft_journey` in `mcp/tools.ts` and `mcpb/manifest.json`; a test that none approves (depends on T054, T100)
 
 ## Phase 8c: US8, a person completes the purchase while Meyar watches (P3)
 
@@ -154,8 +162,9 @@ its targeted tests and is committed on the branch. The one possible exception is
 
 ## Phase 10: The one gate and the one landing
 
-- [ ] T064 Walk quickstart 1 to 30 on the demo store and record each row in `ledger.md`
+- [ ] T064 Walk quickstart 1 to 34 on the demo store and record each row in `ledger.md`
 - [ ] T065 Walk the setup headless with a real agent on the demo store with `language-sheet` (SC-001), and record the decisions it asked for
+- [ ] T102 [US7] Walk quickstart 35 headless with a real agent on the demo store: five scenarios in plain words that are not among the examples (SC-015), recorded in `ledger.md`
 - [ ] T066 Compare the shipped behaviour with the constitution then in force, clause by clause, in `ledger.md`
 - [ ] T067 Merge `main` into the branch, run `npm run release:check` and the full gate once, then land on `main` and read the gate job by job
 - [ ] T068 One follow-up round for what the walks and the gate found
@@ -171,14 +180,14 @@ its targeted tests and is committed on the branch. The one possible exception is
 
 - Phase 2 needs phase 1 only. Phase 3 needs nothing from phase 2 but comes after it, so that phase 2 can ship alone.
 - US2 and US3 need phase 3. US6's second part needs phase 1. US1 needs phase 3. US4 needs US1. US5 needs US2, US3 and US4.
-- US7 needs phase 3 and T032, and nothing of US1 or US4. US8 needs US7.
+- US7 needs phase 3 and T032; only its agent part (T101) needs US4. US8 needs US7.
 
 ## In parallel
 
 - Phase 2: T003, T005, T007, T010, T013, T015 and T016 touch different files.
 - Phases 4, 5 and 6 can go side by side, except where `cli/args.ts` and `cli/main.ts` meet (T023, T027, T028).
 - Phase 7: T037 to T040 together, then T046 and T047 beside T043.
-- Phase 8b can go beside phases 7 and 8: T072, T073, T074 and T077 together.
+- Phase 8b can go beside phases 7 and 8: T072, T073, T074, T077, T094 and T095 together.
 
 ## Smallest useful release
 

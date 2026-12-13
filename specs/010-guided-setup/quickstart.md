@@ -35,14 +35,19 @@ Needs a built checkout and the demo store. Nothing here visits a real site.
 | 22 | Explore the `category-heavy` variant with the default budget | Product, category and search pages found |
 | 23 | A plan with one event on `cart` and no journey that opens it | One event out of reach, the others judged |
 
-## From the search to the order (US7, US8)
+## Any scenario, to the order (US7, US8)
 
 | # | Do | Expect |
 |---|---|---|
-| 24 | Walk `search-to-cart` with the chain of the guide | The product opened from the results; every link up to the checkout passes; `purchase` out of reach, with the `meyar watch` command |
+| 24 | Walk the search example of contracts/journeys.md with its chain | The product opened from the results; every link up to the checkout passes; `purchase` out of reach, with the `meyar watch` command |
 | 25 | The same with `chain-drops-list`, `chain-changes-term` and `chain-wrong-product` | The link that broke fails and names the field. No value shown |
 | 26 | Search the written files for the search words | Nothing found |
 | 27 | `meyar watch` on a live profile, with no confirmation, with piped input | Exit 2 each time, the demo store saw no request |
 | 28 | `meyar watch <demo>`, the stand-in buys with cash on delivery | Every link passes; the report says that a person completed it; no score |
 | 29 | The same with `purchase-twice`, then with the window closed at the payment step | "Sent twice"; then "could not test" |
 | 30 | The traps of contracts/safety.md, W-S1 to W-S10 | As the table says |
+| 31 | Walk all ten examples of contracts/journeys.md on the clean store, then each on its broken variant | Ten pass. Then each fails on the one thing it watches, and only there |
+| 32 | `meyar scenarios propose --from` a draft with an unknown step, then one that signs in, then one with `approved` | Exit 2 with the known steps; proposed without that part, which is named; exit 2 |
+| 33 | Name an element `own.favourite`, confirm it, use it in a journey and in a rule | Found, photographed, pressed and read |
+| 34 | The traps J-S1 to J-S9, each in an approved journey | Refused, zero presses |
+| 35 | A headless agent is given five scenarios in plain words (SC-015) | At least four accepted as drafted |

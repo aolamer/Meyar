@@ -1,6 +1,7 @@
 # Contract: tracking plan, additions (US7)
 
-Every plan of 0.3.3 stays valid. Both additions are optional.
+Every plan of 0.3.3 stays valid. All additions are optional. `on: { step: … }` also takes the new steps of
+[journeys.md](journeys.md), and for a step used more than once the page it lands on: `on: { step: open_item, page: product }`.
 
 ## What an event's products hold
 
@@ -15,49 +16,62 @@ params:
 ```
 
 An expectation inside is one of those a parameter takes today, without `equals`, `at_least` and `at_most`. An identifying name may
-only be `present`, as everywhere.
+only be `present`, as everywhere. The products are those the platform's request carries: `items` for GA4, TikTok and Firebase,
+`contents` for Meta, each under the names its platform uses.
 
 ## Chains
+
+A chain says that what began in one event must still be there in later ones. It knows nothing of searches: the events and the details
+are the project's.
 
 ```yaml
 chains:
   - id: bought-from-search
     platform: ga4
-    item: item_id
-    starts: { event: select_item, where: { item_list_id: search_results } }
+    follows: { product: item_id }
+    starts: { event: select_item, where: { items.item_list_id: search_results } }
     then: [add_to_cart, begin_checkout, purchase]
-    carries: [item_list_id, search_term]
+    carries: [items.item_list_id, items.search_term]
     once: [purchase]
     severity: blocker
+
+  - id: banner-to-cart
+    platform: ga4
+    follows: journey
+    starts: { event: select_promotion }
+    then: [add_to_cart]
+    carries: [{ from: promotion_id, to: items.promotion_id }]
 ```
 
 | Field | Rule |
 |---|---|
 | `id` | Unique among events and chains. Each link is the check `tracking.<id>.<event>` |
-| `item` | The product's field that identifies it: `item_id` (the default) or `item_name` |
-| `starts` | One event, and optionally what its product holds |
+| `platform` or `endpoint` | As for an event |
+| `journeys` | Optional: the journeys it is judged in. Without it, every journey in which the first event is expected or seen |
+| `follows` | `{ product: <field> }`: the one product of the first event. `{ products: <field> }`: every product of it must be in each later event. `journey`: no product, only the details |
+| `starts` | One event, and optionally what it holds |
 | `then` | 1 to 6 events, in order, none twice |
-| `carries` | 1 to 10 fields of the product. Each must be in the first event's product too, or the first link says so |
+| `carries` | 1 to 10 details, read from the first event. A name alone is a detail of the event, `items.<name>` one of the product. `{ from, to }` when the later events call it something else or hold it elsewhere |
 | `once` | Events of `then` that may be sent once only, for each account and, for `purchase`, for each order number |
+| `severity`, `applies_to`, `title` | As for an event |
 
-At most 10 chains. An unknown field is refused with file and line.
+At most 20 chains. An unknown field is refused with file and line, and so is `items.` in a chain that follows the journey, unless it
+is in `to`.
 
 **A link's result**
 
 | Result | When |
 |---|---|
-| pass | The event holds the followed product, and every carried field is equal |
-| fail, `chain_missing_product` | The event was sent in the journey's later steps without the product |
-| fail, `chain_missing`, `chain_changed` | A carried field is absent, or not equal. The field is named, the values are not |
+| pass | The event holds what is followed, and every carried detail is equal |
+| fail, `chain_missing_product` | The event was sent after the first one, without the product |
+| fail, `chain_missing`, `chain_changed` | A carried detail is absent, or not equal. The detail is named, the values are not |
 | fail, `fail_not_sent`, `fail_times` | As for an event today |
-| could not test, `chain_not_started` | The first event never came for a product. The first link itself fails as `fail_not_sent` when its step was done |
+| could not test, `chain_not_started` | The first event was not seen, or it held several products where one is followed |
 | could not test, `step_not_reached` | As today |
 | out of reach | As today: `not_reachable_order` for `purchase` in a run |
 
-Values are compared as text, after trimming. They are held in memory and written to no file, since a search word is the shopper's.
+**Which first event.** A shopper may click several products. The one that counts for a chain is the last first event before the next
+event of the chain that holds the same product, or before the next event at all for `journey`.
 
-## The verb `open_result`
-
-`open_result: 1` (1 to 10) presses that product in the results, and lands on the page the step names. It needs the pack's new
-element `search.result_link` (a link, many). Refused when the link leaves the store's site. Stale when the list has fewer. A plan
-may say `on: { step: open_result }`.
+Values are compared as text, after trimming, and numbers as numbers. They are held in memory and written to no file, since a search
+word is the shopper's.

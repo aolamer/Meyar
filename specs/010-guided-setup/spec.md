@@ -15,7 +15,8 @@ handled by entry steps the agent proposes when the user did not specify them, th
 
 **Added the same day** (owner, "add this to spec 010"): "a product clicked from search and added to cart based on this search
 term and bought because of the search, how can a developer track this scenario, could the purchase events be supervised by the
-user for completing the journey?" User Stories 7 and 8.
+user for completing the journey?" And then: "search to cart is an example, Meyar should support such dynamic journeys for other
+scenarios as well". User Stories 7 and 8.
 
 ## Why this exists
 
@@ -52,6 +53,8 @@ gives the same answer.
   terminal for journeys, above all those that add to the cart or reach the checkout (owner, option C). FR-027.
 - Q: May the constitution name entry steps and the chat approval (gate G1)? → A: Yes (owner). Constitution 10.1.0.
 - Q: Where does following a sale from the search to the order belong? → A: In this specification (owner). User Stories 7 and 8.
+- Q: Is User Story 7 about the search? → A: No (owner). The search is one example. It covers any scenario a shopper can walk without
+  signing in or paying.
 - Q: May a person complete a purchase on a test store while Meyar watches (gate G4)? → A: Yes (owner). Constitution 11.0.0.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -205,38 +208,51 @@ tracking check fails because of either.
 6. **Given** a large store with many category links, **When** it is explored with the default budget, **Then** a product page
    is opened before more pages of a kind already found.
 
-### User Story 7 - Following a product from the search to the cart (Priority: P2)
+### User Story 7 - Any scenario as a journey, and what must follow it (Priority: P2)
 
-A developer wants to know which sales began with a search. Their tags send the search, the click on a result, the cart and the
-order, and each is meant to say that the product came from the search results. They write that down once, as a **chain**:
-these events, this product, these details carried along. Meyar searches, opens a product from the results as a shopper does,
-adds it to the cart, and checks that the cart event carries what the click carried.
+A developer says what a shopper does, in their own words: "clicked a product in the search, added it because of that", "added from
+you may also like", "came through the Ramadan banner", "used a coupon", "switched to English half way". The agent writes it as a
+journey, made of general steps, and writes down what must hold: which event, which detail must follow the product from one event
+to the next, which number on the page must change. The developer reads the steps and approves them once in their terminal. From
+then on code walks it, the same way each time.
 
-**Why this priority**: A detail dropped between two events breaks the report a store spends its money by, and nobody sees it
-on the page. Each event alone looks right. In 0.3.3 a journey cannot open a search result, and a plan cannot look inside an
-event's products.
+Sales that begin with a search are the first example, not the feature. The same steps and the same **chain** serve a
+recommendation, a banner, a filter, a coupon or a campaign link, with nothing new to build.
 
-**Independent Test**: On the demo store, walk the search-to-cart journey with the chain in the plan, once clean and once with a
-tag that drops the list on the cart event. The first passes, the second fails and names the event and the detail.
+**Why this priority**: Every store has journeys of its own, and nobody can list them in advance. In 0.3.3 a journey has seven steps,
+each for one purpose, so most scenarios cannot be written at all. And a detail dropped between two events breaks the report a
+store spends its money by, while each event alone looks right.
+
+**Independent Test**: On the demo store, the ten scenarios of [contracts/journeys.md](contracts/journeys.md) are walked from journey
+files alone. Each passes on the clean store, and each fails on a variant in which the one thing it watches is broken.
 
 **Acceptance Scenarios**:
 
-1. **Given** an approved journey that searches and opens the first result, **When** it runs, **Then** the product page is
-   reached by pressing the result, not by its address, and the event of the click is recorded.
-2. **Given** a chain whose cart event lacks the list the click named, **When** the run ends, **Then** that link of the chain
-   fails and names the event and the detail. It never shows the shopper's words.
-3. **Given** a cart that held another product, **When** the chain is judged, **Then** only the product that was clicked is
-   followed.
-4. **Given** a chain that ends with the order, **When** a run ends, **Then** the links up to the checkout are judged, and the
-   order's link is out of reach, with the way to check it.
-5. **Given** a search with no result to open, **When** the journey runs, **Then** the links after it end as "could not test".
+1. **Given** a scenario the pack does not know, **When** the developer describes it and the agent drafts it, **Then** the tool
+   checks the draft and proposes a journey made only of known steps, and nothing of it runs before the developer approved it.
+2. **Given** an approved journey that opens an item of a list, **When** it runs, **Then** the item is reached by pressing it as a
+   shopper does, not by its address, whichever list it is.
+3. **Given** a chain whose later event lacks a detail the first one had, **When** the run ends, **Then** that link fails and names
+   the event and the detail. It never shows the shopper's words.
+4. **Given** a cart that held another product, **When** a chain follows one product, **Then** only that product decides it.
+5. **Given** a control the pack has no name for, **When** a scenario needs it, **Then** the project names it, the developer confirms
+   it on a photo as any element, and a journey can use it.
+6. **Given** a journey that applies a coupon, **When** the total on the page does not go down, **Then** the project's own check
+   fails with both amounts.
+7. **Given** a scenario with a part no journey may do, such as signing in or paying, **When** it is proposed, **Then** the proposal
+   names that part and the reason, and keeps the rest.
+8. **Given** a chain that ends with the order, **When** a run ends, **Then** the links up to the checkout are judged, and the order's
+   link is out of reach, with the way to check it.
+9. **Given** a control whose words mean buying, or whose meaning is unclear near the checkout, **When** an approved journey asks to
+   press it, **Then** it is refused.
 
 ### User Story 8 - A person completes the purchase while Meyar watches (Priority: P3)
 
 Meyar never buys. The developer may, on their own test store. They start a **watched journey** in their terminal, confirm that
 the store takes test orders only, and a browser window opens. They search, click, add to the cart and pay with a test payment.
 Meyar presses nothing and types nothing. It records the tracking events, holds them back as in every run, and says at the end
-whether the order's event was sent, once, with the same product and the same search details.
+whether the order's event was sent, once, with the details its chain carries. Any scenario of User Story 7 can be walked this way to its
+end, and every chain of the plan that began in the window is judged.
 
 **Why this priority**: The order is the event a store cares about most and the only one Meyar cannot reach. It comes last
 because it needs a person each time, and a change to the first principle of the constitution.
@@ -265,13 +281,20 @@ The chain passes on the clean store, and fails with a tag that sends the order t
   chain finds it: the order's event lacks the details the cart event had.
 - **The same product, reached twice.** Clicked in the results, then opened from a category and added there. The last click before
   the cart is the one followed.
+- **A list that changes.** Recommendations and results differ from day to day. A journey names a place in the list, not a product, and
+  the report says which page it landed on. When the list is shorter, the step is "map stale" and nothing after it is judged.
+- **The item is sold out.** The product page has no add-to-cart control: the journey stops there as "could not test", not as a fault.
+- **A scenario with nothing to judge.** It is walked and reported step by step, with "nothing was checked", and adds no score.
+- **A favourite that asks to sign in.** The journey stops at the sign-in page and says so.
+- **The agent misunderstood the scenario.** The developer sees the steps as text, with the words of each control, before approving.
+  A changed journey needs approval again.
 - **The order's event is sent by the store's server.** Meyar sees the browser only. The link is out of reach, as the plan
   declares, in a watched journey too.
 - **The confirmation page is loaded again.** A second event with the same order number counts as a second send.
 - **The payment page is on another site.** The window may go to the one checkout site the developer named. A bank page on a
   third site ends the watch, and the message suggests cash on delivery or a test method that stays on those two.
 - **No screen.** A watched journey needs a window. On a server without one it stops at once and says so.
-- **"Because of the search."** A chain shows that the product bought was the one clicked in the results, not why it was bought.
+- **"Because of the search."** A chain shows that the product bought was the one clicked in that list, not why it was bought.
 - **Two layers.** A language sheet, then a cookie banner, then a newsletter popup. Each has its own entry step, taken in the
   approved order, with a limit on how many one page may take. At the limit the page counts as covered.
 - **The choice changes the address.** Choosing Arabic loads another path of the same store. That is allowed on the store's own
@@ -406,21 +429,36 @@ The chain passes on the clean store, and fails with a tag that sends the order t
   a message that says so and names the command that fills a template in.
 - **FR-050**: The guide for writing packs MUST say that tracking is planned per project, in the tracking plan, and link to it.
 
-#### Following a product from the search to the cart
+#### Any scenario as a journey, and what must follow it
 
-- **FR-051**: A journey MUST be able to open a product from the search results by pressing it, by its place in the list, under
-  the same safety limits and the same approval as every press. The press MUST stay on the store's site.
+- **FR-051**: A journey MUST be able to open an item of any list shown (results, a category, recommendations, banners, favourites, the
+  cart) by pressing it, by its place, under the same safety limits and the same approval as every press.
 - **FR-052**: A tracking plan MUST be able to say what an event's products hold: a detail is there, or has a given value.
-- **FR-053**: A tracking plan MUST be able to name a chain: the events in their order, what identifies the product, and the
-  details that each later event must carry unchanged from the first.
+- **FR-053**: A tracking plan MUST be able to name a chain: a first event, the later ones in order, what is followed (one product,
+  all products, or the journey alone), and the details each later event must carry unchanged. No event, list or detail is built in.
 - **FR-054**: Each link of a chain MUST be one check with exactly one result. A link that fails MUST name the event and the detail
   that is missing or different, and MUST NOT show the values.
-- **FR-055**: A chain MUST follow only the product of its first event, by the last such event before the cart. Other products in
-  the same event MUST NOT decide it.
+- **FR-055**: A chain that follows a product MUST be decided by that product only, from the last first event before the next one.
 - **FR-056**: A link whose event a run cannot reach MUST be out of reach with its reason. For an order the report MUST name the
-  watched journey as the way to check it, where that is available.
-- **FR-057**: The documents MUST show how a developer sends such a chain: which events, which details, where to keep them until
-  the order, and that contact details a shopper typed into the search must be removed. They MUST say what a chain does not prove.
+  watched journey as the way to check it.
+- **FR-057**: The documents MUST show how a developer sends details that follow a product: which events, where to keep them until the
+  order, and that contact details a shopper typed into the search must be removed. They MUST say what a chain does not prove.
+- **FR-067**: The steps of a journey MUST be general. Besides those of today: open an item of a list, choose an option, open the
+  cart, set a quantity, remove from the cart, apply a coupon, switch the language, go back, and press a control the project named.
+  A new scenario made of them MUST need no change to Meyar.
+- **FR-068**: A project MUST be able to name elements of its own, confirm them like any other, and use them in journeys, in its own
+  checks and in the tracking plan.
+- **FR-069**: An agent MUST be able to draft a journey from the developer's words. The tool MUST check every step, element and page
+  of the draft without opening the store, and MUST say which part of the scenario no journey can do, and why.
+- **FR-070**: A drafted journey MUST NOT run before the developer approved it in their own terminal, where they see every step and
+  the words of every control it presses.
+- **FR-071**: The general press MUST be refused when the control's words mean buying, ordering, paying, subscribing, signing in,
+  deleting or accepting consent, when it has no words, when it sends a form with a field to type in, when it leaves the store, while
+  a control that leads to the checkout is visible, and from the checkout on. Neither an approval nor a file of the project can override this.
+- **FR-072**: A journey MUST type nothing but search words, a coupon code written in the journey, and the developer's own contact
+  details.
+- **FR-073**: What a page shows MUST be checkable across the steps of one journey, by a check of the project, such as a total before
+  and after a coupon. A journey with nothing to judge MUST say so.
 
 #### A watched purchase
 
@@ -449,7 +487,9 @@ The chain passes on the clean store, and fails with a tag that sends the order t
 - **Choice**: the areas, journeys or checks one run covers, or everything.
 - **Cover**: something observed over the page: its photo, where it appeared, and what it kept from being used.
 - **Entry step**: what is expected, the control to press, where it applies, the language it serves, and its approval.
-- **Chain**: events in their order, what identifies the product, and the details carried from the first to the last.
+- **Scenario**: what the developer says a shopper does. It becomes one journey and what must hold on it.
+- **Project element**: a control or a value of this store that the pack has no name for.
+- **Chain**: a first event, later ones, what is followed, and the details carried along.
 - **Watched journey**: a purchase a person makes on a test store while Meyar records the events: when, how it ended, the
   person's word on the order, and the links of the chains it decided.
 - **Setup proposal**: the one list of elements, pages and entry steps, each with its photo, origin, reason and certainty.
@@ -480,6 +520,11 @@ The chain passes on the clean store, and fails with a tag that sends the order t
 - **SC-012**: In every watched journey of the tests, Meyar itself makes no press and types nothing, the tracking sink receives
   nothing, and a search of every file written finds no card number, contact detail or search word.
 - **SC-013**: The owner completes one test order on a test store of their own and gets a verdict on the order's event.
+- **SC-014**: The ten example scenarios run on the demo store from files alone: no line of Meyar's own code names any of them. Each
+  finds its planted bug.
+- **SC-015**: A real agent, given five scenarios in plain words that are not among the examples, drafts at least four that the tool
+  accepts without a correction by hand, and the part no journey can do is named in each that has one.
+- **SC-016**: Every trap control (buy, order, pay, subscribe, sign in, no words, beside the checkout) is refused in an approved journey.
 
 ## Assumptions
 
@@ -498,8 +543,11 @@ The chain passes on the clean store, and fails with a tag that sends the order t
 - The defects found while checking the findings (defaults saved with nobody to answer, FR-001; `--scenario` ignored, FR-014;
   the two false tracking fails, FR-039 and FR-040) may ship earlier in a patch, if the owner says so. This specification
   stays their reference.
-- Chains and watched journeys are for the web, and for GA4 first. Google's pages read on 2026-12-13 link a list to a later
-  purchase but do not state the rule, so a chain asks that every event carries the details itself.
+- "Dynamic" means that the developer makes up the scenario, not that a run decides on the way. A run still replays approved steps.
+- Chains work for every platform whose requests Meyar reads, and for an app's debug log. The new steps and watched journeys are for
+  the web first.
+- Google's pages read on 2026-12-13 link a list to a later purchase but do not state the rule, so a chain asks that every event
+  carries the details itself.
 - A watched purchase needed a change to Principle I (gate G4). The owner approved it on 2026-12-13, as constitution 11.0.0.
 - The agent's fourteen findings reached this specification with some lines cut short. They are answered as far as they read.
 - The owner's example comes from a screenshot of a phone browser. Whether that store admits an automated visitor is not

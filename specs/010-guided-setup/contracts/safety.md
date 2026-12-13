@@ -1,4 +1,4 @@
-# Contract: safety of entry steps and watched journeys
+# Contract: safety of entry steps, journeys and watched journeys
 
 | # | Must hold | Proof on the demo store |
 |---|---|---|
@@ -28,6 +28,23 @@ Principle IV, second bullet, after "propose scenarios, and the developer MUST co
 > confirmed by the developer in a terminal.*
 
 This names a new permission, so it is a MINOR version: 10.1.0.
+
+## Journeys for any scenario (US7)
+
+| # | Must hold | Proof on the demo store |
+|---|---|---|
+| J-S1 | A journey runs only with the developer's approval in a terminal, which shows every step and the words of every control it presses | a drafted and an edited journey, zero presses |
+| J-S2 | Every new step passes the gate, the request filter and the payment latch, as every step today | the payment traps, reached by each new step |
+| J-S3 | `press`, `choose` and `open_item` refuse words that buy, order, pay, subscribe, sign in, delete or accept consent, and `press` a control with no words | `own-buy`, `own-subscribe`, `own-signin`, `own-nameless` |
+| J-S4 | `press` is refused where a control that leads to the checkout is visible (a closed mini-cart is not), and every new step but `back` from the checkout on. There the named steps must do | `own-beside-checkout`, a one-click order under a harmless name |
+| J-S5 | None sends a form with a field to type in, except `apply_coupon`, whose form holds the coupon field alone | `own-newsletter`, `coupon-with-phone` |
+| J-S6 | None leaves the store | `own-offsite`, `own-offsite-redirect` |
+| J-S7 | The named steps press only a control whose words fit the step | `quantity-mislabelled`, `remove-address` |
+| J-S8 | `meyar-rules/elements.yaml`, the map and a draft can narrow a limit and never widen it | a file that declares a buy button as `own.tab` |
+| J-S9 | A draft cannot hold an approval, and no desktop tool approves one | Schemas and tools |
+
+`press` needs no change to Principle I: it buys nothing, and where a press is unclear it is refused. That is why it is closed near the
+checkout rather than judged there.
 
 ## Watched journeys (US8)
 

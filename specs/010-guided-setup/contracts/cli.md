@@ -51,6 +51,13 @@ Save a choice: scope in meyar.config.yaml.
 
 Outlines only what covers the page, under the usual header that the text is untrusted. "Nothing covers the page." when so.
 
+## `meyar scenarios propose --from <draft>` (US7)
+
+Checks a drafted journey against the map, the pack and the project, opens nothing, and writes it to `meyar.scenarios.proposed.yaml`
+beside the others. Prints each journey as one line of text with the words of each control, the elements still missing with the command
+that finds them, the parts no journey can do, and the `approve` command. Exit 2 for an unknown step, an unknown element (with the
+closest names) or a draft that holds an approval. `--json` for an agent.
+
 ## `meyar watch <address>` (US8)
 
 | Call | Result |

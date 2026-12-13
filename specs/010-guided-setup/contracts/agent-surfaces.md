@@ -38,6 +38,15 @@ Twenty tools in all. The description of `meyar_setup_accept` says it may be call
 
 The same questions, then the `init` line to run; the same picks file to save. The developer runs every command.
 
+## Any scenario, from the developer's words (US7)
+
+- The check skill, the paste-mode files and the desktop tools offer it by name: "Tell me what a shopper does, and I will write it as a
+  journey." The agent asks at most two questions: where it starts, and what must be true at the end.
+- It drafts the journey from the steps of contracts/journeys.md, never invents a step, proposes missing elements through the one list
+  of US4, and writes the chain, the event or the project's rule that judges it.
+- It tells the developer which part cannot be done, shows the steps, and gives the `approve` command. It never approves.
+- Desktop tool `meyar_draft_journey`: the draft in, the tool's check out. Writes the proposal file only.
+
 ## Chains and watched journeys
 
 - The check skill and the paste-mode files explain how to send a chain, and may write one into the project's tracking plan for the

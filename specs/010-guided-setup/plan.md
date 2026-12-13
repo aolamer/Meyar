@@ -16,8 +16,9 @@ The work extends what exists: the interview, the profile's `scope`, the map's ch
 The new parts are a detector for covers, the entry file with its runner, and the `setup` command. The decisions and their
 rejected alternatives are in [research.md](research.md).
 
-Two stories joined on 2026-12-13. **Chains** (US7): a journey opens a product from the search results, and the tracking plan says
-which details must follow that product from event to event. **Watched journeys** (US8): a person completes a purchase on a test
+Two stories joined on 2026-12-13. **Any scenario as a
+journey** (US7): general steps, elements the project names, an agent that drafts from the developer's words, and **chains** that say
+which details must follow from event to event. Search to cart is its first example. **Watched journeys** (US8): a person completes a purchase on a test
 store in a window where Meyar only records. The second needed a change to Principle I, which the owner approved (gate G4).
 
 ## Technical Context
@@ -43,7 +44,7 @@ approved.
 
 **Constraints**: No model call in a run. At most 3 entry steps per page and 10 per journey. Old files stay valid.
 
-**Scale/Scope**: 66 requirements; 20 entry steps, 40 journeys and 10 chains per project.
+**Scale/Scope**: 73 requirements; 20 entry steps, 40 journeys, 60 own elements and 20 chains per project.
 
 ## Constitution Check
 
@@ -51,7 +52,7 @@ approved.
 
 | Principle | Check | Result |
 |---|---|---|
-| **I. Never Buy by Accident** | Entry presses go through the gate and a narrower intent: inside the cover, no action words, never in the payment phase (research 7). An approval widens nothing. Unclear means refused. Opening a search result is a press through the same gate. **US8**: the tool still never orders, but it no longer closes the network at the payment step of a watched journey. Principle I allows that since 11.0.0, within the limits W-S1 to W-S10. | Pass |
+| **I. Never Buy by Accident** | Entry presses go through the gate and a narrower intent: inside the cover, no action words, never in the payment phase (research 7). An approval widens nothing. Unclear means refused. The new steps of US7 pass the same gate; the general press refuses what is unclear and is closed near the checkout (J-S4). **US8**: the tool still never orders, but it no longer closes the network at the payment step of a watched journey. Principle I allows that since 11.0.0, within the limits W-S1 to W-S10. | Pass |
 | **II. Stay in Bounds and Protect People** | Off-site choices are refused, and the redirect guard stays. Nothing is typed. A login, CAPTCHA, one-time code or bot wall is never an entry step. Location and notifications are refused. Store text reaches the agent only through the trimmed outline, the cover's outline included. Research mode keeps pressing nothing. A watched journey stays on the store and the one checkout site, keeps nothing typed and takes no picture. | Pass |
 | **III. Report Only What Was Observed** | Rules not chosen have no result and stand apart, so each decided check has one of the five. A cover is observed, with a photo. Only presses are stopped by it. Unconfirmed facts are named. A chain's links each have one result. In a watched journey, that the order was completed is marked as the person's word. | Pass |
 | **IV. Code Decides; an Agent Only Maps** | The run consults nobody. The agent proposes; code checks each pick and decides what is certain; the developer confirms. Entry steps and the chat approval are named since 10.1.0. | Pass |
@@ -82,6 +83,7 @@ specs/010-guided-setup/
 ├── contracts/
 │   ├── cli.md               # init, run, setup, inspect --cover
 │   ├── safety.md            # the limits of entry steps and watched journeys, and the constitution wording (G1, G4)
+│   ├── journeys.md          # the general steps, own elements, drafts, the ten examples
 │   ├── tracking-plan.md     # products inside an event, chains
 │   ├── agent-surfaces.md    # skills, Claude Desktop tools, paste mode
 │   └── report.md            # choice, covers, entry steps, approvals
@@ -104,7 +106,9 @@ packages/checks/src/
 │   ├── accept.ts                 #   write map and entry file with the stamp
 │   └── page.ts                   #   setup.html
 ├── watch/                        # NEW (US8): the watched window, its limits, its report
-├── signals/chain.ts              # NEW (US7): follow one product through the events
+├── signals/chain.ts              # NEW (US7): follow a product, or a detail, through the events
+├── scenarios/draft.ts            # NEW (US7): check an agent's draft, name what no journey can do
+├── pack/own-elements.ts          # NEW (US7): meyar-rules/elements.yaml
 ├── run/choice.ts                 # NEW: areas, scenarios, rules to journeys and rules
 ├── command-name.ts               # NEW: the form printed commands use
 ├── config/init.ts, schema.ts, explore-interview.ts   # CHANGED: no silent defaults, unconfirmed, scope asked
@@ -138,7 +142,7 @@ checkable the same way.
 2. **The interview and the choice** (US2, US3), and **the rest of US6**: no dependency on the rest.
 3. **Covers and entry steps** (US1).
 4. **Picks and the one list** (US4), which carries entry steps too.
-5. **Chains** (US7): beside 3 and 4, since it touches the tracking plan and one verb.
+5. **Any scenario** (US7): the steps and chains beside 3 and 4. Drafts need the one list of US4 for elements not yet found.
 6. **Watched journeys** (US8). They need chains.
 7. **Agent surfaces, the command's form and the documents** (US5), then one gate, one landing, one release.
 

@@ -238,9 +238,10 @@ first. The order is a pure function of the links found, so two explorations of a
 
 **Rejected**: a larger budget (slower for everyone, and still first come, first served).
 
-## 19. Following a sale from the search
+## 19. What must follow: chains
 
-**Decision**: The plan names a **chain**: a first event, the later ones, and the product's fields that each must carry. Each link
+**Decision**: The plan names a **chain**: a first event, the later ones, what is followed, and the details that each must carry. No event
+or field is built in, so a banner, a coupon or a campaign is a chain like the search. Each link
 is judged by itself. The store's tags do the carrying; Meyar only checks it.
 
 **Why**: Google's pages, read on 2026-12-13, show `item_list_id` on the list, the click and the order, and speak of connecting "to
@@ -260,12 +261,24 @@ would not say which event lost the field).
 never confirmed. It is recorded once from Google's own tag on a local page, with every request held back, before the parser
 reads them. Until then a chain that carries a custom field is out of reach, and says so.
 
-## 20. Opening a search result
+## 20. General steps instead of one for each scenario
 
-**Decision**: The verb `open_result`, named in the code since the beginning and never built. It presses the result by its place.
-Opening the product by its address, as journeys do today, sends no click event, so the chain could not start.
+**Decision**: `open_item` takes the list as an argument, `choose` the control, and `press` any control the project named. The first
+draft of this story had a verb `open_result` for the search alone; the owner pointed out the same day that the search is an example.
 
-**Rejected**: choosing the product by name. The results change with the stock, and a place in the list does not.
+**Why `open_item` presses**: opening the product by its address, as journeys do today, sends no click event, so no chain could start.
+
+**Why named steps stay beside `press`**: a coupon, a quantity and a removal act near the checkout, where `press` is closed. Their word
+lists say what the control must be. `press` only knows what it must not be, which is enough for a tab or a favourite and not
+enough beside a one-click order button.
+
+**Rejected**:
+- *A verb for each scenario.* The list never ends, and each needs a release.
+- *Steps in free text that a model carries out during the run.* Principle IV, and no two runs would be the same.
+- *Recording a developer's clicks.* It ties the journey to today's page and would keep what was typed. It could come later as a way
+  to write a draft.
+- *Choosing an item by name.* Results and recommendations change with the stock, and a place in the list does not.
+- *Conditions and loops in a journey.* Two journeys say the same and each has one clear result.
 
 ## 21. The order
 
@@ -283,3 +296,14 @@ no latch at the payment step, and no other code can ask for such a session.
 
 **The person's word**: Meyar cannot tell an order without an event from an order not placed. So it asks, and marks the answer as
 theirs. A page in the map for the confirmation was rejected: it would need a map entry on a page no run can check.
+
+## 22. Elements a pack cannot know
+
+**Decision**: `meyar-rules/elements.yaml`, beside the project's own rules, with ids under `own.`. Today an entry of the map that the
+pack does not define only marks its page, and is never read or pressed.
+
+**Why there**: rules of the project already live in that folder, and a rule needs elements to read. A value before and after a step is
+already comparable in a rule when the two pages have two names, as the rule on Arabic spelling does with two results pages, so
+no new kind of check is needed.
+
+**Rejected**: allowing undefined ids in the map (a typing mistake would become an element); asking every project to write a pack.

@@ -62,12 +62,22 @@ kinds but `close`. The hash covers everything but `approved`. A step with no app
 **Result of a step in a visit**: `done`, `not shown`, `stale` (cover there, control not), `refused` (safety), `not approved`,
 `failed`.
 
+## Journey steps: `meyar.scenarios.yaml` (changed) and the draft (new input)
+
+The steps of [contracts/journeys.md](contracts/journeys.md). In the fingerprint as written, with every argument, so an approval of
+0.3.3 stays valid and any change to a new step asks again. A draft is the same file with no `approved`, plus `cannot: [{ part, why }]`
+for what the agent already knows no journey can do.
+
+## Project elements: `meyar-rules/elements.yaml` (new)
+
+`{ version: 1, elements: { own.<name>: <a pack's element definition> } }`. At most 60. An id outside `own.` is refused.
+
 ## Tracking plan: `meyar.tracking.yaml` (changed)
 
 `params.items.each` and `chains`, as in [contracts/tracking-plan.md](contracts/tracking-plan.md).
 
-**Followed product (in memory only)**: the journey, the chain, the product's identifier, and the carried fields' values from the last
-`starts` event before the first event of `then`. Dropped when the journey is judged.
+**What is followed (in memory only)**: the journey, the chain, the product or products if any, and the carried details' values from the last
+`starts` event before the next event of `then`. Dropped when the journey is judged.
 
 ## Watched journey (new)
 
