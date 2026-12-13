@@ -1,0 +1,415 @@
+import { namesIn } from "../expr/expr.js";
+import { isAbsent, type MeyarMap } from "../map/schema.js";
+import { type Area, areasOf, prefixOf } from "../pack/areas.js";
+import type { LoadedPack, LoadedRule } from "../pack/load.js";
+import { appliesTo, type Platform, type Profile } from "../profile.js";
+import { RunError } from "../scan/errors.js";
+import type { PlannedEvent, TrackingPlan } from "../signals/plan.js";
+import { approvalStatus, landingPageOf, type Scenario } from "./scenario.js";
+
+/** What the developer asked for, as names: an area, a journey or a rule each by its id, or everything. */
+export interface ChoiceRequest {
+  readonly areas: readonly string[];
+  readonly scenarios: readonly string[];
+  /** Rule ids of the pack, or `tracking.<event id>` for a tracking event. */
+  readonly rules: readonly string[];
+  readonly all: boolean;
+}
+
+/** A choice as the run keeps it, in memory and in the report. */
+export interface Choice {
+  readonly kind: "all" | "part";
+  readonly areas: readonly string[];
+  readonly scenarios: readonly string[];
+  readonly rules: readonly string[];
+  readonly source: "option" | "profile" | "asked";
+}
+
+export interface ChoiceInput {
+  readonly pack: LoadedPack;
+  readonly profile: Profile;
+  readonly map: MeyarMap;
+  readonly scenarios: readonly Scenario[];
+  readonly plan: TrackingPlan | null;
+}
+
+export interface ResolvedChoice {
+  readonly choice: Choice;
+  /** Ids of the pack's rules to decide. */
+  readonly rules: ReadonlySet<string>;
+  /** Ids of the plan's events to judge. */
+  readonly events: ReadonlySet<string>;
+  /** The journeys to walk, in file order. Approval is checked by the caller. */
+  readonly walk: readonly Scenario[];
+  /** Rules and events (as `tracking.<id>`, the id a result has) that apply to the profile and were not chosen. */
+  readonly notChosen: readonly string[];
+}
+
+export interface ChoiceItem {
+  readonly id: string;
+  readonly title: { ar: string; en: string };
+  /** The journeys the area walks on its own, in file order. */
+  readonly journeys: readonly string[];
+  /** True when a rule in the area reads signals from all traffic, so it takes every journey. */
+  readonly everyJourney: boolean;
+  /** How many rules (or, for the tracking area, events) the area holds, whatever the profile. */
+  readonly rules: number;
+}
+
+/** The id and title of the tracking area, present only when the project has a tracking plan. */
+const TRACKING_AREA_ID = "tracking";
+const TRACKING_TITLE = { ar: "التتبع", en: "Tracking" };
+const TRACKING_PREFIX = "tracking.";
+
+/** What a rule or an event reads, and where: the pages, the journey steps it is judged on, or all traffic. */
+interface Reads {
+  readonly pages: ReadonlySet<string>;
+  readonly steps: ReadonlySet<string>;
+  readonly everyJourney: boolean;
+}
+
+/** The area list the choice works on: the pack's areas, then the tracking area when there is a plan. */
+function areasWithTracking(input: Pick<ChoiceInput, "pack" | "plan">): readonly Area[] {
+  const areas = areasOf(input.pack);
+  if (input.plan === null) return areas;
+  return [...areas, { id: TRACKING_AREA_ID, title: TRACKING_TITLE, rules: [TRACKING_AREA_ID] }];
+}
+
+/** The part of a choice that names nothing at all. A choice of only `all: false` is empty. */
+export function isEmptyChoice(request: ChoiceRequest): boolean {
+  return (
+    !request.all &&
+    request.areas.length === 0 &&
+    request.scenarios.length === 0 &&
+    request.rules.length === 0
+  );
+}
+
+/**
+ * The choice a profile's `scope` stands for. `all` is everything; a list holds area ids, or the rule
+ * prefixes that 0.3.3 took. An area id wins; any other name is a prefix and means the rules with that
+ * prefix. Undefined means the profile saved no choice, so the caller asks or lists instead.
+ */
+export function choiceFromScope(
+  scope: "all" | readonly string[] | undefined,
+  input: Pick<ChoiceInput, "pack" | "plan">,
+): ChoiceRequest | null {
+  if (scope === undefined) return null;
+  if (scope === "all") return { areas: [], scenarios: [], rules: [], all: true };
+  const areaIds = new Set(areasWithTracking(input).map((area) => area.id));
+  const areas = scope.filter((name) => areaIds.has(name));
+  const prefixes = new Set(scope.filter((name) => !areaIds.has(name)));
+  const rules = input.pack.rules
+    .filter((rule) => prefixes.has(prefixOf(rule.id)))
+    .map((rule) => rule.id);
+  return { areas, scenarios: [], rules, all: false };
+}
+
+/** The rules and events a choice names directly, by an area, a rule id, or the tracking plan. */
+interface Picked {
+  readonly rules: Set<string>;
+  readonly events: Set<string>;
+}
+
+/** Turns what the developer asked for into the rules, events and journeys a run uses. */
+export function resolveChoice(
+  request: ChoiceRequest,
+  source: Choice["source"],
+  input: ChoiceInput,
+): ResolvedChoice {
+  if (isEmptyChoice(request)) {
+    throw new RunError(
+      "invalid_options",
+      "Nothing was chosen to check. Name an area, a journey or a rule, or choose all.",
+    );
+  }
+  const platform: Platform = input.profile.platform ?? "web";
+  const platformJourneys = input.scenarios.filter((scenario) => scenario.platform === platform);
+  const events = input.plan?.events ?? [];
+  const direct: Picked = { rules: new Set(), events: new Set() };
+
+  if (request.all) {
+    if (request.areas.length + request.scenarios.length + request.rules.length > 0) {
+      throw new RunError(
+        "invalid_options",
+        "--all goes alone: remove the --area, --scenario and --rule options, or drop --all",
+      );
+    }
+    for (const rule of input.pack.rules) direct.rules.add(rule.id);
+    for (const event of events) direct.events.add(event.id);
+    return finish(input, source, request, direct, direct, platformJourneys, new Set(), true);
+  }
+
+  const areas = areasWithTracking(input);
+  for (const name of request.areas) {
+    const area = areas.find((candidate) => candidate.id === name);
+    if (area === undefined) {
+      throw unknownName(
+        "area",
+        name,
+        areas.map((candidate) => candidate.id),
+        true,
+      );
+    }
+    for (const rule of input.pack.rules) {
+      if (area.rules.includes(prefixOf(rule.id))) direct.rules.add(rule.id);
+    }
+    if (area.id === TRACKING_AREA_ID) for (const event of events) direct.events.add(event.id);
+  }
+
+  const ruleNames = [
+    ...input.pack.rules.map((rule) => rule.id),
+    ...events.map((event) => `${TRACKING_PREFIX}${event.id}`),
+  ];
+  for (const name of request.rules) {
+    const rule = input.pack.rules.find((candidate) => candidate.id === name);
+    if (rule !== undefined) {
+      direct.rules.add(rule.id);
+      continue;
+    }
+    const event = events.find((candidate) => `${TRACKING_PREFIX}${candidate.id}` === name);
+    if (event !== undefined) {
+      direct.events.add(event.id);
+      continue;
+    }
+    throw unknownName("rule", name, ruleNames, false);
+  }
+
+  const namedIds = new Set<string>();
+  for (const name of request.scenarios) {
+    const scenario = input.scenarios.find((candidate) => candidate.id === name);
+    if (scenario === undefined) {
+      throw unknownName(
+        "journey",
+        name,
+        input.scenarios.map((candidate) => candidate.id),
+        false,
+      );
+    }
+    if (scenario.platform !== platform) {
+      throw new RunError(
+        "invalid_options",
+        `The journey ${name} is for ${scenario.platform}; this run is for ${platform === "web" ? "the web" : platform}.`,
+      );
+    }
+    namedIds.add(scenario.id);
+  }
+
+  // A named journey adds the rules and events the named journeys can decide together, and no journey.
+  const named = platformJourneys.filter((scenario) => namedIds.has(scenario.id));
+  const chosen: Picked = { rules: new Set(direct.rules), events: new Set(direct.events) };
+  for (const rule of input.pack.rules) {
+    if (
+      appliesTo(rule.appliesTo, input.profile) &&
+      decidedBy(readsOfRule(rule, input.map), named)
+    ) {
+      chosen.rules.add(rule.id);
+    }
+  }
+  for (const event of events) {
+    if (appliesTo(event.appliesTo, input.profile) && decidedBy(readsOfEvent(event, input), named)) {
+      chosen.events.add(event.id);
+    }
+  }
+
+  return finish(input, source, request, direct, chosen, platformJourneys, namedIds, false);
+}
+
+/**
+ * The journeys to walk and what was not chosen. The walk is the journeys named, plus the journeys that
+ * reach a rule or event chosen directly. Rules and events added only because a named journey decides
+ * them add no journey.
+ */
+function finish(
+  input: ChoiceInput,
+  source: Choice["source"],
+  request: ChoiceRequest,
+  direct: Picked,
+  chosen: Picked,
+  platformJourneys: readonly Scenario[],
+  namedIds: ReadonlySet<string>,
+  all: boolean,
+): ResolvedChoice {
+  const events = input.plan?.events ?? [];
+  const walkIds = new Set<string>(namedIds);
+  if (all) for (const scenario of platformJourneys) walkIds.add(scenario.id);
+  for (const rule of input.pack.rules) {
+    if (!direct.rules.has(rule.id)) continue;
+    const reads = readsOfRule(rule, input.map);
+    for (const scenario of platformJourneys) if (reaches(reads, scenario)) walkIds.add(scenario.id);
+  }
+  for (const event of events) {
+    if (!direct.events.has(event.id)) continue;
+    const reads = readsOfEvent(event, input);
+    for (const scenario of platformJourneys) if (reaches(reads, scenario)) walkIds.add(scenario.id);
+  }
+  const notChosen = [
+    ...input.pack.rules
+      .filter((rule) => appliesTo(rule.appliesTo, input.profile) && !chosen.rules.has(rule.id))
+      .map((rule) => rule.id),
+    ...events
+      .filter((event) => appliesTo(event.appliesTo, input.profile) && !chosen.events.has(event.id))
+      .map((event) => `${TRACKING_PREFIX}${event.id}`),
+  ];
+  return {
+    choice: {
+      kind: all ? "all" : "part",
+      areas: all ? [] : request.areas,
+      scenarios: all ? [] : request.scenarios,
+      rules: all ? [] : request.rules,
+      source,
+    },
+    rules: chosen.rules,
+    events: chosen.events,
+    walk: platformJourneys.filter((scenario) => walkIds.has(scenario.id)),
+    notChosen,
+  };
+}
+
+/** The choosable areas and journeys for the profile's platform, for a list the developer picks from. */
+export function choosable(input: ChoiceInput): {
+  readonly areas: readonly ChoiceItem[];
+  readonly scenarios: readonly { id: string; title: string; approved: boolean }[];
+} {
+  const platform: Platform = input.profile.platform ?? "web";
+  const platformJourneys = input.scenarios.filter((scenario) => scenario.platform === platform);
+  const events = input.plan?.events ?? [];
+  const areas = areasWithTracking(input).map((area): ChoiceItem => {
+    const rules = input.pack.rules.filter((rule) => area.rules.includes(prefixOf(rule.id)));
+    const areaEvents = area.id === TRACKING_AREA_ID ? events : [];
+    const reads = [
+      ...rules.map((rule) => readsOfRule(rule, input.map)),
+      ...areaEvents.map((event) => readsOfEvent(event, input)),
+    ];
+    return {
+      id: area.id,
+      title: area.title,
+      journeys: platformJourneys
+        .filter((scenario) => reads.some((read) => reaches(read, scenario)))
+        .map((scenario) => scenario.id),
+      everyJourney: reads.some((read) => read.everyJourney),
+      rules: rules.length + areaEvents.length,
+    };
+  });
+  const scenarios = platformJourneys.map((scenario) => ({
+    id: scenario.id,
+    title: scenario.title,
+    approved: approvalStatus(scenario) === "approved",
+  }));
+  return { areas, scenarios };
+}
+
+/** The pages a rule reads on: its browser and call needs. Static needs are read from the served page and add none. */
+function readsOfRule(rule: LoadedRule, map: MeyarMap): Reads {
+  const pages = new Set<string>();
+  let everyJourney = false;
+  for (const need of rule.needs) {
+    if (need.layer === "static") continue;
+    if (need.layer === "signal") {
+      everyJourney = true;
+      continue;
+    }
+    const page = pageOf(need.element, need.layer === "call", map);
+    if (page !== null) pages.add(page);
+  }
+  return { pages, steps: new Set(), everyJourney };
+}
+
+/** The pages an event is judged on: its `on` page or the step it fires on, and the pages of the elements its parameters compare. */
+function readsOfEvent(event: PlannedEvent, input: ChoiceInput): Reads {
+  const pages = new Set<string>();
+  const steps = new Set<string>();
+  if ("page" in event.on) pages.add(event.on.page);
+  else steps.add(event.on.step);
+  const names = Object.values(event.params).flatMap((param) =>
+    "expr" in param ? namesIn(param.expr) : [],
+  );
+  for (const name of names) {
+    if (!input.pack.elements.has(name)) continue;
+    const page = pageOf(name, false, input.map);
+    if (page !== null) pages.add(page);
+  }
+  return { pages, steps, everyJourney: false };
+}
+
+/** The page a mapped element or a named call sits on; null when the map places it nowhere. */
+function pageOf(name: string, isCall: boolean, map: MeyarMap): string | null {
+  if (isCall) return map.calls?.[name]?.page ?? null;
+  const mapped = map.elements[name];
+  if (mapped === undefined || isAbsent(mapped)) return null;
+  return mapped.page;
+}
+
+/** Whether a journey reaches a page the reads name, or has a step they name. All-traffic reads take every journey. */
+function reaches(reads: Reads, scenario: Scenario): boolean {
+  return reads.everyJourney || touches(reads, scenario);
+}
+
+function touches(reads: Reads, scenario: Scenario): boolean {
+  return scenario.steps.some((step) => {
+    const page = landingPageOf(step);
+    return (page !== null && reads.pages.has(page)) || reads.steps.has(step.verb as string);
+  });
+}
+
+/**
+ * Whether the named journeys, taken together, can decide these reads: every page and step they read is
+ * reached, and they read at least one such page or step, or they read signals from all traffic.
+ */
+function decidedBy(reads: Reads, journeys: readonly Scenario[]): boolean {
+  if (journeys.length === 0) return false;
+  const pages = new Set<string>();
+  const verbs = new Set<string>();
+  for (const scenario of journeys) {
+    for (const step of scenario.steps) {
+      const page = landingPageOf(step);
+      if (page !== null) pages.add(page);
+      verbs.add(step.verb as string);
+    }
+  }
+  const covered =
+    [...reads.pages].every((page) => pages.has(page)) &&
+    [...reads.steps].every((verb) => verbs.has(verb));
+  const touched =
+    [...reads.pages].some((page) => pages.has(page)) ||
+    [...reads.steps].some((verb) => verbs.has(verb));
+  return covered && (touched || reads.everyJourney);
+}
+
+/** The names closest to a mistyped one, by edit distance, at most three. */
+function closestNames(name: string, known: readonly string[]): string[] {
+  return known
+    .map((candidate) => ({ candidate, distance: editDistance(name, candidate) }))
+    .sort((a, b) => a.distance - b.distance || a.candidate.localeCompare(b.candidate))
+    .slice(0, 3)
+    .map((item) => item.candidate);
+}
+
+function editDistance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      const substitute = (row[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1);
+      next.push(Math.min((row[j] ?? 0) + 1, (next[j - 1] ?? 0) + 1, substitute));
+    }
+    row = next;
+  }
+  return row[b.length] ?? 0;
+}
+
+/** The refusal for a name that is no area, journey or rule: the kind, the closest names, and for an area all of them. */
+function unknownName(
+  kind: "area" | "journey" | "rule",
+  name: string,
+  known: readonly string[],
+  listAll: boolean,
+): RunError {
+  const closest = closestNames(name, known);
+  const hint = closest.length === 0 ? "" : ` Closest ${kind}s: ${closest.join(", ")}.`;
+  const all = listAll ? ` Known ${kind}s: ${known.join(", ")}.` : "";
+  return new RunError(
+    "invalid_options",
+    `Unknown ${kind} "${name}".${hint}${all} Check the spelling, or pick one of the names listed.`,
+  );
+}

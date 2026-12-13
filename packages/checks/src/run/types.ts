@@ -3,6 +3,7 @@ import type { ProductionScope, RunBackend } from "../cli/backend.js";
 import type { Measure } from "../measure.js";
 import type { Profile, Severity } from "../profile.js";
 import type { StepSignals } from "../signals/recorder.js";
+import type { Choice } from "./choice.js";
 
 export const RESULT_STATUSES = [
   "pass",
@@ -254,6 +255,10 @@ export interface RunReport {
   readonly leftApp?: readonly (LeftAppRecord | IosLeftAppRecord)[];
   /** Spec 008: the tracking block, on a run that recorded signals. */
   readonly tracking?: ReportTracking;
+  /** What the run was asked to check (spec 010); absent on a run that checked everything the profile says. */
+  readonly choice?: Choice;
+  /** Rules and events that apply to the profile and were not chosen; present with `choice`. */
+  readonly notChosen?: readonly string[];
 }
 
 export interface AndroidApp {

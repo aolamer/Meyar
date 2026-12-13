@@ -34,6 +34,7 @@ import {
   preflightAndroid,
   verifyAndroidPersona,
 } from "./android.js";
+import type { ResolvedChoice } from "./choice.js";
 import { type Blocking, evaluateRule } from "./evaluate.js";
 import {
   DEFAULT_IOS_MAX_MINUTES,
@@ -112,6 +113,26 @@ export interface RunChecksOptions {
   readonly projectDir?: string;
   /** The tracking plan and the profile's tracking block (spec 008); no plan and nothing sent when absent. */
   readonly tracking?: RunTracking;
+  /**
+   * What the run checks, from `resolveChoice` (spec 010). Without it every rule, event and journey the
+   * profile names is checked, as before. With it only the chosen rules are decided, only the chosen
+   * events judged, and only `choice.walk` is walked.
+   */
+  readonly choice?: ResolvedChoice;
+}
+
+/** The journeys a run walks: the choice's, or every journey the run was given when there is no choice. */
+function walkedOf(options: RunChecksOptions): readonly Scenario[] {
+  return options.choice === undefined ? options.scenarios : options.choice.walk;
+}
+
+/** The plan with only the events the choice judges; the whole plan when there is no choice. */
+function judgedPlan(
+  plan: TrackingPlan | null,
+  choice: ResolvedChoice | undefined,
+): TrackingPlan | null {
+  if (plan === null || choice === undefined) return plan;
+  return { ...plan, events: plan.events.filter((event) => choice.events.has(event.id)) };
 }
 
 /** What a run needs of tracking: the plan (or none), whether requests go out, and the wait. */
@@ -286,6 +307,10 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
   const profile = normalizeProfile(appRun ? { ...options.profile, platform } : options.profile);
   /** What the shared code reads: the map's `elements`, which for an app run are its entries for that platform. */
   const map = ios ? iosMapView(options.map) : android ? androidMapView(options.map) : options.map;
+  // A choice that walks no journey opens no browser and no device: the preflight below is skipped for it.
+  const choice = options.choice;
+  const journeys = walkedOf(options);
+  const walksNothing = choice !== undefined && choice.walk.length === 0;
   // The options are checked before anything touches a device or the network.
   const maxMinutes =
     options.maxMinutes ??
@@ -297,16 +322,18 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
   // outside READ_ONLY_VERBS stops the run here, before the preflight touches the device.
   const backend = android ? options.android?.backend : ios ? options.ios?.backend : undefined;
   if (backend?.kind === "production" && backend.scope === "read_only") {
-    const first = readOnlyViolations(options.scenarios)[0];
+    const first = readOnlyViolations(journeys)[0];
     if (first !== undefined) throw new RunError("invalid_options", readOnlyRefusal(first));
   }
   // An app run names its app, not an address: the preflight below is the first thing that touches the device.
   const preflight =
-    android && options.android !== undefined ? await preflightAndroid(options.android) : null;
+    android && options.android !== undefined && !walksNothing
+      ? await preflightAndroid(options.android)
+      : null;
   // The slots' schemes are checked inside the preflight, before the Simulator is touched.
   // A run with a tracking plan launches the app with the debug arguments (spec 008, research 12).
   const iosPreflight: IosPreflight | null =
-    ios && options.ios !== undefined
+    ios && options.ios !== undefined && !walksNothing
       ? await preflightIos(
           options.tracking?.plan == null
             ? options.ios
@@ -322,7 +349,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
   const deadline = Date.now() + maxMinutes * 60_000;
   const scope = appRun ? null : createSiteScope(storeUrl.origin);
   const tracking = options.tracking;
-  const plan = tracking?.plan ?? null;
+  const plan = judgedPlan(tracking?.plan ?? null, choice);
   // The page's calls to the store and its console are recorded on the web (spec 008). One recorder for
   // the run, one tap per scenario's session; each session's documents carry their own prefix. An app run
   // records only with a plan: its app's debug log is read then, and nothing is switched on without one.
@@ -403,8 +430,11 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
     personaRecord = verifyIosPersona(options.persona, iosPreflight.environment);
   }
 
+  // With a choice, the rules the choice names are the ones read; the profile's scope decides nothing then.
   const applicable = options.pack.rules.filter(
-    (rule) => inScope(rule.id, profile) && appliesTo(rule.appliesTo, profile),
+    (rule) =>
+      (choice === undefined ? inScope(rule.id, profile) : choice.rules.has(rule.id)) &&
+      appliesTo(rule.appliesTo, profile),
   );
   const needs = needsByPage(applicable, elementsOfPlan(plan, options.pack), map);
 
@@ -447,7 +477,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           () => "unknown" as const,
         );
       }
-      for (const scenario of options.scenarios) {
+      for (const scenario of journeys) {
         recorder.beginScenario(scenario.id);
         const opened = await openSurfaceFor(
           options,
@@ -555,19 +585,22 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
   if (signalRecorder !== null)
     addSignalObservations(observations, signalRecorder, options.pack, map);
 
-  const ruleResults = options.pack.rules.map((rule) => {
-    const result = evaluateRule(rule, {
-      map: map,
-      constants: options.pack.constants,
-      profile,
-      observations,
-      blocking,
+  // A rule the choice does not name gets no result at all, not "not applicable".
+  const ruleResults = options.pack.rules
+    .filter((rule) => choice === undefined || choice.rules.has(rule.id))
+    .map((rule) => {
+      const result = evaluateRule(rule, {
+        map: map,
+        constants: options.pack.constants,
+        profile,
+        observations,
+        blocking,
+      });
+      const scenario =
+        result.elements.map((element) => observedIn.get(element)).find((id) => id !== undefined) ??
+        null;
+      return withRegression(rule, { ...result, scenario });
     });
-    const scenario =
-      result.elements.map((element) => observedIn.get(element)).find((id) => id !== undefined) ??
-      null;
-    return withRegression(rule, { ...result, scenario });
-  });
   const visits = signalRecorder?.visits() ?? [];
   const judged =
     plan === null || signalRecorder === null
@@ -576,11 +609,11 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
           plan,
           profile,
           endpoints: [...(options.pack.tracking?.endpoints ?? []), ...plan.endpoints],
-          reachability: reachability(plan, options.pack, options.scenarios, platform, {
+          reachability: reachability(plan, options.pack, journeys, platform, {
             walked: true,
           }),
           visits,
-          steps: options.scenarios.flatMap((scenario) => journeySteps(scenario, steps, timedOut)),
+          steps: journeys.flatMap((scenario) => journeySteps(scenario, steps, timedOut)),
           // A journey pressed the banner when its consent step was done and found one (not "no banner").
           pressed: steps.flatMap((step) =>
             step.verb === CONSENT_VERB && step.outcome === "done" && step.note !== NO_BANNER_NOTE
@@ -656,6 +689,7 @@ export async function runChecksWithSignals(options: RunChecksOptions): Promise<R
         }
       : {}),
     ...(trackingBlock === null ? {} : { tracking: trackingBlock }),
+    ...(choice === undefined ? {} : { choice: choice.choice, notChosen: choice.notChosen }),
   };
   return {
     report,
@@ -724,7 +758,7 @@ function trackingBlockOf(
     outOfReach:
       plan === null
         ? []
-        : reachability(plan, options.pack, options.scenarios, platform, { walked: true }).flatMap(
+        : reachability(plan, options.pack, walkedOf(options), platform, { walked: true }).flatMap(
             (item) => (item.state === "out_of_reach" ? [{ id: item.id, reason: item.reason }] : []),
           ),
     ...(appLog === null ? {} : { appLog }),
