@@ -31,9 +31,19 @@ const ITEM_FIELDS: ReadonlyMap<string, string> = new Map([
   ["li", "item_list_id"],
   ["ln", "item_list_name"],
   ["lp", "index"],
+  ["pi", "promotion_id"],
+  ["pn", "promotion_name"],
+  ["cn", "creative_name"],
+  ["cs", "creative_slot"],
 ]);
 
 const NUMERIC_ITEM_CODES: ReadonlySet<string> = new Set(["pr", "qt"]);
+
+/** The custom product fields, in the order Google numbers them: `k0` to `k9`, then `kA` to `kQ` (27 pairs). */
+const CUSTOM_INDICES = "0123456789ABCDEFGHIJKLMNOPQ";
+const MAX_CUSTOM_PAIRS = 27;
+const MAX_CUSTOM_NAME = 40;
+const MAX_CUSTOM_VALUE = 100;
 
 /**
  * GA4's short parameter names, as the request sends them, and the documented name each one is given
@@ -54,9 +64,6 @@ export const GA4_DOCUMENTED_NAMES: ReadonlyMap<string, string> = new Map([
 /** A short event code whose value is a number (`_et`); the others keep their text. */
 const NUMERIC_EVENT_CODES: ReadonlySet<string> = new Set(["_et"]);
 
-/** Custom item fields (`k0`, `v0`) are unverified, so the parser ignores them (research 2). */
-const CUSTOM_ITEM_CODE = /^[kv][0-9]$/;
-
 /** The fields that belong to one event, so a body line's events do not inherit them from the query. */
 const EVENT_FIELD = /^(en|ep\.|epn\.|up\.|upn\.|pr[0-9]+$)/;
 
@@ -73,18 +80,62 @@ function numberOr(text: string): ParamValue {
   return text.trim() !== "" && Number.isFinite(value) ? value : text;
 }
 
-/** The `~`-joined item fields of one `prN` value, as a GA4 item object. */
+/**
+ * The fields of one `prN` value, split as Google writes them: a single `~` ends a field and a doubled
+ * `~~` is one `~` inside a value (research 19).
+ */
+function piecesOf(text: string): string[] {
+  const pieces: string[] = [];
+  let current = "";
+  for (let index = 0; index < text.length; index += 1) {
+    if (text.charAt(index) !== "~") {
+      current += text.charAt(index);
+    } else if (text.charAt(index + 1) === "~") {
+      current += "~";
+      index += 1;
+    } else {
+      pieces.push(current);
+      current = "";
+    }
+  }
+  pieces.push(current);
+  return pieces;
+}
+
+/**
+ * The GA4 item object of one `prN` value. A custom field is a `k` and a `v` with the same index: its
+ * name is the `k` text, its value the `v` text. A half pair is dropped, and so is a name that is a
+ * documented field or that an object already has, such as `__proto__` (it must not reach a prototype).
+ */
 function readItem(text: string): Record<string, ParamValue> {
-  const item: Record<string, ParamValue> = {};
-  for (const piece of text.split("~")) {
+  const fields = new Map<string, ParamValue>();
+  const names = new Map<string, string>();
+  const values = new Map<string, string>();
+  for (const piece of piecesOf(text)) {
     if (piece === "") continue;
     const code = piece.slice(0, 2);
-    if (CUSTOM_ITEM_CODE.test(code)) continue;
     const value = piece.slice(2);
-    const name = ITEM_FIELDS.get(code) ?? code;
-    item[name] = NUMERIC_ITEM_CODES.has(code) ? numberOr(value) : value;
+    const index = code.charAt(1);
+    const custom = code.length === 2 && CUSTOM_INDICES.includes(index);
+    if (custom && code.charAt(0) === "k") names.set(index, value);
+    else if (custom && code.charAt(0) === "v") values.set(index, value);
+    else {
+      const name = ITEM_FIELDS.get(code) ?? code;
+      fields.set(name, NUMERIC_ITEM_CODES.has(code) ? numberOr(value) : value);
+    }
   }
-  return item;
+  const documented = new Set(ITEM_FIELDS.values());
+  let pairs = 0;
+  for (const index of CUSTOM_INDICES) {
+    const name = names.get(index);
+    const value = values.get(index);
+    if (name === undefined || value === undefined || pairs === MAX_CUSTOM_PAIRS) continue;
+    const key = name.slice(0, MAX_CUSTOM_NAME);
+    if (key === "" || documented.has(key) || key in Object.prototype) continue;
+    pairs += 1;
+    fields.set(key, value.slice(0, MAX_CUSTOM_VALUE));
+  }
+  return Object.fromEntries(fields);
 }
 
 /** The consent state from `gcs`: `G1` then the ad_storage and analytics_storage digits (research 2). */

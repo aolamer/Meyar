@@ -75,7 +75,7 @@ describe("parseGa4", () => {
       },
     ]);
     expect(addToCart?.params.items).toEqual([
-      { item_id: "SKU-1", item_name: "Sample Shirt", price: 99.5, quantity: 2 },
+      { item_id: "SKU-1", item_name: "Sample Shirt", price: 99.5, quantity: 2, colour: "blue" },
     ]);
   });
 
@@ -278,5 +278,87 @@ describe("parseGa4 documented names (T036)", () => {
   it("reads a documented name that a request sends in full the same way", () => {
     const [event] = parseGa4(get("page_location=https%3A%2F%2Fshop.example.test%2F"), ENDPOINT);
     expect(event?.params.page_location).toBe("https://shop.example.test/");
+  });
+});
+
+// Spec 010, T077 (research 19): the products of an event, with a `~` in a value doubled, and custom product fields.
+describe("parseGa4 products and custom fields (T077)", () => {
+  // The sample recorded on 2026-12-13 with Google's gtag.js (research 19), character by character.
+  const RECORDED =
+    "pr1=idSKU1~nmOne~pr57.5~qt1~lisearch_results~lnSearch results~lp2~piP1~pnPromo~cnC~csS~k0search_term~v0coffee~~beans~k1origin_kind~v1search";
+
+  function product(text: string): Record<string, string | number>[] {
+    const [event] = parseGa4(get(text), ENDPOINT);
+    return (event?.params.items ?? []) as Record<string, string | number>[];
+  }
+
+  it("reads the recorded sample exactly, with the promotion and custom fields under their names", () => {
+    expect(product(RECORDED)).toEqual([
+      {
+        item_id: "SKU1",
+        item_name: "One",
+        price: 57.5,
+        quantity: 1,
+        item_list_id: "search_results",
+        item_list_name: "Search results",
+        index: "2",
+        promotion_id: "P1",
+        promotion_name: "Promo",
+        creative_name: "C",
+        creative_slot: "S",
+        search_term: "coffee~beans",
+        origin_kind: "search",
+      },
+    ]);
+  });
+
+  it("reads a doubled ~ as one ~ at the start, in the middle and at the end of a value", () => {
+    const items = product(
+      "pr1=idP1~nm~~Start~qt1&pr2=idP2~nmMid~~Dle~qt1&pr3=idP3~nmEnd~~~qt1&pr4=idP4~nmTail~~",
+    );
+    expect(items).toEqual([
+      { item_id: "P1", item_name: "~Start", quantity: 1 },
+      { item_id: "P2", item_name: "Mid~Dle", quantity: 1 },
+      { item_id: "P3", item_name: "End~", quantity: 1 },
+      { item_id: "P4", item_name: "Tail~" },
+    ]);
+  });
+
+  it("drops a k without its v, and a v without its k, and never names a field k0", () => {
+    const [item] = product("pr1=idA~k2orphan~qt1~v3lone");
+    expect(item).toEqual({ item_id: "A", quantity: 1 });
+    expect(item).not.toHaveProperty("k0");
+    expect(item).not.toHaveProperty("k2");
+    expect(item).not.toHaveProperty("v3");
+  });
+
+  it("reads the custom indices 0 to 9 and A to Q, the last as Q", () => {
+    const [item] = product("pr1=idA~kAcolour~vAred~kQlast~vQend~k9size~v9L");
+    expect(item).toMatchObject({ colour: "red", last: "end", size: "L" });
+  });
+
+  it("keeps the documented field, and drops a custom field of the same name", () => {
+    const [item] = product("pr1=idA~nmTea~pnPromo~k0item_name~v0Custom~k1promotion_name~v1Other");
+    expect(item).toMatchObject({ item_name: "Tea", promotion_name: "Promo" });
+  });
+
+  it("cuts a custom name at 40 characters and a custom value at 100", () => {
+    const longName = "n".repeat(45);
+    const longValue = "v".repeat(120);
+    const [item] = product(`pr1=idA~k0${longName}~v0${longValue}`);
+    expect(item).toEqual({ item_id: "A", ["n".repeat(40)]: "v".repeat(100) });
+  });
+
+  it("keeps all 27 custom pairs, and no name reaches an object's prototype", () => {
+    const indices = "0123456789ABCDEFGHIJKLMNOPQ".split("");
+    const pairs = indices.map((index) => `k${index}f${index}~v${index}x${index}`).join("~");
+    const [item] = product(`pr1=idA~${pairs}`);
+    expect(Object.keys(item ?? {})).toHaveLength(28);
+    expect(item).toMatchObject({ f0: "x0", fQ: "xQ" });
+
+    const [hostile] = product("pr1=idA~k0__proto__~v0polluted~k1constructor~v1bad~k2toString~v2no");
+    expect(hostile).toEqual({ item_id: "A" });
+    expect(Object.getPrototypeOf(hostile)).toBe(Object.prototype);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 });
