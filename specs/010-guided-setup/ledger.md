@@ -326,6 +326,8 @@ safety gate before the step that the test expects to be refused. Leg B's failure
 **The release commit (T140)**, `d783881` (0.4.0 everywhere, the changelog dated): `npm run release:check` in a clean checkout, exit 0, 8745 tests passed and 19 skipped, `npm publish --dry-run` of
 `@aolamer/meyar@0.4.0` ok. CI run 49212821369: the four jobs green. `ios-full-6` (run 49212851468) on the same commit: leg A green, 04:31 to 07:21 UTC (2 h 50 min); leg B (Xcode 27.2, advisory) green too, 04:31 to 07:06.
 `main` was held at `907b0cb` until then, so that no README on it named a version npm did not have.
+**0.4.0 is on npm (T140, 2026-12-14).** Tag `v0.4.0` on `d783881`, release run 49235417901: the preflight, the demo store verification on Linux and Windows and the desktop extension green; the owner approved the `npm`
+deployment in GitHub ("approved on GitHub"); "Publish to npm" ended in success at 09:00 UTC. The registry shows `latest: 0.4.0`, published 09:04 UTC, with an SLSA provenance statement. npm did not hold it as staged this time.
 
 ## The constitution, clause by clause (T134), 2026-12-13
 

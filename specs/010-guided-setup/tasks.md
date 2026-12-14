@@ -273,7 +273,7 @@ One list, given once, after T135. Results go in `specs/010-guided-setup/ledger.m
 - [ ] T137 Owner (G3, SC-008): the first-use walk on a new project
 - [ ] T138 Owner (SC-013): one test order by handover, on a test store of their own
 - [ ] T139 Owner (SC-019): the mark on their UAT store, and one unattended order there
-- [ ] T140 Owner: approve the release
+- [X] T140 Owner: approve the release
 
 ## Dependencies
 
