@@ -22,11 +22,11 @@ visit in the foundation, so US1 and US2 can each be proven on their own.
 
 ## Phase 1: Setup
 
-- [ ] T001 Create `specs/011-research-reads/ledger.md`: the owner's answers (A, A, A) and G1 (14.0.0, 2026-12-14), the nine
+- [X] T001 Create `specs/011-research-reads/ledger.md`: the owner's answers (A, A, A) and G1 (14.0.0, 2026-12-14), the nine
   analysis findings applied, the choices the plan made that the owner may overrule (the list's first entries, the content
   types, 16 KiB, 20 per page, 200 per visit, a query whose root field names an action refused, `--no-read-posts` as an addition
   of this spec), and a table for exceptions to the standing rule
-- [ ] T002 [P] Keep a 0.4.0 research file as a fixture: copy one research file written by 0.4.0 from the test fixtures (or
+- [X] T002 [P] Keep a 0.4.0 research file as a fixture: copy one research file written by 0.4.0 from the test fixtures (or
   write one with the 0.4.0 schema) to `packages/checks/tests/fixtures/research-0-4-0/research.json`, read by T016 [SC-006]
 
 ## Phase 2: Foundation (blocks every story)
@@ -55,7 +55,7 @@ visit in the foundation, so US1 and US2 can each be proven on their own.
   Cases: the four rebinding patterns of research.md 7, 100 tries each at the dial, 0 connections to a private address; a
   non-public literal refused; no token refused; the proxy answers a `CONNECT` only with a tunnel and never with TLS of its own;
   the port closed after `close()` and when `close()` follows an error [FR-008 to FR-011, SC-003, contracts/egress.md]
-- [ ] T006 Spike, before T007 to T009 are built: a throwaway script in the job's temp folder (not committed) launches Chromium
+- [X] T006 Spike, before T007 to T009 are built: a throwaway script in the job's temp folder (not committed) launches Chromium
   with Playwright's `proxy` through the T005 proxy and logs `response.serverAddr()` for an `http:` and an `https:` page of the
   demo store. Record the answer in `ledger.md`. If the proxy's address is reported for both, T009 uses it (research 6);
   otherwise T009 detects a bypass from the proxy's connection log (a response whose request never reached the proxy) [A1]

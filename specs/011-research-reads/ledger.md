@@ -1,0 +1,29 @@
+# Ledger: spec 011, research reads
+
+## The owner's decisions
+
+| Date | Decision | Source |
+|------|----------|--------|
+| 2026-12-13 | A spec of its own after 010: a narrow read-only `POST` in research mode, and the egress proxy with it (spec 009, T058) | Owner |
+| 2026-12-14 | Q1: the read list ships with Meyar and nothing else adds to it (A). Q2: reads are on in every visit (A). Q3: the egress point checks addresses only, it decrypts nothing (A) | Owner: "1.a, 2.A, 3. A" |
+| 2026-12-14 | G1: constitution 14.0.0 (MAJOR, Principle II's research clause) | Owner: "amendment approved" |
+
+## Choices the agent made that the owner may overrule (T030)
+
+- The first entries of the list: GraphQL queries on the site's own hosts; Algolia, Typesense, Meilisearch, Elasticsearch-style and Coveo searches.
+- Accepted content types: JSON, GraphQL, form-encoded (Algolia labels its JSON so) and plain text.
+- 16 KiB per body, 20 reads per page, 200 per visit; both caps can be lowered, never raised.
+- Action words are matched whole, and only where a request says what it does (address path and query names, GraphQL operation name and root fields, search parameter names). A GraphQL query whose root field is `cart`, `customer` or `checkout` is refused though it only reads.
+- `--no-read-posts` turns reads off for one visit: an addition of this spec.
+- Stricter than the contract, added while building: a `POST` is let out only from a page's own `fetch` or XHR (never a form submission or a beacon); a method-override header or `_method` field refuses it; a GraphQL address with `query`, `mutation`, `extensions` or `operationName` in its query string is refused.
+
+## Found while building
+
+- **`checkResponse` was never wired in (2026-12-14).** Spec 009's plan, ledger (R1) and `docs/research.md` say the address that answered each page is checked. The function exists in `research/address-policy.ts` and only tests call it, in 0.3.x and 0.4.0. So the DNS window was wider than documented: a name that answered public to Meyar's check and private to the browser could have had its page read into the report. This spec closes it (the egress point pins the checked address, and T009 wires the response check). T022 corrects the docs and T024 says it in the changelog.
+- **T006 (spike, 2026-12-14).** Through a proxy, Chromium reports the proxy's own address and port as the server for `http:` and `https:`, redirect follow-ups included. T009 uses that.
+- **The filter asks the guard twice.** The page route and the browser-level interception both see a request, so an allowed read would count twice. The filter now remembers each non-`GET` it let go and does not ask again for the same method, address and bytes. A redirect's repeated `POST` and follow-up `GET` are seen only at the browser level, and are judged there.
+
+## Exceptions to the standing rule
+
+| Date | Exception | Why |
+|------|-----------|-----|

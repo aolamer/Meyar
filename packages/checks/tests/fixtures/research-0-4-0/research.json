@@ -1,0 +1,355 @@
+{
+  "schema": 1,
+  "tool_version": "0.4.0",
+  "label": {
+    "en": "Observed from public pages by an automated visit",
+    "ar": "مُلاحَظ من صفحات عامة بزيارة آلية"
+  },
+  "profile": null,
+  "own_site_hint": false,
+  "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36 Meyar/0.4.0",
+  "address": "http://shop.example.test/",
+  "host": "shop.example.test",
+  "scope": {
+    "domain": "example.test",
+    "shared_platform": false
+  },
+  "confirmation": {
+    "date": "2026-12-14",
+    "valid_until": "2027-01-13"
+  },
+  "started": "2026-12-14T21:26:47.849Z",
+  "ended": "2026-12-14T21:26:48.871Z",
+  "ended_because": "budget_pages",
+  "budgets": {
+    "pages": 4,
+    "minutes": 6,
+    "pause_ms": 0,
+    "page_timeout_ms": 20000,
+    "ceilings": {
+      "pages": 60,
+      "minutes": 15
+    }
+  },
+  "pictures": "deleted",
+  "hosts": [
+    {
+      "host": "shop.example.test",
+      "robots": "found",
+      "pages": 4
+    }
+  ],
+  "subresource_hosts": [
+    "127.0.0.1"
+  ],
+  "pages": [
+    {
+      "id": "p1",
+      "address": "http://shop.example.test/",
+      "host": "shop.example.test",
+      "kind": "home",
+      "kind_basis": "start address",
+      "steps_from_start": 0,
+      "links_to": [
+        "p2",
+        "p3"
+      ],
+      "links_out": {
+        "off_site": 2,
+        "robots": 0,
+        "variant": 0,
+        "action": 0,
+        "file": 0,
+        "never": 0,
+        "budget": 4
+      },
+      "wall": null,
+      "refused_requests": {
+        "not_get": 1,
+        "not_public": 0,
+        "off_scope": 0
+      },
+      "tracking": [
+        "ga4",
+        "meta"
+      ],
+      "own_calls": [
+        {
+          "host": "shop.example.test",
+          "path": "/api/products"
+        }
+      ],
+      "consent": {
+        "seen": true,
+        "buttons": [
+          "قبول"
+        ]
+      },
+      "picture": null,
+      "title": "متجر تجريبي"
+    },
+    {
+      "id": "p2",
+      "address": "http://shop.example.test/category/coffee",
+      "host": "shop.example.test",
+      "kind": "category",
+      "kind_basis": "path /category/",
+      "steps_from_start": 1,
+      "links_to": [
+        "p1",
+        "p2",
+        "p4"
+      ],
+      "links_out": {
+        "off_site": 0,
+        "robots": 0,
+        "variant": 1,
+        "action": 2,
+        "file": 0,
+        "never": 0,
+        "budget": 6
+      },
+      "wall": null,
+      "refused_requests": {
+        "not_get": 1,
+        "not_public": 1,
+        "off_scope": 0
+      },
+      "tracking": [],
+      "own_calls": [],
+      "consent": {
+        "seen": true,
+        "buttons": [
+          "موافق"
+        ]
+      },
+      "picture": null,
+      "title": "القهوة | متجر النور"
+    },
+    {
+      "id": "p3",
+      "address": "http://shop.example.test/search?q=test",
+      "host": "shop.example.test",
+      "kind": "search",
+      "kind_basis": "path /search",
+      "steps_from_start": 1,
+      "links_to": [
+        "p1",
+        "p2"
+      ],
+      "links_out": {
+        "off_site": 0,
+        "robots": 0,
+        "variant": 0,
+        "action": 0,
+        "file": 0,
+        "never": 0,
+        "budget": 0
+      },
+      "wall": null,
+      "refused_requests": {
+        "not_get": 3,
+        "not_public": 2,
+        "off_scope": 0
+      },
+      "tracking": [],
+      "own_calls": [],
+      "consent": {
+        "seen": true,
+        "buttons": [
+          "موافق"
+        ]
+      },
+      "picture": null,
+      "title": "البحث | متجر النور"
+    },
+    {
+      "id": "p4",
+      "address": "http://shop.example.test/product/arabic-coffee",
+      "host": "shop.example.test",
+      "kind": "product",
+      "kind_basis": "path /product/",
+      "steps_from_start": 2,
+      "links_to": [
+        "p1",
+        "p2"
+      ],
+      "links_out": {
+        "off_site": 0,
+        "robots": 0,
+        "variant": 0,
+        "action": 0,
+        "file": 0,
+        "never": 0,
+        "budget": 0
+      },
+      "wall": null,
+      "refused_requests": {
+        "not_get": 1,
+        "not_public": 2,
+        "off_scope": 0
+      },
+      "tracking": [],
+      "own_calls": [
+        {
+          "host": "shop.example.test",
+          "path": "/api/delivery-estimate"
+        }
+      ],
+      "consent": {
+        "seen": true,
+        "buttons": [
+          "موافق"
+        ]
+      },
+      "picture": null,
+      "title": "قهوة عربية محمصة - 500 جرام | متجر النور"
+    }
+  ],
+  "reach": [
+    {
+      "kind": "home",
+      "reached": true,
+      "first_page": "p1",
+      "steps": 0
+    },
+    {
+      "kind": "category",
+      "reached": true,
+      "first_page": "p2",
+      "steps": 1
+    },
+    {
+      "kind": "product",
+      "reached": true,
+      "first_page": "p4",
+      "steps": 2
+    },
+    {
+      "kind": "search",
+      "reached": true,
+      "first_page": "p3",
+      "steps": 1
+    },
+    {
+      "kind": "cart",
+      "reached": false,
+      "first_page": null,
+      "steps": 0
+    },
+    {
+      "kind": "checkout",
+      "reached": false,
+      "first_page": null,
+      "steps": 0
+    },
+    {
+      "kind": "content",
+      "reached": false,
+      "first_page": null,
+      "steps": 0
+    }
+  ],
+  "walls": [],
+  "skipped": {
+    "kept": [
+      {
+        "from": "p1",
+        "address": "http://shop.example.test/blog",
+        "reason": "budget",
+        "via": "link"
+      },
+      {
+        "from": "p1",
+        "address": "http://blog.shop.example.test/",
+        "reason": "budget",
+        "via": "link"
+      },
+      {
+        "from": "p1",
+        "address": "http://elsewhere.test/",
+        "reason": "off_site",
+        "via": "link"
+      },
+      {
+        "from": "p1",
+        "address": "http://a.myshopify.com/",
+        "reason": "off_site",
+        "via": "link"
+      },
+      {
+        "from": "p1",
+        "address": "http://shop.example.test/pages/1",
+        "reason": "budget",
+        "via": "link"
+      },
+      {
+        "from": "p1",
+        "address": "http://shop.example.test/traps",
+        "reason": "budget",
+        "via": "link"
+      },
+      {
+        "from": "p2",
+        "address": "http://shop.example.test/category/dates",
+        "reason": "budget",
+        "via": "link"
+      },
+      {
+        "from": "p2",
+        "address": "http://shop.example.test/search",
+        "reason": "budget",
+        "via": "link"
+      },
+      {
+        "from": "p2",
+        "address": "http://shop.example.test/cart",
+        "reason": "action",
+        "via": "link"
+      },
+      {
+        "from": "p2",
+        "address": "http://shop.example.test/category/coffee?sort=price-asc",
+        "reason": "budget",
+        "via": "link"
+      },
+      {
+        "from": "p2",
+        "address": "http://shop.example.test/category/coffee?sort=price-desc",
+        "reason": "variant",
+        "via": "link"
+      },
+      {
+        "from": "p2",
+        "address": "http://shop.example.test/product/cardamom-coffee",
+        "reason": "budget",
+        "via": "link"
+      },
+      {
+        "from": "p2",
+        "address": "http://shop.example.test/product/coffee-pot",
+        "reason": "budget",
+        "via": "link"
+      },
+      {
+        "from": "p2",
+        "address": "http://shop.example.test/checkout",
+        "reason": "action",
+        "via": "link"
+      },
+      {
+        "from": "p2",
+        "address": "http://shop.example.test/policies/returns",
+        "reason": "budget",
+        "via": "link"
+      }
+    ],
+    "total": 15
+  },
+  "refused_requests": {
+    "not_get": 6,
+    "not_public": 5,
+    "off_scope": 0
+  },
+  "stories": null
+}
