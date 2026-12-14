@@ -4,8 +4,8 @@
 
 **Created**: 2026-12-14
 
-**Status**: Draft. It needs a constitution amendment, drafted at the end of this file. Nothing of it is built before the
-owner approves that amendment (gate G1).
+**Status**: Draft. The constitution amendment it needs was approved by the owner on 2026-12-14 (gate G1) and applied as
+14.0.0; its draft is kept at the end of this file as the record.
 
 **Input**: User description: "Spec 011: research reads. From spec 009's known limits and the owner's decision of 2026-12-13
 (spec 010 ledger): (1) a research visit may send a narrow, read-only POST, a search, listing or catalogue request a public
@@ -253,7 +253,7 @@ summary name the read `POST`s and the refusals; a 0.4.0 research report opens un
 - **The 0.4.0 report format** stays readable; the new fields are optional.
 - **Proof stays on the demo store.** Automated tests never touch a real site (constitution). SC-007 is the owner's.
 
-## Constitution amendment (draft, for the owner's approval: gate G1)
+## Constitution amendment (approved and applied as 14.0.0 on 2026-12-14: gate G1)
 
 Principle II's research clause says the tool opens pages "by plain page loads of the site's own links" and MUST NOT "submit
 ... anything on the site", and spec 009 (FR-010) adds that a visit sends nothing "beyond the page loads". A read `POST` that
@@ -288,4 +288,4 @@ nothing between visits, and judges nothing.
 
 ## Decisions for the owner
 
-- **Gate G1, the amendment**: open. Nothing of this spec is built before the owner approves it.
+- **Gate G1, the amendment**: approved by the owner on 2026-12-14 ("amendment approved") and applied as 14.0.0.

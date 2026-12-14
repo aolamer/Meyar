@@ -1,7 +1,21 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 12.0.0 → 13.0.0 (MAJOR, 2026-12-13, spec 010, User Story 8: after a handover in an order test, the person's payment may go on
+Version change: 13.0.0 → 14.0.0 (MAJOR, 2026-12-14, spec 011, "research reads": in research mode, a page's own script may send a
+`POST` that matches a list of read requests shipped with the tool, and every request of a visit goes through one egress point
+that checks the address of each connection when it is made. MAJOR because it widens what a visit may send to a site that never
+chose it, under Principle II. The visit still presses, types and submits nothing. The owner approved it on 2026-12-14, as gate G1
+of the spec, after choosing A, A, A on its three questions.)
+
+Modified principles (14.0.0):
+- II. Stay in Bounds and Protect People: the research clause gains the read list, its limits, and the egress point.
+Added sections: none
+Removed sections: none
+Removed requirements: none
+Sources: specs/011-research-reads/spec.md (FR-001 to FR-013 and the draft amendment at its end), spec 009 risks R1 and R3
+Deferred placeholders: none
+
+Previous version change: 12.0.0 → 13.0.0 (MAJOR, 2026-12-13, spec 010, User Story 8: after a handover in an order test, the person's payment may go on
 to the payment gateway's and the bank's own pages in that window. MAJOR because it widens where a window of the tool may go, under Principle
 II. It changes nothing for a run, nor for an order the tool places itself. The owner approved it on 2026-12-13, as gate G6 of the plan.)
 
@@ -332,6 +346,11 @@ developer's own decision, proven by the store or bounded by it, never the tool's
   lapsed), as responsible for the site's terms. No agent, no model, no map, scenario, rule pack or page can give, replace,
   renew or skip that confirmation. In that mode the tool MUST: open only public pages, by plain page loads of the site's own
   links, on the host named and the hosts of the same registered domain (never a domain that many unrelated parties share);
+  let a page's own script send a `POST` only when it matches a list of read requests that ships with the tool (a search, a
+  listing or a catalogue query, whose shape is a read and whose address and body name no action), within small caps and
+  under every rule a page load passes, and refuse and count every other request that is not a `GET` or a `HEAD`; never
+  build, send or change such a request itself; keep none of its content; send every request of the visit through one egress
+  point that checks the address each connection goes to when it is made, and start no visit without it;
   refuse addresses that are not public, and every redirect or host that is not; obey the site's robots file for every page,
   the start address included; pace itself and keep a small page and time budget; and stop on a login, CAPTCHA, bot wall or
   one-time code, saying so. It MUST NOT press, type, select, submit, accept (a cookie banner included), add, save or create
@@ -480,4 +499,4 @@ opinion that people see labelled and that never changes a verdict.
 - Principles I and II cannot be waived by justifying complexity in a plan. Any other departure MUST
   be recorded in the plan with its reason and the simpler option that was rejected.
 
-**Version**: 13.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-13
+**Version**: 14.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-14
