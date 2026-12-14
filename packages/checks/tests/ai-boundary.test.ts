@@ -16,6 +16,9 @@ const HTTP_MODULES = ["node:http", "http", "node:https"];
 // The one HTTP client of the engine: it talks to the helper on 127.0.0.1 inside the Simulator. It serves nothing, and
 // ios-allowlist.test.ts pins it as the only file besides sim.ts that may open a connection.
 const IOS_HELPER_CLIENT = "ios/helper-client.ts";
+// The one proxy of the engine: a research visit's egress point (spec 011). It listens on 127.0.0.1 for the visit's own
+// browser, asks for the visit's token and closes with the visit; research-egress.test.ts pins all three.
+const EGRESS_POINT = "research/egress.ts";
 const CHILD_PROCESS_MODULES = ["node:child_process", "child_process"];
 const FETCH_CALL = /(?<![.\w$])fetch\s*\(/;
 // Matches `import … from "x"`, `export … from "x"`, `import "x"` and `import("x")`.
@@ -85,7 +88,12 @@ function violations(file: string, source: string): string[] {
       }
     }
 
-    if (HTTP_MODULES.includes(imp.specifier) && top !== "dashboard" && file !== IOS_HELPER_CLIENT) {
+    if (
+      HTTP_MODULES.includes(imp.specifier) &&
+      top !== "dashboard" &&
+      file !== IOS_HELPER_CLIENT &&
+      file !== EGRESS_POINT
+    ) {
       out.push(`${file} imports ${imp.specifier}: HTTP servers live only under src/dashboard`);
     }
     if (CHILD_PROCESS_MODULES.includes(imp.specifier) && (top === "ai" || top === "dashboard")) {
@@ -187,6 +195,8 @@ describe("ai boundary: the rules catch what they must", () => {
     expect(violations("dashboard/server.ts", `import http from "node:http";`)).toEqual([]);
     expect(violations("ios/helper-client.ts", `import http from "node:http";`)).toEqual([]);
     expect(violations("ios/sim.ts", `import http from "node:http";`)).toHaveLength(1);
+    expect(violations("research/egress.ts", `import http from "node:http";`)).toEqual([]);
+    expect(violations("research/visit.ts", `import http from "node:http";`)).toHaveLength(1);
   });
 
   it("reports child_process under src/ai and src/dashboard only", () => {

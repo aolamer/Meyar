@@ -146,13 +146,13 @@ site's report shows them; the 0.4.0 file opens.
 
 ## Phase 7: Docs, agent surfaces, the one gate and the one landing
 
-- [ ] T022 [P] `docs/research.md`: "What a visit may send" (the entries by name, what each accepts, the content types, the
+- [X] T022 [P] `docs/research.md`: "What a visit may send" (the entries by name, what each accepts, the content types, the
   caps, the off switch, where the action words are looked for, that the list describes a request's shape and not what a site
   does), the egress point and its two layers; "Known limits" drops the DNS window and the `POST` catalogue and adds the
   remaining ones (research.md 10) [FR-021]
-- [ ] T023 [P] `plugins/meyar/skills/research/SKILL.md`, `agents/chatgpt.md` (under 8000 characters), `agents/claude-project.md`,
+- [X] T023 [P] `plugins/meyar/skills/research/SKILL.md`, `agents/chatgpt.md` (under 8000 characters), `agents/claude-project.md`,
   the tool's description in `mcp/tools.ts`: the same in their words; the agent-surfaces test green [FR-021]
-- [ ] T024 [P] `CHANGELOG.md` `## Unreleased`: what a visit may now send, the egress point, the off switch, and that a research
+- [X] T024 [P] `CHANGELOG.md` `## Unreleased`: what a visit may now send, the egress point, the off switch, and that a research
   file of this version may not load in 0.4.0 [FR-017]
 - [ ] T025 FR-022 check: every run, explore and order-test e2e is green with nothing changed in their seams; a test in
   `packages/checks/tests/research-only.test.ts` that a run's and an exploration's sessions get no proxy and no body-reading guard

@@ -29,6 +29,9 @@
   the command and the tool never pass launch arguments from a caller.
 - **T016, the cost.** Median of five: 7587 ms through the egress point, 7557 ms past it (+0.4%, limit 15%). The way past
   it is the existing `deps.openSession` and `deps.load` seams used by the test; no new seam was added.
+- **A guard test changed** (found while running the whole unit suite for T023): `ai-boundary.test.ts` let HTTP servers
+  live only under `src/dashboard`. `research/egress.ts` is named there as the second exception (it is the proxy the spec
+  asks for: loopback only, the visit's token, closed with the visit). No other file is let in.
 - **T008.** The robots file is read by a plain `GET` over the socket the egress point dialled, not by a `lookup` override: the same pinned address, with less in between.
 - **A page is read once it falls quiet** (T014). Many shops fill a page after it has loaded, so the visit waits for the network to be idle, at most 3 s, before it reads. Not in the plan; without it a catalogue loaded by `POST` can be read empty.
 - **An empty `POST`** with no content type is counted `not_get` (a write), not `body_unreadable`: there was no body to fail to read.

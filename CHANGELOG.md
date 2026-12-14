@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+### Changed: a research visit reads what a page loads by `POST`
+
+- **A visit may now send some `POST`s.** A page's own search and catalogue requests are let through when they are on
+  the read list built into Meyar (GraphQL queries, Algolia, Typesense, Meilisearch, Elasticsearch-style and Coveo
+  search), so shops that load their products this way are mapped. Every other `POST`, and every `PUT`, `PATCH` and
+  `DELETE`, is still refused and counted. At most 20 a page and 200 a visit. The list judges the shape of a request, not
+  what a site does with it: `--no-read-posts` (tool: `read_posts: false`) refuses every `POST`, as 0.4.0 did, and
+  `--read-posts` and `--read-posts-per-visit` lower the caps.
+- The report lists each read by host, path and kind, never its content, and counts each refusal.
+
+### New: every connection is checked when it is made
+
+- A visit's connections, the browser's and the robots reader's, go through a proxy on your own machine that connects
+  only to addresses it checked against the public-address policy. This closes the DNS window of 0.4.0's robots check.
+- **Fixed:** 0.3.x and 0.4.0 said a visit also checked the address that had actually answered each browser request.
+  That check was in the code but was never called. The proxy above now does this work.
+- **A `research.json` written by this version may not load in 0.4.0**, which refuses fields it does not know. Every
+  file of 0.4.0 loads here unchanged.
+
 ## 0.4.0 (2026-12-14)
 
 Meyar finds its way through a store with you: it asks in the chat, gets past what covers the page, checks only what you

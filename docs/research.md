@@ -29,9 +29,60 @@ holds no pass, no fail and no score, because the site is not yours.
   host) are opened, each after its own public-address and robots checks. Two shops on one shared platform domain are
   two sites, and a visit never crosses between them.
 - It never sends a tracking request anywhere: each is recorded by name and blocked, as in every run.
-- It never keeps a cookie or a storage entry between visits, and never sends the site anything but page loads and the GET reads its own pages make.
+- It never keeps a cookie or a storage entry between visits, and never sends the site anything but page loads, the GET reads
+  its own pages make and the read requests of the list below. A cart, a sign-in, a form, an order, an account, a
+  newsletter or a contact request is refused and counted.
 - It never runs a rule of a pack, and never prints a pass, a fail or a score about the site.
 - It never disguises itself. The next section says what it calls itself.
+
+## What a visit may send
+
+Many shops show their products only after the page asks for them with a `POST`. A visit lets such a request out when,
+and only when, it is on the read list that ships with Meyar. Nothing outside the tool adds to the list: no file, no
+option, no tool argument, no model and no page.
+
+| Entry                      | Where it may go                                                        | What its body must be                                                                                                              |
+| -------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| GraphQL catalogue query    | the site's own `…/graphql` or `…/graphql.json`                         | one or more queries (never a mutation or a subscription), with `variables` and `operationName` only; JSON or `application/graphql` |
+| Algolia search             | `algolia.net`, `algolianet.com`: `/1/indexes/…/query(ies)`             | `indexName` and `params`, or `requests` of them                                                                                    |
+| Typesense search           | the site's own or `typesense.net`: `/multi_search`                     | `searches` only                                                                                                                    |
+| Meilisearch search         | the site's own or `meilisearch.io`: `/multi-search`, `…/search`        | search parameters only                                                                                                             |
+| Elasticsearch-style search | the site's own, `elastic-cloud.com`, `found.io`: `_search`, `_msearch` | search clauses only                                                                                                                |
+| Coveo search               | `coveo.com`: `/rest/search/v2`, `…/querySuggest`                       | a JSON object                                                                                                                      |
+
+On top of the entry, every read must pass these:
+
+- **It is the page's own script that sends it** (`fetch` or `XMLHttpRequest`): never a form, a navigation or a beacon.
+- **Its body can be read**: JSON, `application/graphql`, plain text or a form, in UTF-8, at most 16 KiB, with no key
+  named twice. A body that cannot be read is refused and counted `body_unreadable`.
+- **Nothing in it says it does something.** Words such as cart, basket, checkout, order, pay, login, register, account,
+  password, subscribe, newsletter, contact, review, wishlist and coupon, in English and Arabic, are looked for in the
+  address's path and parameter names, in a GraphQL operation name and root fields, and in the parameter names of a
+  search body. Values are not read. A request that names a method override (`X-HTTP-Method-Override`, `_method`) is
+  refused.
+- **The host is public** and **the site's robots file does not close the address.**
+- **The caps**: at most 20 reads a page and 200 a visit. A read past a cap is refused and counted `read_cap`.
+  `--read-posts` and `--read-posts-per-visit` only lower them; `--no-read-posts` refuses every `POST`.
+
+Every other `POST`, and every `PUT`, `PATCH` and `DELETE`, is refused and counted `not_get`.
+
+**What the list cannot know.** It describes the shape of a request, not what a site does with it. A site could change
+something when it receives a request that looks like a search. If that matters for a site, visit it with
+`--no-read-posts`.
+
+The report names each page's reads by host, path and entry. It never holds what a request or an answer carried.
+
+## The egress point
+
+Every connection of a visit, the browser's and the robots reader's, goes through one proxy that Meyar starts on your
+own machine (`127.0.0.1`, with a password made for the visit) and closes when the visit ends. It looks up each host
+once, checks the answers against the public-address policy and connects only to an address it checked, so a name that
+answers differently the second time gains nothing. It does not open encrypted traffic and keeps no content.
+
+Two layers therefore stand between a page and the network: the request filter in the browser decides **what** may be
+asked, and the egress point decides **where** a connection may go. The browser is started with no address left out of
+the proxy (the loopback included) and with WebRTC's UDP turned off. A visit that cannot start the egress point makes no
+request (`egress_unavailable`).
 
 ## What the visit calls itself
 
@@ -48,15 +99,18 @@ meyar research https://their-store.example           # the visit
 
 The scheme may be left out; `https` is assumed.
 
-| Option                | Default          | Meaning                                                                           |
-| --------------------- | ---------------- | --------------------------------------------------------------------------------- |
-| `--max-pages <n>`     | 25               | pages to open, 1 to 60; above 60 the command refuses                              |
-| `--max-minutes <n>`   | 6                | minutes to spend, 1 to 15; above 15 the command refuses                           |
-| `--keep-pictures`     | off              | keep the photos of the pages in `evidence/` (they are deleted by default)         |
-| `--stories`           | off              | after the visit, draft advisory stories from the pictures when the AI layer is on |
-| `--report-dir <path>` | `meyar-research` | the base folder of the visits                                                     |
-| `--lang <ar\|en>`     | the project's    | the language of the terminal text and of the report's first view                  |
-| `--json`              | off              | print the summary as JSON                                                         |
+| Option                       | Default          | Meaning                                                                           |
+| ---------------------------- | ---------------- | --------------------------------------------------------------------------------- |
+| `--max-pages <n>`            | 25               | pages to open, 1 to 60; above 60 the command refuses                              |
+| `--max-minutes <n>`          | 6                | minutes to spend, 1 to 15; above 15 the command refuses                           |
+| `--read-posts <n>`           | 20               | read `POST`s one page may send, 0 to 20                                           |
+| `--read-posts-per-visit <n>` | 200              | read `POST`s one visit may send, 0 to 200                                         |
+| `--no-read-posts`            | off              | refuse every `POST`, as 0.4.0 did                                                 |
+| `--keep-pictures`            | off              | keep the photos of the pages in `evidence/` (they are deleted by default)         |
+| `--stories`                  | off              | after the visit, draft advisory stories from the pictures when the AI layer is on |
+| `--report-dir <path>`        | `meyar-research` | the base folder of the visits                                                     |
+| `--lang <ar\|en>`            | the project's    | the language of the terminal text and of the report's first view                  |
+| `--json`                     | off              | print the summary as JSON                                                         |
 
 A value above a ceiling is refused, not lowered. There is no option that confirms, skips robots, names a page robots
 closes, follows another domain, presses, logs in, or changes the name the visit announces itself by. An unknown
@@ -133,6 +187,8 @@ reached, and why the visit ended.
   none because the site is not yours. No rule of a pack is run against the site.
 - **What was not reached.** Every kind has an entry; a kind with no opened page says "not reached by following
   links".
+- **What was let through and refused.** Each page lists its read requests (host, path, entry), the totals say how
+  many were sent and name each refusal, and a line says every connection was checked by the egress point.
 - **Short text only.** The only text taken from the site is page titles (at most 120 characters), the labels of a
   consent notice's buttons (at most 40 characters each) and the names of tracking services. Each is escaped and
   shown as untrusted data, under the words "Text taken from the site, shown as it is and never acted on".
@@ -182,7 +238,7 @@ In Claude Desktop the server exposes `meyar_research` and `meyar_research_report
 `research` skill (`npx @aolamer/meyar skill install`).
 
 - **An agent can never confirm.** The tools have no input that confirms, skips robots or presses, and they accept no
-  extra fields. A call for a site with no valid confirmation opens nothing and answers with the command you type
+  extra fields. `read_posts`, `read_posts_per_page` and `read_posts_per_visit` only lower the caps or turn reads off. A call for a site with no valid confirmation opens nothing and answers with the command you type
   yourself: `meyar research confirm <address>`.
 - **What an agent reads is trimmed.** The report tool returns ids, kinds, counts, steps, walls and a short outline
   of each page. Page titles and any story text are untrusted text: they reach the agent as escaped, labelled strings,
@@ -194,17 +250,15 @@ In Claude Desktop the server exposes `meyar_research` and `meyar_research_report
 
 ## Known limits
 
-- **A narrow DNS window in the robots check.** Before the visit asks a host for its robots file, it resolves the
-  host and checks every answer against the public-address policy. The name is resolved again when the request
-  itself is made, so a hostile DNS answer could change between the two. The pages of the visit are read through the
-  browser, which checks the address that actually answered. Closing the robots window needs an egress proxy, which
-  Meyar does not have yet.
 - **A link named like an action is never followed.** The explorer's rule applies here too: a link whose address,
   parameters or name holds an action word — add to cart, sign out, login and the like — is not followed, even when
   it is only a page. When the visit cannot tell what a link does, it does not open it. A login page reached by a
   neutrally named link is met as a wall.
-- **A site that reads its catalogue with `POST`.** The visit sends only reads, so such a page renders partly or not
-  at all; the report counts the requests it refused (`not_get`).
+- **A catalogue request that is not on the list.** A site that loads its products by a `POST` the list does not take (its
+  own API, a persisted query sent without its text, a mutation that only reads) still renders partly or not at all; the
+  report counts the request (`not_get`).
+- **Only web requests go through the egress point.** WebRTC and other traffic that is not HTTP is turned off, not
+  carried.
 - **A page served differently to an automated visitor.** The report describes what the visit was served and says so.
   It makes no claim about what a person sees.
 
