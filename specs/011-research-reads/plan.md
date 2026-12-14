@@ -99,7 +99,9 @@ optional body on `GuardedRequest`.
 ## Phases (for /speckit-tasks)
 
 1. **Foundation**: `GuardedRequest` body; `read-list.ts` with unit tests; the egress point with unit tests (four rebinding
-   patterns, token, close); the harness switched to resolver and dial map, with spec 009's e2e tests green on it.
+   patterns, token, close); a spike on what Chromium reports as the server through a proxy; the visit running through the
+   egress point (session, robots, response check); the harness switched to resolver and dial map, with spec 009's e2e tests
+   green on it. (Moved here by the analysis of 2026-12-14, finding F1, so that US1's tests need nothing of US2.)
 2. **US1**: the guard's read decision; the fixture's `POST` pages and refusal cases; e2e.
 3. **US2**: the session through the proxy, robots through the dial, `checkResponse` as a bypass detector; e2e, timing.
 4. **US3**: schema, report, terminal and agent summaries, the command options and tool fields; the 0.4.0 file loads.

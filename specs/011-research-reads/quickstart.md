@@ -15,7 +15,8 @@ Node 22.12+, `npm ci`, `npx playwright install chromium`, a build (`npm run buil
 2. **Writes never arrive** (SC-002): the same tests read the fixture's request log: no `PUT`, `PATCH`, `DELETE`, and no
    `POST` but the allowed reads; each refusal case of `contracts/read-list.md` is counted under its reason.
 3. **The DNS window is closed** (US2, SC-003): `npx vitest run tests/e2e/research-egress*.test.ts`. Expected: 0 connections
-   to a private address in the four patterns, 100 tries each, for the browser and the robots request; `not_public` counted.
+   to a private address in the four patterns, 100 tries each at the egress point (`research-egress.test.ts` in
+   `packages/checks/tests`) and 3 whole visits each for the browser and the robots request; `not_public` counted.
 4. **Bypass and lifecycle**: the same file; a direct request is `bypassed`; the proxy port is closed after every kind of end;
    a visit whose egress point cannot start ends with `egress_unavailable`.
 5. **Old reports** (SC-006): `npx vitest run packages/checks/tests/research-schema*.test.ts` loads the 0.4.0 fixture.

@@ -151,16 +151,22 @@ summary name the read `POST`s and the refusals; a 0.4.0 research report opens un
   its read request; and GraphQL documents that hold only queries, on the site's own hosts (the host named and the hosts of
   its registered domain). Nothing else can add to it: not the developer's profile or confirmation, not an agent, a model, a
   map, a scenario, a rule pack or a page. Adding an entry is a change to the tool, reviewed like a rule. An entry MUST name the
-  host or service, the path and the shape of a request it accepts, and MUST NOT accept a request whose address or body
-  names an action: cart, basket, checkout, order, pay, login, sign-in, register, account, password, subscribe, newsletter,
-  contact, review, wishlist, coupon, and the like, in English and Arabic.
+  host or service, the path and the shape of a request it accepts, and MUST NOT accept a request that names an action:
+  cart, basket, checkout, order, pay, login, sign-in, register, account, password, subscribe, newsletter, contact, review,
+  wishlist, coupon, and the like, in English and Arabic. An action is named where a request says what it does: a segment or
+  query name of its address, a GraphQL operation's name or root field, a search parameter's name. Words are matched whole,
+  never inside another word, and the fields a read asks to see (a product's rating, its review count, a sort order) are not
+  actions.
 - **FR-003**: A read `POST` MUST be sent by the page's own script. The visit MUST NOT build, send, change or repeat one
   itself, and MUST NOT type into a page to cause one: it still presses and types nothing (constitution, Principle II).
-- **FR-004**: A read `POST` MUST have a body the visit can read, of a stated content type and under a stated size cap, which
-  the plan fixes. A body that cannot be read, or that holds anything beyond the read the entry describes, MUST be refused.
+- **FR-004**: A read `POST` MUST have a text body the visit can read, under a size cap the plan fixes, with one of these
+  content types: `application/json`, `application/graphql`, `application/x-www-form-urlencoded` or `text/plain` (a search
+  service may label its JSON as a form). A body that cannot be read, of another content type, or that holds anything beyond
+  the read the entry describes, MUST be refused.
 - **FR-005**: A read `POST` MUST pass every rule a `GET` passes: the public-address check, the robots file of its host for
   its path, the tracking block, and the visit's off-scope rule.
-- **FR-006**: A visit MUST keep a per-page and a per-visit cap on read `POST`s, small by default, which the user can lower;
+- **FR-006**: A visit MUST keep a per-page and a per-visit cap on read `POST`s, small by default, each of which the user can
+  lower (never raise);
   past either, they are refused and counted, and the report says the cap was reached.
 - **FR-007**: Read `POST`s MUST be let through in every research visit, with no option to turn them on. The user MAY turn
   them off for a visit, which refuses every request that is not a `GET` or a `HEAD`, as 0.4.0 did. The visit's first
@@ -205,8 +211,9 @@ summary name the read `POST`s and the refusals; a 0.4.0 research report opens un
   their products only by a read `POST` (a search-service request and a GraphQL query), and a page that sends `POST`s that
   must be refused (cart, newsletter, a GraphQL mutation, a stored query, an oversized body). Its request log MUST show which
   arrived.
-- **FR-020**: A test name server MUST answer public then private, in the four ways spec 009's address tests use, and the
-  tests MUST show that no connection reaches a private address through the browser or the robots request.
+- **FR-020**: A test name server MUST answer in the four rebinding patterns of research.md 7 (public then private, private
+  then public, both at once, public then a failure), and the tests MUST show that no connection reaches a private address
+  through the browser or the robots request.
 - **FR-021**: `docs/research.md` MUST describe the read list, how to read the report's new lines, and what the list does not
   promise (what the site does with a request); its "Known limits" MUST drop the two limits this spec closes and name any it
   leaves. The `research` skill, the agent guides and the tool server's description MUST say the same in their words.
@@ -231,7 +238,8 @@ summary name the read `POST`s and the refusals; a 0.4.0 research report opens un
 - **SC-002**: Across the whole test suite, the foreign site's request log shows no `PUT`, `PATCH` or `DELETE`, and no `POST`
   other than the read requests the list allows: 0 write requests arrive, in every case FR-019 names.
 - **SC-003**: With a name server that turns private between the check and the connection, 0 connections reach a private
-  address, in each of the four answer patterns, for the browser and for the robots request, in 100 repeated tries each.
+  address, in each of the four answer patterns: in 100 repeated tries each at the egress point itself, and in 3 whole visits
+  each for the browser and for the robots request.
 - **SC-004**: Every read `POST` that reached the site appears in the report, and the report's counts equal the request log's,
   on every test visit.
 - **SC-005**: A visit of the demo store's foreign site takes no more than 15% longer with the egress point than without it.

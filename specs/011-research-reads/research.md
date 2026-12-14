@@ -30,12 +30,21 @@ The owner chose no decryption (FR-010), so the browser layer is the only place t
 | `elastic-search` | the site's own hosts, `*.elastic-cloud.com`, `*.found.io` | `/_search`, `/<index>/_search`, `/_msearch`, `/<index>/_msearch` | JSON (or NDJSON for `_msearch`) whose keys are search keys only |
 | `coveo-search` | `*.coveo.com` | `/rest/search/v2`, `/rest/search/v2/querySuggest` | JSON object |
 
-On every entry, two checks apply before the entry's own: the address (host, path and query) holds no action word, and the
-body's keys and string values, after decoding, hold no action word. The action words are the spec's list (FR-002) in
+On every entry, the action-word check applies before the entry's own, only where a request says what it does (finding U1
+of the analysis, 2026-12-14): the address's path segments and query parameter names; a GraphQL operation's name and its root
+fields; a search service's parameter names. Field selections, sort and filter keys, and string values (a category name, a
+search term) are not looked at: a catalogue query asks for `rating`, `review_count` or `orderBy` as a matter of course. Words
+are matched as whole tokens after splitting on case, `_`, `-`, `/` and `.` (`addToCart` gives `add`, `to`, `cart`; `sort_order`
+gives `sort`, `order` as a sort key, which is not a place looked at; `display` is one token and holds no action). The action words are the spec's list (FR-002) in
 English and Arabic: cart, basket, bag, checkout, order, pay, payment, login, signin, sign-in, logout, register, signup,
 account, password, subscribe, newsletter, contact, review, rating, wishlist, favorite, coupon, voucher, address, and
 their Arabic forms (سلة، الدفع، طلب، تسجيل، دخول، حساب، كلمة المرور، اشتراك، النشرة، تواصل، تقييم، المفضلة، قسيمة،
-عنوان). A GraphQL query that reads a field named `cart` is refused: a stricter rule that costs a few reads, never a write.
+and `address` only in an address, never in a body, because the Arabic word also means "title"). A GraphQL query whose root
+field names an action (`cart`, `customer`, `checkout`) is refused even when it only reads: a stricter rule that costs a few
+reads, never a write.
+
+**Content types** (FR-004): `application/json`, `application/graphql`, `application/x-www-form-urlencoded` (Algolia sends its
+JSON that way to avoid a preflight) and `text/plain`; any other, or none, is `body_unreadable`.
 
 **Why**: GraphQL query documents are a syntactic read: the language marks writes as `mutation`. Shopify's storefront API,
 Magento 2 and most headless stores read their catalogue that way on their own host. The search services named are the ones
@@ -51,7 +60,8 @@ the developer extends (the owner chose A).
 
 **Decision**: a body is read only when it is text and at most 16 KiB; a GraphQL document of more than 200 fields, or nested
 deeper than 15, is refused (a shape that big is not a page's catalogue read). 20 read `POST`s per page and 200 per visit;
-the user can lower both with `--read-posts <n>` per page (0 refuses all, as `--no-read-posts`). Past a cap the request is
+the user can lower both, `--read-posts <n>` per page and `--read-posts-per-visit <n>` (0 in either refuses all, as
+`--no-read-posts`). Past a cap the request is
 refused with `read_cap`.
 
 **Why**: an infinite-scroll listing sends one request per screen; 20 covers a page well inside the page budget, and the
@@ -64,9 +74,10 @@ time budget already bounds a visit. The numbers are small on purpose, like spec 
 (Playwright's `proxy: {server, username, password}`), so nothing else on the machine can use it. For every connection it
 calls one function, `dial(host, port)`:
 
-1. resolve the host with the policy's resolver (never the system cache when a resolver is injected);
-2. check every answer with the public-address policy (any non-public answer refuses the host);
-3. pin the checked answers for that host for the rest of the visit, and connect to one of them, never resolving again.
+1. ask the public-address policy for the host's checked answers: the policy resolves a host once per visit and now keeps
+   the answers with its verdict, so the guard, the links' checks and the egress point share one lookup (finding U2);
+2. any non-public answer, or none, refuses the host;
+3. pin those answers for the rest of the visit, and connect to one of them, never resolving again.
 
 The same `dial` serves the tool's own robots requests: `loadRobots` for a research visit gets a fetch that connects through
 `node:https`/`node:http` with `lookup` replaced by the pinned answer (no new dependency: undici's `ProxyAgent` is not a
@@ -95,7 +106,9 @@ proxy's answer is the only one used.
 ## 6. The response address check under the proxy
 
 **Decision**: `checkResponse(serverAddr)` in a research visit accepts exactly the egress point's own address and port, and
-refuses every other answer as `bypassed`. The address checks that matter move to the proxy's dial; the browser's check
+refuses every other answer as `bypassed`. This rests on Chromium reporting the proxy as the server of a proxied response, for
+`https:` too; task T006 checks it first, and if it does not hold, a bypass is detected from the proxy's connection log
+instead (a response whose request never reached the proxy). The address checks that matter move to the proxy's dial; the browser's check
 becomes a detector of a request that did not go through the proxy (FR-012).
 
 **Why**: through a proxy, Chromium reports the proxy as the server, so spec 009's check would see `127.0.0.1` on every
@@ -106,9 +119,16 @@ response and refuse it. Turning it into a bypass detector keeps a second layer (
 **Decision**: the egress point takes two seams: `resolve` (the harness's fixture resolver, which answers a public-looking
 address for fixture names) and `connect(address, port)` (the harness maps that address to the fixture server on
 `127.0.0.1:<port>`; production uses `net.connect`). A rebinding resolver answers in four patterns (public then private;
-private then public; public and private at once; public, then a failure) and the tests run each 100 times (SC-003) for the
-browser and for the robots request. A bypass test opens, from a page, a direct address the proxy never saw (a second
+private then public; public and private at once; public, then a failure). Each runs 100 times at the egress point's `dial`
+(fast, a unit test) and 3 times through a whole visit, for the browser and for the robots request (SC-003); 800 whole visits
+would make the e2e suite too slow for CI. A bypass test opens, from a page, a direct address the proxy never saw (a second
 fixture port reached through a host-resolver rule given only to that test) and expects `bypassed`.
+
+A WebRTC test opens an `RTCPeerConnection` to a fixture STUN listener on UDP that must receive nothing; if a headless Chromium
+does not start the attempt at all, the test asserts the launch flag instead and the ledger names the gap.
+
+The timing test's run without the egress point uses a seam in the visit's test dependencies only; nothing in the options, the
+command or the tool server can reach it (finding D1, Principle II: "start no visit without it").
 
 ## 8. The report
 

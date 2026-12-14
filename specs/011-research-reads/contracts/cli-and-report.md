@@ -2,16 +2,19 @@
 
 ## Command
 
-`meyar research <address> [--no-read-posts] [--read-posts <n>]` (all of spec 009's options stay).
+`meyar research <address> [--no-read-posts] [--read-posts <n>] [--read-posts-per-visit <n>]` (all of spec 009's options
+stay).
 
 - `--no-read-posts`: every request that is not a `GET` or a `HEAD` is refused, as in 0.4.0.
-- `--read-posts <n>`: the per-page cap, 0 to 20 (0 is `--no-read-posts`); more than 20 is refused with `invalid_options`.
+- `--read-posts <n>`: the per-page cap, 0 to 20; `--read-posts-per-visit <n>`: the per-visit cap, 0 to 200. 0 in either is
+  `--no-read-posts`; a value above the default is refused with `invalid_options`.
 - The first message adds one line, in the terminal language: "Read requests (POST) a page makes to show its products: allowed,
   up to N per page." or "... : refused (--no-read-posts)."
 
 ## Tool server
 
-`meyar_research` gains `read_posts?: boolean` (default true) and `read_posts_per_page?: integer 0..20`. Nothing else.
+`meyar_research` gains `read_posts?: boolean` (default true), `read_posts_per_page?: integer 0..20` and
+`read_posts_per_visit?: integer 0..200`. Nothing else: no field widens the list or skips the egress point.
 
 ## Report
 

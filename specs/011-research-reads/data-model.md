@@ -32,14 +32,19 @@ the host for the path, the public-address check.
 
 `not_get`, `not_public`, `off_scope` (spec 009) plus optional `read_cap`, `body_unreadable`, `bypassed`.
 
+## PublicAddressPolicy (changed, `research/address-policy.ts`)
+
+Its per-host cache keeps the checked answers beside the verdict; `answersOf(host)` returns them for the egress point to pin.
+One lookup per host per visit, shared by the guard, the links' checks, the robots requests and the egress point.
+
 ## EgressPoint (per visit, `research/egress.ts`)
 
 | part | meaning |
 |------|---------|
 | `server` | `http://127.0.0.1:<port>` |
 | `token` | random per visit; required in `Proxy-Authorization` |
-| `pins` | host → the checked addresses; set at the host's first connection; never refreshed |
-| `dial(host, port)` | resolve once, check, pin, connect to a pinned address; refuse with `not_public` otherwise |
+| `pins` | host → the policy's checked answers; set at the host's first connection; never refreshed |
+| `dial(host, port)` | take the policy's checked answers, pin, connect to a pinned address; refuse with `not_public` otherwise |
 | `log` | each connection: host, port, address, or the refusal; counts only reach the report |
 
 Lifecycle: started before the session opens (the visit does not start without it), closed in the visit's `finally`, on every
