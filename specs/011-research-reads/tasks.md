@@ -36,7 +36,7 @@ visit in the foundation, so US1 and US2 can each be proven on their own.
   method other than `GET` and `HEAD`, before the guard is asked; also for the CDP `PausedRequest` path. Other guards ignore them.
   Test in `packages/checks/tests/request-filter-body.test.ts`: a guard receives the body and type of a `POST`, none for a `GET`
   [FR-001, research 1]
-- [ ] T004 [P] `research/read-list.ts` with `packages/checks/tests/research-read-list.test.ts` written first: the entries of
+- [X] T004 [P] `research/read-list.ts` with `packages/checks/tests/research-read-list.test.ts` written first: the entries of
   research.md 2 as data (`id`, `label` en/ar, `hosts`, `paths`, `body`); the content types of FR-004; the action words matched
   as whole tokens (never substrings), in the places research.md 2 names: address path segments and query names, GraphQL
   operation names and root fields, search parameter names; never field selections, sort or filter keys; a GraphQL reader
