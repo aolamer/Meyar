@@ -336,6 +336,7 @@ export function createResearchHarness(site: ForeignSite): ResearchHarness {
     checkShape: (address) => real.checkShape(address),
     checkAddress: (address) => real.checkAddress(address),
     checkHost: (host) => real.checkHost(host),
+    addresses: (host) => real.addresses(host),
     checkIp: (ip) => real.checkIp(ip),
     // The visit's Chromium really connects to the loopback (the host-resolver rule), so the
     // address a response names is 127.0.0.1; the real policy refuses it, and this harness alone

@@ -21,6 +21,11 @@ export type Verdict =
   | { readonly ok: true }
   | { readonly ok: false; readonly reason: AddressReason };
 
+/** The addresses a host may be connected to, or why it may not be. */
+export type Addresses =
+  | { readonly ok: true; readonly addresses: readonly string[] }
+  | { readonly ok: false; readonly reason: AddressReason };
+
 /** All the addresses a host name resolves to, as text (IPv4 dotted or IPv6). Rejects when the name does not resolve. */
 export type Resolver = (host: string) => Promise<readonly string[]>;
 
@@ -31,6 +36,11 @@ export interface PublicAddressPolicy {
   checkAddress(address: string | URL): Promise<Verdict>;
   /** Async. Same as checkAddress but for a bare host name (a sub-request's host). */
   checkHost(host: string): Promise<Verdict>;
+  /**
+   * Async. The addresses checkHost judged, from the same lookup, so that what is connected to is what was checked
+   * (spec 011). An IP literal is its own address and is never looked up.
+   */
+  addresses(host: string): Promise<Addresses>;
   /** Sync. One IP literal against the ranges. */
   checkIp(ip: string): Verdict;
   /** Sync. The address the server answered from, when the browser reports it. null/undefined = unknown = ok (the check before the request stands). */
@@ -238,35 +248,40 @@ export function createPublicAddressPolicy(options?: {
 }): PublicAddressPolicy {
   const resolve = options?.resolve ?? defaultResolver;
   // One resolver answer per host for the life of the policy; the promise is cached so concurrent checks share one call.
-  const dnsCache = new Map<string, Promise<Verdict>>();
+  const dnsCache = new Map<string, Promise<Addresses>>();
 
-  const dnsVerdict = (host: string): Promise<Verdict> => {
+  const lookedUp = (host: string): Promise<Addresses> => {
     const cached = dnsCache.get(host);
     if (cached !== undefined) return cached;
-    const pending: Promise<Verdict> = (async () => {
+    const pending: Promise<Addresses> = (async (): Promise<Addresses> => {
       let answers: readonly string[];
       try {
-        answers = await resolve(host);
+        answers = [...(await resolve(host))];
       } catch {
-        return refused("dns_failed");
+        return { ok: false, reason: "dns_failed" };
       }
-      if (answers.length === 0) return refused("dns_failed");
+      if (answers.length === 0) return { ok: false, reason: "dns_failed" };
       for (const answer of answers) {
         const judged = judgeIpText(answer);
-        if (judged === null) return refused("dns_failed");
-        if (!judged.ok) return refused("dns_private");
+        if (judged === null) return { ok: false, reason: "dns_failed" };
+        if (!judged.ok) return { ok: false, reason: "dns_private" };
       }
-      return OK;
+      return { ok: true, addresses: answers };
     })();
     dnsCache.set(host, pending);
     return pending;
   };
 
-  const checkHostFull = async (host: string): Promise<Verdict> => {
+  const addressesOf = async (host: string): Promise<Addresses> => {
     const shape = hostVerdict(host);
     if (!shape.ok) return shape;
-    if (isIpLiteral(host)) return shape;
-    return dnsVerdict(host);
+    if (isIpLiteral(host)) return { ok: true, addresses: [host.replace(/^\[|\]$/gu, "")] };
+    return lookedUp(host);
+  };
+
+  const checkHostFull = async (host: string): Promise<Verdict> => {
+    const found = await addressesOf(host);
+    return found.ok ? OK : refused(found.reason);
   };
 
   return {
@@ -280,6 +295,9 @@ export function createPublicAddressPolicy(options?: {
     },
     async checkHost(host: string): Promise<Verdict> {
       return checkHostFull(normaliseHost(host));
+    },
+    async addresses(host: string): Promise<Addresses> {
+      return addressesOf(normaliseHost(host));
     },
     checkIp(ip: string): Verdict {
       // An address we cannot parse is not proven public, so it is refused.

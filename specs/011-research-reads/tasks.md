@@ -47,7 +47,7 @@ visit in the foundation, so US1 and US2 can each be proven on their own.
   Arabic `عنوان` field accepted; each action word in a path, an operation name or a root field refused (en and ar); `addToCart`
   as a root field refused; a mixed document refused; an unlisted content type and a body of 16 KiB + 1 refused as
   `body_unreadable` [FR-002, FR-004, contracts/read-list.md]
-- [ ] T005 [P] `research/egress.ts` with `packages/checks/tests/research-egress.test.ts` written first: a per-visit HTTP proxy
+- [X] T005 [P] `research/egress.ts` with `packages/checks/tests/research-egress.test.ts` written first: a per-visit HTTP proxy
   on `127.0.0.1` port 0, `CONNECT` and absolute-form `http:` requests, a random token required in `Proxy-Authorization` (407
   without it); one `dial(host, port)` that pins the addresses the public-address policy checked for the host (the policy keeps
   them, so the policy and the proxy share one lookup; research 4) and connects to a pinned address through an injectable

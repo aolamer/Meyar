@@ -108,6 +108,7 @@ function policyOver(resolver: Resolver): PublicAddressPolicy {
     checkShape: (address) => real.checkShape(address),
     checkAddress: (address) => real.checkAddress(address),
     checkHost: (host) => real.checkHost(host),
+    addresses: (host) => real.addresses(host),
     checkIp: (ip) => real.checkIp(ip),
     checkResponse: (serverAddr) =>
       serverAddr !== null && serverAddr !== undefined && serverAddr.ipAddress === "127.0.0.1"

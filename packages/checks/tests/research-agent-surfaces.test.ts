@@ -54,6 +54,7 @@ const ALLOWING_POLICY: PublicAddressPolicy = {
   checkShape: () => OK,
   checkAddress: async () => OK,
   checkHost: async () => OK,
+  addresses: async () => ({ ok: true, addresses: ["93.184.216.34"] }),
   checkIp: () => OK,
   checkResponse: () => OK,
 };
