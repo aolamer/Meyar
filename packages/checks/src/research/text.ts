@@ -17,6 +17,7 @@ export const REFUSAL_CODES = [
   "site_refused",
   "start_is_wall",
   "start_timeout",
+  "egress_unavailable",
 ] as const;
 export type RefusalCode = (typeof REFUSAL_CODES)[number];
 
@@ -316,6 +317,10 @@ export const REFUSAL: Record<RefusalCode, Bilingual> = {
   start_timeout: {
     ar: "لم تُجب صفحة البداية في الوقت المحدد.",
     en: "The start page did not answer in time.",
+  },
+  egress_unavailable: {
+    ar: "تعذّر تشغيل منفذ الخروج الذي يفحص العناوين، فلم تُرسَل أي طلبات.",
+    en: "The egress point that checks addresses could not start, so no request was made.",
   },
 };
 

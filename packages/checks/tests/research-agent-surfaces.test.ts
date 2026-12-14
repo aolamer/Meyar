@@ -56,7 +56,6 @@ const ALLOWING_POLICY: PublicAddressPolicy = {
   checkHost: async () => OK,
   addresses: async () => ({ ok: true, addresses: ["93.184.216.34"] }),
   checkIp: () => OK,
-  checkResponse: () => OK,
 };
 
 const NO_LINKS = { off_site: 0, robots: 0, variant: 0, action: 0, file: 0, never: 0, budget: 0 };

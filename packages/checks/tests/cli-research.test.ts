@@ -30,7 +30,6 @@ const ALLOW_ALL: PublicAddressPolicy = {
   checkHost: async () => ({ ok: true }),
   addresses: async () => ({ ok: true, addresses: ["93.184.216.34"] }),
   checkIp: () => ({ ok: true }),
-  checkResponse: () => ({ ok: true }),
 };
 
 const REFUSE_ALL: PublicAddressPolicy = {

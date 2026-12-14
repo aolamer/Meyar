@@ -28,6 +28,7 @@ import {
   defaultStateDir,
 } from "../research/confirmation.js";
 import type { ResearchDeps } from "../research/deps.js";
+import type { StartEgress } from "../research/egress.js";
 import { RESEARCH_HTML, researchSummaryLines, writeResearchReport } from "../research/report.js";
 import {
   RESEARCH_WORKLIST_FILE,
@@ -84,6 +85,8 @@ export interface ResearchCommandDeps {
   readonly prompt?: (question: string) => Promise<string>;
   /** Extra browser launch arguments; the e2e harness maps fixture hosts onto the loopback with them. */
   readonly launchArgs?: readonly string[];
+  /** How the visit's egress point starts; tests lead the fixture's addresses to a local server. */
+  readonly startEgress?: StartEgress;
   /** The visit itself; tests pass a stand-in so no browser opens. Absent: `runResearch`. */
   readonly run?: typeof runResearch;
   /** The streams `confirm` reads as a terminal; tests pass fakes. Absent: the process streams. */
@@ -509,6 +512,7 @@ export async function runResearchCommand(
     version: deps.version,
     ...(deps.prompt === undefined ? {} : { prompt: deps.prompt }),
     ...(deps.launchArgs === undefined ? {} : { launchArgs: deps.launchArgs }),
+    ...(deps.startEgress === undefined ? {} : { startEgress: deps.startEgress }),
   };
   const outcome = await (deps.run ?? runResearch)(options, researchDeps);
   if (outcome.kind === "refused") return printRefusal(io, outcome.code, outcome.detail, lang);

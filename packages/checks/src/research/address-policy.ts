@@ -43,8 +43,6 @@ export interface PublicAddressPolicy {
   addresses(host: string): Promise<Addresses>;
   /** Sync. One IP literal against the ranges. */
   checkIp(ip: string): Verdict;
-  /** Sync. The address the server answered from, when the browser reports it. null/undefined = unknown = ok (the check before the request stands). */
-  checkResponse(serverAddr: { readonly ipAddress: string } | null | undefined): Verdict;
 }
 
 const OK: Verdict = { ok: true };
@@ -302,11 +300,6 @@ export function createPublicAddressPolicy(options?: {
     checkIp(ip: string): Verdict {
       // An address we cannot parse is not proven public, so it is refused.
       return judgeIpText(ip) ?? NOT_AN_IP;
-    },
-    checkResponse(serverAddr: { readonly ipAddress: string } | null | undefined): Verdict {
-      if (serverAddr === null || serverAddr === undefined) return OK;
-      // Same fail-closed rule as checkIp: the browser gave us an address, so it must be public.
-      return judgeIpText(serverAddr.ipAddress) ?? NOT_AN_IP;
     },
   };
 }

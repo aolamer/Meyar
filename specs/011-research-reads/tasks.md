@@ -60,17 +60,17 @@ visit in the foundation, so US1 and US2 can each be proven on their own.
   demo store. Record the answer in `ledger.md`. If the proxy's address is reported for both, T009 uses it (research 6);
   otherwise T009 detects a bypass from the proxy's connection log (a response whose request never reached the proxy) [A1]
   (after T005)
-- [ ] T007 `browser/session.ts` and `research/visit.ts`: a research session launches with Playwright's `proxy` (`server`,
+- [X] T007 `browser/session.ts` and `research/visit.ts`: a research session launches with Playwright's `proxy` (`server`,
   token), `--proxy-bypass-list=<-loopback>` and `--force-webrtc-ip-handling-policy=disable_non_proxied_udp`; the visit starts
   the egress point before the session and before the first robots request, and closes it in its `finally`; `egress_unavailable`
   added to the visit's refusals and its message, en and ar. No option in `ResearchOptions`, the command or the tool server can
   skip the egress point [FR-008, FR-011, research 5] (after T005)
-- [ ] T008 `research/robots.ts` (and `explore/robots.ts` only through an injected fetch): a research visit's robots requests use
+- [X] T008 `research/robots.ts` (and `explore/robots.ts` only through an injected fetch): a research visit's robots requests use
   a fetch over `node:https`/`node:http` whose `lookup` returns the egress point's pinned answer from `dial`; the explorer's own
   fetch is unchanged [FR-008, research 4] (after T005)
-- [ ] T009 `research/visit.ts`: in a research visit the response check follows T006's answer (the egress point's address only,
+- [X] T009 `research/visit.ts`: in a research visit the response check follows T006's answer (the egress point's address only,
   or the proxy's log), and counts every other answer as `bypassed` [FR-012, FR-013, research 6] (after T006, T007)
-- [ ] T010 The research harness in `tests/e2e/helpers.ts`: the fixture resolver and a dial map (the fixture's public-looking
+- [X] T010 The research harness in `tests/e2e/helpers.ts`: the fixture resolver and a dial map (the fixture's public-looking
   address to `127.0.0.1:<port>`) passed to the egress point, no `--host-resolver-rules` for a research visit; the response check
   of T009. Spec 009's research e2e tests stay green on it [research 6, 7] (after T007 to T009)
 

@@ -79,6 +79,7 @@ async function visitWithPolicy(
       researchPauseMs: 0,
       researchStateDir: harness.stateDir,
       researchLaunchArgs: harness.launchArgs,
+      researchStartEgress: harness.startEgress,
     } satisfies MainDeps,
   );
   return { code, out, err, folder: newestFolder(reportDir) };
@@ -110,10 +111,6 @@ function policyOver(resolver: Resolver): PublicAddressPolicy {
     checkHost: (host) => real.checkHost(host),
     addresses: (host) => real.addresses(host),
     checkIp: (ip) => real.checkIp(ip),
-    checkResponse: (serverAddr) =>
-      serverAddr !== null && serverAddr !== undefined && serverAddr.ipAddress === "127.0.0.1"
-        ? { ok: true }
-        : real.checkResponse(serverAddr),
   };
 }
 

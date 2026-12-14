@@ -9,6 +9,9 @@
 import { randomBytes } from "node:crypto";
 import http from "node:http";
 import net from "node:net";
+import { Readable } from "node:stream";
+import tls from "node:tls";
+import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 import type { PublicAddressPolicy } from "./address-policy.js";
 
 /** A connection the public-address policy does not allow. */
@@ -222,3 +225,68 @@ export const startEgress: StartEgress = async ({ policy, connect }) => {
     },
   };
 };
+
+const DECODERS = {
+  br: createBrotliDecompress,
+  gzip: createGunzip,
+  deflate: createInflate,
+} as const;
+const WITHOUT_BODY: ReadonlySet<number> = new Set([204, 205, 304]);
+
+/**
+ * A plain `GET` through the egress point, for what a visit reads outside the browser (the robots file). The connection is
+ * the one `dial` pinned; TLS is between this request and the site, as it is for the browser.
+ */
+export function egressRequest(
+  egress: Pick<Egress, "dial">,
+): (url: URL, init: RequestInit) => Promise<Response> {
+  return async (url, init) => {
+    const secure = url.protocol === "https:";
+    const socket = await egress.dial(url.hostname, Number(url.port || (secure ? "443" : "80")));
+    const host = url.hostname.replace(/^\[|\]$/gu, "");
+    return new Promise<Response>((resolve, reject) => {
+      const request = http.request({
+        method: "GET",
+        path: `${url.pathname}${url.search}`,
+        headers: {
+          ...Object.fromEntries(new Headers(init.headers)),
+          host: url.host,
+          "accept-encoding": "identity",
+          connection: "close",
+        },
+        ...(init.signal ? { signal: init.signal } : {}),
+        createConnection: () =>
+          secure
+            ? tls.connect({ socket, ...(net.isIP(host) === 0 ? { servername: host } : {}), host })
+            : socket,
+      });
+      request.on("response", (answer) => {
+        try {
+          const status = answer.statusCode ?? 0;
+          const headers = new Headers();
+          for (const [name, value] of Object.entries(answer.headers)) {
+            for (const one of [value ?? []].flat()) headers.append(name, one);
+          }
+          const coding = answer.headers["content-encoding"] as keyof typeof DECODERS | undefined;
+          const decoder = coding === undefined ? undefined : DECODERS[coding]?.();
+          const stream = decoder === undefined ? answer : answer.pipe(decoder);
+          if (WITHOUT_BODY.has(status)) answer.resume();
+          resolve(
+            new Response(
+              WITHOUT_BODY.has(status) ? null : (Readable.toWeb(stream) as ReadableStream),
+              { status, headers },
+            ),
+          );
+        } catch (error) {
+          request.destroy();
+          reject(error);
+        }
+      });
+      request.on("error", (error) => {
+        socket.destroy();
+        reject(error);
+      });
+      request.end();
+    });
+  };
+}

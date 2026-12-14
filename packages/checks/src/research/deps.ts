@@ -9,6 +9,7 @@ import type { WebSignals } from "../signals/web.js";
 import type { ExplorePageRead } from "../surface/web.js";
 import type { PublicAddressPolicy } from "./address-policy.js";
 import type { ConfirmationState } from "./confirmation.js";
+import type { Egress, StartEgress } from "./egress.js";
 import type { ResearchFile } from "./schema.js";
 
 /*
@@ -47,6 +48,10 @@ export interface OpenSessionArgs {
   readonly guard: RequestGuard;
   /** `Meyar/<version>`; the context's user agent is the browser's default, one space, then this. */
   readonly userAgentSuffix: string;
+  /** The only way out for the visit's traffic (spec 011), and what a response's origin is checked against. */
+  readonly egress: Pick<Egress, "server" | "port" | "username" | "password" | "log">;
+  /** Called for each response that did not come through the egress point. */
+  readonly onBypass: () => void;
   /** The visit tool's version; the session names it beside the product in its own records. */
   readonly version: string;
   readonly launchArgs?: readonly string[];
@@ -84,6 +89,11 @@ export interface ResearchDeps {
     readonly folder: string;
   }) => Promise<void>;
   readonly version: string;
+  /**
+   * Starts the visit's egress point; absent: `startEgress`. A visit has no way round it: this replaces how it starts, and
+   * a test uses it to lead the fixture's addresses to a local server.
+   */
+  readonly startEgress?: StartEgress;
   /** The browser surface; a test gives a fake. Absent: the real Chromium session. */
   readonly openSession?: OpenSession;
   /** The robots file reader; a test gives a table of files. Absent: `loadRobots`. */

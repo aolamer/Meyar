@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import type { StartEgress } from "../research/egress.js";
 import "./require-node.js";
 
 import fs from "node:fs";
@@ -593,6 +594,8 @@ export interface MainDeps {
   readonly researchPrompt?: (question: string) => Promise<string>;
   /** `meyar research`: extra browser launch arguments; the e2e harness maps fixture hosts with them. */
   readonly researchLaunchArgs?: readonly string[];
+  /** How a research visit's egress point starts; tests lead the fixture's addresses to a local server. */
+  readonly researchStartEgress?: StartEgress;
   /** `meyar setup propose`: the check of the store; tests pass a stand-in that opens no page. */
   readonly setupPropose?: typeof proposeSetup;
   /** `meyar watch`: whether the window is shown; tests pass false. The command line never sets it. */
@@ -868,6 +871,9 @@ export async function main(argv: readonly string[], io: Io, deps: MainDeps = {})
         ...(deps.researchStateDir === undefined ? {} : { stateDir: deps.researchStateDir }),
         ...(deps.researchPrompt === undefined ? {} : { prompt: deps.researchPrompt }),
         ...(deps.researchLaunchArgs === undefined ? {} : { launchArgs: deps.researchLaunchArgs }),
+        ...(deps.researchStartEgress === undefined
+          ? {}
+          : { startEgress: deps.researchStartEgress }),
         ...(deps.makeAiClient === undefined ? {} : { makeAiClient: deps.makeAiClient }),
       });
     }

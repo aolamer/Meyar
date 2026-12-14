@@ -260,27 +260,6 @@ describe("checkAddress and checkHost with a fake resolver", () => {
   });
 });
 
-describe("checkResponse", () => {
-  const policy = createPublicAddressPolicy({ resolve: fakeResolver({}).resolve });
-
-  it("accepts an unknown server address", () => {
-    expect(policy.checkResponse(null)).toEqual(OK);
-    expect(policy.checkResponse(undefined)).toEqual(OK);
-  });
-
-  it("refuses a server address in a refused range, including the IPv4-mapped form", () => {
-    expect(policy.checkResponse({ ipAddress: "10.0.0.5" })).toEqual(refused("ip_range"));
-    expect(policy.checkResponse({ ipAddress: "127.0.0.1" })).toEqual(refused("ip_range"));
-    expect(policy.checkResponse({ ipAddress: "::ffff:10.0.0.1" })).toEqual(refused("ip_range"));
-    expect(policy.checkResponse({ ipAddress: "fe80::1" })).toEqual(refused("ip_range"));
-  });
-
-  it("accepts a public server address", () => {
-    expect(policy.checkResponse({ ipAddress: "93.184.216.34" })).toEqual(OK);
-    expect(policy.checkResponse({ ipAddress: "2606:2800:220:1:248:1893:25c8:1946" })).toEqual(OK);
-  });
-});
-
 describe("IPv6 forms that carry an IPv4 address", () => {
   const policy = createPublicAddressPolicy();
   it("judges NAT64 and 6to4 by the address they carry", () => {

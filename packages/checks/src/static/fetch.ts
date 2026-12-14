@@ -107,6 +107,11 @@ export interface TextFetchOptions {
    * decides, as before. A research visit passes its public-address policy here (spec 009).
    */
   readonly admit?: (url: URL) => Promise<boolean>;
+  /**
+   * Sends one request of the chain. Absent, the runtime's own `fetch`. A research visit passes its egress point's, so
+   * that the file is read over a connection to an address the policy checked (spec 011).
+   */
+  readonly request?: (url: URL, init: RequestInit) => Promise<Response>;
 }
 
 /**
@@ -140,7 +145,7 @@ export async function fetchText(start: URL, options: TextFetchOptions): Promise<
     if (remaining <= 0) return { ok: false, why: "page_not_reached" };
     let response: Response;
     try {
-      response = await fetch(url, {
+      response = await (options.request ?? fetch)(url, {
         method: "GET",
         redirect: "manual",
         credentials: "omit",

@@ -39,9 +39,7 @@
       "pages": 4
     }
   ],
-  "subresource_hosts": [
-    "127.0.0.1"
-  ],
+  "subresource_hosts": ["127.0.0.1"],
   "pages": [
     {
       "id": "p1",
@@ -50,10 +48,7 @@
       "kind": "home",
       "kind_basis": "start address",
       "steps_from_start": 0,
-      "links_to": [
-        "p2",
-        "p3"
-      ],
+      "links_to": ["p2", "p3"],
       "links_out": {
         "off_site": 2,
         "robots": 0,
@@ -69,10 +64,7 @@
         "not_public": 0,
         "off_scope": 0
       },
-      "tracking": [
-        "ga4",
-        "meta"
-      ],
+      "tracking": ["ga4", "meta"],
       "own_calls": [
         {
           "host": "shop.example.test",
@@ -81,9 +73,7 @@
       ],
       "consent": {
         "seen": true,
-        "buttons": [
-          "قبول"
-        ]
+        "buttons": ["قبول"]
       },
       "picture": null,
       "title": "متجر تجريبي"
@@ -95,11 +85,7 @@
       "kind": "category",
       "kind_basis": "path /category/",
       "steps_from_start": 1,
-      "links_to": [
-        "p1",
-        "p2",
-        "p4"
-      ],
+      "links_to": ["p1", "p2", "p4"],
       "links_out": {
         "off_site": 0,
         "robots": 0,
@@ -119,9 +105,7 @@
       "own_calls": [],
       "consent": {
         "seen": true,
-        "buttons": [
-          "موافق"
-        ]
+        "buttons": ["موافق"]
       },
       "picture": null,
       "title": "القهوة | متجر النور"
@@ -133,10 +117,7 @@
       "kind": "search",
       "kind_basis": "path /search",
       "steps_from_start": 1,
-      "links_to": [
-        "p1",
-        "p2"
-      ],
+      "links_to": ["p1", "p2"],
       "links_out": {
         "off_site": 0,
         "robots": 0,
@@ -156,9 +137,7 @@
       "own_calls": [],
       "consent": {
         "seen": true,
-        "buttons": [
-          "موافق"
-        ]
+        "buttons": ["موافق"]
       },
       "picture": null,
       "title": "البحث | متجر النور"
@@ -170,10 +149,7 @@
       "kind": "product",
       "kind_basis": "path /product/",
       "steps_from_start": 2,
-      "links_to": [
-        "p1",
-        "p2"
-      ],
+      "links_to": ["p1", "p2"],
       "links_out": {
         "off_site": 0,
         "robots": 0,
@@ -198,9 +174,7 @@
       ],
       "consent": {
         "seen": true,
-        "buttons": [
-          "موافق"
-        ]
+        "buttons": ["موافق"]
       },
       "picture": null,
       "title": "قهوة عربية محمصة - 500 جرام | متجر النور"

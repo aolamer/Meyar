@@ -30,6 +30,7 @@ import {
   checkConfirmation,
   defaultStateDir,
 } from "../research/confirmation.js";
+import type { StartEgress } from "../research/egress.js";
 import {
   findForbiddenKey,
   RESEARCH_FILE,
@@ -419,6 +420,8 @@ export interface ResearchToolDeps {
   readonly pauseMs?: number;
   /** Extra Chromium launch arguments; the e2e harness maps fixture hosts onto the loopback with them. */
   readonly launchArgs?: readonly string[];
+  /** How the visit's egress point starts; tests lead the fixture's addresses to a local server. */
+  readonly startEgress?: StartEgress;
   /** The visit itself; tests pass a stand-in so no browser opens. Absent: `runResearch`. */
   readonly run?: typeof runResearch;
   /**
@@ -1711,6 +1714,7 @@ export function createMcpHandlers(options: {
             stateDir: state,
             ...(research.pauseMs === undefined ? {} : { pauseMs: research.pauseMs }),
             ...(research.launchArgs === undefined ? {} : { launchArgs: research.launchArgs }),
+            ...(research.startEgress === undefined ? {} : { startEgress: research.startEgress }),
             ...(research.run === undefined ? {} : { run: research.run }),
             ...(research.makeAiClient === undefined ? {} : { makeAiClient: research.makeAiClient }),
             // The step reads the layer's settings from the project's config, not from the server's

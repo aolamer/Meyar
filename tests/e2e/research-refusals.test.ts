@@ -94,6 +94,7 @@ describe("addresses that are not public are refused before any request", () => {
         researchPauseMs: 0,
         researchStateDir: harness.stateDir,
         researchLaunchArgs: harness.launchArgs,
+        researchStartEgress: harness.startEgress,
       } satisfies MainDeps,
     );
     return { code, out, err };

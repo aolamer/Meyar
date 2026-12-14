@@ -24,6 +24,7 @@ import type { SafetyReading, Scope, SurfaceSignals } from "../surface/surface.js
 import { type ExplorePageRead, WebSurface } from "../surface/web.js";
 import { checkConfirmation, siteOf } from "./confirmation.js";
 import type { OpenSessionArgs, ResearchDeps, ResearchSession } from "./deps.js";
+import { type Egress, egressRequest, startEgress } from "./egress.js";
 import {
   createResearchGuard,
   type OwnCall,
@@ -417,6 +418,23 @@ function neverCalled(name: string): never {
  * The real session: the safety-filtered browser session every run uses, with the research guard on
  * the request filter, the visit's name on the user agent, and the reads of the web surface.
  */
+/**
+ * Whether a response came through the egress point. The browser names the proxy as the server of everything it carried.
+ * A response with no server named was answered inside the browser (a tracking request refused locally); a page is never
+ * answered that way, so for a page the egress point's own log must show the host.
+ */
+async function viaEgress(
+  response: { url(): string; serverAddr(): Promise<{ ipAddress: string; port: number } | null> },
+  egress: OpenSessionArgs["egress"],
+  isPage: boolean,
+): Promise<boolean> {
+  const url = new URL(response.url());
+  if (url.protocol !== "http:" && url.protocol !== "https:") return true;
+  const server = await response.serverAddr().catch(() => null);
+  if (server !== null) return server.ipAddress === "127.0.0.1" && server.port === egress.port;
+  return !isPage || egress.log().some((r) => r.host === url.hostname && r.address !== null);
+}
+
 export const openResearchSession = async (args: OpenSessionArgs): Promise<ResearchSession> => {
   const session = await createBrowserSession({
     scope: args.scope,
@@ -424,6 +442,11 @@ export const openResearchSession = async (args: OpenSessionArgs): Promise<Resear
     productName: PRODUCT_NAME,
     productVersion: args.version,
     guard: args.guard,
+    proxy: {
+      server: args.egress.server,
+      username: args.egress.username,
+      password: args.egress.password,
+    },
     userAgentSuffix: args.userAgentSuffix,
     // A research visit must not change the page: no wrapped permission functions (spec 010).
     recordPrompts: false,
@@ -431,11 +454,20 @@ export const openResearchSession = async (args: OpenSessionArgs): Promise<Resear
     ...(args.signals === undefined ? {} : { signals: args.signals }),
   });
   const web = new WebSurface(session);
+  // The browser is told to use the egress point; an answer that came another way is counted and, for a page, refused.
+  session.watchResponses((response) => {
+    void viaEgress(response, args.egress, false).then((through) => {
+      if (!through) args.onBypass();
+    });
+  });
   // Read on the blank page, before any navigation: no site is asked for the visit's own name.
   const userAgent = await session.page.evaluate(() => navigator.userAgent);
   return {
     open: async (target) => {
       const response = await session.page.goto(target);
+      if (response !== null && !(await viaEgress(response, args.egress, true))) {
+        throw new Error("the page did not come through the egress point");
+      }
       return { status: response?.status() ?? null };
     },
     read: () => web.readForExplore(),
@@ -497,244 +529,268 @@ export async function runResearch(
     return refused("no_confirmation", confirmed.reason);
   }
 
-  const deadline = startedAt.getTime() + minutes * 60_000;
-  const userAgentToken = `${AGENT_NAME}/${deps.version}`;
-  const scope = createSiteScope(startUrl.origin);
+  const visitThrough = async (egress: Egress): Promise<ResearchOutcome> => {
+    const deadline = startedAt.getTime() + minutes * 60_000;
+    const userAgentToken = `${AGENT_NAME}/${deps.version}`;
+    const scope = createSiteScope(startUrl.origin);
 
-  // Check 3: robots allows the start address. The file is read once and memoised, so the pre-check,
-  // the links' guard and the redirect check all read the same answer without fetching again.
-  const pendingFiles = new Map<string, Promise<RobotsFile>>();
-  const filesDone = new Map<string, RobotsFile>();
-  const robotsOptionsFor = (origin: string) => ({
-    scope: createSiteScope(origin),
-    userAgent: userAgentToken,
-    deadline,
-  });
-  const load: typeof loadRobots = (origin, fileOptions) => {
-    const cached = pendingFiles.get(origin);
-    if (cached !== undefined) return cached;
-    // Every address of the robots chain, redirects included, must pass the public-address policy: the
-    // scope alone would let a same-site subdomain that points at a private address be asked for.
-    const pending = (deps.load ?? loadRobots)(origin, {
-      ...fileOptions,
-      admit: async (address) => (await deps.policy.checkAddress(address)).ok,
+    // Check 3: robots allows the start address. The file is read once and memoised, so the pre-check,
+    // the links' guard and the redirect check all read the same answer without fetching again.
+    const pendingFiles = new Map<string, Promise<RobotsFile>>();
+    const filesDone = new Map<string, RobotsFile>();
+    const robotsOptionsFor = (origin: string) => ({
+      scope: createSiteScope(origin),
+      userAgent: userAgentToken,
+      deadline,
     });
-    pendingFiles.set(origin, pending);
-    void pending.then(
-      (file) => filesDone.set(origin, file),
-      () => pendingFiles.delete(origin),
+    const load: typeof loadRobots = (origin, fileOptions) => {
+      const cached = pendingFiles.get(origin);
+      if (cached !== undefined) return cached;
+      // Every address of the robots chain, redirects included, must pass the public-address policy: the
+      // scope alone would let a same-site subdomain that points at a private address be asked for.
+      const pending = (deps.load ?? loadRobots)(origin, {
+        ...fileOptions,
+        admit: async (address) => (await deps.policy.checkAddress(address)).ok,
+        request: egressRequest(egress),
+      });
+      pendingFiles.set(origin, pending);
+      void pending.then(
+        (file) => filesDone.set(origin, file),
+        () => pendingFiles.delete(origin),
+      );
+      return pending;
+    };
+    let startFile: RobotsFile;
+    try {
+      startFile = await load(startUrl.origin, robotsOptionsFor(startUrl.origin));
+    } catch {
+      return refused("robots_closes_start", "robots_unreadable");
+    }
+    const startAllowed =
+      startFile.answer === "missing" ||
+      (startFile.answer === "found" &&
+        robotsAllows(startFile.rules, `${startUrl.pathname}${startUrl.search}`));
+    if (!startAllowed) {
+      return startFile.answer === "found"
+        ? refused("site_refused")
+        : refused("robots_closes_start", "robots_unreadable");
+    }
+
+    const keeper = createRobotsKeeper({
+      userAgent: userAgentToken,
+      deadline,
+      hostAllowed: async (host) => (await deps.policy.checkHost(host)).ok,
+      load,
+    });
+
+    // The folder exists from here on: every path that passes the checks writes into it. The visit
+    // folder's creation makes the base folder, and the ignore file is the next thing written there.
+    const folder = createVisitFolder(
+      options.outDir,
+      startHost,
+      startedAt.toISOString().slice(0, 10),
     );
-    return pending;
-  };
-  let startFile: RobotsFile;
-  try {
-    startFile = await load(startUrl.origin, robotsOptionsFor(startUrl.origin));
-  } catch {
-    return refused("robots_closes_start", "robots_unreadable");
-  }
-  const startAllowed =
-    startFile.answer === "missing" ||
-    (startFile.answer === "found" &&
-      robotsAllows(startFile.rules, `${startUrl.pathname}${startUrl.search}`));
-  if (!startAllowed) {
-    return startFile.answer === "found"
-      ? refused("site_refused")
-      : refused("robots_closes_start", "robots_unreadable");
-  }
+    ensureIgnored(options.outDir);
 
-  const keeper = createRobotsKeeper({
-    userAgent: userAgentToken,
-    deadline,
-    hostAllowed: async (host) => (await deps.policy.checkHost(host)).ok,
-    load,
-  });
+    const research = createResearchGuard({
+      policy: deps.policy,
+      isOwnHost: (host) => startSite !== null && siteOf(host) === startSite,
+    });
+    const subresourceHosts = new Set<string>();
+    const guard: RequestGuard = {
+      refuseSockets: research.guard.refuseSockets,
+      check: async (request) => {
+        // Hosts the visit's own pages never navigated to are the sub-resource hosts of the report.
+        if (!request.isTopDocument) {
+          try {
+            subresourceHosts.add(new URL(request.url).hostname);
+          } catch {
+            // An address that cannot be read is refused by the guard itself.
+          }
+        }
+        return research.guard.check(request);
+      },
+    };
 
-  // The folder exists from here on: every path that passes the checks writes into it. The visit
-  // folder's creation makes the base folder, and the ignore file is the next thing written there.
-  const folder = createVisitFolder(options.outDir, startHost, startedAt.toISOString().slice(0, 10));
-  ensureIgnored(options.outDir);
+    // The visit records tracking requests as every run does, always refusing them: no plan, no send.
+    const recorder = new SignalRecorder({
+      identifying: deps.pack.tracking?.identifying ?? [],
+      plannedParams: () => [],
+      send: false,
+    });
+    const signals = new WebSignals({
+      recorder,
+      scope,
+      storeHost: startUrl.host,
+      planEndpoints: [],
+      packEndpoints: deps.pack.tracking?.endpoints ?? [],
+      send: false,
+      now: () => Date.now() - startedAt.getTime(),
+      documentPrefix: "r1-",
+    });
 
-  const research = createResearchGuard({
-    policy: deps.policy,
-    isOwnHost: (host) => startSite !== null && siteOf(host) === startSite,
-  });
-  const subresourceHosts = new Set<string>();
-  const guard: RequestGuard = {
-    refuseSockets: research.guard.refuseSockets,
-    check: async (request) => {
-      // Hosts the visit's own pages never navigated to are the sub-resource hosts of the report.
-      if (!request.isTopDocument) {
-        try {
-          subresourceHosts.add(new URL(request.url).hostname);
-        } catch {
-          // An address that cannot be read is refused by the guard itself.
+    const openSession = deps.openSession ?? openResearchSession;
+    const session = await openSession({
+      scope,
+      startUrl: startAddress,
+      guard,
+      egress,
+      onBypass: () => research.countBypassed(),
+      userAgentSuffix: userAgentToken,
+      version: deps.version,
+      pageTimeoutMs,
+      ...(deps.launchArgs === undefined ? {} : { launchArgs: deps.launchArgs }),
+      signals,
+    });
+
+    const events: PageEvent[] = [];
+    const closedHosts = new Set<string>();
+    const admitVerdict = async (address: string): Promise<"off_site" | "robots" | null> => {
+      let url: URL;
+      try {
+        url = new URL(address);
+      } catch {
+        return "off_site";
+      }
+      if (url.protocol !== "http:" && url.protocol !== "https:") return "off_site";
+      if (closedHosts.has(url.host)) return "robots";
+      if (!scope.allows(url)) return "off_site";
+      // The start address was vetted by the pre-check; asking again would count its page twice.
+      if (address === startAddress) return null;
+      const hostVerdict = await deps.policy.checkHost(url.hostname);
+      if (!hostVerdict.ok) return "off_site";
+      try {
+        return (await keeper.allows(address)) ? null : "robots";
+      } catch {
+        // A robots reader that fails closes the host: nothing of it is asked for.
+        return "robots";
+      }
+    };
+    const admitLog = new Map<string, "off_site" | "robots" | null>();
+    const admit = async (address: string): Promise<"off_site" | "robots" | null> => {
+      const verdict = await admitVerdict(address);
+      admitLog.set(address, verdict);
+      return verdict;
+    };
+
+    const surface = new ResearchSurface({
+      session,
+      scope,
+      signals,
+      pageTimeoutMs,
+      signal: options.signal,
+      events,
+      closedHosts,
+      guard: research,
+      loadFor: (origin) => load(origin, robotsOptionsFor(origin)),
+      startOrigin: startUrl.origin,
+    });
+
+    const pictures = createPictureStore(folder);
+    const screenSaver = new ScreenshotSaver(folder, "screen");
+
+    return withPictures(pictures, keep, async (): Promise<ResearchOutcome> => {
+      let looked: Looked | null = null;
+      let crash: unknown = null;
+      try {
+        looked = await lookAround({
+          surface,
+          pack: deps.pack,
+          hints,
+          start: startAddress,
+          scope,
+          // Robots is the admit guard's business here: it knows each host's file. The explorer's
+          // origin-blind check would hold the start host's file against every host.
+          robotsAllows: () => true,
+          pages,
+          // No per-kind cap in a research visit: the page budget is the only cap.
+          perKind: pages,
+          first: [],
+          never: [],
+          languages: [],
+          lookFor: new Set<string>(),
+          deadline,
+          pauseMs: deps.pauseMs,
+          screenSaver,
+          photoSaver: null,
+          recorder: null,
+          now: () => now().getTime(),
+          guards: { admit, botWallLimit: RESEARCH_BOT_WALL_LIMIT },
+        });
+      } catch (error) {
+        // Every way the crawl ends — an interrupt or a failed read — still writes the record.
+        if (!(error instanceof VisitInterrupted)) crash = error;
+      } finally {
+        // The browser outlives nothing: no cookie, no storage, no page after the crawl.
+        await surface.close().catch(() => undefined);
+      }
+
+      const redirectPublic = new Map<string, boolean>();
+      for (const event of events) {
+        if (event.outcome !== "failed" || event.blocked === undefined) continue;
+        for (const destination of event.blocked) {
+          redirectPublic.set(destination, (await deps.policy.checkAddress(destination)).ok);
         }
       }
-      return research.guard.check(request);
-    },
-  };
-
-  // The visit records tracking requests as every run does, always refusing them: no plan, no send.
-  const recorder = new SignalRecorder({
-    identifying: deps.pack.tracking?.identifying ?? [],
-    plannedParams: () => [],
-    send: false,
-  });
-  const signals = new WebSignals({
-    recorder,
-    scope,
-    storeHost: startUrl.host,
-    planEndpoints: [],
-    packEndpoints: deps.pack.tracking?.endpoints ?? [],
-    send: false,
-    now: () => Date.now() - startedAt.getTime(),
-    documentPrefix: "r1-",
-  });
-
-  const openSession = deps.openSession ?? openResearchSession;
-  const session = await openSession({
-    scope,
-    startUrl: startAddress,
-    guard,
-    userAgentSuffix: userAgentToken,
-    version: deps.version,
-    pageTimeoutMs,
-    ...(deps.launchArgs === undefined ? {} : { launchArgs: deps.launchArgs }),
-    signals,
-  });
-
-  const events: PageEvent[] = [];
-  const closedHosts = new Set<string>();
-  const admitVerdict = async (address: string): Promise<"off_site" | "robots" | null> => {
-    let url: URL;
-    try {
-      url = new URL(address);
-    } catch {
-      return "off_site";
-    }
-    if (url.protocol !== "http:" && url.protocol !== "https:") return "off_site";
-    if (closedHosts.has(url.host)) return "robots";
-    if (!scope.allows(url)) return "off_site";
-    // The start address was vetted by the pre-check; asking again would count its page twice.
-    if (address === startAddress) return null;
-    const hostVerdict = await deps.policy.checkHost(url.hostname);
-    if (!hostVerdict.ok) return "off_site";
-    try {
-      return (await keeper.allows(address)) ? null : "robots";
-    } catch {
-      // A robots reader that fails closes the host: nothing of it is asked for.
-      return "robots";
-    }
-  };
-  const admitLog = new Map<string, "off_site" | "robots" | null>();
-  const admit = async (address: string): Promise<"off_site" | "robots" | null> => {
-    const verdict = await admitVerdict(address);
-    admitLog.set(address, verdict);
-    return verdict;
-  };
-
-  const surface = new ResearchSurface({
-    session,
-    scope,
-    signals,
-    pageTimeoutMs,
-    signal: options.signal,
-    events,
-    closedHosts,
-    guard: research,
-    loadFor: (origin) => load(origin, robotsOptionsFor(origin)),
-    startOrigin: startUrl.origin,
-  });
-
-  const pictures = createPictureStore(folder);
-  const screenSaver = new ScreenshotSaver(folder, "screen");
-
-  return withPictures(pictures, keep, async (): Promise<ResearchOutcome> => {
-    let looked: Looked | null = null;
-    let crash: unknown = null;
-    try {
-      looked = await lookAround({
-        surface,
-        pack: deps.pack,
+      const built = buildRecord({
+        options,
+        deps,
         hints,
-        start: startAddress,
+        events,
+        looked,
+        session,
+        research,
+        egressRefused: egress.refusals(),
+        recorder,
+        subresourceHosts,
+        admitLog,
+        redirectPublic,
+        filesDone,
         scope,
-        // Robots is the admit guard's business here: it knows each host's file. The explorer's
-        // origin-blind check would hold the start host's file against every host.
-        robotsAllows: () => true,
-        pages,
-        // No per-kind cap in a research visit: the page budget is the only cap.
-        perKind: pages,
-        first: [],
-        never: [],
-        languages: [],
-        lookFor: new Set<string>(),
-        deadline,
-        pauseMs: deps.pauseMs,
-        screenSaver,
-        photoSaver: null,
-        recorder: null,
-        now: () => now().getTime(),
-        guards: { admit, botWallLimit: RESEARCH_BOT_WALL_LIMIT },
+        startUrl,
+        startAddress,
+        startHost,
+        startSite,
+        confirmed,
+        startedAt,
+        budgetPages: pages,
+        budgetMinutes: minutes,
+        pageTimeoutMs,
+        keep,
+        now,
       });
-    } catch (error) {
-      // Every way the crawl ends — an interrupt or a failed read — still writes the record.
-      if (!(error instanceof VisitInterrupted)) crash = error;
-    } finally {
-      // The browser outlives nothing: no cookie, no storage, no page after the crawl.
-      await surface.close().catch(() => undefined);
-    }
-
-    const redirectPublic = new Map<string, boolean>();
-    for (const event of events) {
-      if (event.outcome !== "failed" || event.blocked === undefined) continue;
-      for (const destination of event.blocked) {
-        redirectPublic.set(destination, (await deps.policy.checkAddress(destination)).ok);
+      // The stories step sees the pictures while they exist: it runs after the record is built (it
+      // needs the pages' kinds) and before `withPictures` deletes them (research.md 8). A visit that
+      // was interrupted or crashed runs no step; an error in the step never fails the visit, and the
+      // record keeps `stories` null (FR-016, FR-019).
+      let stories: ResearchFile["stories"] = null;
+      if (options.storiesStep !== undefined && looked !== null && crash === null) {
+        try {
+          stories = (await options.storiesStep({ folder, pages: built.storyPages })).stories;
+        } catch {
+          stories = null;
+        }
       }
-    }
-    const built = buildRecord({
-      options,
-      deps,
-      hints,
-      events,
-      looked,
-      session,
-      research,
-      recorder,
-      subresourceHosts,
-      admitLog,
-      redirectPublic,
-      filesDone,
-      scope,
-      startUrl,
-      startAddress,
-      startHost,
-      startSite,
-      confirmed,
-      startedAt,
-      budgetPages: pages,
-      budgetMinutes: minutes,
-      pageTimeoutMs,
-      keep,
-      now,
+      const parsed = ResearchFileSchema.parse({ ...built.record, stories });
+      await deps.writeReport({ record: parsed, folder });
+      if (crash !== null) throw crash;
+      return { kind: "visited", record: parsed, folder };
     });
-    // The stories step sees the pictures while they exist: it runs after the record is built (it
-    // needs the pages' kinds) and before `withPictures` deletes them (research.md 8). A visit that
-    // was interrupted or crashed runs no step; an error in the step never fails the visit, and the
-    // record keeps `stories` null (FR-016, FR-019).
-    let stories: ResearchFile["stories"] = null;
-    if (options.storiesStep !== undefined && looked !== null && crash === null) {
-      try {
-        stories = (await options.storiesStep({ folder, pages: built.storyPages })).stories;
-      } catch {
-        stories = null;
-      }
-    }
-    const parsed = ResearchFileSchema.parse({ ...built.record, stories });
-    await deps.writeReport({ record: parsed, folder });
-    if (crash !== null) throw crash;
-    return { kind: "visited", record: parsed, folder };
-  });
+  };
+
+  // Spec 011: every connection of the visit goes through the egress point, so it starts before the first request and a
+  // visit that cannot start it makes none.
+  let egress: Egress;
+  try {
+    egress = await (deps.startEgress ?? startEgress)({ policy: deps.policy });
+  } catch (error) {
+    return refused("egress_unavailable", error instanceof Error ? error.message : String(error));
+  }
+  try {
+    return await visitThrough(egress);
+  } finally {
+    await egress.close();
+  }
 }
 
 function emptyReadOf(requested: string): ExplorePageRead {
@@ -804,6 +860,8 @@ function buildRecord(parts: {
   readonly looked: Looked | null;
   readonly session: ResearchSession;
   readonly research: ResearchGuard;
+  /** Connections the egress point itself refused as not public: what never reached the guard. */
+  readonly egressRefused: number;
   readonly recorder: SignalRecorder;
   readonly subresourceHosts: ReadonlySet<string>;
   readonly admitLog: ReadonlyMap<string, "off_site" | "robots" | null>;
@@ -1193,7 +1251,7 @@ function buildRecord(parts: {
       skipped: { kept: skippedKept, total: skippedTotal },
       refused_requests: {
         ...research.counts(),
-        not_public: research.counts().not_public + redirectNotPublic,
+        not_public: research.counts().not_public + redirectNotPublic + parts.egressRefused,
         off_scope: redirectOffScope,
       },
     },

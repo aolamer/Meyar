@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { type Browser, type BrowserContext, chromium, type Page } from "playwright";
+import { type Browser, type BrowserContext, chromium, type Page, type Response } from "playwright";
 import { type DetectionResult, detectPayment } from "../safety/payment-detect.js";
 import { isAtLeast, PhaseController } from "../safety/phases.js";
 import { installRedirectGuard, type RedirectGuard } from "../safety/redirect-guard.js";
@@ -52,6 +52,15 @@ export interface BrowserSessionOptions {
   readonly userAgentSuffix?: string;
   /** Extra command-line arguments for `chromium.launch` (spec 009: the tests' host-resolver rule). */
   readonly launchArgs?: readonly string[];
+  /**
+   * The only way out for this browser's traffic (spec 011: a research visit's egress point). Absent, the browser connects
+   * for itself, as every run of the user's own store does.
+   */
+  readonly proxy?: {
+    readonly server: string;
+    readonly username: string;
+    readonly password: string;
+  };
   /**
    * Counts the page's permission requests (spec 010) by wrapping the page's permission functions. On by
    * default; a research visit passes false, because a page could see the wrapping.
@@ -120,6 +129,11 @@ async function browserUserAgent(browser: Browser): Promise<string> {
  * needs is exposed; goto is for the code that starts the scan, never for a
  * navigator. Dialogs are dismissed, never accepted.
  */
+const PROXY_ONLY_ARGS: readonly string[] = [
+  "--proxy-bypass-list=<-loopback>",
+  "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+];
+
 export class BrowserSession {
   readonly page: Page;
   readonly scope: SiteScope;
@@ -137,6 +151,11 @@ export class BrowserSession {
   readonly #atPayment: AtPayment;
   readonly #handover: Handover;
   #closed = false;
+
+  /** Every response of every page of the session, as it arrives. */
+  watchResponses(listener: (response: Response) => void): void {
+    this.#context.on("response", listener);
+  }
 
   constructor(parts: {
     browser: Browser;
@@ -303,13 +322,17 @@ export async function createBrowserSession(
   const headed = options.headed ?? false;
   // The caller's arguments win when both are given; a research visit passes no persona, so its
   // arguments land here alone and an ordinary run keeps exactly the persona's arguments.
-  const launchArgs = options.launchArgs ?? personaLaunchArgs(options.persona);
+  const ownArgs = options.launchArgs ?? personaLaunchArgs(options.persona);
+  // Behind a proxy nothing may go round it: not the loopback, which Chromium leaves out by default, and not WebRTC's UDP.
+  const launchArgs =
+    options.proxy === undefined ? ownArgs : [...(ownArgs ?? []), ...PROXY_ONLY_ARGS];
   let browser: Browser;
   try {
     browser = await chromium.launch({
       chromiumSandbox: sandbox,
       headless: !headed,
       ...(options.ownInterrupt === true ? { handleSIGINT: false } : {}),
+      ...(options.proxy === undefined ? {} : { proxy: { ...options.proxy } }),
       // Playwright's option wants a mutable array; the caller may hand a readonly one.
       ...(launchArgs === undefined ? {} : { args: [...launchArgs] }),
     });

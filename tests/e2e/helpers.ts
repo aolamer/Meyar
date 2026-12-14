@@ -22,6 +22,7 @@ import {
   siteOf,
   writeConfirmationForTests,
 } from "../../packages/checks/src/research/confirmation.js";
+import { type StartEgress, startEgress } from "../../packages/checks/src/research/egress.js";
 import {
   RESEARCH_FILE,
   type ResearchFile,
@@ -212,11 +213,10 @@ export interface ForeignSite {
 }
 
 /**
- * Serves the demo store as a foreign site. The browser side is brought to the loopback with the
- * host-resolver rule the harness passes to the visit; this also rewires Node's own TCP connects,
- * because the visit reads robots.txt with a plain Node fetch, which resolves names with the
- * operating system and never sees Chromium's rule. The `Host` header keeps the fixture name, and
- * that is what the foreign listener routes by.
+ * Serves the demo store as a foreign site. A visit reaches it through its egress point, which the
+ * harness leads to the loopback. This also rewires Node's own TCP connects to the fixture names, for
+ * the requests a test sends the fixture itself. The `Host` header keeps the fixture name, and that
+ * is what the foreign listener routes by.
  */
 export async function startForeignSite(
   options: { readonly robots?: ForeignRobots } = {},
@@ -307,8 +307,10 @@ export interface ResearchHarness {
   readonly policy: PublicAddressPolicy;
   /** The temporary user-level state directory; never the real user's. */
   readonly stateDir: ConfirmationState;
-  /** The Chromium launch arguments: the sandbox stays off as in every e2e test, and fixture names map to the server. */
+  /** The Chromium launch arguments: the sandbox stays off as in every e2e test. */
   readonly launchArgs: readonly string[];
+  /** The visit's egress point, with the fixture's addresses leading to the local server. */
+  readonly startEgress: StartEgress;
   /** Writes a valid confirmation for the site (its registrable domain is the one remembered). */
   confirm(site: string): void;
   /** Runs `meyar research` in process with the harness's seams; `--report-dir` is the harness's own. */
@@ -338,19 +340,20 @@ export function createResearchHarness(site: ForeignSite): ResearchHarness {
     checkHost: (host) => real.checkHost(host),
     addresses: (host) => real.addresses(host),
     checkIp: (ip) => real.checkIp(ip),
-    // The visit's Chromium really connects to the loopback (the host-resolver rule), so the
-    // address a response names is 127.0.0.1; the real policy refuses it, and this harness alone
-    // accepts that one address while every other answer stays with the real policy.
-    checkResponse: (serverAddr) =>
-      serverAddr !== null && serverAddr !== undefined && serverAddr.ipAddress === "127.0.0.1"
-        ? { ok: true }
-        : real.checkResponse(serverAddr),
   };
-  const launchArgs = ["--no-sandbox", `--host-resolver-rules=MAP * 127.0.0.1:${site.port}`];
+  const launchArgs = ["--no-sandbox"];
+  // The visit's egress point connects to the address the policy checked. The fixture's addresses are public-looking and
+  // lead to the local server; nothing here connects anywhere else.
+  const fixtureEgress: StartEgress = (options) =>
+    startEgress({
+      ...options,
+      connect: (_address, port) => net.connect(port === 80 ? site.port : 1, "127.0.0.1"),
+    });
   return {
     policy,
     stateDir,
     launchArgs,
+    startEgress: fixtureEgress,
     confirm(site: string): void {
       writeConfirmationForTests(siteOf(site) ?? site, new Date(), stateDir, checksVersion());
     },
@@ -373,6 +376,7 @@ export function createResearchHarness(site: ForeignSite): ResearchHarness {
           researchPauseMs: 0,
           researchStateDir: stateDir,
           researchLaunchArgs: launchArgs,
+          researchStartEgress: fixtureEgress,
         } satisfies MainDeps,
       );
       return { code, out, err, folder: newFolder(reportDir, before) };
@@ -402,6 +406,7 @@ export function createResearchHarness(site: ForeignSite): ResearchHarness {
           pauseMs: 0,
           stateDir,
           launchArgs,
+          startEgress: fixtureEgress,
           configFile: deps.configFile,
           ...(deps.makeAiClient === undefined ? {} : { makeAiClient: deps.makeAiClient }),
         },

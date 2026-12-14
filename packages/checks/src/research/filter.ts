@@ -16,6 +16,9 @@ export interface ResearchGuard {
   readonly guard: RequestGuard;
   /** Running totals for the whole visit; they never reset. */
   counts(): RefusalCounts;
+  /** A response that did not come through the egress point (spec 011). */
+  countBypassed(): void;
+  bypassed(): number;
   /**
    * The first-party GET fetch/XHR calls seen since the last drain, de-duplicated by host+path, at
    * most 50; resets the list. `more` counts those past 50.
@@ -56,6 +59,7 @@ export function createResearchGuard(options: {
   const seen = new Set<string>();
   const pending: OwnCall[] = [];
   let overflow = 0;
+  let bypassed = 0;
 
   const check = async (request: GuardedRequest): Promise<string | null> => {
     let url: URL;
@@ -100,6 +104,10 @@ export function createResearchGuard(options: {
   return {
     guard,
     counts: () => ({ not_get: counts.not_get, not_public: counts.not_public }),
+    countBypassed: () => {
+      bypassed += 1;
+    },
+    bypassed: () => bypassed,
     drainOwnCalls: () => {
       const calls = pending.slice();
       const more = overflow;

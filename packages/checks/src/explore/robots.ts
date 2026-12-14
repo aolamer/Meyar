@@ -36,6 +36,8 @@ export interface RobotsOptions {
   readonly deadline: number;
   /** See `TextFetchOptions.admit`: a research visit refuses any address its policy does not call public. */
   readonly admit?: (url: URL) => Promise<boolean>;
+  /** See `TextFetchOptions.request`: a research visit reads the file through its egress point. */
+  readonly request?: (url: URL, init: RequestInit) => Promise<Response>;
 }
 
 interface Group {

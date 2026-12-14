@@ -85,6 +85,7 @@ describe("the research tools of the server on the foreign fixture", () => {
         policy: harness.policy,
         pauseMs: 0,
         launchArgs: harness.launchArgs,
+        startEgress: harness.startEgress,
       },
     });
     let transport!: Transport;
