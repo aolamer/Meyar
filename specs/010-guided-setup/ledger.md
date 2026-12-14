@@ -273,7 +273,7 @@ records below use the old ones. New, with no old number: T031, T095.
 ## The walks, 2026-12-13
 
 **The gate before the walks (T130)**: `npm run release:check` on `3d8b693` in a clean checkout, exit 0: 424 test files passed and 1 skipped, 8700 tests passed and 19 skipped, the desktop file built and tried, the npm dry run ok. CI run
-49167427464 on the same commit: green on its four jobs. The Android emulator and iOS Simulator workflows start by hand or on a pull request, so they have not run on this branch.
+49167427464 on the same commit: green on its four jobs. The Android and iOS proofs are in "The phone proofs" below.
 
 **T131, the quickstart rows.** "By hand" is the built command on the demo store; the others are walked by the test named, through the same command.
 
@@ -315,7 +315,12 @@ the Arabic words of the map (twice, and the third agent said so beforehand), one
 
 **The gate and the landing (T130, T135)**: `npm run release:check` on `9abaaee` in a clean checkout, exit 0: 425 test files passed and 1 skipped, 8745 tests passed and 19 skipped, the desktop file built and tried, the npm dry run ok.
 A first try on `630b031` had failed on one test, `config-run`, as told above. CI run 49177210666 on `9abaaee`, job by job: typecheck, lint and test on ubuntu-latest and on windows-latest, and the Claude Desktop extension on both: success. The
-commit that lands adds only this record and the ticks in `tasks.md`. `main` had not moved from `ead3a20`, so it is a fast-forward. Not run: the Android emulator and iOS Simulator workflows (they start by hand or on a pull request).
+commit that lands adds only this record and the ticks in `tasks.md`. `main` had not moved from `ead3a20`, so it is a fast-forward. The phone proofs were still running at the landing; see the next paragraph.
+
+**The phone proofs, read 2026-12-14.** This ledger said twice that the Android and iOS workflows start only by hand or on a pull request. That was wrong: a push to `main` or to a spec's branch that changes the source starts them, and the next push cancels
+them, which is why most runs of this branch show no result. On `630b031`, whose source is that of the landed commit: Android (49176408119) green; iOS (49176408095) leg A stopped at its time cap (exit 124, no failed test named) and leg B
+failed. On `main` at `2ba1822`: Android (49179860849) green; iOS (49179860845) **leg A, the leg that counts, green** in 101 minutes; leg B (Xcode 27.2, advisory) failed on one case, `express-wallet`, where the first step was refused by the
+safety gate before the step that the test expects to be refused. Leg B's failures differ from run to run, and nothing was pressed that should not be. It stays open in spec 005.
 
 ## The constitution, clause by clause (T134), 2026-12-13
 
