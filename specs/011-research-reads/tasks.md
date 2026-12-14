@@ -154,9 +154,9 @@ site's report shows them; the 0.4.0 file opens.
   the tool's description in `mcp/tools.ts`: the same in their words; the agent-surfaces test green [FR-021]
 - [X] T024 [P] `CHANGELOG.md` `## Unreleased`: what a visit may now send, the egress point, the off switch, and that a research
   file of this version may not load in 0.4.0 [FR-017]
-- [ ] T025 FR-022 check: every run, explore and order-test e2e is green with nothing changed in their seams; a test in
+- [X] T025 FR-022 check: every run, explore and order-test e2e is green with nothing changed in their seams; a test in
   `packages/checks/tests/research-only.test.ts` that a run's and an exploration's sessions get no proxy and no body-reading guard
-- [ ] T026 D1 check in `packages/checks/tests/research-egress-reach.test.ts`: the parsed command line, `ResearchOptions` and the
+- [X] T026 D1 check in `packages/checks/tests/research-egress-reach.test.ts`: the parsed command line, `ResearchOptions` and the
   `meyar_research` input schema hold no field that skips or replaces the egress point, and a visit built from each starts one
 - [ ] T027 The one gate: `npm run release:check` in a clean checkout (a real `npm ci`), exit code recorded in `ledger.md` with the
   counts; CI on the branch read job by job (`npm run ci:status -- <sha>`); fixes in one follow-up round
