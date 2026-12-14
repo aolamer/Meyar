@@ -22,6 +22,13 @@
 - **`checkResponse` was never wired in (2026-12-14).** Spec 009's plan, ledger (R1) and `docs/research.md` say the address that answered each page is checked. The function exists in `research/address-policy.ts` and only tests call it, in 0.3.x and 0.4.0. So the DNS window was wider than documented: a name that answered public to Meyar's check and private to the browser could have had its page read into the report. This spec closes it (the egress point pins the checked address, and T009 wires the response check). T022 corrects the docs and T024 says it in the changelog.
 - **T006 (spike, 2026-12-14).** Through a proxy, Chromium reports the proxy's own address and port as the server for `http:` and `https:`, redirect follow-ups included. T009 uses that.
 - **The egress check (T007 to T009).** `checkResponse` is removed with its tests: a response is now checked against the egress point's own address. A response the browser answers itself (tracking refused locally) names no server and is accepted; a page that names none is accepted only if the egress point's log shows its host.
+- **T015, the proofs.** Twelve whole visits against the four rebinding patterns, for the start host and for a host the
+  site leads to: nothing reached the private listener, and each name was resolved once. WebRTC was proved, not only the
+  flag: the same page sends datagrams from a plain browser and none from a visit, so there is no gap to name. The bypass
+  is made with `--proxy-server=direct://` as a test's launch argument (the headless shell ignores `--no-proxy-server`);
+  the command and the tool never pass launch arguments from a caller.
+- **T016, the cost.** Median of five: 7587 ms through the egress point, 7557 ms past it (+0.4%, limit 15%). The way past
+  it is the existing `deps.openSession` and `deps.load` seams used by the test; no new seam was added.
 - **T008.** The robots file is read by a plain `GET` over the socket the egress point dialled, not by a `lookup` override: the same pinned address, with less in between.
 - **A page is read once it falls quiet** (T014). Many shops fill a page after it has loaded, so the visit waits for the network to be idle, at most 3 s, before it reads. Not in the plan; without it a catalogue loaded by `POST` can be read empty.
 - **An empty `POST`** with no content type is counted `not_get` (a write), not `body_unreadable`: there was no body to fail to read.

@@ -106,14 +106,14 @@ visit in the foundation, so US1 and US2 can each be proven on their own.
 **Goal**: one egress point for the browser and the robots requests; nothing leaves another way. **Independent test**: a
 rebinding resolver reaches no private address through either.
 
-- [ ] T015 [US2] e2e first, `tests/e2e/research-egress.test.ts`: the four rebinding patterns through a whole visit, 3 tries each
+- [X] T015 [US2] e2e first, `tests/e2e/research-egress.test.ts`: the four rebinding patterns through a whole visit, 3 tries each
   for the browser and for the robots request (the 100 tries are T005's, at the dial; SC-003), `not_public` counted, the fixture's
   private listener receives nothing; a page that reaches a direct address through a test-only host rule is `bypassed`; a page
   that opens an `RTCPeerConnection` to a fixture STUN listener on UDP, which must receive nothing (if a headless Chromium cannot
   start the attempt at all, the test asserts the launch flag instead, and `ledger.md` names the gap); an egress point that
   cannot start ends the visit with `egress_unavailable` before any request; the port is closed after a normal end, a budget end,
   an error and an abort [SC-003, FR-011, FR-012] (after T010)
-- [ ] T016 [US2] Timing in `tests/e2e/research-egress-time.test.ts`: the same visit of the foreign site with and without the
+- [X] T016 [US2] Timing in `tests/e2e/research-egress-time.test.ts`: the same visit of the foreign site with and without the
   egress point, at most 15% slower, median of 5. The "without" run uses a seam that exists only in the visit's test
   dependencies (`deps`), never in `ResearchOptions`, the command or the tool server; T026 proves it cannot be reached from
   them [SC-005, D1] (after T010)
