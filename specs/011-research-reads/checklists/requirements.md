@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,6 +31,6 @@
 
 ## Notes
 
-- Three [NEEDS CLARIFICATION] markers (FR-002, FR-007, FR-010) wait for the owner, with gate G1 (the amendment).
+- The three questions (FR-002, FR-007, FR-010) were answered by the owner on 2026-12-14: A, A, A. Gate G1 (the amendment) is open.
 - `POST`, `GET`, GraphQL and the egress point are named because they are what the feature is about (the method a request
   uses is the boundary the constitution draws), not as an implementation choice. How the egress point is built is the plan's.

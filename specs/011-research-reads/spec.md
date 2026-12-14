@@ -147,10 +147,10 @@ summary name the read `POST`s and the refusals; a 0.4.0 research report opens un
 - **FR-001**: A research visit MUST keep refusing, before it leaves, every request that is not a `GET` or a `HEAD`, except a
   `POST` that matches an entry of the read list (FR-002). `PUT`, `PATCH`, `DELETE`, `OPTIONS` and every other method stay
   refused in every case, and WebSockets stay refused.
-- **FR-002**: The read list MUST be [NEEDS CLARIFICATION: which POSTs count as read-only? (A) only a list shipped with Meyar:
-  named search and catalogue services with the shape of their read request, and GraphQL documents that hold only queries on
-  the site's own hosts; (B) A, plus address patterns the developer adds for that site in the terminal confirmation; (C) any
-  first-party POST whose address and body hold a read word and no write word]. Whatever its source, an entry MUST name the
+- **FR-002**: The read list MUST ship with the tool and hold only: named search and catalogue services, each with the shape of
+  its read request; and GraphQL documents that hold only queries, on the site's own hosts (the host named and the hosts of
+  its registered domain). Nothing else can add to it: not the developer's profile or confirmation, not an agent, a model, a
+  map, a scenario, a rule pack or a page. Adding an entry is a change to the tool, reviewed like a rule. An entry MUST name the
   host or service, the path and the shape of a request it accepts, and MUST NOT accept a request whose address or body
   names an action: cart, basket, checkout, order, pay, login, sign-in, register, account, password, subscribe, newsletter,
   contact, review, wishlist, coupon, and the like, in English and Arabic.
@@ -162,9 +162,9 @@ summary name the read `POST`s and the refusals; a 0.4.0 research report opens un
   its path, the tracking block, and the visit's off-scope rule.
 - **FR-006**: A visit MUST keep a per-page and a per-visit cap on read `POST`s, small by default, which the user can lower;
   past either, they are refused and counted, and the report says the cap was reached.
-- **FR-007**: Whether a visit lets read `POST`s through MUST be [NEEDS CLARIFICATION: on by default in every visit, or only
-  when the developer turns it on?]. Whichever is chosen, the visit's first message and the report MUST say whether read
-  `POST`s were allowed.
+- **FR-007**: Read `POST`s MUST be let through in every research visit, with no option to turn them on. The user MAY turn
+  them off for a visit, which refuses every request that is not a `GET` or a `HEAD`, as 0.4.0 did. The visit's first
+  message and the report MUST say whether read `POST`s were allowed.
 
 **The egress point**
 
@@ -173,9 +173,10 @@ summary name the read `POST`s and the refusals; a 0.4.0 research report opens un
 - **FR-009**: For every connection, the egress point MUST resolve the host name, check every answer against the
   public-address policy of spec 009 (FR-004), and connect only to an address it has just checked. A name with any answer
   that is not public MUST be refused, at whatever moment that answer comes. The refusal MUST be counted as `not_public`.
-- **FR-010**: The egress point MUST [NEEDS CLARIFICATION: check addresses only, with the method and list rules kept in the
-  browser's own request filter, which sees every request before it leaves; or also open the visit's encrypted traffic, with
-  a certificate made for that visit and destroyed after it, so that methods and bodies are checked in the same place?].
+- **FR-010**: The egress point MUST check addresses only, and MUST NOT open the visit's encrypted traffic. The method rule and
+  the read list (FR-001 to FR-006) MUST stay in the browser's own request filter, which sees every request, its method and
+  its body before it leaves. The two layers are named in the docs: the filter decides what may be sent, the egress point
+  decides where a connection may go.
 - **FR-011**: The egress point MUST accept connections only from the visit that started it, only on the machine's loopback
   interface, and MUST close when the visit ends for any reason. If it cannot start, the visit MUST NOT start, and MUST say
   why.
@@ -215,7 +216,7 @@ summary name the read `POST`s and the refusals; a 0.4.0 research report opens un
 ### Key Entities
 
 - **Read list entry**: a host or service, a path pattern, the request shape it accepts (content type, the body's form), and
-  a name the report shows. Shipped with the tool unless FR-002 decides otherwise.
+  a name the report shows. Shipped with the tool (FR-002).
 - **Read `POST` record**: per page, the host, the folded path and the entry matched. No body.
 - **Refusal counts**: the totals of spec 009 (`not_get`, `not_public`, `off_scope`), plus the reasons this spec adds.
 - **Egress point**: the per-visit gate every connection of a visit passes. It lives as long as the visit and has no state
@@ -269,10 +270,22 @@ a domain that many unrelated parties share);":
 > build, send or change such a request itself; keep none of its content; send every request of the visit through one egress
 > point that checks the address each connection goes to when it is made, and start no visit without it;*
 
-The words "shipped with the tool" change if FR-002 chooses option B. Everything else in the clause, and every other
+Everything else in the clause, and every other
 principle, is unchanged: the visit still presses, types, selects, submits, accepts, adds, saves and creates nothing, keeps
 nothing between visits, and judges nothing.
 
+## Clarifications
+
+### Session 2026-12-14
+
+- Q: Which `POST`s count as read-only (FR-002)? → A: only a list shipped with Meyar: named search and catalogue services with
+  the shape of their read request, and GraphQL documents that hold only queries on the site's own hosts. (Option A.)
+- Q: Are read `POST`s on by default (FR-007)? → A: on in every visit, each one listed in the report. (Option A.) A way to turn
+  them off for one visit is an addition of this spec, so that a user can still make a visit exactly as 0.4.0 did.
+- Q: Does the egress point open encrypted traffic (FR-010)? → A: no; it checks addresses only, and the method and list rules
+  stay in the browser's request filter. (Option A.) The description asked for one place; the owner chose two layers and no
+  decryption.
+
 ## Decisions for the owner
 
-The three questions marked above, and gate G1, the amendment. They are asked once, together, before `/speckit-plan`.
+- **Gate G1, the amendment**: open. Nothing of this spec is built before the owner approves it.
