@@ -55,6 +55,7 @@ import {
   RESEARCH_DEFAULT_MINUTES,
   RESEARCH_DEFAULT_PAGES,
   RESEARCH_PAUSE_MS,
+  RESEARCH_READS_PER_PAGE,
   type ResearchOptions,
   type ResearchOutcome,
   runResearch,
@@ -170,6 +171,12 @@ function packOf(config: ConfigFile | null, projectFile: string | null): LoadedPa
 /** The visit's address: https assumed when the scheme is left out (contracts/cli.md). */
 function withScheme(address: string): string {
   return /^[a-z][a-z0-9+.-]*:/iu.test(address) ? address : `https://${address}`;
+}
+
+/** What the first message says a page may send: nothing when either cap is nothing. */
+function readsPerPageOf(args: ResearchArgs): number {
+  if (args.readPostsPerVisit === 0) return 0;
+  return args.readPostsPerPage ?? RESEARCH_READS_PER_PAGE;
 }
 
 /** A refusal's words, with the cause named when the visit gives one; always exit 2. */
@@ -466,6 +473,7 @@ export async function runResearchCommand(
         host: start.hostname,
         pages: args.maxPages ?? RESEARCH_DEFAULT_PAGES,
         minutes: args.maxMinutes ?? RESEARCH_DEFAULT_MINUTES,
+        readsPerPage: readsPerPageOf(args),
         pauseSeconds: RESEARCH_PAUSE_MS / 1000,
         confirmedOn: confirmed.date,
         validUntil: confirmed.validUntil,
@@ -485,6 +493,10 @@ export async function runResearchCommand(
     projectProfile: config === null ? null : profileText(profileOf(config)),
     projectTarget: config?.target?.url ?? null,
     ...(args.maxPages === null ? {} : { pages: args.maxPages }),
+    readPosts: {
+      ...(args.readPostsPerPage === null ? {} : { perPage: args.readPostsPerPage }),
+      ...(args.readPostsPerVisit === null ? {} : { perVisit: args.readPostsPerVisit }),
+    },
     ...(args.maxMinutes === null ? {} : { minutes: args.maxMinutes }),
     // The step exists only when --stories was given: without it nothing about stories happens.
     ...(args.stories

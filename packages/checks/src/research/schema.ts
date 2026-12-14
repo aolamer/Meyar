@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { READ_ENTRY_IDS } from "./read-list.js";
 import { ENDED_BECAUSE, RESEARCH_PAGE_KINDS, WALL_KINDS } from "./text.js";
 
 /*
@@ -32,7 +33,22 @@ const HostSchema = z
   })
   .strict();
 
-const RefusalsSchema = z.object({ not_get: Count, not_public: Count, off_scope: Count }).strict();
+// The last three came with spec 011: a file written before it has none.
+const RefusalsSchema = z
+  .object({
+    not_get: Count,
+    not_public: Count,
+    off_scope: Count,
+    read_cap: Count.optional(),
+    body_unreadable: Count.optional(),
+    bypassed: Count.optional(),
+  })
+  .strict();
+
+/** A read `POST` that was let out: where, and which entry of the read list took it; never its content. */
+const ReadPostSchema = z
+  .object({ host: z.string().min(1), path: z.string().min(1), entry: z.enum(READ_ENTRY_IDS) })
+  .strict();
 
 /** Why a link was not followed, by the counts of the contract; the skipped list uses the same words. */
 const LINK_SKIP_REASONS = [
@@ -78,6 +94,8 @@ const PageSchema = z
     tracking: z.array(z.string()),
     // At most fifty first-party calls per page; the writer counts the rest elsewhere.
     own_calls: z.array(OwnCallSchema).max(50),
+    read_posts: z.array(ReadPostSchema).max(50).optional(),
+    read_posts_more: Count.optional(),
     consent: z
       .object({
         seen: z.boolean(),
@@ -147,6 +165,13 @@ const ResearchFileObject = z
     skipped: z.object({ kept: z.array(SkippedLinkSchema).max(50), total: Count }).strict(),
     refused_requests: RefusalsSchema,
     stories: StoriesRefSchema.nullable(),
+    /** What the visit allowed of read `POST`s and how many it sent. */
+    read_posts: z
+      .object({ allowed: z.boolean(), per_page: Count, per_visit: Count, sent: Count })
+      .strict()
+      .optional(),
+    /** Every connection was checked by the egress point when it was made. */
+    egress: z.literal("checked").optional(),
   })
   .strict();
 

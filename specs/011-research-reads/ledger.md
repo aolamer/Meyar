@@ -23,6 +23,9 @@
 - **T006 (spike, 2026-12-14).** Through a proxy, Chromium reports the proxy's own address and port as the server for `http:` and `https:`, redirect follow-ups included. T009 uses that.
 - **The egress check (T007 to T009).** `checkResponse` is removed with its tests: a response is now checked against the egress point's own address. A response the browser answers itself (tracking refused locally) names no server and is accepted; a page that names none is accepted only if the egress point's log shows its host.
 - **T008.** The robots file is read by a plain `GET` over the socket the egress point dialled, not by a `lookup` override: the same pinned address, with less in between.
+- **A page is read once it falls quiet** (T014). Many shops fill a page after it has loaded, so the visit waits for the network to be idle, at most 3 s, before it reads. Not in the plan; without it a catalogue loaded by `POST` can be read empty.
+- **An empty `POST`** with no content type is counted `not_get` (a write), not `body_unreadable`: there was no body to fail to read.
+- **Totals.** `read_posts.sent` at the top of the file counts every read let out, a failed page's included, so it can be larger than the sum of the pages' lists.
 - **The filter asks the guard twice.** The page route and the browser-level interception both see a request, so an allowed read would count twice. The filter now remembers each non-`GET` it let go and does not ask again for the same method, address and bytes. A redirect's repeated `POST` and follow-up `GET` are seen only at the browser level, and are judged there.
 
 ## Exceptions to the standing rule

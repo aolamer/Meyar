@@ -18,6 +18,8 @@ export interface HostRobots {
 export interface RobotsKeeper {
   /** Reads (once per host, cached) the robots file of the address's host, then says whether the address may be opened. */
   allows(address: string): Promise<boolean>;
+  /** The same answer for an address that is no page of the visit (a read request), which `pages` does not count. */
+  permits(address: string): Promise<boolean>;
   /** One entry per host asked about so far; `pages` counts the addresses allowed on it (the keeper counts them itself). */
   hosts(): HostRobots[];
 }
@@ -83,29 +85,32 @@ export function createRobotsKeeper(options: RobotsKeeperOptions): RobotsKeeper {
     return entry;
   }
 
+  async function verdict(address: string, counted: boolean): Promise<boolean> {
+    let url: URL;
+    try {
+      url = new URL(address);
+    } catch {
+      return false;
+    }
+    // Only web addresses have a robots file to ask about.
+    if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+    const host = url.hostname;
+    if (!(await options.hostAllowed(host))) {
+      // The policy refuses the host before any contact, so its file counts as unreadable.
+      hostRecord(host, "unreachable");
+      return false;
+    }
+    const entry = await entryFor(url.origin, host);
+    const open =
+      entry.answer === "missing" ||
+      (entry.answer === "found" && robotsAllows(entry.rules, `${url.pathname}${url.search}`));
+    if (open && counted) hostRecord(host, entry.answer).pages += 1;
+    return open;
+  }
+
   return {
-    async allows(address: string): Promise<boolean> {
-      let url: URL;
-      try {
-        url = new URL(address);
-      } catch {
-        return false;
-      }
-      // Only web addresses have a robots file to ask about.
-      if (url.protocol !== "http:" && url.protocol !== "https:") return false;
-      const host = url.hostname;
-      if (!(await options.hostAllowed(host))) {
-        // The policy refuses the host before any contact, so its file counts as unreadable.
-        hostRecord(host, "unreachable");
-        return false;
-      }
-      const entry = await entryFor(url.origin, host);
-      const open =
-        entry.answer === "missing" ||
-        (entry.answer === "found" && robotsAllows(entry.rules, `${url.pathname}${url.search}`));
-      if (open) hostRecord(host, entry.answer).pages += 1;
-      return open;
-    },
+    allows: (address) => verdict(address, true),
+    permits: (address) => verdict(address, false),
     hosts(): HostRobots[] {
       return Array.from(byHost.values(), (record) => ({
         host: record.host,

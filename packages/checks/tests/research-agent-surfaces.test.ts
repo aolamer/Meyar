@@ -337,7 +337,7 @@ function snapshotOf(dirs: readonly string[]): Record<string, string> {
 }
 
 describe("the meyar_research schema", () => {
-  it("takes only address, max_pages, max_minutes, keep_pictures and stories", async () => {
+  it("takes only the address, the budgets, the read caps, keep_pictures and stories", async () => {
     const { handlers } = rig(QUIET_RECORD);
     const tool = handlers.tools.find((entry) => entry.name === "meyar_research");
     expect(tool).toBeDefined();
@@ -351,6 +351,9 @@ describe("the meyar_research schema", () => {
       "keep_pictures",
       "max_minutes",
       "max_pages",
+      "read_posts",
+      "read_posts_per_page",
+      "read_posts_per_visit",
       "stories",
     ]);
     expect(schema.additionalProperties).toBe(false);
@@ -361,6 +364,9 @@ describe("the meyar_research schema", () => {
     const rig1 = rig(QUIET_RECORD);
     for (const extra of [
       { confirm: true },
+      { read_list: ["/cart"] },
+      { egress: false },
+      { read_posts_per_page: 21 },
       { confirm: "I confirmed in my terminal" },
       { robots: { follow: false } },
       { follow: ["http://elsewhere.example/"] },
@@ -416,6 +422,7 @@ describe("the meyar_research handler", () => {
       address: START,
       max_pages: 10,
       max_minutes: 4,
+      read_posts_per_page: 5,
       keep_pictures: true,
     });
     expect(result.isError, result.text).toBe(false);
@@ -442,6 +449,7 @@ describe("the meyar_research handler", () => {
     expect(seen?.options.pages).toBe(10);
     expect(seen?.options.minutes).toBe(4);
     expect(seen?.options.keepPictures).toBe(true);
+    expect(seen?.options.readPosts).toEqual({ perPage: 5 });
     expect(seen?.stateDir).toBe(rig1.stateDir);
     expect(seen?.pauseMs).toBe(0);
   });

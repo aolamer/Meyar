@@ -248,6 +248,8 @@ export interface FirstMessage {
   readonly validUntil: string;
   readonly folder: string;
   readonly keepPictures: boolean;
+  /** Read `POST`s one page may send; 0 when the visit refuses them all. */
+  readonly readsPerPage: number;
 }
 
 export function firstMessage(m: FirstMessage): Bilingual {
@@ -255,6 +257,9 @@ export function firstMessage(m: FirstMessage): Bilingual {
     ar: [
       `زيارة بحثية إلى ${m.host} (موقع ليس لك).`,
       `صفحات عامة فقط؛ لا تضغط على شيء؛ تتبع ملف robots؛ حتى ${m.pages} صفحة أو ${m.minutes} دقائق، صفحة كل ${m.pauseSeconds} ثانية.`,
+      m.readsPerPage > 0
+        ? `طلبات القراءة (POST) التي ترسلها الصفحة لعرض منتجاتها: مسموحة، حتى ${m.readsPerPage} لكل صفحة.`
+        : "طلبات القراءة (POST) التي ترسلها الصفحة لعرض منتجاتها: مرفوضة (--no-read-posts).",
       `أنت المسؤول عن شروط الموقع، وملف robots ليس إذنًا. تأكيدك بتاريخ ${m.confirmedOn} ويسري حتى ${m.validUntil}.`,
       m.keepPictures
         ? `ستُحفظ الصور. المجلد: ${m.folder} (يتجاهله git). لا تُودِعه ولا تنشره.`
@@ -263,6 +268,9 @@ export function firstMessage(m: FirstMessage): Bilingual {
     en: [
       `Research visit to ${m.host} (a site that is not yours).`,
       `Public pages only; presses nothing; obeys robots.txt; up to ${m.pages} pages or ${m.minutes} minutes, one every ${m.pauseSeconds} seconds.`,
+      m.readsPerPage > 0
+        ? `Read requests (POST) a page makes to show its products: allowed, up to ${m.readsPerPage} per page.`
+        : "Read requests (POST) a page makes to show its products: refused (--no-read-posts).",
       `You are responsible for the site's terms; a robots file is not permission. Confirmed ${m.confirmedOn}, valid until ${m.validUntil}.`,
       m.keepPictures
         ? `Pictures will be kept. Folder: ${m.folder} (ignored by git). Do not commit or publish it.`

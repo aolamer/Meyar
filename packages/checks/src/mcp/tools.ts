@@ -1633,6 +1633,26 @@ export function createMcpHandlers(options: {
           .describe(
             "Most minutes to spend, 1 to 15 (default 6); one page load is cut off after 20 seconds",
           ),
+        read_posts: z
+          .boolean()
+          .optional()
+          .describe(
+            "Let the page's own read requests sent by POST (search, listing, catalogue queries on the tool's list) through (default true); false refuses every POST",
+          ),
+        read_posts_per_page: z
+          .number()
+          .int()
+          .min(0)
+          .max(20)
+          .optional()
+          .describe("Most read POSTs one page may send, 0 to 20 (default 20)"),
+        read_posts_per_visit: z
+          .number()
+          .int()
+          .min(0)
+          .max(200)
+          .optional()
+          .describe("Most read POSTs one visit may send, 0 to 200 (default 200)"),
         keep_pictures: z
           .boolean()
           .optional()
@@ -1647,7 +1667,19 @@ export function createMcpHandlers(options: {
           ),
       },
       readOnly: false,
-      run: async ({ address, max_pages, max_minutes, keep_pictures, stories }, context) => {
+      run: async (
+        {
+          address,
+          max_pages,
+          max_minutes,
+          read_posts,
+          read_posts_per_page,
+          read_posts_per_visit,
+          keep_pictures,
+          stories,
+        },
+        context,
+      ) => {
         const state = research.stateDir ?? {
           dir: defaultStateDir(process.env, process.platform, os.homedir()),
         };
@@ -1692,6 +1724,9 @@ export function createMcpHandlers(options: {
             address: start,
             maxPages: max_pages ?? null,
             maxMinutes: max_minutes ?? null,
+            // `false` turns reads off whatever the caps say.
+            readPostsPerPage: read_posts === false ? 0 : (read_posts_per_page ?? null),
+            readPostsPerVisit: read_posts === false ? 0 : (read_posts_per_visit ?? null),
             keepPictures: keep_pictures ?? false,
             // The step exists only on the agent route: it is the one that writes the worklist, and
             // it sends nothing. Every other plan runs a visit exactly as without stories.

@@ -87,18 +87,18 @@ visit in the foundation, so US1 and US2 can each be proven on their own.
   mutation, an `addToCart` root field, a mixed document, a persisted query by hash, a 17 KiB body, a binary body, an unlisted
   content type, a `POST` to a path robots closes, and 21 reads. The endpoints answer and the request log records method and
   path. Fixture test in `fixtures/demo-store/tests/foreign-posts.test.ts`; the store without `foreign` serves none [FR-019]
-- [ ] T012 [US1] e2e first, `tests/e2e/research-reads.test.ts`: the map of `/category/post` and `/search/post` holds their
+- [X] T012 [US1] e2e first, `tests/e2e/research-reads.test.ts`: the map of `/category/post` and `/search/post` holds their
   products and kinds; with `--no-read-posts` it holds none; the request log shows no `PUT`, `PATCH`, `DELETE` and no `POST` but
   the allowed reads; each refusal case counted under its reason; on `/redirect/post` the repeated `POST` of the 307 is judged
   again (allowed only if the new path matches an entry) and the 303's follow-up goes out only as a checked `GET` [SC-001,
   SC-002, spec edge case "answered with a redirect"] (after T010, T011)
-- [ ] T013 [US1] `research/filter.ts`: the read decision of contracts/read-list.md, in its order (switch, caps, content type and
+- [X] T013 [US1] `research/filter.ts`: the read decision of contracts/read-list.md, in its order (switch, caps, content type and
   body, action words, entry, robots of the host for the path through the keeper, public address); counts `read_cap` and
   `body_unreadable` beside `not_get` and `not_public`; per page `read_posts` records `{host, folded path, entry}` (at most 50,
   then a count), drained with the own calls; options `readPosts: {allowed, perPage, perVisit}`. The guard returns only a
   verdict and never sends, repeats or changes a request (a unit case proves the request object is untouched). Unit cases in
   `packages/checks/tests/research-filter-reads.test.ts` [FR-001 to FR-006, FR-003] (after T003, T004)
-- [ ] T014 [US1] `research/visit.ts`: pass the robots keeper and the options to the guard, keep the per-page records with the
+- [X] T014 [US1] `research/visit.ts`: pass the robots keeper and the options to the guard, keep the per-page records with the
   page's own calls; T012 passes [FR-005, FR-014] (after T013)
 
 ## Phase 4: US2, every connection goes to an address checked when it is made (P1)
@@ -123,7 +123,7 @@ rebinding resolver reaches no private address through either.
 **Goal**: the reads, the refusals and the egress line, in every output; old files load. **Independent test**: the foreign
 site's report shows them; the 0.4.0 file opens.
 
-- [ ] T017 [P] [US3] `research/schema.ts`: the optional additions of data-model.md (`read_posts` at the top and per page,
+- [X] T017 [P] [US3] `research/schema.ts`: the optional additions of data-model.md (`read_posts` at the top and per page,
   `read_posts_more`, `refused_requests.read_cap`, `body_unreadable`, `bypassed`, `egress`); test in
   `packages/checks/tests/research-schema-reads.test.ts` that the 0.4.0 fixture of T002 loads and a new file round-trips [FR-017,
   SC-006]
@@ -136,11 +136,11 @@ site's report shows them; the 0.4.0 file opens.
 
 ## Phase 6: The command and the tool (US1, US3)
 
-- [ ] T020 [P] [US1] `cli/research.ts`: `--no-read-posts`, `--read-posts <n>` (per page, 0 to 20) and
+- [X] T020 [P] [US1] `cli/research.ts`: `--no-read-posts`, `--read-posts <n>` (per page, 0 to 20) and
   `--read-posts-per-visit <n>` (0 to 200); a value above the default is `invalid_options`; 0 in either is `--no-read-posts`; the
   first message's line, en and ar; tests in `packages/checks/tests/cli-research-reads.test.ts` [FR-006, FR-007,
   contracts/cli-and-report.md]
-- [ ] T021 [P] [US1] `mcp/tools.ts`: `meyar_research` gains `read_posts?: boolean`, `read_posts_per_page?: 0..20` and
+- [X] T021 [P] [US1] `mcp/tools.ts`: `meyar_research` gains `read_posts?: boolean`, `read_posts_per_page?: 0..20` and
   `read_posts_per_visit?: 0..200`; no field can widen the list or skip the egress point; the tool-list test updated in
   `packages/checks/tests/mcp-tools.test.ts` [FR-007, Principle IV]
 

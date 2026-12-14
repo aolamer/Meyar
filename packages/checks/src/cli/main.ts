@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import type { StartEgress } from "../research/egress.js";
 import "./require-node.js";
 
 import fs from "node:fs";
@@ -45,6 +44,7 @@ import { PRODUCT_NAME } from "../product.js";
 import type { Platform } from "../profile.js";
 import type { PublicAddressPolicy } from "../research/address-policy.js";
 import type { ConfirmationState } from "../research/confirmation.js";
+import type { StartEgress } from "../research/egress.js";
 import { RUN_RESEARCH_INSTEAD } from "../research/text.js";
 import type { AdbFactory } from "../run/android.js";
 import { type ResolvedChoice, unmappedSteps } from "../run/choice.js";

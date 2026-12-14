@@ -28,6 +28,7 @@ import { type Egress, egressRequest, startEgress } from "./egress.js";
 import {
   createResearchGuard,
   type OwnCall,
+  type PageReads,
   type RefusalCounts,
   type ResearchGuard,
 } from "./filter.js";
@@ -56,6 +57,11 @@ import {
 export const RESEARCH_DEFAULT_PAGES = 25;
 export const RESEARCH_DEFAULT_MINUTES = 6;
 export const RESEARCH_PAGES_CEILING = 60;
+/** Read `POST`s a page and a visit may send (spec 011); an option can only lower them. */
+export const RESEARCH_READS_PER_PAGE = 20;
+export const RESEARCH_READS_PER_VISIT = 200;
+/** How long after a page's load the visit waits for the requests it makes to show itself. */
+const PAGE_QUIET_MS = 3000;
 export const RESEARCH_MINUTES_CEILING = 15;
 /** The pace of contracts/cli.md: one page every two seconds from the command line. */
 export const RESEARCH_PAUSE_MS = 2000;
@@ -83,6 +89,11 @@ export interface ResearchOptions {
   readonly projectProfile?: string | null;
   /** The project's own target, for the report's own-site hint; null when there is none. */
   readonly projectTarget?: string | null;
+  /**
+   * Read `POST`s (spec 011): at most this many per page and per visit; 0 in either refuses every `POST`. Absent: the
+   * default caps. A value above a default is refused, never lowered.
+   */
+  readonly readPosts?: { readonly perPage?: number; readonly perVisit?: number };
   /** Cutting this signal makes the next page load never start; the visit ends `interrupted`. */
   readonly signal?: AbortSignal;
   /**
@@ -139,6 +150,8 @@ interface OpenedPage {
   screen: string | null;
   robotsUnreadable: boolean;
   ownCalls: readonly OwnCall[];
+  /** The read `POST`s this page sent; it fills as they go. */
+  readonly reads: PageReads;
   refused: RefusalCounts | null;
 }
 
@@ -263,6 +276,7 @@ class ResearchSurface implements ExploreSurface {
       screen: null,
       robotsUnreadable: false,
       ownCalls: [],
+      reads: this.#parts.guard.startPage(),
       refused: null,
     };
     let timedOut = false;
@@ -317,6 +331,9 @@ class ResearchSurface implements ExploreSurface {
       page.refused = {
         not_get: counts.not_get - page.base.not_get,
         not_public: counts.not_public - page.base.not_public,
+        read_cap: counts.read_cap - page.base.read_cap,
+        body_unreadable: counts.body_unreadable - page.base.body_unreadable,
+        bypassed: counts.bypassed - page.base.bypassed,
       };
       page.ownCalls = this.#parts.guard.drainOwnCalls().calls;
       // A redirect can land on a host whose robots file was never asked about; ask now, from the
@@ -468,6 +485,12 @@ export const openResearchSession = async (args: OpenSessionArgs): Promise<Resear
       if (response !== null && !(await viaEgress(response, args.egress, true))) {
         throw new Error("the page did not come through the egress point");
       }
+      // Many shops fill a page after it has loaded. A page that never falls quiet is read as it is.
+      await session.page
+        .waitForLoadState("networkidle", {
+          timeout: Math.min(PAGE_QUIET_MS, args.pageTimeoutMs / 4),
+        })
+        .catch(() => undefined);
       return { status: response?.status() ?? null };
     },
     read: () => web.readForExplore(),
@@ -509,6 +532,15 @@ export async function runResearch(
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > RESEARCH_MINUTES_CEILING) {
     return refused("over_ceiling", "minutes");
   }
+  const perPage = options.readPosts?.perPage ?? RESEARCH_READS_PER_PAGE;
+  const perVisit = options.readPosts?.perVisit ?? RESEARCH_READS_PER_VISIT;
+  if (!Number.isInteger(perPage) || perPage < 0 || perPage > RESEARCH_READS_PER_PAGE) {
+    return refused("over_ceiling", "read-posts");
+  }
+  if (!Number.isInteger(perVisit) || perVisit < 0 || perVisit > RESEARCH_READS_PER_VISIT) {
+    return refused("over_ceiling", "read-posts-per-visit");
+  }
+  const readsAllowed = perPage > 0 && perVisit > 0;
 
   // Check 1: the address is public, before any request of the site.
   const verdict = await deps.policy.checkAddress(options.address);
@@ -594,6 +626,9 @@ export async function runResearch(
 
     const research = createResearchGuard({
       policy: deps.policy,
+      ...(readsAllowed
+        ? { reads: { perPage, perVisit, robotsAllows: (address) => keeper.permits(address) } }
+        : {}),
       isOwnHost: (host) => startSite !== null && siteOf(host) === startSite,
     });
     const subresourceHosts = new Set<string>();
@@ -741,6 +776,7 @@ export async function runResearch(
         session,
         research,
         egressRefused: egress.refusals(),
+        readPosts: { perPage, perVisit },
         recorder,
         subresourceHosts,
         admitLog,
@@ -862,6 +898,7 @@ function buildRecord(parts: {
   readonly research: ResearchGuard;
   /** Connections the egress point itself refused as not public: what never reached the guard. */
   readonly egressRefused: number;
+  readonly readPosts: { readonly perPage: number; readonly perVisit: number };
   readonly recorder: SignalRecorder;
   readonly subresourceHosts: ReadonlySet<string>;
   readonly admitLog: ReadonlyMap<string, "off_site" | "robots" | null>;
@@ -932,7 +969,14 @@ function buildRecord(parts: {
         links_to: [],
         links_out: emptyLinksOut(),
         wall: { kind: "timeout", page: id, host },
-        refused_requests: { not_get: 0, not_public: 0, off_scope: 0 },
+        refused_requests: {
+          not_get: 0,
+          not_public: 0,
+          off_scope: 0,
+          read_cap: 0,
+          body_unreadable: 0,
+          bypassed: 0,
+        },
         tracking: [],
         own_calls: [],
         consent: { seen: false, buttons: [] },
@@ -1007,9 +1051,14 @@ function buildRecord(parts: {
         not_get: opened.refused?.not_get ?? 0,
         not_public: opened.refused?.not_public ?? 0,
         off_scope: 0,
+        read_cap: opened.refused?.read_cap ?? 0,
+        body_unreadable: opened.refused?.body_unreadable ?? 0,
+        bypassed: opened.refused?.bypassed ?? 0,
       },
       tracking: trackingOf(opened.step, recorder),
       own_calls: opened.ownCalls.slice(0, 50),
+      read_posts: [...opened.reads.reads],
+      read_posts_more: opened.reads.more,
       consent: {
         seen: consentDrafts.length > 0,
         buttons: consentDrafts.map((draft) => cleanOf(draft.text, 40)),
@@ -1254,6 +1303,13 @@ function buildRecord(parts: {
         not_public: research.counts().not_public + redirectNotPublic + parts.egressRefused,
         off_scope: redirectOffScope,
       },
+      read_posts: {
+        allowed: parts.readPosts.perPage > 0 && parts.readPosts.perVisit > 0,
+        per_page: parts.readPosts.perPage,
+        per_visit: parts.readPosts.perVisit,
+        sent: research.readsSent(),
+      },
+      egress: "checked",
     },
     storyPages,
   };

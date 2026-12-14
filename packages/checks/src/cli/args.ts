@@ -183,6 +183,10 @@ export interface ResearchArgs {
   readonly maxPages: number | null;
   /** --max-minutes: 1 to 15; null takes the visit's default. Above the ceiling is refused, never clamped. */
   readonly maxMinutes: number | null;
+  /** --read-posts, or 0 with --no-read-posts: read `POST`s a page may send; null takes the visit's default. */
+  readonly readPostsPerPage: number | null;
+  /** --read-posts-per-visit, or 0 with --no-read-posts; null takes the visit's default. */
+  readonly readPostsPerVisit: number | null;
   /** --keep-pictures: keep the pages' pictures in evidence/ instead of deleting them. */
   readonly keepPictures: boolean;
   /** --stories: have the AI layer draft advisory stories from the pictures after the visit. */
@@ -598,6 +602,9 @@ const OPTIONS = {
   cart: { type: "string" },
   pages: { type: "string" },
   "max-pages": { type: "string" },
+  "no-read-posts": { type: "boolean" },
+  "read-posts": { type: "string" },
+  "read-posts-per-visit": { type: "string" },
   "keep-pictures": { type: "boolean" },
   lang: { type: "string" },
   stories: { type: "boolean" },
@@ -1765,7 +1772,15 @@ function parseExplore(values: ParsedValues, operands: readonly string[]): Parsed
 }
 
 /** The options only research reads; every other command refuses them by name. */
-const RESEARCH_ONLY_OPTIONS = ["max-pages", "keep-pictures", "lang", "stories"] as const;
+const RESEARCH_ONLY_OPTIONS = [
+  "max-pages",
+  "no-read-posts",
+  "read-posts",
+  "read-posts-per-visit",
+  "keep-pictures",
+  "lang",
+  "stories",
+] as const;
 
 /** Every option research reads; --report-dir and --json are shared with other commands. */
 const RESEARCH_OPTIONS: readonly string[] = [
@@ -1782,6 +1797,8 @@ const RESEARCH_OPTIONS: readonly string[] = [
  */
 const RESEARCH_PAGES_CEILING = 60;
 const RESEARCH_MINUTES_CEILING = 15;
+const RESEARCH_READS_PER_PAGE = 20;
+const RESEARCH_READS_PER_VISIT = 200;
 
 /**
  * `meyar research <address> [options]`, or `meyar research confirm <address>`. Confirm takes no
@@ -1814,6 +1831,8 @@ function parseResearch(values: ParsedValues, operands: readonly string[]): Parse
         address,
         maxPages: null,
         maxMinutes: null,
+        readPostsPerPage: null,
+        readPostsPerVisit: null,
         keepPictures: false,
         stories: false,
         reportDir: DEFAULT_RESEARCH_DIR,
@@ -1843,6 +1862,28 @@ function parseResearch(values: ParsedValues, operands: readonly string[]): Parse
       );
     }
   }
+  // The read caps can only be lowered; 0 in either, or --no-read-posts, refuses every POST.
+  const noReads = values["no-read-posts"] === true;
+  const caps: (number | null)[] = [];
+  for (const [name, ceiling] of [
+    ["read-posts", RESEARCH_READS_PER_PAGE],
+    ["read-posts-per-visit", RESEARCH_READS_PER_VISIT],
+  ] as const) {
+    const given = values[name];
+    if (given === undefined) {
+      caps.push(noReads ? 0 : null);
+      continue;
+    }
+    if (noReads) return fail(`--no-read-posts cannot be given with --${name}.`);
+    const cap = wholeInRange(given, 0, ceiling);
+    if (cap === null) {
+      return fail(
+        `--${name} takes a whole number from 0 to ${ceiling}; above it is refused, not lowered.`,
+      );
+    }
+    caps.push(cap);
+  }
+  const [readPostsPerPage = null, readPostsPerVisit = null] = caps;
   const lang = values.lang ?? null;
   if (lang !== null && lang !== "ar" && lang !== "en") return fail("--lang is ar or en.");
   return {
@@ -1852,6 +1893,8 @@ function parseResearch(values: ParsedValues, operands: readonly string[]): Parse
       address: first,
       maxPages,
       maxMinutes,
+      readPostsPerPage,
+      readPostsPerVisit,
       keepPictures: values["keep-pictures"] === true,
       stories: values.stories === true,
       reportDir: values["report-dir"] ?? DEFAULT_RESEARCH_DIR,
@@ -2380,6 +2423,10 @@ Research options (meyar research; it maps a public site's pages and presses noth
                   sentence of its report says it was observed from public pages):
   --max-pages <n>       most pages to open, 1 to 60 (default 25); above 60 is refused, not lowered
   --max-minutes <n>     most minutes to spend, 1 to 15 (default 6); above 15 is refused, not lowered
+  --no-read-posts       refuse every request that is not a GET or a HEAD, as 0.4.0 did; by default a
+                        page's own search and catalogue POSTs on the tool's list are let through
+  --read-posts <n>      most read POSTs one page may send, 0 to 20 (default 20)
+  --read-posts-per-visit <n>  most read POSTs one visit may send, 0 to 200 (default 200)
   --keep-pictures       keep the photos of the pages in evidence/ (they are deleted by default)
   --stories             after the visit, have the AI layer draft stories from the pictures (off by
                         default; nothing is sent unless the layer is on and a model is named)

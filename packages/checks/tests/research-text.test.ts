@@ -38,6 +38,7 @@ function allBilingual(): [string, text.RefusalCode | string, { ar: string; en: s
       validUntil: "2027-01-11",
       folder: "meyar-research/shop.example-2026-12-12",
       keepPictures: false,
+      readsPerPage: 20,
     }),
   );
   for (const code of text.REFUSAL_CODES) add("REFUSAL", code, text.REFUSAL[code]);
@@ -88,6 +89,7 @@ describe("the words of a research visit", () => {
       confirmedOn: "2026-12-12",
       validUntil: "2027-01-11",
       folder: "meyar-research/x",
+      readsPerPage: 20,
     };
     expect(text.firstMessage({ ...base, keepPictures: false }).en).toContain(
       "deleted when the visit ends",

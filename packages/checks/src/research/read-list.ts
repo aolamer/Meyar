@@ -6,13 +6,15 @@
  * path and body. This file only answers; it never builds, sends or changes a request, and keeps none of its content.
  */
 
-export type ReadEntryId =
-  | "graphql-query"
-  | "algolia-search"
-  | "typesense-search"
-  | "meilisearch-search"
-  | "elastic-search"
-  | "coveo-search";
+export const READ_ENTRY_IDS = [
+  "graphql-query",
+  "algolia-search",
+  "typesense-search",
+  "meilisearch-search",
+  "elastic-search",
+  "coveo-search",
+] as const;
+export type ReadEntryId = (typeof READ_ENTRY_IDS)[number];
 
 export interface ReadRequest {
   readonly url: URL;
@@ -495,6 +497,10 @@ function addressNamesAction(url: URL): boolean {
 export function matchRead(request: ReadRequest): ReadMatch {
   const type = mediaType(request.contentType);
   const { body, url } = request;
+  // A `POST` that carries nothing and says nothing of what it carries asks for nothing: it is a write, not an
+  // unreadable read.
+  if (request.contentType === null && (body === null || body === ""))
+    return { refused: "not_read" };
   if (type === null || body === null || Buffer.byteLength(body, "utf8") > READ_BODY_MAX_BYTES) {
     return { refused: "body_unreadable" };
   }

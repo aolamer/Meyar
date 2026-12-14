@@ -51,14 +51,26 @@ describe("the research guard", () => {
     const { asked, research } = setUp();
     expect(await research.guard.check(req(`${SHOP}/api/cart`, "POST"))).toBe("not_get");
     expect(await research.guard.check(req(`${SHOP}/api/cart`, "POST", "xhr"))).toBe("not_get");
-    expect(research.counts()).toEqual({ not_get: 2, not_public: 0 });
+    expect(research.counts()).toEqual({
+      not_get: 2,
+      not_public: 0,
+      body_unreadable: 0,
+      read_cap: 0,
+      bypassed: 0,
+    });
     expect(asked).toEqual([]);
   });
 
   it("refuses a GET to a loopback address as not public", async () => {
     const { research } = setUp();
     expect(await research.guard.check(req("http://127.0.0.1/admin"))).toBe("not_public");
-    expect(research.counts()).toEqual({ not_get: 0, not_public: 1 });
+    expect(research.counts()).toEqual({
+      not_get: 0,
+      not_public: 1,
+      body_unreadable: 0,
+      read_cap: 0,
+      bypassed: 0,
+    });
   });
 
   it("refuses a host whose DNS answer is private", async () => {
@@ -75,7 +87,13 @@ describe("the research guard", () => {
       await research.guard.check(req("blob:https://shop.example.test/abc", "POST")),
     ).toBeNull();
     expect(await research.guard.check(req("about:blank"))).toBeNull();
-    expect(research.counts()).toEqual({ not_get: 0, not_public: 0 });
+    expect(research.counts()).toEqual({
+      not_get: 0,
+      not_public: 0,
+      body_unreadable: 0,
+      read_cap: 0,
+      bypassed: 0,
+    });
     expect(asked).toEqual([]);
   });
 
@@ -89,7 +107,13 @@ describe("the research guard", () => {
     const { research } = setUp();
     expect(await research.guard.check(req(`${SHOP}/`))).toBeNull();
     expect(await research.guard.check(req(`${SHOP}/`, "HEAD"))).toBeNull();
-    expect(research.counts()).toEqual({ not_get: 0, not_public: 0 });
+    expect(research.counts()).toEqual({
+      not_get: 0,
+      not_public: 0,
+      body_unreadable: 0,
+      read_cap: 0,
+      bypassed: 0,
+    });
   });
 
   it("accumulates the counts over the whole visit", async () => {
@@ -99,7 +123,13 @@ describe("the research guard", () => {
     await research.guard.check(req("http://127.0.0.1/c"));
     await research.guard.check(req("http://hidden.example.test/d"));
     await research.guard.check(req(`${SHOP}/e`));
-    expect(research.counts()).toEqual({ not_get: 2, not_public: 2 });
+    expect(research.counts()).toEqual({
+      not_get: 2,
+      not_public: 2,
+      body_unreadable: 0,
+      read_cap: 0,
+      bypassed: 0,
+    });
   });
 
   it("records an own call with the query dropped and ids folded", async () => {

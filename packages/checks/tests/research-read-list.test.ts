@@ -334,6 +334,8 @@ describe("what refuses any entry", () => {
       refused: "body_unreadable",
     });
     expect(ask(OWN, graphql("{ a }"), null)).toEqual({ refused: "body_unreadable" });
+    // Nothing sent and nothing said of it: no body failed to be read, so it counts as a write.
+    expect(ask(OWN, null, null)).toEqual({ refused: "not_read" });
   });
 
   it("the cap is bytes, not characters", () => {
