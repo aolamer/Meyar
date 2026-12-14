@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { ResearchFile } from "../../packages/checks/src/research/schema.js";
 import {
@@ -88,16 +90,20 @@ describe("read POSTs of a research visit", () => {
   it(
     "shows none of it with --no-read-posts, and sends no POST",
     async () => {
-      const { record, writes } = await visit(
+      const { run, record, writes } = await visit(
         "/category/post",
         "--max-pages",
         "3",
         "--no-read-posts",
+        "--lang",
+        "en",
       );
       expect(startPage(record).kind).not.toBe("category");
       expect(productReached(record)).toBe(false);
       expect(writes).toEqual([]);
       expect(record.read_posts).toMatchObject({ allowed: false, sent: 0 });
+      expect(run.out).toContain("No read POST was sent.");
+      expect(run.out).toContain("refused (--no-read-posts)");
       expect(record.refused_requests.not_get).toBeGreaterThan(0);
     },
     TIMEOUT,
@@ -142,11 +148,14 @@ describe("read POSTs of a research visit", () => {
   it(
     "stops at the page's cap",
     async () => {
-      const { record, writes } = await visit("/reads/post", "--max-pages", "1");
+      const { run, record, writes } = await visit("/reads/post", "--max-pages", "1");
       expect(writes).toHaveLength(20);
       expect(startPage(record).refused_requests.read_cap).toBe(1);
       expect(startPage(record).read_posts).toHaveLength(20);
       expect(record.read_posts?.sent).toBe(20);
+      const html = fs.readFileSync(path.join(run.folder as string, "research.html"), "utf8");
+      expect(html).toContain("GraphQL catalogue query");
+      expect(html).toContain("a cap on read requests was reached");
     },
     TIMEOUT,
   );

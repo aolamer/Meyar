@@ -552,6 +552,8 @@ function researchAnswer(folder: string, extra: Record<string, unknown> = {}): st
       pages: record.pages.length,
       budgets: record.budgets,
       refused_requests: record.refused_requests,
+      ...(record.read_posts === undefined ? {} : { read_posts: record.read_posts }),
+      ...(record.egress === undefined ? {} : { egress: record.egress }),
       pictures: record.pictures,
       reach: record.reach,
       walls: record.walls,

@@ -4,6 +4,7 @@ import { writeFileAtomic } from "../report/files.js";
 import { bi, esc, SCRIPT } from "../report/html.js";
 import type { Bilingual, Lang } from "../report/text.js";
 import { type PathRecord, writePath } from "../run/path.js";
+import { READ_LIST } from "./read-list.js";
 import {
   findForbiddenKey,
   RESEARCH_FILE,
@@ -15,9 +16,12 @@ import {
 } from "./schema.js";
 import {
   AGENT_ROUTE_NOTE,
+  andMore,
   DO_NOT_COMMIT_OR_PUBLISH,
+  EGRESS_CHECKED,
   ENDED_BECAUSE_LABEL,
   NO_PICTURES_KEPT,
+  NO_READ_SENT,
   NO_RULE_RUN,
   NO_VERDICT_NOT_YOURS,
   NOT_LEGAL_ADVICE,
@@ -25,6 +29,10 @@ import {
   NOT_YOUR_SITE,
   OWN_SITE_HINT,
   profileLine,
+  READS_SENT,
+  READS_TITLE,
+  REFUSED_REASON_LABEL,
+  REFUSED_REASONS,
   RESEARCH_KIND_LABEL,
   RESEARCH_LABEL,
   RESEARCH_PAGE_KINDS,
@@ -62,7 +70,29 @@ const LINK_REASONS = [
 ] as const;
 type LinkReason = (typeof LINK_REASONS)[number];
 
-const REFUSAL_REASONS = ["not_get", "not_public", "off_scope"] as const;
+/** The refusals a page or a visit counted, each with its words; a file written before spec 011 has fewer. */
+function refusalItems(counts: ResearchFile["refused_requests"], zeros: boolean): string {
+  return REFUSED_REASONS.flatMap((reason) => {
+    const n = counts[reason];
+    if (n === undefined || (n === 0 && !zeros)) return [];
+    return [`<li>${code(reason)} ${bi(REFUSED_REASON_LABEL[reason])}: ${count(n)}</li>`];
+  }).join("");
+}
+
+const ENTRY_LABEL = new Map(READ_LIST.map((entry) => [entry.id, entry.label]));
+
+/** A page's read `POST`s: where each went and which kind of read it was; nothing of what it carried. */
+function readsHtml(page: ResearchFile["pages"][number]): string {
+  const reads = page.read_posts;
+  if (reads === undefined) return "";
+  const list = reads.map(
+    (read) =>
+      `${ltr(read.host)} ${code(read.path)} — ${bi(ENTRY_LABEL.get(read.entry) ?? READS_TITLE)}`,
+  );
+  const more = page.read_posts_more ?? 0;
+  if (more > 0) list.push(bi(andMore(more)));
+  return `<p class="meta">${bi(READS_TITLE)}: ${list.length === 0 ? bi(UI.none) : list.join(", ")}</p>`;
+}
 
 type Page = ResearchFile["pages"][number];
 
@@ -235,6 +265,7 @@ function headHtml(record: ResearchFile): string {
     <p class="meta">${bi(UI.site)}: ${ltr(record.host)} · ${bi(UI.address)}: ${ltr(record.address)}</p>
     <p class="meta">${bi(UI.date)}: ${plain(record.started.slice(0, 10))} · ${bi(UI.ended)}: ${bi(ENDED_BECAUSE_LABEL[record.ended_because])}</p>
     <p class="warn">${bi(NOT_YOUR_SITE)}</p>
+    ${record.egress === "checked" ? `<p class="meta">${bi(EGRESS_CHECKED)}</p>` : ""}
   </div>
   <div class="lang"><button type="button" data-set-lang="ar" lang="ar">العربية</button><button type="button" data-set-lang="en" lang="en">English</button></div>
 </div>`;
@@ -288,10 +319,7 @@ function pageHtml(page: Page, record: ResearchFile): string {
       : `<p class="meta">${bi(UI.ownCalls)}: ${page.own_calls
           .map((call) => `${ltr(call.host)} ${code(call.path)}`)
           .join(", ")}</p>`;
-  const refusedHere = REFUSAL_REASONS.flatMap((reason) => {
-    const n = page.refused_requests[reason];
-    return n === 0 ? [] : [`<li>${code(reason)}: ${count(n)}</li>`];
-  }).join("");
+  const refusedHere = refusalItems(page.refused_requests, false);
   return `<article class="result" id="${esc(page.id)}">
   <header>${code(page.id)} · ${bi(RESEARCH_KIND_LABEL[page.kind])}</header>
   <p class="meta">${bi(UI.address)}: ${ltr(page.address)}</p>
@@ -303,6 +331,7 @@ function pageHtml(page: Page, record: ResearchFile): string {
   ${tracking}
   ${consent}
   ${ownCalls}
+  ${readsHtml(page)}
   ${refusedHere === "" ? "" : `<p class="meta">${bi(UI.refusedHere)}</p><ul class="counts">${refusedHere}</ul>`}
   <p class="meta">${bi(UI.picture)}: ${pictureHtml(page, record)}</p>
 </article>`;
@@ -326,9 +355,13 @@ function wallsHtml(record: ResearchFile): string {
               `<article class="result"><header><span class="warn">${bi(WALL_LABEL[wall.kind])}</span> ${code(wall.page)} · ${ltr(wall.host)}</header><p>${bi(WALL_NOTE)}</p></article>`,
           )
           .join("\n");
-  const refusals = REFUSAL_REASONS.map(
-    (reason) => `<li>${code(reason)}: ${count(record.refused_requests[reason])}</li>`,
-  ).join("");
+  const refusals = refusalItems(record.refused_requests, true);
+  const reads =
+    record.read_posts === undefined
+      ? ""
+      : record.read_posts.sent === 0
+        ? `<p class="meta">${bi(NO_READ_SENT)}</p>`
+        : `<p class="meta">${bi(READS_SENT)}: ${count(record.read_posts.sent)}</p>`;
   const skipped =
     record.skipped.kept.length === 0
       ? `<p>${bi(UI.none)}</p>`
@@ -339,6 +372,7 @@ function wallsHtml(record: ResearchFile): string {
           )
           .join("")}</ul>`;
   return `<section><h2>${bi(UI.walls)}</h2>${notice()}${walls}
+  ${reads}
   <h3>${bi(UI.refusals)}</h3><ul class="counts">${refusals}</ul>
   <h3>${bi(UI.skipped)}</h3>${skipped}<p class="meta">${bi(UI.total)}: ${count(record.skipped.total)}</p></section>`;
 }
@@ -625,6 +659,46 @@ function stepWord(steps: number, lang: Lang): string {
   return steps === 1 ? "خطوة" : "خطوات";
 }
 
+/** The summary's line on read `POST`s: how many went out, and any refused at a cap or unread. */
+function readLines(record: ResearchFile, lang: Lang): string[] {
+  if (record.read_posts === undefined) return [];
+  const { sent } = record.read_posts;
+  const parts = [
+    sent === 0
+      ? NO_READ_SENT[lang]
+      : lang === "en"
+        ? `Read requests (POST) sent: ${sent}.`
+        : `طلبات القراءة (POST) المرسلة: ${sent}.`,
+  ];
+  const {
+    read_cap: capped = 0,
+    body_unreadable: unread = 0,
+    bypassed = 0,
+  } = record.refused_requests;
+  if (capped > 0) {
+    parts.push(
+      lang === "en"
+        ? `Refused at a cap: ${capped} (read_cap).`
+        : `رُفض عند الحد: ${capped} (read_cap).`,
+    );
+  }
+  if (unread > 0) {
+    parts.push(
+      lang === "en"
+        ? `Refused unread: ${unread} (body_unreadable).`
+        : `رُفض لتعذّر قراءته: ${unread} (body_unreadable).`,
+    );
+  }
+  if (bypassed > 0) {
+    parts.push(
+      lang === "en"
+        ? `Did not pass the egress point: ${bypassed} (bypassed).`
+        : `لم يمرّ بمنفذ الخروج: ${bypassed} (bypassed).`,
+    );
+  }
+  return [parts.join(" ")];
+}
+
 /**
  * The terminal summary of contracts/cli.md, from the record alone. The contract's "Report:
  * <path>/research.html" line is not here because the record does not carry the folder path; the
@@ -700,5 +774,5 @@ export function researchSummaryLines(record: ResearchFile, lang: Lang): string[]
     lang === "en"
       ? "Every line above was observed from public pages by an automated visit."
       : "كل ما سبق مُلاحَظ من صفحات عامة بزيارة آلية.";
-  return [first, second, third, ...refusedAway, last];
+  return [first, second, third, ...refusedAway, ...readLines(record, lang), last];
 }

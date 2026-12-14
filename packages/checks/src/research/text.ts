@@ -400,3 +400,45 @@ export const RESEARCH_KIND_LABEL: Record<ResearchPageKind, Bilingual> = {
   content: { ar: "صفحة محتوى", en: "Content" },
   unknown: { ar: "نوع غير معروف", en: "Kind unknown" },
 };
+
+/* Read requests and the egress point (spec 011). */
+
+export const READS_TITLE: Bilingual = { ar: "طلبات القراءة (POST)", en: "Read requests (POST)" };
+export const READS_SENT: Bilingual = { ar: "طلبات القراءة المرسلة", en: "Read requests sent" };
+export const NO_READ_SENT: Bilingual = {
+  ar: "لم يُرسَل أي طلب قراءة (POST).",
+  en: "No read POST was sent.",
+};
+export const EGRESS_CHECKED: Bilingual = {
+  ar: "فُحص كل اتصال في منفذ الخروج وقت إجرائه.",
+  en: "Every connection was checked by the egress point when it was made.",
+};
+export const andMore = (count: number): Bilingual => ({
+  ar: `و${count} غيرها`,
+  en: `and ${count} more`,
+});
+
+export const REFUSED_REASONS = [
+  "not_get",
+  "not_public",
+  "off_scope",
+  "read_cap",
+  "body_unreadable",
+  "bypassed",
+] as const;
+export type RefusedReason = (typeof REFUSED_REASONS)[number];
+
+export const REFUSED_REASON_LABEL: Record<RefusedReason, Bilingual> = {
+  not_get: { ar: "طلب يمكن أن يغيّر الموقع", en: "a request that could change the site" },
+  not_public: { ar: "عنوان ليس عامًا", en: "an address that is not public" },
+  off_scope: { ar: "موقع آخر", en: "another site" },
+  read_cap: { ar: "بلغت طلبات القراءة حدّها", en: "a cap on read requests was reached" },
+  body_unreadable: {
+    ar: "محتوى طلب تعذّرت قراءته",
+    en: "a request body that could not be read",
+  },
+  bypassed: {
+    ar: "طلب لم يمرّ بمنفذ الخروج",
+    en: "a request that did not pass the egress point",
+  },
+};

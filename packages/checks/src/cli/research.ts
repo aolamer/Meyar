@@ -387,6 +387,8 @@ function summaryObject(
     walls: record.walls,
     links_not_followed: links,
     refused_requests: record.refused_requests,
+    ...(record.read_posts === undefined ? {} : { read_posts: record.read_posts }),
+    ...(record.egress === undefined ? {} : { egress: record.egress }),
     pictures: record.pictures,
     report: path.join(outcome.folder, RESEARCH_HTML),
   };

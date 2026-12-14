@@ -127,11 +127,11 @@ site's report shows them; the 0.4.0 file opens.
   `read_posts_more`, `refused_requests.read_cap`, `body_unreadable`, `bypassed`, `egress`); test in
   `packages/checks/tests/research-schema-reads.test.ts` that the 0.4.0 fixture of T002 loads and a new file round-trips [FR-017,
   SC-006]
-- [ ] T018 [US3] `research/report.ts` and `research/text.ts`: per page "Read requests (POST)" with host, path and the entry's
+- [X] T018 [US3] `research/report.ts` and `research/text.ts`: per page "Read requests (POST)" with host, path and the entry's
   label, "none", "and N more"; the totals with each refusal's label en and ar (contracts/cli-and-report.md); the egress line; the
   terminal and agent summaries; no body or value anywhere. Golden-style tests in
   `packages/checks/tests/research-report-reads.test.ts` [FR-014 to FR-016, FR-018] (after T017)
-- [ ] T019 [US3] e2e in `tests/e2e/research-reads.test.ts` (extends T012): the report's counts equal the fixture log's on every
+- [X] T019 [US3] e2e in `tests/e2e/research-reads.test.ts` (extends T012): the report's counts equal the fixture log's on every
   case; a visit with none says "no read POST was sent" [SC-004] (after T014, T018)
 
 ## Phase 6: The command and the tool (US1, US3)

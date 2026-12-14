@@ -41,6 +41,13 @@ function allBilingual(): [string, text.RefusalCode | string, { ar: string; en: s
       readsPerPage: 20,
     }),
   );
+  add("READS_TITLE", "", text.READS_TITLE);
+  add("READS_SENT", "", text.READS_SENT);
+  add("NO_READ_SENT", "", text.NO_READ_SENT);
+  add("EGRESS_CHECKED", "", text.EGRESS_CHECKED);
+  add("andMore", "", text.andMore(3));
+  for (const k of text.REFUSED_REASONS)
+    add("REFUSED_REASON_LABEL", k, text.REFUSED_REASON_LABEL[k]);
   for (const code of text.REFUSAL_CODES) add("REFUSAL", code, text.REFUSAL[code]);
   for (const k of text.ENDED_BECAUSE) add("ENDED_BECAUSE_LABEL", k, text.ENDED_BECAUSE_LABEL[k]);
   for (const k of text.WALL_KINDS) add("WALL_LABEL", k, text.WALL_LABEL[k]);
