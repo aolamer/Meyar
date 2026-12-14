@@ -31,7 +31,7 @@ visit in the foundation, so US1 and US2 can each be proven on their own.
 
 ## Phase 2: Foundation (blocks every story)
 
-- [ ] T003 `safety/request-filter.ts`: `GuardedRequest` gains optional `body: string | null` and `contentType: string | null`,
+- [X] T003 `safety/request-filter.ts`: `GuardedRequest` gains optional `body: string | null` and `contentType: string | null`,
   read from Playwright's `Request` (`postData()` as text, null when absent or binary; `headerValue("content-type")`) only for a
   method other than `GET` and `HEAD`, before the guard is asked; also for the CDP `PausedRequest` path. Other guards ignore them.
   Test in `packages/checks/tests/request-filter-body.test.ts`: a guard receives the body and type of a `POST`, none for a `GET`

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type {
   BrowserContext,
   CDPSession,
@@ -39,6 +40,14 @@ export interface GuardedRequest {
   readonly method: string;
   readonly resourceType: string;
   readonly isTopDocument: boolean;
+  /**
+   * The three below are present only for a method other than GET and HEAD (spec 011). `body` is the request's body as
+   * text, or null when there is none or it is not text; `methodOverride` is true when a header asks the server to treat
+   * the request as another method.
+   */
+  readonly body?: string | null;
+  readonly contentType?: string | null;
+  readonly methodOverride?: boolean;
 }
 
 export interface RequestGuard {
@@ -81,8 +90,58 @@ interface PausedRequest {
     readonly url: string;
     readonly method: string;
     readonly postData?: string;
+    /** The body as base64 bytes; `postData` alone is lossy for a body that is not text. */
+    readonly postDataEntries?: readonly { readonly bytes?: string }[];
     readonly headers: Readonly<Record<string, string>>;
   };
+}
+
+/** The headers a server framework reads as "treat this POST as another method". */
+const OVERRIDE_HEADERS: readonly string[] = [
+  "x-http-method-override",
+  "x-http-method",
+  "x-method-override",
+];
+
+const isWrite = (method: string): boolean => method !== "GET" && method !== "HEAD";
+
+/** The body as text, or null when there is none, or when the bytes are not text. */
+function textOf(bytes: Buffer | null): string | null {
+  if (bytes === null) return null;
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return text.includes("\u0000") ? null : text;
+  } catch {
+    return null;
+  }
+}
+
+/** What the guard is told about a write: its body, its type and whether it asks to be another method. */
+function writeFacts(
+  bytes: Buffer | null,
+  headers: Readonly<Record<string, string>>,
+): { body: string | null; contentType: string | null; methodOverride: boolean } {
+  const named = Object.entries(headers).map(
+    ([name, value]) => [name.toLowerCase(), value] as const,
+  );
+  return {
+    body: textOf(bytes),
+    contentType: named.find(([name]) => name === "content-type")?.[1] ?? null,
+    methodOverride: named.some(([name]) => OVERRIDE_HEADERS.includes(name)),
+  };
+}
+
+/** One request, for telling the browser layer it was already judged: its method, address and bytes. */
+function writeKey(method: string, url: string, bytes: Buffer | null): string {
+  return `${method} ${url} ${bytes === null ? "" : createHash("sha256").update(bytes).digest("hex")}`;
+}
+
+function pausedBytes(request: PausedRequest["request"]): Buffer | null {
+  const entries = request.postDataEntries;
+  if (entries !== undefined && entries.length > 0) {
+    return Buffer.concat(entries.map((entry) => Buffer.from(entry.bytes ?? "", "base64")));
+  }
+  return request.postData === undefined ? null : Buffer.from(request.postData, "utf8");
 }
 
 /**
@@ -180,6 +239,11 @@ export async function createRequestFilter(
   let latching: Promise<void> | null = null;
   /** Tracking requests the page route let go, by method and address, not yet seen by the browser layer. */
   const sentByPage = new Map<string, number>();
+  /**
+   * Writes the page route asked the guard about and let go, not yet seen by the browser layer (spec 011): the guard is
+   * asked once about a request, so that what it counts is counted once. A redirect's repeated request is another one.
+   */
+  const judgedByPage = new Map<string, number>();
   let networkClosed = false;
 
   if (context.serviceWorkers().length > 0) {
@@ -259,6 +323,7 @@ export async function createRequestFilter(
     }
     const url = request.url();
     const method = request.method();
+    const bytes = isWrite(method) ? request.postDataBuffer() : null;
     let reason: string | null;
     try {
       reason = await guard.check({
@@ -266,6 +331,7 @@ export async function createRequestFilter(
         method,
         resourceType: request.resourceType(),
         isTopDocument,
+        ...(isWrite(method) ? writeFacts(bytes, request.headers()) : {}),
       });
     } catch {
       // A guard that fails must fail closed: the request goes nowhere.
@@ -274,6 +340,10 @@ export async function createRequestFilter(
       return;
     }
     if (reason === null) {
+      if (isWrite(method)) {
+        const key = writeKey(method, url, bytes);
+        judgedByPage.set(key, (judgedByPage.get(key) ?? 0) + 1);
+      }
       allow(route);
       return;
     }
@@ -466,6 +536,18 @@ export async function createRequestFilter(
     // A request sent while a page is being left never met the page route, so the guard sees it here:
     // a pagehide POST beacon must be refused by the same rule that refuses it in the page.
     const guard = options.guard;
+    const bytes = isWrite(method) ? pausedBytes(paused.request) : null;
+    if (guard !== undefined && isWrite(method)) {
+      const judged = writeKey(method, url, bytes);
+      const count = judgedByPage.get(judged) ?? 0;
+      if (count > 0) {
+        // The page route asked the guard about this one; it is not a second request.
+        if (count === 1) judgedByPage.delete(judged);
+        else judgedByPage.set(judged, count - 1);
+        await pass();
+        return;
+      }
+    }
     if (guard !== undefined) {
       let reason: string | null;
       try {
@@ -474,6 +556,7 @@ export async function createRequestFilter(
           method,
           resourceType: paused.resourceType.toLowerCase(),
           isTopDocument: false,
+          ...(isWrite(method) ? writeFacts(bytes, paused.request.headers) : {}),
         });
       } catch {
         record("guard-refused", url, method, "guard_error");
