@@ -79,7 +79,7 @@ visit in the foundation, so US1 and US2 can each be proven on their own.
 **Goal**: the page's own read `POST`s go out; every other one is refused and counted. **Independent test**: the foreign site's
 `/category/post` page shows its products only with the feature.
 
-- [ ] T011 [P] [US1] The foreign site in `fixtures/demo-store/src/foreign.ts`: `/category/post` (products only through a
+- [X] T011 [P] [US1] The foreign site in `fixtures/demo-store/src/foreign.ts`: `/category/post` (products only through a
   GraphQL query on `/graphql` that selects `rating`, `review_count` and sorts with `orderBy`), `/search/post` (products only
   through an Algolia-shaped `POST` sent as a form content type to a fixture vendor host under `algolia.net` that the harness
   resolves, and a Typesense `/multi_search`); `/redirect/post` (an allowed GraphQL endpoint that answers 307 to another path,

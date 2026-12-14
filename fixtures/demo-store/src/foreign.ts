@@ -6,11 +6,12 @@ import type {
 } from "node:http";
 
 import { CATEGORIES } from "./catalogue.js";
+import { answerPosts, answerVendor, SEARCH_VENDOR_HOST } from "./foreign-posts.js";
 import { escapeHtml } from "./html.js";
 
 /**
- * The fixture host names the visit reaches through Chromium's host-resolver rule: every name maps
- * to this one loopback server, so the `Host` header decides who answers. No real site is contacted.
+ * The fixture host names a visit reaches through its egress point: every name maps to this one
+ * loopback server, so the `Host` header decides who answers. No real site is contacted.
  */
 const SHOP_HOST = "shop.example.test";
 const WWW_HOST = "www.shop.example.test";
@@ -107,6 +108,9 @@ function routeForeign(
     ]);
     return;
   }
+  if (host === SEARCH_VENDOR_HOST && answerVendor(response, pathnameOf(request))) {
+    return;
+  }
   sendText(response, 404, NOT_FOUND_BODY);
 }
 
@@ -119,6 +123,7 @@ function routeShop(
 ): void {
   const method = request.method ?? "GET";
   const path = pathnameOf(request);
+  if (answerPosts(request, response, path)) return;
   switch (path) {
     case "/":
       sendPage(response, 200, foreignHome(categorySlug), "seen=1");

@@ -192,6 +192,7 @@ const FIXTURE_NAMES: ReadonlySet<string> = new Set([
   "elsewhere.test",
   "a.myshopify.com",
   "b.myshopify.com",
+  "fixture-dsn.algolia.net",
 ]);
 
 /** The public answer the fake resolver gives for the fixture names, so the policy judges them public. */
