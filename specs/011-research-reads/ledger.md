@@ -57,6 +57,29 @@ defects, and each was reproduced by a failing test before it was fixed:
 
 Also fixed, outside the diff, from the same review: the local-use NAT64 prefix `64:ff9b:1::/48` was judged public.
 
+## The gate (T027, 2026-12-14)
+
+**Passed on `e5db56c`: exit 0.** 438 test files passed and 1 skipped; 8863 tests passed and 19 skipped; publish was
+`--dry-run` only. A fresh clone, a real `npm ci` and `npm run release:check`, run in the `playwright:v1.65.2-noble`
+container with this server's Node 22.22.0 and npm 10.9.4, `SHELL=/bin/bash` and `VITEST_MAX_WORKERS=6`. CI on the same
+commit (run 49410057743): all four jobs green; the Android workflow (run 49410058037) green.
+
+It did not pass the first time, and none of the failures was in the code:
+
+| Run of `release:check`                  | Result                                                                  |
+|-----------------------------------------|-------------------------------------------------------------------------|
+| On the server, at `7c3f117`             | exit 0, 8850 passed; before the review's fixes, so it was run again     |
+| Same checkout reused, `e5db56c`         | lint read the reports the first run had left behind                     |
+| On the server, fresh checkouts, 3 times | one test each, a different one: demo tags; setup and element facts with `ERR_NETWORK_CHANGED` |
+| Container                               | the real-terminal test: no `SHELL`, so Ctrl+C ended `/bin/sh` (130)     |
+| Container, `SHELL` set                  | one entry-actor test; it passed 6 times alone                           |
+| Container, 6 test workers               | every test passed; npm 11 refuses a dry run over a published version    |
+
+**Why the server's runs fail at random:** other containers on it make and remove network interfaces all the time (74
+interface and address changes in one minute), and Chromium ends a page load with `ERR_NETWORK_CHANGED`; the load was
+also 17 to 34 on 16 cores. A container has its own network. **For the next gate on this server:** start with the
+container recipe above.
+
 ## Exceptions to the standing rule
 
 | Date | Exception | Why |

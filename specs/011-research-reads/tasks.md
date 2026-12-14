@@ -158,7 +158,7 @@ site's report shows them; the 0.4.0 file opens.
   `packages/checks/tests/research-only.test.ts` that a run's and an exploration's sessions get no proxy and no body-reading guard
 - [X] T026 D1 check in `packages/checks/tests/research-egress-reach.test.ts`: the parsed command line, `ResearchOptions` and the
   `meyar_research` input schema hold no field that skips or replaces the egress point, and a visit built from each starts one
-- [ ] T027 The one gate: `npm run release:check` in a clean checkout (a real `npm ci`), exit code recorded in `ledger.md` with the
+- [X] T027 The one gate: `npm run release:check` in a clean checkout (a real `npm ci`), exit code recorded in `ledger.md` with the
   counts; CI on the branch read job by job (`npm run ci:status -- <sha>`); fixes in one follow-up round
 - [ ] T028 The one landing: fast-forward `main` to the branch, `git ls-remote` equals HEAD, CI on `main` green; recorded in
   `ledger.md`. No release in this spec unless the owner asks for one
