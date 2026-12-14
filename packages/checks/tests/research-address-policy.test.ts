@@ -266,6 +266,9 @@ describe("IPv6 forms that carry an IPv4 address", () => {
     expect(policy.checkIp("64:ff9b::7f00:1")).toEqual(refused("ip_range"));
     expect(policy.checkIp("64:ff9b::a00:1")).toEqual(refused("ip_range"));
     expect(policy.checkIp("64:ff9b::5db8:d822")).toEqual(OK);
+    // The local-use NAT64 prefix (RFC 8215) is not reachable from the public internet, whatever it carries.
+    expect(policy.checkIp("64:ff9b:1::a00:1")).toEqual(refused("ip_range"));
+    expect(policy.checkIp("64:ff9b:1:ffff::5db8:d822")).toEqual(refused("ip_range"));
     expect(policy.checkIp("2002:7f00:1::")).toEqual(refused("ip_range"));
     expect(policy.checkIp("2002:c0a8:101::")).toEqual(refused("ip_range"));
     expect(policy.checkIp("2002:5db8:d822::")).toEqual(OK);

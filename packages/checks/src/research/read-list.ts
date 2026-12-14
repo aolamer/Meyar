@@ -293,6 +293,8 @@ interface Reading {
 export interface ReadEntry {
   readonly id: ReadEntryId;
   readonly label: { readonly en: string; readonly ar: string };
+  /** The only parameter names its address may carry. */
+  readonly params: readonly string[];
   readonly accepts: (request: ReadRequest) => boolean;
   readonly read: (body: string, type: string) => Reading;
 }
@@ -302,8 +304,6 @@ const onVendor = (host: string, ...domains: string[]): boolean =>
 
 const NOT_THIS: Reading = { names: null };
 
-/** A GraphQL address that carries its own operation would be read by the server and not by this check. */
-const GRAPHQL_PARAMETERS: readonly string[] = ["query", "mutation", "extensions", "operationName"];
 const GRAPHQL_KEYS: ReadonlySet<string> = new Set(["query", "variables", "operationName"]);
 
 function graphqlBody(body: string, type: string): Reading {
@@ -421,15 +421,16 @@ export const READ_LIST: readonly ReadEntry[] = [
   {
     id: "graphql-query",
     label: { en: "GraphQL catalogue query", ar: "استعلام GraphQL للكتالوج" },
-    accepts: ({ url, isOwnHost }) =>
-      isOwnHost &&
-      /\/graphql(?:\.json)?$/u.test(url.pathname) &&
-      !GRAPHQL_PARAMETERS.some((name) => url.searchParams.has(name)),
+    // A server may take a query or a method from the address, over the body's: only the shop's choice of
+    // language, country and currency may be there.
+    params: ["locale", "lang", "language", "currency", "country", "store"],
+    accepts: ({ url, isOwnHost }) => isOwnHost && /\/graphql(?:\.json)?$/u.test(url.pathname),
     read: graphqlBody,
   },
   {
     id: "algolia-search",
     label: { en: "Algolia search", ar: "بحث Algolia" },
+    params: ["x-algolia-agent", "x-algolia-api-key", "x-algolia-application-id"],
     accepts: ({ url }) =>
       onVendor(url.hostname, "algolia.net", "algolianet.com") &&
       /^\/1\/indexes\/(?:\*\/queries|(?!\*\/)[^/]+\/query)$/u.test(url.pathname),
@@ -438,6 +439,7 @@ export const READ_LIST: readonly ReadEntry[] = [
   {
     id: "typesense-search",
     label: { en: "Typesense search", ar: "بحث Typesense" },
+    params: ["x-typesense-api-key", "use_cache", "cache_ttl", "collection", "q", "query_by"],
     accepts: ({ url, isOwnHost }) =>
       (isOwnHost || onVendor(url.hostname, "typesense.net")) && url.pathname === "/multi_search",
     read: typesenseBody,
@@ -445,6 +447,7 @@ export const READ_LIST: readonly ReadEntry[] = [
   {
     id: "meilisearch-search",
     label: { en: "Meilisearch search", ar: "بحث Meilisearch" },
+    params: [],
     accepts: ({ url, isOwnHost }) =>
       (isOwnHost || onVendor(url.hostname, "meilisearch.io")) &&
       /^\/(?:multi-search|indexes\/[^/]+\/search)$/u.test(url.pathname),
@@ -453,6 +456,15 @@ export const READ_LIST: readonly ReadEntry[] = [
   {
     id: "elastic-search",
     label: { en: "Elasticsearch-style search", ar: "بحث بأسلوب Elasticsearch" },
+    params: [
+      "typed_keys",
+      "ignore_unavailable",
+      "allow_no_indices",
+      "preference",
+      "request_cache",
+      "search_type",
+      "rest_total_hits_as_int",
+    ],
     accepts: ({ url, isOwnHost }) =>
       (isOwnHost || onVendor(url.hostname, "elastic-cloud.com", "found.io")) &&
       /^\/(?:[^/_][^/]*\/)?_m?search$/u.test(url.pathname),
@@ -461,6 +473,7 @@ export const READ_LIST: readonly ReadEntry[] = [
   {
     id: "coveo-search",
     label: { en: "Coveo search", ar: "بحث Coveo" },
+    params: ["organizationId"],
     accepts: ({ url }) =>
       onVendor(url.hostname, "coveo.com") &&
       /^\/rest\/search\/v2(?:\/querySuggest)?$/u.test(url.pathname),
@@ -494,6 +507,21 @@ function addressNamesAction(url: URL): boolean {
   );
 }
 
+/**
+ * Whether the address holds only these parameters, written plainly. A server may read a name by another spelling
+ * (another case, brackets, a dot) or split a value at a `;`, so anything else is not taken.
+ */
+function plainQuery(url: URL, names: readonly string[]): boolean {
+  if (url.search === "") return true;
+  return url.search
+    .slice(1)
+    .split("&")
+    .every((pair) => {
+      const at = pair.indexOf("=");
+      return at > 0 && names.includes(pair.slice(0, at)) && !pair.includes(";");
+    });
+}
+
 export function matchRead(request: ReadRequest): ReadMatch {
   const type = mediaType(request.contentType);
   const { body, url } = request;
@@ -508,7 +536,7 @@ export function matchRead(request: ReadRequest): ReadMatch {
     return { refused: "action" };
   }
   for (const entry of READ_LIST) {
-    if (!entry.accepts(request)) continue;
+    if (!entry.accepts(request) || !plainQuery(url, entry.params)) continue;
     const { names, address } = entry.read(body, type);
     if (names === null) continue;
     const acts = names.some((name) => namesAction(name, { address: address === true }));

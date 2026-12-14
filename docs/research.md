@@ -55,6 +55,9 @@ On top of the entry, every read must pass these:
 - **It is the page's own script that sends it** (`fetch` or `XMLHttpRequest`): never a form, a navigation or a beacon.
 - **Its body can be read**: JSON, `application/graphql`, plain text or a form, in UTF-8, at most 16 KiB, with no key
   named twice. A body that cannot be read is refused and counted `body_unreadable`.
+- **Its address holds only known parameters**, spelled exactly: a language, country, currency or store for GraphQL, the
+  search client's own keys for the others. A server may read a query or another method from the address, so anything else
+  is refused.
 - **Nothing in it says it does something.** Words such as cart, basket, checkout, order, pay, login, register, account,
   password, subscribe, newsletter, contact, review, wishlist and coupon, in English and Arabic, are looked for in the
   address's path and parameter names, in a GraphQL operation name and root fields, and in the parameter names of a

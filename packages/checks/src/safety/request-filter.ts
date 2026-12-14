@@ -131,9 +131,26 @@ function writeFacts(
   };
 }
 
-/** One request, for telling the browser layer it was already judged: its method, address and bytes. */
-function writeKey(method: string, url: string, bytes: Buffer | null): string {
-  return `${method} ${url} ${bytes === null ? "" : createHash("sha256").update(bytes).digest("hex")}`;
+/**
+ * One request, for telling the browser layer it was already judged. It holds everything the guard reads: an approval
+ * whose own request never left (a page gave it up) must not carry another that the guard would judge differently.
+ */
+function writeKey(
+  method: string,
+  url: string,
+  resourceType: string,
+  facts: ReturnType<typeof writeFacts>,
+  bytes: Buffer | null,
+): string {
+  return JSON.stringify([
+    method,
+    url,
+    // The browser layer calls a `fetch` an XHR; to a guard they are the same thing, a script's request.
+    resourceType === "xhr" ? "fetch" : resourceType,
+    facts.contentType,
+    facts.methodOverride,
+    bytes === null ? null : createHash("sha256").update(bytes).digest("hex"),
+  ]);
 }
 
 function pausedBytes(request: PausedRequest["request"]): Buffer | null {
@@ -341,7 +358,8 @@ export async function createRequestFilter(
     }
     if (reason === null) {
       if (isWrite(method)) {
-        const key = writeKey(method, url, bytes);
+        const facts = writeFacts(bytes, request.headers());
+        const key = writeKey(method, url, request.resourceType(), facts, bytes);
         judgedByPage.set(key, (judgedByPage.get(key) ?? 0) + 1);
       }
       allow(route);
@@ -538,7 +556,8 @@ export async function createRequestFilter(
     const guard = options.guard;
     const bytes = isWrite(method) ? pausedBytes(paused.request) : null;
     if (guard !== undefined && isWrite(method)) {
-      const judged = writeKey(method, url, bytes);
+      const facts = writeFacts(bytes, paused.request.headers);
+      const judged = writeKey(method, url, paused.resourceType.toLowerCase(), facts, bytes);
       const count = judgedByPage.get(judged) ?? 0;
       if (count > 0) {
         // The page route asked the guard about this one; it is not a second request.

@@ -158,6 +158,8 @@ function judgeIPv6(value: bigint): Verdict {
   if (top96 === 0x0064_ff9bn << 64n) {
     return judgeIPv4(Number(value & 0xffff_ffffn));
   }
+  // The local-use NAT64 prefix (64:ff9b:1::/48, RFC 8215) is a network's own: nothing public is behind it.
+  if (value >> 80n === 0x0064_ff9b_0001n) return NOT_AN_IP;
   // 6to4 (2002::/16) carries one in bits 16 to 47.
   if (value >> 112n === 0x2002n) return judgeIPv4(Number((value >> 80n) & 0xffff_ffffn));
   for (const [start, freeBits] of REFUSED_IPV6) {

@@ -62,6 +62,8 @@ export const RESEARCH_READS_PER_PAGE = 20;
 export const RESEARCH_READS_PER_VISIT = 200;
 /** How long after a page's load the visit waits for the requests it makes to show itself. */
 const PAGE_QUIET_MS = 3000;
+/** The most a visit waits to leave a page for a blank one. */
+const LEAVE_MS = 5000;
 export const RESEARCH_MINUTES_CEILING = 15;
 /** The pace of contracts/cli.md: one page every two seconds from the command line. */
 export const RESEARCH_PAUSE_MS = 2000;
@@ -262,6 +264,8 @@ class ResearchSurface implements ExploreSurface {
     }
     // The one place the visit notices an interrupt: the next page load never starts.
     if (this.#parts.signal?.aborted === true) throw new VisitInterrupted();
+    // The page before must be gone before the reads are counted afresh, or it could spend the next page's.
+    await this.#parts.session.leave?.().catch(() => undefined);
     this.#steps += 1;
     const step = this.#steps;
     this.#parts.signals?.openVisit({ scenario: VISIT_SCENARIO, step, page: null });
@@ -480,6 +484,9 @@ export const openResearchSession = async (args: OpenSessionArgs): Promise<Resear
   // Read on the blank page, before any navigation: no site is asked for the visit's own name.
   const userAgent = await session.page.evaluate(() => navigator.userAgent);
   return {
+    leave: async () => {
+      await session.page.goto("about:blank", { timeout: LEAVE_MS });
+    },
     open: async (target) => {
       const response = await session.page.goto(target);
       if (response !== null && !(await viaEgress(response, args.egress, true))) {

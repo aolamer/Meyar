@@ -9,7 +9,8 @@
    4. no action word, matched as a whole token, in the address's path segments or query names, a GraphQL operation's name or
       root field, or a search parameter's name (research.md 2), else `not_get`; field selections, sort and filter keys and
       string values are not looked at;
-   5. one entry matches host, path and body, else `not_get`;
+   5. one entry matches host, path and body, and the address holds only parameter names the entry knows, written plainly
+      (none that a server could read as a query or another method), else `not_get`;
    6. the robots file of the host allows the path, else `not_get`;
    7. the host passes the public-address policy, else `not_public`.
 4. An allowed `POST` is recorded per page as `{host, folded path, entry id}`; its body is never stored.

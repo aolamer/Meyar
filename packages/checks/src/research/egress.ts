@@ -9,7 +9,7 @@
 import { randomBytes } from "node:crypto";
 import http from "node:http";
 import net from "node:net";
-import { Readable } from "node:stream";
+import { pipeline, Readable } from "node:stream";
 import tls from "node:tls";
 import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 import type { PublicAddressPolicy } from "./address-policy.js";
@@ -62,6 +62,8 @@ const HOP_HEADERS: ReadonlySet<string> = new Set([
   "proxy-authorization",
   "proxy-authenticate",
   "proxy-connection",
+  "te",
+  "trailer",
   "transfer-encoding",
   "upgrade",
 ]);
@@ -147,7 +149,7 @@ export const startEgress: StartEgress = async ({ policy, connect }) => {
       if (response.headersSent) response.destroy();
       else response.writeHead(502).end();
     };
-    dial(url.hostname, Number(url.port || "80")).then((socket) => {
+    const carry = (socket: net.Socket): void => {
       const upstream = http.request({
         createConnection: () => socket,
         method: request.method,
@@ -155,14 +157,28 @@ export const startEgress: StartEgress = async ({ policy, connect }) => {
         headers: { ...forwarded(request.headers), connection: "close" },
       });
       upstream.on("response", (answer) => {
-        response.writeHead(answer.statusCode ?? 502, forwarded(answer.headers));
-        answer.pipe(response);
         answer.on("error", () => response.destroy());
+        try {
+          // Node throws on what a site may send and it will not (a status of 99, say): that ends this request only.
+          response.writeHead(answer.statusCode ?? 502, forwarded(answer.headers));
+        } catch {
+          answer.destroy();
+          response.destroy();
+          return;
+        }
+        answer.pipe(response);
       });
       upstream.on("error", refuse);
+      // A connection that ends with no answer and no error (an upgrade nobody asked for) leaves nothing to wait for.
+      upstream.on("close", () => {
+        if (!response.headersSent) refuse();
+      });
       response.on("close", () => socket.destroy());
       request.pipe(upstream);
-    }, refuse);
+    };
+    dial(url.hostname, Number(url.port || "80"))
+      .then(carry)
+      .catch(refuse);
   });
 
   server.on("connection", track);
@@ -269,7 +285,8 @@ export function egressRequest(
           }
           const coding = answer.headers["content-encoding"] as keyof typeof DECODERS | undefined;
           const decoder = coding === undefined ? undefined : DECODERS[coding]?.();
-          const stream = decoder === undefined ? answer : answer.pipe(decoder);
+          // `pipeline`, so that a body cut off ends the decoder too and the reader is not left waiting.
+          const stream = decoder === undefined ? answer : pipeline(answer, decoder, () => {});
           if (WITHOUT_BODY.has(status)) answer.resume();
           resolve(
             new Response(

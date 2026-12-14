@@ -38,6 +38,25 @@
 - **Totals.** `read_posts.sent` at the top of the file counts every read let out, a failed page's included, so it can be larger than the sum of the pages' lists.
 - **The filter asks the guard twice.** The page route and the browser-level interception both see a request, so an allowed read would count twice. The filter now remembers each non-`GET` it let go and does not ask again for the same method, address and bytes. A redirect's repeated `POST` and follow-up `GET` are seen only at the browser level, and are judged there.
 
+## Review before landing (2026-12-14)
+
+The branch had been read by its author only, so one independent read-only review ran before `main`. It found five
+defects, and each was reproduced by a failing test before it was fixed:
+
+1. An approval the page route gave for a request the page then gave up could carry a different one past the guard
+   (a form `POST` reached the site while only a JSON one had been asked about). The key now holds everything the guard
+   reads.
+2. The address of a read was not checked beyond four exact names: `?Query=`, `?%5Bquery%5D=`, `;query=` and
+   `?.method=DELETE` passed. Each entry now takes only its own parameter names, written plainly; an unknown one is
+   refused. **Stricter: a shop whose GraphQL address carries another parameter (an operation name, say) maps partly.**
+3. A plain-HTTP answer with a trailer on an empty body, or a status of 99, ended the whole process; a cut-off answer
+   could hang it. Fixed in the egress point.
+4. The page before could keep sending while the next loaded, past its cap (40 reads for a cap of 20). The visit now
+   goes to a blank page between pages.
+5. A robots file whose compressed body was cut off hung the visit.
+
+Also fixed, outside the diff, from the same review: the local-use NAT64 prefix `64:ff9b:1::/48` was judged public.
+
 ## Exceptions to the standing rule
 
 | Date | Exception | Why |

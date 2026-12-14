@@ -72,6 +72,21 @@ beforeAll(async () => {
     const url = request.url ?? "/";
     received.push({ host, url });
     if (url === "/robots.txt") return void response.writeHead(404).end();
+    if (url === "/graphql") {
+      response.writeHead(200, { "content-type": "application/json" }).end("{}");
+      return;
+    }
+    if (url === "/late") {
+      setTimeout(() => response.writeHead(200, { "content-type": "text/html" }).end("late"), 1500);
+      return;
+    }
+    if (host === SHOP && url === "/busy") {
+      response.writeHead(200, { "content-type": "text/html" });
+      response.end(`<!doctype html><title>Busy</title><a href="/late">Late</a><script>
+setInterval(() => fetch("/graphql", { method: "POST", headers: { "content-type": "application/json" },
+  body: '{"query":"{a}"}' }).catch(() => {}), 25);</script>`);
+      return;
+    }
     if (url === "/slow.png") {
       setTimeout(() => response.writeHead(200, { "content-type": "image/png" }).end(), 1500);
       return;
@@ -157,7 +172,12 @@ interface Visit {
 
 async function visit(
   resolve: Resolver,
-  options: { launchArgs?: readonly string[]; egress?: StartEgress; pages?: number } = {},
+  options: {
+    launchArgs?: readonly string[];
+    egress?: StartEgress;
+    pages?: number;
+    start?: string;
+  } = {},
 ): Promise<Visit> {
   const reportDir = newFolder();
   const started: Egress[] = [];
@@ -165,7 +185,7 @@ async function visit(
   const code = await main(
     [
       "research",
-      START,
+      options.start ?? START,
       "--lang",
       "en",
       "--max-pages",
@@ -315,6 +335,18 @@ describe("nothing goes round the egress point (FR-011)", () => {
       const run = await visit(allPublic, { pages: 1 });
       expect(run.code, run.err).toBe(0);
       expect(datagrams).toBe(0);
+    },
+    TIMEOUT,
+  );
+});
+
+describe("the read cap of a page (FR-006)", () => {
+  it(
+    "is not begun again for a page that is still running while the next one loads",
+    async () => {
+      const run = await visit(allPublic, { start: `${START}busy` });
+      expect(run.code, run.err).toBe(0);
+      expect(received.filter((request) => request.url === "/graphql")).toHaveLength(20);
     },
     TIMEOUT,
   );

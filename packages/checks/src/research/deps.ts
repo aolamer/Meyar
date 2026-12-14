@@ -25,6 +25,8 @@ import type { ResearchFile } from "./schema.js";
  * or submit, so a visit cannot press through this seam at all.
  */
 export interface ResearchSession {
+  /** Leaves the page for a blank one, so that nothing of it runs while the next is loaded; the real session always does. */
+  leave?(): Promise<void>;
   /** Navigates the one page; resolves with the response's HTTP status (null when the browser gives none) and rejects when the navigation failed. */
   open(target: string): Promise<{ readonly status: number | null }>;
   /** The page's own reading, as the explorer's surface reads it. */

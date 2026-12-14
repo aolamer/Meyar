@@ -16,15 +16,20 @@ import { html, type Site, send, startSite } from "./test-servers.js";
  */
 
 const TIMEOUT = 30_000;
+/** The content type of each POST the site received in the last visit. */
+const receivedTypes: (string | undefined)[] = [];
 
 async function visit(
   script: string,
   guard: RequestGuard,
   body: (site: Site) => Promise<void>,
 ): Promise<void> {
+  receivedTypes.length = 0;
   const site = await startSite((req, res) => {
+    if (req.method === "POST") receivedTypes.push(req.headers["content-type"]);
     const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
     if (path === "/") return html(res, `<script>${script}</script>`);
+    if (path === "/next") return html(res, `<script>document.title="done"</script>`);
     if (path === "/redirect") return send(res, 307, { location: "/after" }, "");
     return send(res, 200, { "content-type": "application/json" }, "{}");
   });
@@ -148,6 +153,41 @@ describe("what a guard reads of a request", () => {
       expect(site.hits.filter((h) => h.method === "POST").map((h) => h.path)).toEqual([
         "/redirect",
       ]);
+    });
+  });
+});
+
+describe("an approval the page route gave", () => {
+  it("is not used by a request the guard would read differently", {
+    timeout: TIMEOUT,
+  }, async () => {
+    const seen: GuardedRequest[] = [];
+    // The first answer comes late enough for the page to give its request up, which never reaches the browser layer.
+    const slow: RequestGuard = {
+      check: async (request) => {
+        seen.push(request);
+        if (seen.filter((r) => r.method === "POST").length === 1) {
+          await new Promise((done) => setTimeout(done, 600));
+        }
+        return null;
+      },
+    };
+    const script = `
+      const body = '{"a":1}';
+      const stop = new AbortController();
+      const first = fetch("/search",{method:"POST",body,headers:{"content-type":"application/json"},signal:stop.signal}).catch(()=>0);
+      setTimeout(()=>stop.abort(), 200);
+      await first;
+      await new Promise((done)=>setTimeout(done, 800));
+      addEventListener("pagehide", () => fetch("/search",
+        {method:"POST",body,keepalive:true,headers:{"content-type":"application/x-www-form-urlencoded"}}));
+      location.href = "/next";
+    `;
+    await visit(`(async()=>{${script}})()`, slow, async () => {
+      // The second request did reach the site, so the guard was asked about it as what it is: a form.
+      // The second request did reach the site, so the guard was asked about it as what it is: a form.
+      expect(receivedTypes).toContain("application/x-www-form-urlencoded");
+      expect(posts(seen).map((r) => r.contentType)).toContain("application/x-www-form-urlencoded");
     });
   });
 });

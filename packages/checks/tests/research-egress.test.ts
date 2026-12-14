@@ -2,7 +2,7 @@ import http from "node:http";
 import net from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPublicAddressPolicy, type Resolver } from "../src/research/address-policy.js";
-import { type Egress, EgressRefused, startEgress } from "../src/research/egress.js";
+import { type Egress, EgressRefused, egressRequest, startEgress } from "../src/research/egress.js";
 
 /*
  * The egress point of a research visit (spec 011, T005; contracts/egress.md): every connection goes to an address the
@@ -71,6 +71,7 @@ function through(
       },
       (response) => {
         const chunks: Buffer[] = [];
+        response.on("error", reject);
         response.on("data", (chunk: Buffer) => chunks.push(chunk));
         response.on("end", () =>
           resolve({ status: response.statusCode ?? 0, text: Buffer.concat(chunks).toString() }),
@@ -232,5 +233,61 @@ describe("the egress point", () => {
     await gone;
     await expect(through(egress, "http://a.example.test/")).rejects.toThrow(/ECONNREFUSED/u);
     await egress.close();
+  });
+});
+
+describe("a hostile answer", () => {
+  /** A server that writes these bytes and closes, whatever it was asked. */
+  async function raw(bytes: Buffer): Promise<{ port: number; close(): void }> {
+    const server = net.createServer((socket) => {
+      socket.once("data", () => socket.end(bytes));
+      socket.on("error", () => {});
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    return { port: (server.address() as net.AddressInfo).port, close: () => server.close() };
+  }
+
+  const leading = (port: number) =>
+    startEgress({
+      policy: createPublicAddressPolicy({ resolve: async () => [PUBLIC] }),
+      connect: () => net.connect(port, "127.0.0.1"),
+    });
+
+  const CUT_GZIP = Buffer.concat([
+    Buffer.from("HTTP/1.1 200 OK\r\ncontent-encoding: gzip\r\ncontent-length: 1000\r\n\r\n"),
+    Buffer.from([0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03]),
+  ]);
+
+  it.each([
+    ["a trailer on an answer with no body", "HTTP/1.1 204 No Content\r\nTrailer: x\r\n\r\n"],
+    ["a status no server may send", "HTTP/1.1 099 Odd\r\n\r\n"],
+    ["a body cut off", "HTTP/1.1 200 OK\r\ncontent-length: 1000\r\n\r\nshort"],
+    [
+      "an upgrade nobody asked for",
+      "HTTP/1.1 101 Switching Protocols\r\nupgrade: x\r\nconnection: upgrade\r\n\r\n",
+    ],
+  ])("%s ends that request only", { timeout: 10_000 }, async (_name, answer) => {
+    const server = await raw(Buffer.from(answer));
+    const egress = await leading(server.port);
+    const ended = await through(egress, "http://a.example.test/").then(
+      (got) => got.status,
+      () => "cut",
+    );
+    expect(ended).toBeDefined();
+    await egress.close();
+    server.close();
+  });
+
+  it("a robots file whose compressed body is cut off ends with an error", {
+    timeout: 10_000,
+  }, async () => {
+    const server = await raw(CUT_GZIP);
+    const egress = await leading(server.port);
+    const request = egressRequest(egress);
+    await expect(
+      request(new URL("http://a.example.test/robots.txt"), {}).then((response) => response.text()),
+    ).rejects.toThrow();
+    await egress.close();
+    server.close();
   });
 });

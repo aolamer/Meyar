@@ -392,3 +392,39 @@ it("the list is the five kinds the specification names, each with words for the 
     expect(entry.label.ar.length).toBeGreaterThan(0);
   }
 });
+
+describe("the address of a read", () => {
+  const match = (url: string, body: string) =>
+    matchRead({ url: new URL(url), isOwnHost: true, contentType: "application/json", body });
+  const query = '{"query":"{a}"}';
+  const searches = '{"searches":[{"q":"a"}]}';
+
+  it.each([
+    "?Query=mutation{deleteX}",
+    "?%5Bquery%5D=mutation{deleteX}",
+    "?a=1;query=mutation{deleteX}",
+    "?.method=DELETE",
+    "?op=ProductList",
+  ])("with %s is not read: a server could take something from it", (search) => {
+    expect(match(`https://shop.example.test/graphql${search}`, query)).toEqual({
+      refused: "not_read",
+    });
+  });
+
+  it("may carry the parameters its own kind of search is known to send", () => {
+    expect(
+      match("https://shop.example.test/multi_search?x-typesense-api-key=abc%3D%3D", searches),
+    ).toEqual({ entry: "typesense-search" });
+    for (const search of ["?x-typesense-api-key=a;q=b", "?X-Typesense-Api-Key=a", "?.method=PUT"]) {
+      expect(match(`https://shop.example.test/multi_search${search}`, searches), search).toEqual({
+        refused: "not_read",
+      });
+    }
+    expect(
+      match(
+        "https://x-dsn.algolia.net/1/indexes/*/queries?x-algolia-agent=a%20(1)%3B%20b&x-algolia-api-key=k&x-algolia-application-id=A",
+        '{"requests":[{"indexName":"p","params":"query=a"}]}',
+      ),
+    ).toEqual({ entry: "algolia-search" });
+  });
+});
