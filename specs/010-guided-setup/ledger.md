@@ -323,6 +323,10 @@ them, which is why most runs of this branch show no result. On `630b031`, whose 
 failed. On `main` at `2ba1822`: Android (49179860849) green; iOS (49179860845) **leg A, the leg that counts, green** in 101 minutes; leg B (Xcode 27.2, advisory) failed on one case, `express-wallet`, where the first step was refused by the
 safety gate before the step that the test expects to be refused. Leg B's failures differ from run to run, and nothing was pressed that should not be. It stays open in spec 005.
 
+**The release commit (T140)**, `d783881` (0.4.0 everywhere, the changelog dated): `npm run release:check` in a clean checkout, exit 0, 8745 tests passed and 19 skipped, `npm publish --dry-run` of
+`@aolamer/meyar@0.4.0` ok. CI run 49212821369: the four jobs green. `ios-full-6` (run 49212851468) on the same commit: leg A green, 04:31 to 07:21 UTC (2 h 50 min); leg B (Xcode 27.2, advisory) green too, 04:31 to 07:06.
+`main` was held at `907b0cb` until then, so that no README on it named a version npm did not have.
+
 ## The constitution, clause by clause (T134), 2026-12-13
 
 Constitution 13.0.0 against the behaviour of `3d8b693`, and read again after the fixes of T135 (none of them adds a press, a visit, a file or an approval), for every clause that changed since 10.0.1 and every clause the new commands touch. All tests named here ran in the gate.
