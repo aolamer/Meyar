@@ -17,6 +17,9 @@ for it in the conversation. An agent never starts a live one.
 
 Run `meyar orders run` in your own terminal, with `--on sandbox` or `--on live`.
 
+In 0.4.0, order tests are proven on this project's demo store only. None has run yet on a real store, or against a real
+gateway's test mode. So start on a test store, and compare the report with the order in your own system.
+
 ## The mark
 
 A sandbox must prove it is one. Put this line in the head of every page of the sandbox, and nowhere else:

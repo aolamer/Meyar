@@ -18,9 +18,9 @@ fixing.
   </picture>
 </p>
 
-> **Status: 0.3.3, published on npm as [`@aolamer/meyar`](https://www.npmjs.com/package/@aolamer/meyar)**, with signed
+> **Status: 0.4.0, published on npm as [`@aolamer/meyar`](https://www.npmjs.com/package/@aolamer/meyar)**, with signed
 > provenance; [`CHANGELOG.md`](CHANGELOG.md) says what each version holds. In your own project:
-> `npm install --save-dev @aolamer/meyar`, then `npx meyar`, or run it once with `npx @aolamer/meyar@0.3.3`. Type the
+> `npm install --save-dev @aolamer/meyar`, then `npx meyar`, or run it once with `npx @aolamer/meyar@0.4.0`. Type the
 > scoped name: the unscoped name `meyar` is not this package. The commands below say `meyar` and run from a checkout of
 > this repository, or from a project that has installed it.
 
@@ -43,7 +43,7 @@ npx meyar init
 
 ```bash
 # Once, with no install. The command is the full name and version.
-npx --yes @aolamer/meyar@0.3.3 init
+npx --yes @aolamer/meyar@0.4.0 init
 ```
 
 `meyar init` asks at most a few questions in your terminal and writes `meyar.config.yaml`. The checks open your pages in
@@ -418,10 +418,12 @@ Built: Android app testing, first release (the eleven rules, an emulator only, d
 and [The dashboard](#the-dashboard)); the store explorer, `meyar explore`, which proposes a map and journeys for the web
 and for apps (spec 007; see [`docs/explore.md`](docs/explore.md)); the store's own calls, console errors and the tracking
 plan, on the web (spec 008; see [`docs/tracking.md`](docs/tracking.md)); the research visit, `meyar research`, a
-read-only map of a public site that is not yours (spec 009; see [`docs/research.md`](docs/research.md)). Next: a
+read-only map of a public site that is not yours (spec 009; see [`docs/research.md`](docs/research.md)); the guided setup, journeys from your own words, and order tests
+(spec 010; see [`docs/setup.md`](docs/setup.md), [`docs/journeys.md`](docs/journeys.md) and
+[`docs/orders.md`](docs/orders.md)). Next: a
 device-side reader for cut-off Arabic text, for Android and for iOS, which
 would let `arabic.clipped` apply to both. Planned, not built: reading an app's Firebase analytics debug log, in the emulator
-and the Simulator, which waits for the owner's approval of a constitution amendment (9.0.0). Not built yet: that reader; `meyar run --static` (a run with no browser at all); the
+and the Simulator, which waits for the owner's approval of a constitution amendment (9.0.0). Not built yet: that reader; `meyar run --static` (a run with no browser at all);
 a remote server for claude.ai connectors and
 ChatGPT (it needs an access design first, so that nobody can point it at a store they do not own); the monitor mode.
 

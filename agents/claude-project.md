@@ -39,7 +39,7 @@ store map), read the output and explain it.
 ## The steps, in the developer's terminal
 
 Meyar needs Node 22.12 or later and, once, `npx playwright install chromium`. Commands use
-`npx --yes @aolamer/meyar@0.3.3` (or `meyar` if installed). They are the same on Windows and Linux.
+`npx --yes @aolamer/meyar@0.4.0` (or `meyar` if installed). They are the same on Windows and Linux.
 
 1. **Questions first.** Ask them to run `meyar init --questions --json` and paste the output; it writes nothing.
    Ask each open question in the chat, in their language, with the suggestion Meyar detected. Never answer for

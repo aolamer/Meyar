@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.4.0)
+## 0.4.0 (2026-12-14)
 
 Meyar finds its way through a store with you: it asks in the chat, gets past what covers the page, checks only what you
 chose, walks any scenario you approve, and can test an order to its end.
@@ -10,7 +10,8 @@ chose, walks any scenario you approve, and can test an order to its end.
 - **`meyar run` checks only what you chose.** Give `--area`, `--scenario` or `--rule`, each as often as you need, or `--all`.
   Without a choice a run uses `scope` in `meyar.config.yaml`, or asks in a terminal. With neither, as in a CI job, it
   prints the list, checks nothing and exits 2. **To keep what 0.3.3 did, add `scope: all` to your profile, or `--all` to the
-  command.** A choice in the command replaces the saved one, so `--all` is everything, also with a `scope` of some groups. `meyar run --list` prints the areas and their journeys.
+  command.** `meyar run --list` prints the areas and their journeys.
+- A choice in the command replaces the saved one, so `--all` is everything. In 0.3.3 it kept to a `scope` of some groups.
 - A report of a part says `partial` beside its score and lists what was not chosen.
 - **Files written for this version may not load in 0.3.3.** The profile, the map, the journeys, the tracking plan and a pack
   have new optional fields, and 0.3.3 refuses a field it does not know. Every file of 0.3.3 loads here unchanged. When
@@ -56,10 +57,13 @@ chose, walks any scenario you approve, and can test an order to its end.
   store credit or gift card, within the limits you wrote, after a permission that holds for 30 days. Every other method is
   handed to you. These are real orders: read `docs/orders.md` first.
 - No other command can place an order, and no agent can start, permit or settle one on a live store.
+- **Proven on the demo store only.** No order test has run yet on a real store, or against a real gateway's test mode. Start
+  with `meyar watch` on a test store, and read the report beside the order in your own system.
 
 ### Fixed
 
 - A product name with a `~` in a GA4 event was cut at that sign, and its rest was read as another detail.
+- A store that never answered a page request could keep any command open for ever, with no report. Closing has a time limit now.
 
 ### In the project
 

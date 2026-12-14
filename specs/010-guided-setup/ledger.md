@@ -29,6 +29,7 @@
 | 2026-12-13 | One release: no 0.4.0 before the order tests | Owner |
 | 2026-12-13 | Gateways: Moyasar, Tap, HyperPay and Paymob. No UAT store, test account or live account to offer yet, so T138 and T139 wait | Owner |
 | 2026-12-13 | After this specification, a small one of its own: a narrow read-only POST in research mode, and the egress proxy with it (spec 009, T058) | Owner |
+| 2026-12-14 | T140: release 0.4.0 approved. It goes out before the owner's walks (T136 to T139), so the changelog and `docs/orders.md` say that order tests are proven on the demo store only | Owner: "0.4.0 release approved"; the wording is the agent's |
 
 ## Exceptions to the standing rule (one gate, one landing, at the end)
 

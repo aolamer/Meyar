@@ -4,7 +4,7 @@ description: "Set up Meyar for a project or store: the first questions, the stor
 license: MIT
 compatibility: Needs Node 22.12 or later, a local Chromium (npx playwright install chromium) and network access to the store address. Windows and Linux.
 metadata:
-  meyar-version: "0.3.3"
+  meyar-version: "0.4.0"
 ---
 
 # Set up Meyar for a project or store
@@ -13,7 +13,7 @@ Use this when the project has no `meyar.config.yaml`, or the developer says "set
 It covers the set-up in order. The first run, and everything after it, is the `check` skill.
 
 Meyar is a command-line tool. It reads pages, applies fixed rules and reports; no model decides a result. Run it as
-`npx --yes @aolamer/meyar@0.3.3`, or as `meyar` when it is installed. Once, on the developer's machine:
+`npx --yes @aolamer/meyar@0.4.0`, or as `meyar` when it is installed. Once, on the developer's machine:
 `npx playwright install chromium`.
 
 ## Ground rules
