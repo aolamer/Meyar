@@ -388,10 +388,24 @@ describe("the argument list of each operation", () => {
     const link = await started({ busyLinks: 2 });
     expect(await link.sim.openLink("meyar://basket")).toBe("opened");
     expect(link.requests.filter((request) => request.name === "openLink")).toHaveLength(3);
-    // Always busy: 31 tries (the first and 30 more), then the link is reported as not opened.
+    // Always busy: 121 tries (the first and 120 more, a minute), then the link is reported as not opened.
     const stuck = await started({ busyLinks: 1000 });
     expect(await stuck.sim.openLink("meyar://basket")).toBe("failed");
-    expect(stuck.requests.filter((request) => request.name === "openLink")).toHaveLength(31);
+    expect(stuck.requests.filter((request) => request.name === "openLink")).toHaveLength(121);
+  });
+
+  it("waits longer for a busy helper when it opens a link than when it reads (runs 49541068401, 49625276710)", async () => {
+    // On a GitHub runner the helper stayed busy for 20 to 30 seconds at the start of a case: 50 looks of half a second.
+    const state = await started({ busyStates: 50 });
+    expect(await state.sim.openLink("meyar://basket")).toBe("opened");
+    expect(state.requests.filter((request) => request.name === "state")).toHaveLength(51);
+    const link = await started({ busyLinks: 50 });
+    expect(await link.sim.openLink("meyar://basket")).toBe("opened");
+    expect(link.requests.filter((request) => request.name === "openLink")).toHaveLength(51);
+    // A plain read keeps its own budget: 31 tries, then the refusal is passed on.
+    const read = await started({ busyStates: 50 });
+    await expect(read.sim.state()).rejects.toMatchObject({ code: "refused", reason: "busy" });
+    expect(read.requests.filter((request) => request.name === "state")).toHaveLength(31);
   });
 
   it("asks a state read again after `late`, but never a link: a link that started would open twice", async () => {

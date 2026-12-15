@@ -4,6 +4,7 @@ import { AndroidSurface } from "../android/session.js";
 import { REFUSED_SCHEMES } from "../android/types.js";
 import { parseAmount } from "../checks/amounts.js";
 import type { ConfigFile, Contact } from "../config/schema.js";
+import { untilInFront } from "../ios/guard.js";
 import { type OutlineItem, UNTRUSTED_NOTICE } from "../map/inspect.js";
 import { loadMap } from "../map/load.js";
 import type { AndroidFind, Find, MeyarMap } from "../map/schema.js";
@@ -145,6 +146,10 @@ async function androidSession(options: AndroidRunOptions): Promise<Session> {
   };
 }
 
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function iosSession(options: IosRunOptions): Promise<Session> {
   const preflight = await preflightIos(options);
   const releaseInterrupt = stopOnInterrupt(() => preflight.sim.helperStop());
@@ -161,7 +166,10 @@ async function iosSession(options: IosRunOptions): Promise<Session> {
     look,
     async start() {
       await look.begin();
-      return (await preflight.sim.launchApp()) === "ok";
+      if ((await preflight.sim.launchApp()) !== "ok") return false;
+      // The launch returns before the app is in front on a slow Mac: the start screen is read once it is, or as it is.
+      await untilInFront(preflight.sim, sleepMs);
+      return true;
     },
     journey: () => openIosSurface(preflight),
     async close() {

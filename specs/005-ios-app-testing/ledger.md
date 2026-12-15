@@ -459,3 +459,20 @@ approve, and no order: every safety case of every run left the demo backend at z
 | Technology: TypeScript; the iOS run needs macOS; same results on Windows and Linux for web and Android | Yes | Swift only for the helper and the demo app (Complexity Tracking); no npm dependency added (the package files changed only the version, the `test:ios` script and the `helper-ios` folder in `files`); CI green on Linux and Windows on the landing head (R28) |
 | Workflow: gate before merge; release needs the iOS proof on macOS and the owner's approval | Yes | Gates of R20, R24, R27; the routine suite holds every iOS safety trap over `FakeSim`; the iOS full proof is R28's; **nothing is published** (T123 is the owner's) |
 | Governance: the plan checks all seven principles | Yes | `plan.md`'s Constitution Check, now marked as rechecked against 7.0.0; the departures are in its Complexity Tracking |
+
+## Leg A on the release of 0.5.0 (2026-12-15)
+
+Spec 011 asked for 0.5.0 and its `ios-full` leg A went red twice on the release commit `f050882`, with different cases each
+time: run 49541068401 (three `helper.test.ts` cases, `misleading-continue`) and run 49625276710 (`explore.test.ts`,
+`one-page-cod`, `long-cart`). Leg A was green on `c56abb5` (run 49587765037), and `explore.test.ts` had already failed on
+`630b031` (run 49176408095), before spec 011. Spec 011 changed no iOS code. The logs show three causes, all on the safe side
+(nothing pressed, no order; every case left the demo backend at zero orders):
+
+| Cause | Seen in | Fix |
+|---|---|---|
+| At the start of a case the helper stayed `busy` for 20 to 30 s (an earlier call still running), and the sink's open gave up after 30 looks of half a second: the journey's `open` step failed and the rest was skipped | `one-page-cod`, `long-cart` (49625276710), `misleading-continue` (49541068401) | `ios/sim.ts`: the calls that open a link wait 120 looks (a minute). `busy` means the call did not start; `late` is still never asked again for a link. Plain reads keep 30 looks |
+| `simctl launch` returned before the app was in front, and the explorer read the guard at once: `background` is a departure, so the start screen "could not be read" | `explore.test.ts` (49625276710, 49176408095) | `ios/guard.ts` `untilInFront`: after the launch the explorer reads the state every half second, up to 20 s, until the app is in front; it reads only, and the guard still judges the screen afterwards |
+| `helper.test.ts` launched the app and called the helper at once, with no retry: the first call answered `late`, and the next two cases, which start on the screen the first one reaches, failed after it | three `helper.test.ts` cases (49541068401, and main's run 49425289126) | the test waits until the helper reads the app in front, and its tree when no system window shows, before the cases |
+
+New unit tests (`ios-sim.test.ts`, `ios-guard.test.ts`, `explore-app.test.ts`) fail on the code before the fix and pass
+after it. The `ios-full` run on the fix commit decides the release; it is recorded below when it ends.

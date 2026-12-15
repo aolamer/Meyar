@@ -21,6 +21,14 @@
 - **A `research.json` written by this version may not load in 0.4.0**, which refuses fields it does not know. Every
   file of 0.4.0 loads here unchanged.
 
+### Fixed: an iOS run on a slow Mac
+
+- A journey's first step waits up to a minute, not 15 seconds, while the helper still finishes an earlier call. On a
+  slow Mac a journey could lose its first step to this. Asking again is safe: the helper had not started the call, and a
+  call it did start is still never sent twice.
+- `meyar explore --platform ios` reads the app's start screen once the app is in front. A launch can return before it
+  is, and the exploration then stopped, saying the start screen could not be read.
+
 ## 0.4.0 (2026-12-14)
 
 Meyar finds its way through a store with you: it asks in the chat, gets past what covers the page, checks only what you

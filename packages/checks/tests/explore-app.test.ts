@@ -249,6 +249,31 @@ describe("meyar explore --platform ios (story 5, T037)", () => {
     expect(exploration().platform).toBe("ios");
   });
 
+  it("reads the start screen once the app is in front, when the launch returns before it is (run 49625276710)", async () => {
+    iosProject();
+    /** A Simulator whose app is still in the background for the first readings after each launch, as on a slow Mac. */
+    class SlowToFront extends FakeSim {
+      #behind = 0;
+      override launchApp(): Promise<"ok" | "failed"> {
+        this.#behind = 3;
+        return super.launchApp();
+      }
+      override state(): ReturnType<FakeSim["state"]> {
+        const reading = super.state();
+        if (this.#behind === 0) return reading;
+        this.#behind -= 1;
+        return reading.then((answer) => ({ ...answer, app: "background" as const }));
+      }
+    }
+    const sim = new SlowToFront(loadIosGraph(IOS_MAP));
+    const run = await explore(argv("ios", ["--first", "meyardemo://product/dates-sukkari"]), {
+      platform: "darwin",
+      iosConnect: () => sim,
+    });
+    expect(run.code).toBe(0);
+    expect(exploration().platform).toBe("ios");
+  });
+
   it("refuses an iOS exploration on a host that is not macOS", async () => {
     iosProject();
     await expect(

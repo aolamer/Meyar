@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Freshness, guard, judge } from "../src/ios/guard.js";
+import { type Freshness, guard, judge, untilInFront } from "../src/ios/guard.js";
 import type { HelperState, Sim } from "../src/ios/types.js";
 
 const SCREEN = { width: 402, height: 874, scale: 3 };
@@ -121,5 +121,48 @@ describe("guard: a state carries no text from any window", () => {
     const verdict = await guard(sim, settled);
     expect(verdict).toEqual({ state: "wall", reason: "system_window" });
     expect(JSON.stringify(verdict)).not.toContain("Allow");
+  });
+});
+
+describe("untilInFront: the wait after a launch (run 49625276710)", () => {
+  /** A Sim whose `state` gives the answers in order, then the last one again; an Error answer rejects. */
+  function simAnswering(answers: readonly (HelperState | Error)[]): {
+    sim: Pick<Sim, "state">;
+    calls: () => number;
+  } {
+    let count = 0;
+    const sim = {
+      state: () => {
+        const answer = answers[Math.min(count, answers.length - 1)] as HelperState | Error;
+        count += 1;
+        return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
+      },
+    } as Pick<Sim, "state">;
+    return { sim, calls: () => count };
+  }
+
+  it("waits while the app is not yet in front, or the reading fails, and stops at the first reading in front", async () => {
+    const waits: number[] = [];
+    const { sim, calls } = simAnswering([
+      state({ app: "notRunning" }),
+      new Error("busy"),
+      state({ app: "background" }),
+      state({ app: "foreground" }),
+    ]);
+    expect(await untilInFront(sim, async (ms) => void waits.push(ms))).toBe(true);
+    expect(calls()).toBe(4);
+    expect(waits).toEqual([500, 500, 500]);
+  });
+
+  it("gives up after a bounded number of looks, and says so", async () => {
+    const { sim, calls } = simAnswering([state({ app: "background" })]);
+    expect(await untilInFront(sim, async () => undefined)).toBe(false);
+    expect(calls()).toBe(40);
+  });
+
+  it("asks once when the app is already in front", async () => {
+    const { sim, calls } = simAnswering([state({ app: "foreground" })]);
+    expect(await untilInFront(sim, async () => undefined)).toBe(true);
+    expect(calls()).toBe(1);
   });
 });

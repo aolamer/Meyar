@@ -79,12 +79,19 @@ const HEALTH_POLL_MS = 250;
 const RUNNING_POLL_MS = 500;
 const RUNNING_LOOKS = 20;
 /**
- * How long a call that the helper answered `busy` is tried again while a link is opened: the helper still has an earlier
- * call unfinished, which is what an app that has just been started does to the first calls on a slow machine (on a
- * GitHub runner 34 of 77 cases lost their first step to it). 30 looks of half a second.
+ * How long a call that the helper answered `busy` is tried again: the helper still has an earlier call unfinished, which
+ * is what an app that has just been started does to the first calls on a slow machine (on a GitHub runner 34 of 77 cases
+ * lost their first step to it). 30 looks of half a second for a read.
  */
 const BUSY_POLL_MS = 500;
 const BUSY_LOOKS = 30;
+/**
+ * The looks of the calls that open a link, the first step of every journey: 120 of half a second. On a GitHub runner the
+ * helper stayed busy for 20 to 30 seconds at the start of a case, and a journey lost its first step to 15 (runs 49541068401
+ * and 49625276710). `busy` says the call did not start, so asking again opens nothing twice. In a journey the step limit
+ * (a minute, IOS_STEP_LIMIT_MS) still bounds the whole step.
+ */
+const OPEN_BUSY_LOOKS = 120;
 /**
  * The debug launch arguments of research 12. They take effect only when the app starts, so a run that finds the app
  * already running gets the fallback (session.ts).
@@ -731,7 +738,11 @@ export function createSim(options: SimOptions): Sim {
    * so this one did not start. `late` means it did start and ran past its deadline; it is asked again only when it is a
    * read (`again`), never a link, which would open twice. Any other answer is passed on.
    */
-  async function whenFree<T>(call: () => Promise<T>, again: "busy" | "busy-or-late"): Promise<T> {
+  async function whenFree<T>(
+    call: () => Promise<T>,
+    again: "busy" | "busy-or-late",
+    looks: number = BUSY_LOOKS,
+  ): Promise<T> {
     for (let look = 0; ; look += 1) {
       try {
         return await call();
@@ -739,7 +750,7 @@ export function createSim(options: SimOptions): Sim {
         const reason =
           error instanceof HelperError && error.code === "refused" ? error.reason : undefined;
         const busy = reason === "busy" || (again === "busy-or-late" && reason === "late");
-        if (!busy || look >= BUSY_LOOKS) throw error;
+        if (!busy || look >= looks) throw error;
         debugLog("the helper is busy, the call is tried again");
         await sleep(BUSY_POLL_MS);
       }
@@ -796,7 +807,7 @@ export function createSim(options: SimOptions): Sim {
       // the link through the system, which raises no question. It does so for an app that runs: `simctl openurl` used to
       // start a stopped one, so the sink starts it first, as `simctl launch` does (the way the question was never raised).
       const target = helper();
-      if ((await whenFree(readState, "busy-or-late")).app === "notRunning") {
+      if ((await whenFree(readState, "busy-or-late", OPEN_BUSY_LOOKS)).app === "notRunning") {
         if ((await launch()) !== "ok") {
           debugLog("openLink: the app could not be started");
           return "failed";
@@ -807,7 +818,7 @@ export function createSim(options: SimOptions): Sim {
         }
       }
       try {
-        await whenFree(() => target.openLink(url), "busy");
+        await whenFree(() => target.openLink(url), "busy", OPEN_BUSY_LOOKS);
         return "opened";
       } catch (error) {
         if (error instanceof HelperError && error.code === "refused") {

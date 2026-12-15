@@ -72,10 +72,20 @@ async function open(switches: Switches = {}): Promise<Session> {
     await sim.helperStart();
     const connection = seen.connection;
     if (connection === undefined) throw new Error("the helper started without a connection");
+    const client = createHelperClient(connection);
+    // The launch returns before the app is in front on a GitHub runner, and the first calls then answered `late` (run
+    // 49541068401): the cases start once the helper reads the app in front, and its tree when no system window shows (the
+    // helper reads no tree behind an alert, and the alert group starts with one).
+    await waitFor("the app in front, read by the helper", async () => {
+      const state = await client.state();
+      if (state.app !== "foreground") return undefined;
+      if (state.modal !== "none") return true;
+      return (await client.snapshot()).elements.length > 0 ? true : undefined;
+    });
     return {
       backend,
       sim,
-      client: createHelperClient(connection),
+      client,
       port: connection.port,
       token: connection.token,
     };
