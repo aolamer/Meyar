@@ -67,6 +67,8 @@ interface Setup {
   readonly busyLinks?: number;
   /** The first `snapshot` calls the helper answers `late` (the tree took longer than the helper's deadline). */
   readonly lateSnapshots?: number;
+  /** How far the fake clock moves during each `state` call, as a slow helper's read does. Default: not at all. */
+  readonly stateMs?: number;
 }
 
 interface FakeProcess extends StartedProcess {
@@ -154,7 +156,11 @@ function fakeProcess(output: string): FakeProcess {
 }
 
 /** A helper client that records each request and answers the way a healthy helper does. */
-function fakeClient(setup: Setup, requests: Request[]): HelperClient {
+function fakeClient(
+  setup: Setup,
+  requests: Request[],
+  advance: (ms: number) => void,
+): HelperClient {
   let stateCalls = 0;
   let linkCalls = 0;
   let snapshotCalls = 0;
@@ -169,6 +175,7 @@ function fakeClient(setup: Setup, requests: Request[]): HelperClient {
     },
     state: async () => {
       log("state", []);
+      advance(setup.stateMs ?? 0);
       if (stateCalls < (setup.busyStates ?? 0)) {
         stateCalls += 1;
         throw new HelperError("refused", "The helper refused the request (busy).", "busy");
@@ -268,7 +275,9 @@ function harness(setup: Setup = {}, overrides: Partial<SimOptions> = {}): Harnes
     start,
     connect: (connection) => {
       connections.push(connection);
-      return fakeClient(setup, requests);
+      return fakeClient(setup, requests, (ms) => {
+        clock += ms;
+      });
     },
     freePort: async () => PORT,
     random: (count) => new Uint8Array(count).fill(0xab),
@@ -397,7 +406,7 @@ describe("the argument list of each operation", () => {
   });
 
   it("sends no link once the open's 40 seconds are spent, well inside the step limit (review of 312aa8f)", async () => {
-    // The helper stays busy longer than the open waits: the state is never read, and the link is never sent, so a step
+    // The helper stays busy longer than the open waits: no state reading comes, and the link is never sent, so a step
     // given up as failed cannot open its link in the middle of the next journey.
     const h = await started({ busyStates: 1000 });
     const began = h.now();
@@ -419,6 +428,24 @@ describe("the argument list of each operation", () => {
     const read = await started({ busyStates: 50 });
     await expect(read.sim.state()).rejects.toMatchObject({ code: "refused", reason: "busy" });
     expect(read.requests.filter((request) => request.name === "state")).toHaveLength(31);
+  });
+
+  it("starts no call of the open once a slow reading has spent its 40 seconds (review of c159732)", async () => {
+    // The reading before the link returns after the budget: the link is not sent.
+    const link = await started({ stateMs: 41_000 });
+    expect(await link.sim.openLink("meyar://basket")).toBe("failed");
+    expect(link.requests.some((request) => request.name === "openLink")).toBe(false);
+    // The app is not running and the reading came late: the app is not started, and the link is not sent.
+    const launch = await started({ stateMs: 41_000, appStates: ["notRunning"] });
+    expect(await launch.sim.openLink("meyar://basket")).toBe("failed");
+    expect(launch.calls.some((call) => call.args[1] === "launch")).toBe(false);
+    expect(launch.requests.some((request) => request.name === "openLink")).toBe(false);
+    // Started, and still not running when the budget ends: the readings stop at the budget, and the link is not sent.
+    const running = await started({ stateMs: 15_000, appStates: ["notRunning"] });
+    expect(await running.sim.openLink("meyar://basket")).toBe("failed");
+    expect(running.calls.filter((call) => call.args[1] === "launch")).toHaveLength(1);
+    expect(running.requests.filter((request) => request.name === "state")).toHaveLength(3);
+    expect(running.requests.some((request) => request.name === "openLink")).toBe(false);
   });
 
   it("asks a state read again after `late`, but never a link: a link that started would open twice", async () => {
