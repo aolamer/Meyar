@@ -90,6 +90,12 @@ three cases of `safety.test.ts` in the Simulator: the known random `open refused
 not answer in 180 s, and one slow `simctl` call before the app was reached. Nothing was pressed. Its log is on
 `ci/ios-proof-log-49410057661-xcode-27`.
 
+The iOS workflow on `main` (run 49425289126, at `0cfad87`, the same source as the branch run): **both legs failed.**
+Leg A, the required one, failed three `helper.test.ts` cases (`The helper refused the request`, `late` once and `busy` twice);
+leg B failed one `safety.test.ts` case, a step `skipped` where `stale` was expected. Nothing was pressed. Spec 011 changes no
+iOS code, and leg A passed on `e5db56c`, so this reads as the Simulator's helper timing, not the spec; it has not been shown by a
+rerun, which only the owner can start. The Android run on `main` passed.
+
 ## Exceptions to the standing rule
 
 | Date | Exception | Why |
