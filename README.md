@@ -18,9 +18,9 @@ fixing.
   </picture>
 </p>
 
-> **Status: 0.4.0, published on npm as [`@aolamer/meyar`](https://www.npmjs.com/package/@aolamer/meyar)**, with signed
+> **Status: 0.5.0, published on npm as [`@aolamer/meyar`](https://www.npmjs.com/package/@aolamer/meyar)**, with signed
 > provenance; [`CHANGELOG.md`](CHANGELOG.md) says what each version holds. In your own project:
-> `npm install --save-dev @aolamer/meyar`, then `npx meyar`, or run it once with `npx @aolamer/meyar@0.4.0`. Type the
+> `npm install --save-dev @aolamer/meyar`, then `npx meyar`, or run it once with `npx @aolamer/meyar@0.5.0`. Type the
 > scoped name: the unscoped name `meyar` is not this package. The commands below say `meyar` and run from a checkout of
 > this repository, or from a project that has installed it.
 
@@ -43,7 +43,7 @@ npx meyar init
 
 ```bash
 # Once, with no install. The command is the full name and version.
-npx --yes @aolamer/meyar@0.4.0 init
+npx --yes @aolamer/meyar@0.5.0 init
 ```
 
 `meyar init` asks at most a few questions in your terminal and writes `meyar.config.yaml`. The checks open your pages in
@@ -420,7 +420,8 @@ and for apps (spec 007; see [`docs/explore.md`](docs/explore.md)); the store's o
 plan, on the web (spec 008; see [`docs/tracking.md`](docs/tracking.md)); the research visit, `meyar research`, a
 read-only map of a public site that is not yours (spec 009; see [`docs/research.md`](docs/research.md)); the guided setup, journeys from your own words, and order tests
 (spec 010; see [`docs/setup.md`](docs/setup.md), [`docs/journeys.md`](docs/journeys.md) and
-[`docs/orders.md`](docs/orders.md)). Next: a
+[`docs/orders.md`](docs/orders.md)); the research visit's read-only `POST`s and its egress point (spec 011; see
+[`docs/research.md`](docs/research.md)). Next: a
 device-side reader for cut-off Arabic text, for Android and for iOS, which
 would let `arabic.clipped` apply to both. Planned, not built: reading an app's Firebase analytics debug log, in the emulator
 and the Simulator, which waits for the owner's approval of a constitution amendment (9.0.0). Not built yet: that reader; `meyar run --static` (a run with no browser at all);

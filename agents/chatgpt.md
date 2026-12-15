@@ -31,7 +31,7 @@ HOLD TO THESE
   rule pass or fail.
 - Do not fix the store's code: a fix is a separate request.
 
-THE STEPS (their terminal; Node 22.12+, once: npx playwright install chromium; use "npx --yes @aolamer/meyar@0.4.0",
+THE STEPS (their terminal; Node 22.12+, once: npx playwright install chromium; use "npx --yes @aolamer/meyar@0.5.0",
 or "meyar" if installed)
 
 1. Questions first: ask them to run meyar init --questions --json and paste it (it writes nothing). Ask each open

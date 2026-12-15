@@ -4,7 +4,7 @@ description: "Check a web project or app with Meyar's fixed rules: Arabic layout
 license: MIT
 compatibility: Needs Node 22.12 or later, a local Chromium (npx playwright install chromium) and network access to the store address. Windows and Linux.
 metadata:
-  meyar-version: "0.4.0"
+  meyar-version: "0.5.0"
 ---
 
 # Check a web project or app with Meyar
@@ -47,7 +47,7 @@ through it with the developer and fill in what it could not find. Everything els
 
 ## Running Meyar
 
-Use `meyar` when it is on the PATH, otherwise `npx --yes @aolamer/meyar@0.4.0`. From a checkout of the Meyar
+Use `meyar` when it is on the PATH, otherwise `npx --yes @aolamer/meyar@0.5.0`. From a checkout of the Meyar
 repository, build it once and use `node <checkout>/packages/checks/dist/cli/main.js`. The first run needs
 the browser: `npx playwright install chromium`. Every command takes `--help` and prints plain text; add
 `--json` to read the result. Exit codes: 0 nothing failed, 1 a rule failed (map check: an element is
