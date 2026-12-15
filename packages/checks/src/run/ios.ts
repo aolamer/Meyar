@@ -26,6 +26,8 @@ import type { IosApp, IosBackend, IosEnvironmentReport } from "./types.js";
 import { appBackendRecord } from "./types.js";
 
 /** Stops the helper when the run is interrupted; `run.ts` reaches it here, as it reaches the rest of `src/ios/`. */
+/** The explorer's wait for the app in front after a launch (`explore/app.ts`); it reaches it here, as it reaches the rest of `src/ios/`. */
+export { untilInFront } from "../ios/guard.js";
 export { stopOnInterrupt } from "../ios/interrupt.js";
 /** The deep-link check `--open` uses; the explorer (`explore/app.ts`) reaches it here, as it reaches the rest of `src/ios/`. */
 export { validateLink } from "../ios/scheme.js";

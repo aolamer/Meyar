@@ -4,7 +4,6 @@ import { AndroidSurface } from "../android/session.js";
 import { REFUSED_SCHEMES } from "../android/types.js";
 import { parseAmount } from "../checks/amounts.js";
 import type { ConfigFile, Contact } from "../config/schema.js";
-import { untilInFront } from "../ios/guard.js";
 import { type OutlineItem, UNTRUSTED_NOTICE } from "../map/inspect.js";
 import { loadMap } from "../map/load.js";
 import type { AndroidFind, Find, MeyarMap } from "../map/schema.js";
@@ -38,6 +37,7 @@ import {
   openIosSurface,
   preflightIos,
   stopOnInterrupt,
+  untilInFront,
   validateLink,
 } from "../run/ios.js";
 import { PathRecorder } from "../run/path.js";
