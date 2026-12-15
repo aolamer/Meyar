@@ -80,6 +80,16 @@ interface and address changes in one minute), and Chromium ends a page load with
 also 17 to 34 on 16 cores. A container has its own network. **For the next gate on this server:** start with the
 container recipe above.
 
+## The landing (T028, 2026-12-15)
+
+`main` fast-forwarded from `c56abb5` to `0cfad87`; `git ls-remote` equalled HEAD. CI on `main` green, all four jobs (run
+49425288803). No release and no tag.
+
+The iOS workflow on the branch (run 49410057661, at `e5db56c`): leg A, the required one, passed. Leg B, advisory, failed
+three cases of `safety.test.ts` in the Simulator: the known random `open refused(blocked_by_safety)`, one helper that did
+not answer in 180 s, and one slow `simctl` call before the app was reached. Nothing was pressed. Its log is on
+`ci/ios-proof-log-49410057661-xcode-27`.
+
 ## Exceptions to the standing rule
 
 | Date | Exception | Why |
