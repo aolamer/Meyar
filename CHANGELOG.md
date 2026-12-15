@@ -23,9 +23,9 @@
 
 ### Fixed: an iOS run on a slow Mac
 
-- A journey's first step waits up to a minute, not 15 seconds, while the helper still finishes an earlier call. On a
-  slow Mac a journey could lose its first step to this. Asking again is safe: the helper had not started the call, and a
-  call it did start is still never sent twice.
+- A journey's first step keeps asking for up to 40 seconds, not 15, while the helper still finishes an earlier call. On
+  a slow Mac a journey could lose its first step to this. Asking again is safe: the helper had not started the call, and
+  a call it did start is still never sent twice.
 - `meyar explore --platform ios` reads the app's start screen once the app is in front. A launch can return before it
   is, and the exploration then stopped, saying the start screen could not be read.
 

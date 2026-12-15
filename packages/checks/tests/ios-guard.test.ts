@@ -125,44 +125,69 @@ describe("guard: a state carries no text from any window", () => {
 });
 
 describe("untilInFront: the wait after a launch (run 49625276710)", () => {
-  /** A Sim whose `state` gives the answers in order, then the last one again; an Error answer rejects. */
-  function simAnswering(answers: readonly (HelperState | Error)[]): {
+  /**
+   * A Sim whose `state` gives the answers in order, then the last one again (an Error answer rejects), on a clock that
+   * moves only when the wait sleeps or a reading takes `readMs`.
+   */
+  function simAnswering(
+    answers: readonly (HelperState | Error)[],
+    readMs = 0,
+  ): {
     sim: Pick<Sim, "state">;
     calls: () => number;
+    sleep: (ms: number) => Promise<void>;
+    now: () => number;
   } {
     let count = 0;
+    let clock = 0;
     const sim = {
       state: () => {
         const answer = answers[Math.min(count, answers.length - 1)] as HelperState | Error;
         count += 1;
+        clock += readMs;
         return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
       },
     } as Pick<Sim, "state">;
-    return { sim, calls: () => count };
+    return {
+      sim,
+      calls: () => count,
+      sleep: async (ms) => {
+        clock += ms;
+      },
+      now: () => clock,
+    };
   }
 
   it("waits while the app is not yet in front, or the reading fails, and stops at the first reading in front", async () => {
-    const waits: number[] = [];
-    const { sim, calls } = simAnswering([
+    const fake = simAnswering([
       state({ app: "notRunning" }),
       new Error("busy"),
       state({ app: "background" }),
       state({ app: "foreground" }),
     ]);
-    expect(await untilInFront(sim, async (ms) => void waits.push(ms))).toBe(true);
-    expect(calls()).toBe(4);
-    expect(waits).toEqual([500, 500, 500]);
+    expect(await untilInFront(fake.sim, fake.sleep, fake.now)).toBe(true);
+    expect(fake.calls()).toBe(4);
+    expect(fake.now()).toBe(1500);
   });
 
-  it("gives up after a bounded number of looks, and says so", async () => {
-    const { sim, calls } = simAnswering([state({ app: "background" })]);
-    expect(await untilInFront(sim, async () => undefined)).toBe(false);
-    expect(calls()).toBe(40);
+  it("starts no reading after twenty seconds, and says the app did not come to the front", async () => {
+    const fake = simAnswering([state({ app: "background" })]);
+    expect(await untilInFront(fake.sim, fake.sleep, fake.now)).toBe(false);
+    expect(fake.calls()).toBe(40);
+    expect(fake.now()).toBeLessThan(20_000);
+  });
+
+  it("is bounded by the clock, not by a count, when each reading itself takes long", async () => {
+    // A busy helper: the sink's own read asks again for about 15 s before it gives up.
+    const fake = simAnswering([new Error("busy")], 15_500);
+    expect(await untilInFront(fake.sim, fake.sleep, fake.now)).toBe(false);
+    expect(fake.calls()).toBe(2);
+    expect(fake.now()).toBeLessThanOrEqual(20_000 + 15_500);
   });
 
   it("asks once when the app is already in front", async () => {
-    const { sim, calls } = simAnswering([state({ app: "foreground" })]);
-    expect(await untilInFront(sim, async () => undefined)).toBe(true);
-    expect(calls()).toBe(1);
+    const fake = simAnswering([state({ app: "foreground" })]);
+    expect(await untilInFront(fake.sim, fake.sleep, fake.now)).toBe(true);
+    expect(fake.calls()).toBe(1);
   });
 });

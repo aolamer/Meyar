@@ -67,25 +67,26 @@ export function judge(reading: HelperState): GuardVerdict {
   return { state: "unreadable", reason: "unknown_state" };
 }
 
-/** How often, and how many times, `untilInFront` asks: every half second, up to twenty seconds. */
+/** How often `untilInFront` asks, and for how long it starts a new reading: every half second, for twenty seconds. */
 const IN_FRONT_POLL_MS = 500;
-const IN_FRONT_LOOKS = 40;
+const IN_FRONT_MS = 20_000;
 
 /**
- * Waits, after a launch, until the helper says the app is in front, a bounded number of times. Reads only: nothing is
- * pressed. A launch returns before the app is in front on a slow machine, and a reading taken at once said the app had
- * left (run 49625276710). True when it came to the front; false when it did not in time, and the caller's own guard
- * reading then judges the screen as it is.
+ * Waits, after a launch, until the helper says the app is in front. Reads only: nothing is pressed. A launch returns
+ * before the app is in front on a slow machine, and a reading taken at once said the app had left (run 49625276710). No
+ * reading starts after twenty seconds, so the wait ends by then and one reading. True when the app came to the front;
+ * false when it did not in time, and the caller's own guard reading then judges the screen as it is.
  */
 export async function untilInFront(
   sim: Pick<Sim, "state">,
   sleep: (ms: number) => Promise<void>,
-  looks: number = IN_FRONT_LOOKS,
+  now: () => number,
 ): Promise<boolean> {
-  for (let look = 0; look < looks; look += 1) {
+  const until = now() + IN_FRONT_MS;
+  for (;;) {
     const reading = await sim.state().catch(() => null);
     if (reading?.app === "foreground") return true;
+    if (now() + IN_FRONT_POLL_MS >= until) return false;
     await sleep(IN_FRONT_POLL_MS);
   }
-  return false;
 }

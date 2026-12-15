@@ -82,6 +82,8 @@ interface Harness {
   readonly connections: HelperConnection[];
   readonly processes: FakeProcess[];
   readonly cache: string;
+  /** The fake clock, which moves only when the sim sleeps. */
+  readonly now: () => number;
 }
 
 let scratch: string;
@@ -276,7 +278,7 @@ function harness(setup: Setup = {}, overrides: Partial<SimOptions> = {}): Harnes
     now: () => clock,
     ...overrides,
   });
-  return { sim, calls, starts, requests, connections, processes, cache };
+  return { sim, calls, starts, requests, connections, processes, cache, now: () => clock };
 }
 
 /** Starts the helper and forgets the calls of the build and the start, so a test sees only its own. */
@@ -388,10 +390,21 @@ describe("the argument list of each operation", () => {
     const link = await started({ busyLinks: 2 });
     expect(await link.sim.openLink("meyar://basket")).toBe("opened");
     expect(link.requests.filter((request) => request.name === "openLink")).toHaveLength(3);
-    // Always busy: 121 tries (the first and 120 more, a minute), then the link is reported as not opened.
+    // Always busy: a try every half second for the open's 40 seconds (80), then the link is reported as not opened.
     const stuck = await started({ busyLinks: 1000 });
     expect(await stuck.sim.openLink("meyar://basket")).toBe("failed");
-    expect(stuck.requests.filter((request) => request.name === "openLink")).toHaveLength(121);
+    expect(stuck.requests.filter((request) => request.name === "openLink")).toHaveLength(80);
+  });
+
+  it("sends no link once the open's 40 seconds are spent, well inside the step limit (review of 312aa8f)", async () => {
+    // The helper stays busy longer than the open waits: the state is never read, and the link is never sent, so a step
+    // given up as failed cannot open its link in the middle of the next journey.
+    const h = await started({ busyStates: 1000 });
+    const began = h.now();
+    // The refusal is passed on, as before: the surface takes it as a link not opened (session.ts `#openLink`).
+    await expect(h.sim.openLink("meyar://basket")).rejects.toMatchObject({ reason: "busy" });
+    expect(h.requests.some((request) => request.name === "openLink")).toBe(false);
+    expect(h.now() - began).toBeLessThan(40_000);
   });
 
   it("waits longer for a busy helper when it opens a link than when it reads (runs 49541068401, 49625276710)", async () => {

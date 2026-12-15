@@ -168,7 +168,7 @@ async function iosSession(options: IosRunOptions): Promise<Session> {
       await look.begin();
       if ((await preflight.sim.launchApp()) !== "ok") return false;
       // The launch returns before the app is in front on a slow Mac: the start screen is read once it is, or as it is.
-      await untilInFront(preflight.sim, sleepMs);
+      await untilInFront(preflight.sim, sleepMs, Date.now);
       return true;
     },
     journey: () => openIosSurface(preflight),
