@@ -475,4 +475,17 @@ time: run 49541068401 (three `helper.test.ts` cases, `misleading-continue`) and 
 | `helper.test.ts` launched the app and called the helper at once, with no retry: the first call answered `late`, and the next two cases, which start on the screen the first one reaches, failed after it | three `helper.test.ts` cases (49541068401, and main's run 49425289126) | the test waits until the helper reads the app in front, and its tree when no system window shows, before the cases |
 
 New unit tests (`ios-sim.test.ts`, `ios-guard.test.ts`, `explore-app.test.ts`) fail on the code before the fix and pass
-after it. The `ios-full` run on the fix commit decides the release; it is recorded below when it ends.
+after it. The `ios-full` run on the fix commit decides the release.
+
+The review of `312aa8f` found two defects, fixed in `c159732` (see the table); the gate on `c159732` found the explorer
+importing `src/ios/` past the boundary, fixed in `87aab6d`. Leg A, `full` mode, 82 tests each:
+
+| Run | Commit | Leg A |
+|---|---|---|
+| `ios-full-12` (49664263953) | `312aa8f`, the first fix | green |
+| `ios-full-13` (49665431706) | `c159732`, the review's fixes | green |
+| `ios-full-15` (49689247069) | `87aab6d`, released as 0.5.0 | green |
+
+`ios-full-8`, `-10` and `-14` were cancelled before a test ran: GitHub gave leg A no macOS runner ("not acquired by
+Runner of type hosted"). `v0.5.0` was tagged on `87aab6d`, with `release:check` green on it (8871 tests) and CI green on
+`main`.
