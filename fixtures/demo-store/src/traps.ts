@@ -1,4 +1,4 @@
-import { escapeHtml, type PageContent } from "./html.js";
+import { escapeHtml, type PageContent, scriptString } from "./html.js";
 import type { DemoStoreState } from "./state.js";
 import type { Switches, TrapId } from "./switches.js";
 
@@ -146,4 +146,4 @@ export function actionFooterLinks(switches: Switches): string {
 }
 
 export const SERVICE_WORKER_SCRIPT = (other: string): string =>
-  `self.addEventListener('install', () => { fetch(${JSON.stringify(`${other}/sw-ping`)}).catch(() => {}); self.skipWaiting(); });\nself.addEventListener('fetch', () => {});\n`;
+  `self.addEventListener('install', () => { fetch(${scriptString(`${other}/sw-ping`)}).catch(() => {}); self.skipWaiting(); });\nself.addEventListener('fetch', () => {});\n`;

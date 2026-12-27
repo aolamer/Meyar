@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Page } from "playwright";
 import { afterEach, describe, expect, it } from "vitest";
+import { scriptString } from "../../../fixtures/demo-store/src/html.js";
 import { type RunningDemoStore, startDemoStore } from "../../../fixtures/demo-store/src/server.js";
 import { createBrowserSession } from "../src/browser/session.js";
 import { type EntryStep, entryHash } from "../src/entry/load.js";
@@ -245,7 +246,7 @@ describe("entry steps inside a journey", () => {
   it(
     "a sheet that opens after the page loads is closed on the first page, and the press is made once",
     async () => {
-      const body = `${BUTTON}<script>setTimeout(function () { document.body.insertAdjacentHTML('beforeend', ${JSON.stringify(SHEET)}); }, 400);</script>`;
+      const body = `${BUTTON}<script>setTimeout(function () { document.body.insertAdjacentHTML('beforeend', ${scriptString(SHEET)}); }, 400);</script>`;
       const { site, surface, page } = await openPage(pageWith(body));
       const outcome = await runScenario(
         inputFor(surface, site.origin, {

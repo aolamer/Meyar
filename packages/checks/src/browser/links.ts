@@ -29,7 +29,8 @@ function readPageLinks(limit: number): { address: string; name: string }[] {
     if (!visible(element)) continue;
     if ((element.getAttribute("href") ?? "").trim() === "") continue;
     const scheme = element.protocol;
-    if (scheme === "javascript:" || scheme === "mailto:" || scheme === "tel:") continue;
+    if (scheme === "javascript:" || scheme === "data:" || scheme === "vbscript:") continue;
+    if (scheme === "mailto:" || scheme === "tel:") continue;
     // biome-ignore lint/performance/useDomNodeTextContent: innerText is the rendered text
     const rendered = element.innerText;
     const text = clean(typeof rendered === "string" ? rendered : (element.textContent ?? ""), 80);

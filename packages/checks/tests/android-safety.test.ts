@@ -572,7 +572,9 @@ describe("the typing and key limits, across every run above", () => {
           expect(String(call.at(-1))).toMatch(/^'?[0-9+]{1,20}'?$/u);
         }
         if (call.includes("am") && call.includes("start")) {
-          expect(line).toMatch(new RegExp(`-d \\S+ ${APP.replace(/\./gu, "\\.")}$`, "u"));
+          expect(line).toMatch(
+            new RegExp(`-d \\S+ ${APP.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}$`, "u"),
+          );
         }
       }
     }

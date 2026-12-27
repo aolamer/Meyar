@@ -129,8 +129,8 @@ function wellFormed(text: string): boolean {
     }
   }
   // Everything between tags must hold no stray angle bracket.
-  const between = text.replace(/<[^<>]*>/gu, "");
-  return stack.length === 0 && !between.includes("<") && !between.includes(">");
+  const between = text.split(/<[^<>]*>/gu);
+  return stack.length === 0 && !between.some((part) => /[<>]/u.test(part));
 }
 
 describe("the words of a report", () => {
@@ -151,7 +151,7 @@ describe("the HTML report", () => {
     expect(html).not.toMatch(/\s(?:src|href)="https?:/u.source.replace("https?:", "http:"));
     expect(html).not.toMatch(/\ssrc="(?!data:)/u);
     expect(html).toContain("default-src 'none'");
-    expect((html.match(/<script>/gu) ?? []).length).toBe(1);
+    expect((html.match(/<script\b[^>]*>/giu) ?? []).length).toBe(1);
   });
 
   it("states the profile, the pack and its version, and that it is not legal advice, in both languages", () => {
@@ -255,7 +255,7 @@ describe("hostile text from a store or a contributor", () => {
     expect(html).not.toContain("<img src=x");
     expect(html).not.toMatch(/onerror=alert\(2\)(?!&)/u);
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
-    expect((html.match(/<script>/gu) ?? []).length).toBe(1);
+    expect((html.match(/<script\b[^>]*>/giu) ?? []).length).toBe(1);
   });
 
   it("shows a blocked address as text, shortened, and never as a link", () => {

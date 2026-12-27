@@ -15,6 +15,7 @@ import { main } from "../src/cli/main.js";
 import { createMcpHandlers } from "../src/mcp/tools.js";
 import { ADVISORY_END, ADVISORY_START } from "../src/report/advisory.js";
 import { CASES_DIR, pictureOrder, readCases } from "./support/ai-cases.js";
+import { socketTarget } from "./support/socket-target.js";
 
 /*
  * SC-013 (the boundary part) and the rules of the agent route that are not in ai-boundary.test.ts: the worklist writer and
@@ -243,13 +244,7 @@ describe("meyar run has no agent path", () => {
         return realFetch(input);
       }) as typeof globalThis.fetch;
       net.Socket.prototype.connect = function recording(this: net.Socket, ...args: unknown[]) {
-        connects.push(
-          String(
-            args[0] !== null && typeof args[0] === "object"
-              ? (args[0] as { host?: unknown }).host
-              : args[1],
-          ),
-        );
+        connects.push(socketTarget(args).host);
         return (realConnect as (...rest: unknown[]) => net.Socket).apply(this, args);
       } as typeof realConnect;
       const reportDir = path.join(dir, "meyar-report");
@@ -287,7 +282,7 @@ describe("meyar run has no agent path", () => {
       const origin = new URL(store.address).origin;
       expect(fetches.length).toBeGreaterThan(0);
       for (const url of fetches) expect(new URL(url).origin, url).toBe(origin);
-      for (const host of connects) expect(String(host).startsWith(MODEL_HOST), host).toBe(false);
+      for (const host of connects) expect(host).not.toBe(MODEL_HOST);
       const written = [...snapshot(reportDir).keys()];
       for (const name of written) {
         expect(AGENT_FILES.includes(path.basename(name)), name).toBe(false);

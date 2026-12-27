@@ -9,6 +9,10 @@ import type { AiSettings } from "../../packages/checks/src/ai/types.js";
 import { main } from "../../packages/checks/src/cli/main.js";
 import { FakeSim } from "../../packages/checks/tests/support/fake-sim.js";
 import { loadIosGraph } from "../../packages/checks/tests/support/ios-screens.js";
+import {
+  type SocketTarget,
+  socketTarget,
+} from "../../packages/checks/tests/support/socket-target.js";
 import { demoScenarios } from "./helpers.js";
 
 /*
@@ -60,8 +64,8 @@ interface SeenFetch {
 
 interface Traffic {
   readonly fetches: SeenFetch[];
-  /** Each TCP connection a node socket opened, as host:port. */
-  readonly connects: string[];
+  /** Each TCP connection a node socket opened. */
+  readonly connects: SocketTarget[];
 }
 
 const scratch: string[] = [];
@@ -97,16 +101,6 @@ function headersText(headers: HeadersInit | undefined): string {
   return JSON.stringify(Object.fromEntries(new Headers(headers).entries()));
 }
 
-/** The host and port a socket connect names, whichever form of the call the code used. */
-function connectTarget(args: readonly unknown[]): string {
-  const first = args[0];
-  if (typeof first === "object" && first !== null && "port" in first) {
-    const options = first as { port?: unknown; host?: unknown };
-    return `${String(options.host ?? "localhost")}:${String(options.port)}`;
-  }
-  return `${String(args[1] ?? "localhost")}:${String(first)}`;
-}
-
 /** Runs `work` with every fetch and socket connect recorded; every request still goes through. */
 async function withTraffic<T>(work: () => Promise<T>): Promise<{ value: T; traffic: Traffic }> {
   const traffic: Traffic = { fetches: [], connects: [] };
@@ -119,7 +113,7 @@ async function withTraffic<T>(work: () => Promise<T>): Promise<{ value: T; traff
     return realFetch(input, init);
   }) as typeof globalThis.fetch;
   net.Socket.prototype.connect = function recordingConnect(this: net.Socket, ...args: unknown[]) {
-    traffic.connects.push(connectTarget(args));
+    traffic.connects.push(socketTarget(args));
     return (realConnect as (...rest: unknown[]) => net.Socket).apply(this, args);
   } as typeof realConnect;
   try {
@@ -275,8 +269,8 @@ describe("a demo run with an enabled ai block sends nothing to a model", () => {
       expect(new URL(request.url).origin, request.url).toBe(origin);
     }
     for (const target of withBlock.traffic.connects) {
-      expect(target.endsWith(`:${CLOSED_PORT}`), target).toBe(false);
-      expect(target.startsWith(MODEL_HOST), target).toBe(false);
+      expect(target.port).not.toBe(String(CLOSED_PORT));
+      expect(target.host).not.toBe(MODEL_HOST);
     }
     const everything = JSON.stringify(withBlock.traffic) + withBlock.report + withBlock.out;
     expect(everything).not.toContain(KEY);
@@ -320,8 +314,8 @@ describe("an iOS run with an enabled ai block sends nothing to a model", () => {
     // The iOS run talks to no host of its own: the fake Simulator is the only thing it drives.
     expect(withBlock.traffic.fetches).toEqual([]);
     for (const target of withBlock.traffic.connects) {
-      expect(target.endsWith(`:${CLOSED_PORT}`), target).toBe(false);
-      expect(target.startsWith(MODEL_HOST), target).toBe(false);
+      expect(target.port).not.toBe(String(CLOSED_PORT));
+      expect(target.host).not.toBe(MODEL_HOST);
     }
     const everything = JSON.stringify(withBlock.traffic) + withBlock.report + withBlock.out;
     expect(everything).not.toContain(KEY);

@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 
-import { escapeHtml, type PageContent } from "./html.js";
+import { escapeHtml, type PageContent, scriptString } from "./html.js";
 import { closeServer, listenOnLoopback } from "./listen.js";
 import { GA4_MEASUREMENT_ID } from "./tags.js";
 
@@ -34,8 +34,8 @@ export function bankPage(sinkAddress: string, back: string): PageContent {
     ["en", "bank_page"],
   ]).toString();
   const script = [
-    `fetch(${JSON.stringify(`${sinkAddress}/g/collect?${query}`)}, { method: "POST", body: "", keepalive: true }).catch(function () {});`,
-    `console.error(${JSON.stringify("bank: the page could not load its check")});`,
+    `fetch(${scriptString(`${sinkAddress}/g/collect?${query}`)}, { method: "POST", body: "", keepalive: true }).catch(function () {});`,
+    `console.error(${scriptString("bank: the page could not load its check")});`,
   ].join("\n");
   return {
     title: BANK_NAME,
@@ -51,6 +51,11 @@ export function bankPage(sinkAddress: string, back: string): PageContent {
   };
 }
 
+/** An address from the page's query, kept only when it is a web address: `javascript:` must not reach a link. */
+function webAddress(value: string | null): string {
+  return value !== null && /^https?:\/\//iu.test(value) ? value : "";
+}
+
 /** Serves the other site. The bank's page gets the tracking sink's address from the store, in its address (`sink`). */
 export async function startOtherSite(): Promise<OtherSite> {
   const requests: ReceivedRequest[] = [];
@@ -62,7 +67,10 @@ export async function startOtherSite(): Promise<OtherSite> {
     });
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
     if (url.pathname === BANK_PATH) {
-      const page = bankPage(url.searchParams.get("sink") ?? "", url.searchParams.get("back") ?? "");
+      const page = bankPage(
+        webAddress(url.searchParams.get("sink")),
+        webAddress(url.searchParams.get("back")),
+      );
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       response.end(
         `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${escapeHtml(page.title)}</title></head><body>${page.body}</body></html>`,

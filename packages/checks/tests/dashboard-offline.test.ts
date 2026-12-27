@@ -7,6 +7,7 @@ import { PNG } from "pngjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadRuns } from "../src/dashboard/runs.js";
 import { type RunningDashboard, startDashboard } from "../src/dashboard/server.js";
+import { socketTarget } from "./support/socket-target.js";
 
 const GOLDEN = path.resolve(
   import.meta.dirname,
@@ -33,18 +34,9 @@ const ASSETS = {
 const connectTargets: string[] = [];
 const originalConnect: Connect = net.Socket.prototype.connect;
 
-/** The host a connect call names: the options' host, or the second argument; localhost when none is given. */
-function hostOf(first: unknown, second: unknown): string {
-  if (typeof first === "object" && first !== null) {
-    const host = (first as { host?: unknown }).host;
-    return typeof host === "string" ? host : "localhost";
-  }
-  return typeof second === "string" ? second : "localhost";
-}
-
 /** Every connect the process makes is recorded, then made as usual. */
 const recordingConnect = function (this: net.Socket, ...args: unknown[]): net.Socket {
-  connectTargets.push(hostOf(args[0], args[1]));
+  connectTargets.push(socketTarget(args).host);
   return (originalConnect as (...rest: unknown[]) => net.Socket).apply(this, args);
 } as unknown as Connect;
 
@@ -212,7 +204,7 @@ describe("the page script and the page shell", () => {
     const html = /export const INDEX_HTML = `([\s\S]*?)`;/u.exec(shell)?.[1] ?? "";
     expect(html).toContain('<script type="module" src="/app.js"></script>');
     expect(html).toContain('<link rel="stylesheet" href="/app.css">');
-    expect([...html.matchAll(/<script\b[^>]*>/gu)]).toHaveLength(1);
+    expect([...html.matchAll(/<script\b[^>]*>/giu)]).toHaveLength(1);
     expect(html).not.toMatch(/<style\b/u);
     expect(html).not.toMatch(/\sstyle=/u);
     expect(html).not.toMatch(/\son[a-z]+=/u);
