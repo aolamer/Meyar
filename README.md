@@ -18,9 +18,9 @@ fixing.
   </picture>
 </p>
 
-> **Status: 0.5.0, published on npm as [`@aolamer/meyar`](https://www.npmjs.com/package/@aolamer/meyar)**, with signed
+> **Status: 0.5.1, published on npm as [`@aolamer/meyar`](https://www.npmjs.com/package/@aolamer/meyar)**, with signed
 > provenance; [`CHANGELOG.md`](CHANGELOG.md) says what each version holds. In your own project:
-> `npm install --save-dev @aolamer/meyar`, then `npx meyar`, or run it once with `npx @aolamer/meyar@0.5.0`. Type the
+> `npm install --save-dev @aolamer/meyar`, then `npx meyar`, or run it once with `npx @aolamer/meyar@0.5.1`. Type the
 > scoped name: the unscoped name `meyar` is not this package. The commands below say `meyar` and run from a checkout of
 > this repository, or from a project that has installed it.
 
@@ -43,7 +43,7 @@ npx meyar init
 
 ```bash
 # Once, with no install. The command is the full name and version.
-npx --yes @aolamer/meyar@0.5.0 init
+npx --yes @aolamer/meyar@0.5.1 init
 ```
 
 `meyar init` asks at most a few questions in your terminal and writes `meyar.config.yaml`. The checks open your pages in

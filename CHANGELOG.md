@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.1 (2026-12-28)
+
+### Fixed
+
+- **Links that are not pages are left out of what Meyar reads from a page.** `data:` and `vbscript:` links are now
+  skipped, as `javascript:`, `mailto:` and `tel:` links were. Meyar already refused to press them; now they are not
+  listed either.
+
+### In the project
+
+- The twelve open CodeQL alerts and the one Dependabot alert are closed. Apart from the links above they were in the demo
+  store, the tests and a development dependency (`hono`), none of which is in the published package.
+- The tests that say a run opens no connection to a model read the socket's host wrongly and could not fail. They read
+  it now, and they pass.
+
 ## 0.5.0 (2026-12-15)
 
 ### Changed: a research visit reads what a page loads by `POST`
